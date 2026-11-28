@@ -208,7 +208,13 @@ def run_case(root: Path, label: str, binary: Path, launcher: list[str]) -> None:
     orders = CASES[label]
     for stem, order in zip(("left", "right"), orders, strict=True):
         state(work, stem, order, label == "singular" and stem == "right")
+    scratch_dirs = [work / rank for rank in ("000", "001")] if launcher else [work]
+    for directory in scratch_dirs:
+        directory.mkdir(exist_ok=True)
+        (directory / "fort.81").write_bytes(b"existing calculation file")
     code, log = execute(work, binary, launcher)
+    for directory in scratch_dirs:
+        assert (directory / "fort.81").read_bytes() == b"existing calculation file"
     errors = {
         "mismatch": "initial and final orbital order must match",
         "unordered": "orbital order is neither normal nor reversed",

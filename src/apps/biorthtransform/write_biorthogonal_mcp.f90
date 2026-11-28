@@ -54,7 +54,6 @@ contains
         ! Local declarations
         type(angular_cache_key) :: cache_key
         integer :: llistt(max_biorthogonal_kappa_groups)
-        character(len=24) :: coefficient_filename
         integer :: nakinv(max_orbitals)
         integer :: i, ntestl, ntest, ka, iopar, ncf0, iblk, k, &
             bra_csf_index, ket_csf_index, ibb, orbital_index, ket_orbital_index, lab, jan, jbn, l
@@ -89,9 +88,7 @@ contains
         do iblk = 1, transition_block_count
             ! Open scratchfiles to dump the T coefficients for each kappa
             do k = 1, kappa_group_count
-                write(coefficient_filename, "(A,I0)") "fort.", 80 + k
-                open(newunit=kappa_coefficient_units(k), file=coefficient_filename, &
-                    status="UNKNOWN", form="UNFORMATTED", position="asis")
+                open(newunit=kappa_coefficient_units(k), status="scratch", form="unformatted")
             end do
             ! Initialize the counters for the total number of T coefficients
             llistt(:max_biorthogonal_kappa_groups) = 0
@@ -174,7 +171,7 @@ contains
             end do
             ! Close the angular files
             do l = 1, kappa_group_count
-                close(kappa_coefficient_units(l), status="DELETE")
+                close(kappa_coefficient_units(l))
             end do
             ncf0 = cumulative_csf_counts(iblk) + 1
         end do
