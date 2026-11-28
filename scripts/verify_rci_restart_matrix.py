@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""Stream-compare 1- and 4-rank R92RS2 matrices and verify two CSF--MIX roots.
+
+Requires NumPy and GNU Fortran's little-endian, four-byte record markers.
+The input contract is a single J=0 even block without a closed-shell Breit shift.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import re
+import struct
+from contextlib import ExitStack
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, BinaryIO
+
+import numpy as np
+from numpy.typing import NDArray
+
+
+MIX_HEADER = struct.Struct("<8s5q64s")
+MIX_BLOCK = struct.Struct("<6q")
+MIX_LEVEL = struct.Struct("<qd")
+RESTART_BASIS = struct.Struct("<4i64s")
+HAMILTONIAN_OPTIONS = struct.Struct("<diiidiii")
+BLOCK_HEADER = struct.Struct("<4i")
+ROW_HEADER = struct.Struct("<id")
+RECORD_MARKER = struct.Struct("<i")
+ENTRY_BYTES = 12  # One binary64 value and one int32 partner index.
+ROOTS = (1, 2)
+
+
+@dataclass(frozen=True)
+class Basis:
+    electrons: int
+    csfs: int
+    orbitals: int
+    sha256: str
+
+
+@dataclass(frozen=True)
+class Mixing:
+    basis: Basis
+    energies: NDArray[np.float64]
+    coefficients: NDArray[np.float64]
+
+
+def read_mixing(path: Path) -> Mixing:
+    with path.open("rb") as stream:
+        header = stream.read(MIX_HEADER.size)
+        if len(header) != MIX_HEADER.size:
+            raise ValueError(f"{path}: short mixing header")
+        magic, electrons, orbitals, blocks, csfs, roots, digest = MIX_HEADER.unpack(header)
+        if (magic != b"CSF--MIX" or blocks != 1 or roots != len(ROOTS)
+                or min(electrons, orbitals) < 1 or csfs < roots
+                or re.fullmatch(rb"[0-9a-f]{64}", digest) is None):
+            raise ValueError(f"{path}: expected one complete CSF--MIX block with two roots and a basis digest")
+        offset = MIX_HEADER.size + MIX_BLOCK.size + roots * MIX_LEVEL.size
+        if path.stat().st_size != offset + 8 * csfs * roots:
+            raise ValueError(f"{path}: mixing size does not match its dimensions")
+        if MIX_BLOCK.unpack(stream.read(MIX_BLOCK.size)) != (0, 1, csfs, roots, 0, offset):
+            raise ValueError(f"{path}: expected a J=0 even block with matching dimensions and offsets")
+        levels = [MIX_LEVEL.unpack(stream.read(MIX_LEVEL.size)) for _ in ROOTS]
+        if tuple(root for root, _ in levels) != ROOTS:
+            raise ValueError(f"{path}: expected roots {ROOTS}")
+        energies = np.array([energy for _, energy in levels])
+        vectors = np.fromfile(stream, dtype="<f8", count=csfs * roots).reshape(roots, csfs)
+        if not np.isfinite(energies).all() or not np.isfinite(vectors).all():
+            raise ValueError(f"{path}: nonfinite mixing energy or coefficient")
+    return Mixing(Basis(electrons, csfs, orbitals, digest.decode("ascii")), energies, vectors)
+
+
+class Restart:
+    def __init__(self, path: Path, stream: BinaryIO, basis: Basis, expected_ranks: int):
+        self.path = path
+        self.stream = stream
+        self.rows = 0
+        self.entries = 0
+        if self.record(6) != b"R92RS2":
+            self.fail("expected the R92RS2 signature")
+        if self.record(RESTART_BASIS.size) != RESTART_BASIS.pack(
+            basis.electrons, basis.csfs, basis.orbitals, 1, basis.sha256.encode("ascii")
+        ):
+            self.fail("restart basis identity differs from the mixing stream")
+
+        settings = hashlib.sha256()
+        for index in range(3, 8 + 2 * basis.orbitals):
+            payload = self.record(1 << 20)
+            settings.update(RECORD_MARKER.pack(len(payload)))
+            settings.update(payload)
+            if index == 6:
+                if len(payload) != HAMILTONIAN_OPTIONS.size:
+                    self.fail("invalid Hamiltonian options record size")
+                options = HAMILTONIAN_OPTIONS.unpack(payload)
+                _, first_order, cutoff, breit, _, vacuum, normal_mass, specific_mass = options
+                if cutoff != basis.csfs or any((first_order, breit, vacuum, normal_mass, specific_mass)):
+                    self.fail("expected the full block without first-order partitioning or Hamiltonian corrections")
+        self.settings_sha256 = settings.hexdigest()
+
+        payload = self.record(BLOCK_HEADER.size)
+        if len(payload) != BLOCK_HEADER.size:
+            self.fail("invalid matrix block header size")
+        csfs, cutoff, self.rank, ranks = BLOCK_HEADER.unpack(payload)
+        if (csfs, cutoff, ranks) != (basis.csfs, basis.csfs, expected_ranks) or not 0 <= self.rank < ranks:
+            self.fail("matrix block header does not match the CSF count, cutoff or rank layout")
+
+    def fail(self, message: str) -> None:
+        raise ValueError(f"{self.path} at byte {self.stream.tell()}: {message}")
+
+    def record(self, max_payload: int) -> bytes:
+        marker = self.stream.read(RECORD_MARKER.size)
+        if len(marker) != RECORD_MARKER.size:
+            self.fail("missing or truncated GNU Fortran record marker")
+        size, = RECORD_MARKER.unpack(marker)
+        if not 0 < size <= max_payload:
+            self.fail(f"invalid record length {size}, expected at most {max_payload} bytes")
+        payload = self.stream.read(size)
+        if len(payload) != size or self.stream.read(RECORD_MARKER.size) != marker:
+            self.fail("truncated record or mismatched trailing marker")
+        return payload
+
+    def read_row(self, row: int) -> tuple[NDArray[np.int32], NDArray[np.float64]]:
+        payload = self.record(ROW_HEADER.size + ENTRY_BYTES * row)
+        if len(payload) < ROW_HEADER.size:
+            self.fail(f"CSF row {row}: short matrix row header")
+        count, closed_shell_shift = ROW_HEADER.unpack_from(payload)
+        if not 1 <= count <= row or len(payload) != ROW_HEADER.size + ENTRY_BYTES * count:
+            self.fail(f"CSF row {row}: invalid element count {count}")
+        if closed_shell_shift != 0.0:
+            self.fail(f"CSF row {row}: expected a zero closed-shell Breit shift")
+
+        values = np.frombuffer(payload, dtype="<f8", count=count, offset=ROW_HEADER.size)
+        columns = np.frombuffer(payload, dtype="<i4", count=count, offset=ROW_HEADER.size + 8 * count)
+        if columns[0] < 1 or columns[-1] != row or np.any(columns[1:] <= columns[:-1]):
+            self.fail(f"CSF row {row}: expected strictly increasing columns ending at the diagonal")
+        if not np.isfinite(values).all():
+            self.fail(f"CSF row {row}: nonfinite matrix element")
+        self.rows += 1
+        self.entries += count
+        return columns, values
+
+
+@dataclass
+class MatrixComparison:
+    compared_elements: int = 0
+    positions_only_mpi1: int = 0
+    positions_only_mpi4: int = 0
+    different_values: int = 0
+    values_above_tolerance: int = 0
+    max_abs_difference_ha: float = 0.0
+    max_difference: dict[str, int | float] | None = None
+    first_unmatched_position: dict[str, int | str] | None = None
+
+    def compare_row(
+        self,
+        row: int,
+        cols1: NDArray[np.int32],
+        vals1: NDArray[np.float64],
+        cols4: NDArray[np.int32],
+        vals4: NDArray[np.float64],
+        tolerance: float,
+    ) -> None:
+        columns = cols1
+        if not np.array_equal(cols1, cols4):
+            columns, idx1, idx4 = np.intersect1d(cols1, cols4, assume_unique=True, return_indices=True)
+            self.positions_only_mpi1 += cols1.size - columns.size
+            self.positions_only_mpi4 += cols4.size - columns.size
+            if self.first_unmatched_position is None:
+                col = int(np.setxor1d(cols1, cols4, assume_unique=True)[0])
+                layout = "mpi1" if col in cols1 else "mpi4"
+                self.first_unmatched_position = {"row": row, "column": col, "only_in": layout}
+            vals1, vals4 = vals1[idx1], vals4[idx4]
+
+        self.compared_elements += columns.size
+        differences = np.abs(vals1 - vals4)
+        worst = int(np.argmax(differences))  # Both rows have the same diagonal position.
+        max_difference = float(differences[worst])
+        if max_difference == 0.0:
+            return
+        self.different_values += int(np.count_nonzero(differences))
+        self.values_above_tolerance += int(np.count_nonzero(differences > tolerance))
+        if max_difference > self.max_abs_difference_ha:
+            self.max_abs_difference_ha = max_difference
+            self.max_difference = {
+                "row": row, "column": int(columns[worst]),
+                "mpi1_ha": float(vals1[worst]), "mpi4_ha": float(vals4[worst]),
+            }
+
+
+class Residuals:
+    def __init__(self, mixing: Mixing):
+        self.mixing = mixing
+        self.hc = np.zeros_like(mixing.coefficients)
+        self.matrix_norm_squared = 0.0
+
+    def accumulate(self, row: int, columns: NDArray[np.int32], values: NDArray[np.float64]) -> None:
+        csf = row - 1
+        partners = columns[:-1] - 1
+        off_diagonal = values[:-1]
+        diagonal = float(values[-1])
+        coefficients = self.mixing.coefficients
+        local = coefficients[:, csf]
+        # Off-diagonal entries contribute to both components of Hc. Diagonals contribute once.
+        self.hc[:, csf] += diagonal * local + np.sum(coefficients[:, partners] * off_diagonal, axis=1)
+        self.hc[:, partners] += local[:, None] * off_diagonal
+        self.matrix_norm_squared += diagonal * diagonal + 2.0 * float(np.dot(off_diagonal, off_diagonal))
+
+    def report(self, tolerance: float) -> dict[str, Any]:
+        vectors = self.mixing.coefficients
+        matrix_norm = math.sqrt(self.matrix_norm_squared)
+        roots = []
+        for root, energy, vector, hc in zip(ROOTS, self.mixing.energies, vectors, self.hc, strict=True):
+            residual = hc - energy * vector
+            vector_norm = float(np.linalg.norm(vector))
+            residual_norm = float(np.linalg.norm(residual))
+            denominator = (matrix_norm + abs(float(energy))) * vector_norm
+            if vector_norm == 0.0 or denominator == 0.0 or not all(map(math.isfinite, (residual_norm, denominator))):
+                raise ValueError(f"root {root}: cannot normalize the residual with these matrix and vector norms")
+            normalized = residual_norm / denominator
+            worst_csf = int(np.argmax(np.abs(residual)))
+            roots.append({
+                "root": root, "energy_ha": float(energy), "coefficient_norm": vector_norm,
+                "residual_l2_ha": residual_norm, "normalized_residual": normalized,
+                "max_abs_residual_ha": abs(float(residual[worst_csf])), "max_residual_csf": worst_csf + 1,
+                "passed": normalized <= tolerance,
+            })
+        return {
+            "matrix_frobenius_norm_ha": matrix_norm,
+            "max_abs_gram_error": float(np.max(np.abs(vectors @ vectors.T - np.eye(len(ROOTS))))),
+            "roots": roots,
+        }
+
+
+def verify(args: argparse.Namespace) -> dict[str, Any]:
+    mixes = [read_mixing(path) for path in (args.mpi1_mix, args.mpi4_mix)]
+    basis = mixes[0].basis
+    if mixes[1].basis != basis:
+        raise ValueError("mixing streams have different basis identities")
+    if args.expected_basis_sha256 is not None and basis.sha256 != args.expected_basis_sha256:
+        raise ValueError(f"basis SHA-256 {basis.sha256} differs from the expected digest")
+
+    comparison = MatrixComparison()
+    residual1, residual4 = (Residuals(mix) for mix in mixes)
+    with ExitStack() as stack:
+        stream = stack.enter_context(args.mpi1_restart.open("rb", buffering=1 << 20))
+        mpi1 = Restart(args.mpi1_restart, stream, basis, 1)
+        mpi4 = []
+        for path in args.mpi4_restart:
+            stream = stack.enter_context(path.open("rb", buffering=1 << 20))
+            mpi4.append(Restart(path, stream, basis, 4))
+        mpi4.sort(key=lambda shard: shard.rank)
+        if [shard.rank for shard in mpi4] != list(range(4)):
+            raise ValueError("expected MPI 4-rank restart shards for ranks 0, 1, 2 and 3 exactly once")
+        for shard in mpi4:
+            if shard.settings_sha256 != mpi1.settings_sha256:
+                raise ValueError(
+                    f"{shard.path}: stored nuclear, Hamiltonian, grid or orbital records differ from {mpi1.path}"
+                )
+
+        for row in range(1, basis.csfs + 1):
+            cols1, vals1 = mpi1.read_row(row)
+            cols4, vals4 = mpi4[(row - 1) % 4].read_row(row)
+            comparison.compare_row(row, cols1, vals1, cols4, vals4, args.matrix_atol)
+            residual1.accumulate(row, cols1, vals1)
+            residual4.accumulate(row, cols4, vals4)
+        for shard in [mpi1, *mpi4]:
+            if shard.stream.read(1):
+                shard.fail("unexpected data after the final matrix row")
+
+    matrix = asdict(comparison)
+    matrix["mpi1_elements"] = mpi1.entries
+    matrix["mpi4_elements"] = sum(shard.entries for shard in mpi4)
+    matrix["expected_elements_per_layout"] = args.expected_elements
+    matrix["passed"] = (
+        comparison.positions_only_mpi1 == comparison.positions_only_mpi4 == comparison.values_above_tolerance == 0
+        and (args.expected_elements is None or mpi1.entries == matrix["mpi4_elements"] == args.expected_elements)
+    )
+    layouts = {}
+    for label, mix_path, residual, shards in (
+        ("mpi1", args.mpi1_mix, residual1, [mpi1]), ("mpi4", args.mpi4_mix, residual4, mpi4)
+    ):
+        layouts[label] = residual.report(args.residual_tol) | {
+            "mixing_file": str(mix_path),
+            "shards": [{"rank": shard.rank, "path": str(shard.path), "rows": shard.rows, "elements": shard.entries}
+                       for shard in shards],
+        }
+    passed = matrix["passed"] and all(root["passed"] for layout in layouts.values() for root in layout["roots"])
+    return {
+        "passed": passed, "basis": asdict(basis), "block": {"index": 1, "two_j": 0, "parity": 1},
+        "restart_settings_sha256": mpi1.settings_sha256,
+        "matrix_atol_ha": args.matrix_atol, "normalized_residual_tolerance": args.residual_tol,
+        "matrix": matrix, "layouts": layouts,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mpi1-restart", type=Path, required=True, metavar="FILE")
+    parser.add_argument("--mpi4-restart", type=Path, required=True, metavar="FILE", nargs=4,
+                        help="four restart shards in any order")
+    parser.add_argument("--mpi1-mix", type=Path, required=True, metavar="FILE")
+    parser.add_argument("--mpi4-mix", type=Path, required=True, metavar="FILE")
+    parser.add_argument("--expected-basis-sha256", help="expected lowercase SHA-256 of the V3 basis descriptor")
+    parser.add_argument("--expected-elements", type=int, help="expected number of stored triangle entries per layout")
+    parser.add_argument("--matrix-atol", type=float, default=0.0, help="absolute matrix tolerance in Ha (default: 0)")
+    parser.add_argument("--residual-tol", type=float, required=True, help="maximum dimensionless residual per root")
+    args = parser.parse_args()
+    if args.expected_basis_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", args.expected_basis_sha256):
+        parser.error("--expected-basis-sha256 must be 64 lowercase hexadecimal digits")
+    if args.expected_elements is not None and args.expected_elements < 1:
+        parser.error("--expected-elements must be positive")
+    if not all(math.isfinite(tol) and tol >= 0 for tol in (args.matrix_atol, args.residual_tol)):
+        parser.error("tolerances must be finite and nonnegative")
+
+    try:
+        with np.errstate(over="raise", invalid="raise"):
+            report = verify(args)
+        print(json.dumps(report, indent=2, allow_nan=False))
+    except (OSError, ValueError, struct.error, FloatingPointError) as error:
+        parser.exit(2, f"{parser.prog}: {error}\n")
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
