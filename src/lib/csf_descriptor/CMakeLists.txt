@@ -48,6 +48,11 @@ add_library(csf_descriptor STATIC IMPORTED GLOBAL)
 set_target_properties(csf_descriptor PROPERTIES IMPORTED_LOCATION "${reader_archive}")
 add_dependencies(csf_descriptor csf_descriptor_build)
 target_link_libraries(csf_descriptor INTERFACE ${CMAKE_DL_LIBS} m)
+if(APPLE)
+    # Arrow's time-zone dependency uses CoreFoundation through the Rust archive.
+    find_library(GRASP_COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
+    target_link_libraries(csf_descriptor INTERFACE "${GRASP_COREFOUNDATION_FRAMEWORK}")
+endif()
 
 # FindThreads requires C or CXX. Test the POSIX symbol with the Fortran
 # linker that will consume the Rust archive. The probe is never executed.
