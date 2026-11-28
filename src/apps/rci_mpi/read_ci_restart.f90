@@ -14,21 +14,34 @@ contains
         use standard_io_units, only: stderr_unit
         use yes_no_input, only: read_yes_no
         use rci_restart_records, only: read_rci_restart_header
-        use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_error_code, mpi_logical, mpi_rank
+        use input_error_handling, only: fail_input_io
+        use, intrinsic :: iso_fortran_env, only: int64
+        use mpi_state, only: mpi_bcast, mpi_allreduce, mpi_comm_world, mpi_error_code, mpi_logical, mpi_lor, &
+            mpi_integer8, mpi_rank
         use mpi_io_errors, only: abort_input_mpi
         implicit none (type, external)
 
-        call read_rci_restart_header(restart_matrix_unit, abort_input_mpi)
-        ! Determine if the self-energy contribution is to be estimated
+        integer(int64) :: run_id(2), root_id(2)
+        logical :: mismatch, requested_self_energy
+
+        call read_rci_restart_header(restart_matrix_unit, abort_input_mpi, run_id)
+        root_id = run_id
+        call mpi_bcast(root_id, size(root_id), mpi_integer8, 0, mpi_comm_world, mpi_error_code)
+        call mpi_allreduce(any(root_id /= run_id), mismatch, 1, mpi_logical, mpi_lor, mpi_comm_world, mpi_error_code)
+        if (mismatch) call fail_input_io(0, restart_matrix_unit, "RCI restart shards belong to different runs", abort_input_mpi)
         if (mpi_rank == 0) then
-            write (stderr_unit, *) "Estimate contributions from the self-energy?"
-            estimate_self_energy = read_yes_no()
+            write (stderr_unit, *) "Estimate contributions from the self-energy? (must match the saved matrix)"
+            requested_self_energy = read_yes_no()
+        end if
+        call mpi_bcast(requested_self_energy, 1, mpi_logical, 0, mpi_comm_world, mpi_error_code)
+        if (requested_self_energy .neqv. estimate_self_energy) call fail_input_io(0, restart_matrix_unit, &
+            "RCI restart self-energy setting differs from the saved matrix. Start a new RCI calculation.", abort_input_mpi)
+        if (mpi_rank == 0) then
             if (estimate_self_energy) then
                 write(calculation_log_unit,"(a)") "y            ! Estimate contributions from the self-energy?"
             else
                 write(calculation_log_unit,"(a)") "n            ! Estimate contributions from the self-energy?"
             end if
         end if
-        call mpi_bcast (estimate_self_energy, 1, mpi_logical, 0, mpi_comm_world, mpi_error_code)
     end subroutine read_ci_restart
 end module read_ci_restart_interface

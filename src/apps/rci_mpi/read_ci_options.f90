@@ -28,7 +28,9 @@ contains
         use csf_block_cutoffs, only: csf_cutoff_by_block
         use standard_io_units, only: stderr_unit
         use breit_frequency_scale, only: transverse_photon_frequency_scale
-        use qed_orbital_cutoffs, only: self_energy_cutoff_flag, self_energy_max_principal_n
+        use qed_orbital_cutoffs, only: self_energy_max_principal_n
+        use input_error_handling, only: fail_input_io
+        use mpi_io_errors, only: abort_input_mpi
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_integer, mpi_logical, mpi_rank
         use mpi_isotope_input, only: read_mpi_isotope_data
         use mpi_radial_wavefunction_file, only: read_mpi_radial_wavefunction_file
@@ -118,13 +120,15 @@ contains
             write (stderr_unit,*) "Estimate self-energy?"
             estimate_self_energy = read_yes_no ()
             if (estimate_self_energy.eqv..true.) then
-                self_energy_cutoff_flag = 1
                 write (stderr_unit,*)                                           &
                     "Largest n quantum number for including self-energy for orbital"
                 write (stderr_unit,*) "n should be less or equal 8"
-                read *, self_energy_max_principal_n
+                read (*, *, iostat=input_status) self_energy_max_principal_n
+                if (input_status /= 0) call fail_input_io(input_status, -1, "RCI self-energy cutoff", abort_input_mpi)
+                if (self_energy_max_principal_n < 0 .or. self_energy_max_principal_n > 8) &
+                    call fail_input_io(0, -1, "RCI self-energy cutoff must be between 0 and 8", abort_input_mpi)
             else
-                self_energy_cutoff_flag = 0
+                self_energy_max_principal_n = -1
             end if
 
             if (include_transverse_interaction) then
@@ -165,6 +169,7 @@ contains
         call mpi_bcast (include_normal_mass_shift, 1, mpi_logical, 0, mpi_comm_world, mpi_error_code)
         call mpi_bcast (include_specific_mass_shift, 1, mpi_logical, 0, mpi_comm_world, mpi_error_code)
         call mpi_bcast (estimate_self_energy,  1, mpi_logical, 0, mpi_comm_world, mpi_error_code)
+        call mpi_bcast (self_energy_max_principal_n, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
         !  Parameters controlling the radial grid
         !
         ! cjb grid
@@ -195,6 +200,9 @@ contains
     end subroutine read_ci_options
 
     subroutine write_ci_restart_header()
+        use, intrinsic :: iso_fortran_env, only: int64
+        use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_error_code, mpi_integer8, mpi_rank
+        use input_error_handling, only: fail_input_io
         use atomic_calculation_state, only: nuclear_charge, nuclear_mass_in_electron_masses, speed_of_light_au
         use hamiltonian_symmetry_blocks, only: symmetry_block_count
         use orbital_csf_basis, only: orbital_count, orbital_energy_parameters, orbital_origin_exponents
@@ -213,8 +221,21 @@ contains
         use mpi_io_errors, only: abort_input_mpi
 
         integer :: i, np10, orbital_index
+        integer :: random_unit, status
+        integer(int64) :: run_id(2)
 
-        call write_rci_restart_identity(restart_matrix_unit, abort_input_mpi)
+        ! Stamp every shard from this cold run with the same 128-bit identity.
+        if (mpi_rank == 0) then
+            open(newunit=random_unit, file="/dev/urandom", status="old", action="read", &
+                access="stream", form="unformatted", iostat=status)
+            if (status /= 0) call fail_input_io(status, -1, "RCI cannot open /dev/urandom for run identity", abort_input_mpi)
+            read(random_unit, iostat=status) run_id
+            if (status /= 0) call fail_input_io(status, random_unit, "RCI reading run identity", abort_input_mpi)
+            close(random_unit)
+            if (all(run_id == 0_int64)) call fail_input_io(0, -1, "RCI invalid generated run identity", abort_input_mpi)
+        end if
+        call mpi_bcast(run_id, size(run_id), mpi_integer8, 0, mpi_comm_world, mpi_error_code)
+        call write_rci_restart_identity(restart_matrix_unit, abort_input_mpi, run_id)
         ! Write the nuclear parameters and $- r \times V_ (r)$
         ! to the  .res  file; these are the third, fourth, and fifth
         ! records on the file

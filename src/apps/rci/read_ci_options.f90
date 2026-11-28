@@ -26,7 +26,8 @@ contains
         use csf_block_cutoffs, only: csf_cutoff_by_block
         use standard_io_units, only: stderr_unit, stdin_unit
         use breit_frequency_scale, only: transverse_photon_frequency_scale
-        use qed_orbital_cutoffs, only: self_energy_cutoff_flag, self_energy_max_principal_n
+        use qed_orbital_cutoffs, only: self_energy_max_principal_n
+        use input_error_handling, only: fail_input_io
         use yes_no_input, only: read_yes_no
         use nuclear_coulomb_potential, only: calculate_nuclear_coulomb_potential
         use radial_grid_setup, only: initialize_radial_grid
@@ -41,7 +42,7 @@ contains
 
         ! Local declarations
         logical :: yes
-        integer :: symmetry_block_index, jblock, ntmp
+        integer :: symmetry_block_index, jblock, ntmp, input_status
         ! Load the nuclear and isotope parameters for the CI Hamiltonian.
         call read_isotope_data (isotope_file_path)
         ! Allow the default speed of light to be overridden for this calculation.
@@ -124,13 +125,15 @@ contains
         write (stderr_unit,*) "Estimate self-energy?"
         estimate_self_energy = read_yes_no ()
         if (estimate_self_energy.eqv..true.) then
-            self_energy_cutoff_flag = 1
             write (stderr_unit,*)                                             &
                 "Largest n quantum number for including self-energy for orbital"
             write (stderr_unit,*) "n should be less or equal 8"
-            read *, self_energy_max_principal_n
+            read (*, *, iostat=input_status) self_energy_max_principal_n
+            if (input_status /= 0) call fail_input_io(input_status, -1, "RCI self-energy cutoff")
+            if (self_energy_max_principal_n < 0 .or. self_energy_max_principal_n > 8) &
+                call fail_input_io(0, -1, "RCI self-energy cutoff must be between 0 and 8")
         else
-            self_energy_cutoff_flag = 0
+            self_energy_max_principal_n = -1
         end if
 
         if (include_transverse_interaction) then
