@@ -31,7 +31,8 @@ contains
         real(real64), intent(in)   :: closed_shell_breit_shift
 
         ! Local declarations
-        real(real64)          :: densty
+        real(real64) :: density
+        integer(int64) :: block_size
         ! Transfer parameters around and print out on node-0.
         !  .Temporary variables (ending with "_a") are used to store the
         !   sums over nodes;
@@ -68,13 +69,14 @@ contains
 
         nelmnt_a = block_stored_element_count
 
-        densty = dble(block_stored_element_count)/dble((block_assembly_csf_count*(block_assembly_csf_count + 1))/2)
+        block_size = block_assembly_csf_count
+        density = real(block_stored_element_count, real64) / real(block_size*(block_size+1_int64)/2_int64, real64)
 
         hamiltonian_energy_shift = hamiltonian_energy_shift/dble(block_assembly_csf_count) + closed_shell_breit_shift
 
-        write (summary_output_unit, '("Elements that exceed CUTOFF in the lower"," triangle of the H matrix: ",1i8)') &
+        write (summary_output_unit, '("Elements that exceed CUTOFF in the lower"," triangle of the H matrix: ",i0)') &
             block_stored_element_count
-        write (summary_output_unit, '("Density of the H(amiltonian) matrix: ",1p,d22.15)') densty
+        write (summary_output_unit, '("Density of the H(amiltonian) matrix: ",1p,d22.15)') density
         write (summary_output_unit, *)
         write (summary_output_unit, '("Average energy = ",1p,d19.12," Hartrees.")') hamiltonian_energy_shift
         write (summary_output_unit, *) hamiltonian_energy_shift, closed_shell_breit_shift, block_assembly_csf_count

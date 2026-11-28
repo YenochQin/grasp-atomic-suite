@@ -28,6 +28,14 @@ add_test(NAME f2018_davidson_contracts COMMAND test.f2018_davidson)
 add_test(NAME f2018_davidson_early COMMAND test.f2018_davidson early)
 add_test(NAME f2018_davidson_cluster COMMAND test.f2018_davidson cluster)
 set_tests_properties(f2018_davidson_contracts f2018_davidson_early f2018_davidson_cluster PROPERTIES TIMEOUT 30)
+if(TARGET rci)
+    add_executable(test.f2018_rci_matrix_summary rci_matrix_summary.f90
+        "${PROJECT_SOURCE_DIR}/src/apps/rci/assemble_ci_matrix_from_restart.f90")
+    set_property(TARGET test.f2018_rci_matrix_summary PROPERTY Fortran_MODULE_DIRECTORY
+        "${Fortran_MODULE_DIRECTORY_root}/test.f2018_rci_matrix_summary")
+    target_link_libraries_Fortran(test.f2018_rci_matrix_summary PRIVATE grasp_shared)
+    add_test(NAME f2018_rci_matrix_summary COMMAND test.f2018_rci_matrix_summary)
+endif()
 # Use the production block loader and eigensolver with small storage thresholds.
 foreach(variant rci rci_mpi)
     if(NOT TARGET ${variant})

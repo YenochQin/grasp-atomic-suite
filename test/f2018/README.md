@@ -295,3 +295,10 @@ files, malformed or mismatched basis digests, out-of-range counts and short
 records. In the two-rank test, each file fault affects only one shard. A
 failure must exit nonzero and report the relevant record and filename before
 the timeout.
+
+The restart tests also recover partially written self-energy matrices with a
+nondefault orbital cutoff, reject a conflicting self-energy answer and reject
+legacy `R92RS2` headers. The two-rank case mixes shards from two cold runs on
+the same basis and checks that the failed restart preserves the original files.
+`f2018_rci_matrix_summary` checks the printed serial count and density at the
+Zn I AS6 dimensions without allocating the matrix.
