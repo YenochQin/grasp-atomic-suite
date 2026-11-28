@@ -132,9 +132,31 @@ GNU Fortran 16.2.1、LP64 OpenBLAS 和 Open MPI 5.0.11 的 `f2018-check` 构建�
 | 相位对齐系数、归一化残差 | 最大系数差约为 `5.71e-10`（正常质量位移，2 ranks，稀疏内存，第 3 根的第 64 个 CSF）。最大残差约为 `5.98e-14`（自能，串行，稀疏内存，第 3 根）。 |
 | 正交性 | 两根 Gram 矩阵相对单位阵的最大元素误差约为 `2.00e-15`（Breit，2 ranks，磁盘，第 3 根的归一化误差）。 |
 
-该物理输入在内存模式选择稀疏存储。MPI 稠密内存的数值证据来自解析夹具。默认门槛下自然选到磁盘的生产规模模型、峰值内存及部署环境仍待验证。本地算例、应答、逐根结果和分片摘要保存在工作区 `temp/tests/rci-p1/ni/`，汇总文件为 `summary.json`。原始失败见同级工作目录 `temp/tests/rci-p1/` 的 `control-serial.log`、`control-mpi.log`。[回归说明](../../test/f2018/README.md#rci-davidson-storage-paths)
+该物理输入在内存模式选择稀疏存储。MPI 稠密内存的数值证据来自解析夹具。默认门槛下的 MPI 磁盘实测见 [Zn I AS6 生产规模 RCI](#p1--zn-i-as6-生产规模-rci)。本地算例、应答、逐根结果和分片摘要保存在工作区 `temp/tests/rci-p1/ni/`，汇总文件为 `summary.json`。原始失败见同级工作目录 `temp/tests/rci-p1/` 的 `control-serial.log`、`control-mpi.log`。[回归说明](../../test/f2018/README.md#rci-davidson-storage-paths)
 
 Check 和 Release 各通过 14 项专项 CTest，含新增的 11 项存储回归和已有的 3 项 Davidson 回归。本机启用串行、MPI 和 OpenMP 的完整 Check 配置通过 143/146 项。基准 `ce342df0` 单独复跑同样的三项失败：`state_workflow_serial`、`descriptor_input_rmcdhf_mem` 读取 Linux 的 `/proc/meminfo`，`save_rmcdhf` 使用 macOS 自带 `mv` 不支持的 `-T`。同一工作目录下的 `check-targeted.log`、`release-targeted.log`、`full-ctest.log`、`baseline-platform.log` 分别保存专项、全量及基准复现结果。
+
+### P1 · Zn I AS6 生产规模 RCI
+
+2026-11-28，使用 Suite `17ac3842` 的 `f2018-release` 构建，在单台 Linux x86_64 测试机上通过 Open MPI 5.0.11 直接运行。GNU Fortran 16.2.1 构建日志确认 BLAS 和 LAPACK 均使用通过 LP64 探针的 OpenBLAS。每 rank 固定 1 个 BLAS 线程和 1 个 OpenMP 线程。以 MPI 4 ranks 冷启动为同输入数值对照，比较 MPI 1 rank 冷启动及同布局完整续算。三次运行均保留生产默认门槛。[MPI 分支判定](../../src/apps/rci_mpi/diagonalize_hamiltonian_block.f90#L263)
+
+从 Zn I AS6 保留 `J=0` 偶宇称块的 158,236 个 CSF 及原顺序，使用相同的 Zn-67 有限核、70 个固定径向轨道和 590 点 RCI 默认网格。三个用例均取纯 Dirac–Coulomb 的第 1、2 根，关闭零阶／一阶分区。提取后 V3 描述符的 SHA-256 为 `a3b3c752cce41fb2cbc9ee888296179dc942c526c0f393ec176ffc87eb720f5b`，三份 `.cimix` 的基组摘要均与之匹配。4-rank 冷启动日志的四个本地存储计数合计为 422,373,744，与 1-rank 计数相同，占下三角位置的 3.37%。[混合流读回](../../test/mixing_stream.py)
+
+| 运行 | 默认选择的分支 | 最大 rank 存储元素数 | 读回矩阵行数 | Davidson 迭代／矩阵向量乘 | 墙钟时间 | 每 rank 峰值 RSS | 续算文件总量 |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: |
+| MPI 4 ranks 冷启动 | 稀疏内存 | 105,691,005 | 0 | 105／107 | 964.69 s | 1.549–1.596 GiB | 4.725 GiB |
+| MPI 1 rank 冷启动 | 磁盘 | 422,373,744 | 0 | 59／108 | 3,786.64 s | 0.425 GiB | 4.724 GiB |
+| MPI 1 rank 完整续算 | 磁盘 | 422,373,744 | 158,236／158,236 | 59／108 | 88.31 s | 0.424 GiB | 4.724 GiB |
+
+三次运行均正常结束，各 rank 退出码为 0。1 rank 在冷启动和完整续算中均超过默认门槛 268,435,456，摘要记录 `matrix stored on disc`。续算读完该块的全部矩阵行，两个 1-rank `.cimix` 逐字节一致。三次运行在混合流精度下的两根总能量均为 `−1794.7149725709933 Ha` 和 `−1794.4606574704967 Ha`，间隔为 `0.25431510049656936 Ha`。1 rank 与 4 ranks 的相位对齐系数最大绝对差为 `9.30e-11`，位于第 2 根的第 15 个 CSF。两根 Gram 矩阵相对单位阵的最大绝对误差为 `2.22e-15`（1 rank）和 `5.11e-15`（4 ranks）。[续算矩阵读回](../../src/apps/rci_mpi/assemble_ci_matrix.f90#L59)
+
+原始输入及三个回传包保存在工作区 `temp/Zn_I/Zn_I_as6/`。文件为 `Zn_I_AS6_J0_MPI1_cold_results.tar.gz`、`Zn_I_AS6_J0_MPI1_restart_results.tar.gz`、`Zn_I_AS6_J0_MPI4_cold_results.tar.gz`，含计算日志、摘要、混合流及逐 rank 资源记录。两份 `comparison.json` 分别在 `temp/tests/zn-as6-mpi1-review.J1NwfB/` 和 `temp/tests/zn-as6-mpi1-restart-review.mYOVg0/`。原 `.restart` 矩阵分片保留在测试机。
+
+**P1 生产规模待验收项**
+
+- **独立矩阵及逐根残差。** 从测试机 `.restart` 分片独立流式读回 Hamiltonian，核对分片合并后的矩阵位置及元素、对称性，并按 [数值对照协议](#数值对照协议) 计算两根的归一化残差。现有回传包支持基组、元素计数和混合向量验收。
+- **生产规模的其他求解路径。** 用真实输入在默认门槛下验收串行 `rci` 的磁盘冷启动与完整续算。另用自然选择 MPI 稠密内存的真实块补验该分支。两条路径已有解析夹具通过记录。
+- **多块部分续算及部署布局。** 用真实多块输入验证保留完整块、重组缺失块，核对态身份、能量、系数与残差。4-rank 稀疏内存本批完成冷启动，完整续算待验。按实际目标部署布局补验多 rank 磁盘路径、逐 rank 峰值内存和分片大小。
 
 ### P1 · Zn I 生产多根 RMCDHF 收敛与逐 rank 内存
 
@@ -195,7 +217,7 @@ Zn I AS1 的 14,551 个 CSF 分成四个偶宇称块，按统计权重优化七�
 | `rwfnestimate` · P1 本机默认网格验收完成 | 点核和有限核的默认网格均覆盖轨道导入、Thomas–Fermi、氢样初猜及正交化。Ni/Zn 高角动量夹具已通过。网格参数变化按全流程径向网格计划验收，在各建网格阶段统一设置 `RNT/H/HP/N` 并记录实际 `ACCY`。[入口](../../src/apps/rwfnestimate/rwfnestimate_main.f90) · [全流程径向网格计划](plan-0001-radial-grid-validation.md) | 已核对轨道身份、节点数、同 κ 正交、归一化及相位对齐后的 P/Q，串行和 MPI 工作流已确认首轮 RMCDHF 可读入输出。坏轨道元数据、点数与表长有明确诊断。 |
 | `rangular`、`rangular_mpi` · P1 | 核对配对工作区、计数、排序、续写和空分区。串行按 MCP 通道读取，MPI 按 rank 使用索引分片。[生成路径](../implemented/design-0017-rangular-flow-and-state.md) · [MPI MCP](../../src/lib/mpi/mpi_indexed_mcp.f90) | 逐对称块、CSF 对和积分标签核对稀疏位置、系数与相位。覆盖首阶限制、串行复用开关、错基组和分片不匹配，由相应 RMCDHF 消费端读回。 |
 | `rmcdhf`、`rmcdhf_mem`、`rmcdhf_mpi`、`rmcdhf_mem_mpi` · P0 首轮夹具，P1 多根 | 分别冻结 EOL 根、权重、初始轨道、变化轨道、阻尼和停止参数。跟踪每块矩阵装配、每轮混合更新、轨道更新次序以及缓存或收缩失效条件。普通 MPI 按当前核势入口验收，另三种目标覆盖支持的 NP 关闭、零势和非零势。[SCF 状态及顺序](../implemented/design-0019-rmcdhf-flow-and-state.md) · [变体差异](../reviews/evidence-0007-rmcdhf-memory-variant-comparison.md) · [核极化范围](../implemented/design-0022-rmcdhf-nuclear-polarization.md) | 每个变体保存同输入下的固定轮次轨迹与独立收敛轨迹。逐轮核对能量、根与权重、系数、残差、P/Q 和停止原因。MPI 分别生成与本次 rank 布局匹配的 MCP；记录各 rank 峰值内存，检查 memory 路径是否因所有权调整引入多余副本。 |
-| `rci`、`rci_mpi` · P0 续算，P1 固定轨道 | 首批完成读取及局部失败回归。随后以同轨道、同基组、同算符，分别覆盖小稠密块、稀疏矩阵乘与磁盘续算，逐一切换 Coulomb、Breit 和实际支持的质量位移、QED 选项。[块求解](../../src/apps/rci/solve_hamiltonian_blocks.f90) · [已有 Breit 回归](../../test/rci_breit.py) | 核对块维度、矩阵元素和对称性、每根残差、总能量及激发能；冷启动与续算对照态身份与系数。保存最大差异的块、根和元素位置。 |
+| `rci`、`rci_mpi` · P0 续算通过，P1 生产规模部分通过 | 小稠密块、解析存储分支及 Ni I 六种算符设置已通过。Zn I AS6 已按默认门槛通过 MPI 1 rank 磁盘冷启动和完整续算，并与 4 ranks 稀疏内存冷启动核对两根能量、系数及峰值内存。[生产规模实测](#p1--zn-i-as6-生产规模-rci) · [Breit 回归](../../test/rci_breit.py) | 生产规模仍需用矩阵分片独立核对矩阵元素、对称性和逐根残差，补齐串行默认磁盘、MPI 稠密内存、真实多块部分续算及目标部署布局。保存最大差异的块、根和元素位置。 |
 | `biorthtransform`、`biorthtransform_mpi` · P1 本机解析验收完成 | 正逆序、不等维、非法顺序、奇异重叠有生产入口回归。复用角缓存前校验来源基组、κ 分组、选定 J 和 rank 身份。[解析验收](../reviews/evidence-0027-biorthogonal-states-and-cache.md) | 已核对交叉重叠、补偿后波函数、单位算符矩阵元及混合流的来源摘要。单侧独有 κ 组已在单电子跃迁流水线补验。两套独立优化的多电子轨道仍需从双正交变换到跃迁矩阵元做端到端对照。 |
 | `rtransition`、`rtransition_mpi`、`rtransition_phase` · P1 本机验收，P2 按需去重 | 单电子固定输入已覆盖允许、禁戒、弱线和相位约定。角缓存识别两套基组、多极、J 筛选及进程布局。[谱线验收](../reviews/evidence-0028-radiative-transition-lines.md) | 已复核 E1 两规范、M1、频率因子，以及 Ni I 的 M1 和 E2。更高多极的非零矩阵元和生产模型的物理收敛另行验证。 |
 | `gj`、`gj_mpi` · P1 本机验收完成 | 已验证三个单电子 LS 态、Ni I 的 MCDHF 与固定轨道 CI，并按对称块和向量重叠匹配九根。[Landé 因子实测](../reviews/evidence-0029-lande-g-factors.md) | 已核对七个 J>0 态的普通项、反常磁矩修正及总和。覆盖根重排、缺选根、整体相位和空 rank，已对照两个算符的局部矩阵元和归约。 |
@@ -263,4 +285,5 @@ ctest --test-dir "$suite_run/check" --no-tests=error --output-on-failure -R '^(f
 | 首批 · 基线与续算 | V3 实际首轮对照、串行/MPI 合法续算、基组身份、坏记录和单 rank 失败报告 | GNU Fortran 16.2.1/OpenBLAS/Check 下，两套独立构建的 `rmcdhf`、`rmcdhf_mem` 首轮科学输出一致。补齐轨道尾部并启用 `R92RS2` 身份校验后，Check 和 Release 的串行及 MPI 1/2/4-rank 续算回归均通过。 |
 | MPI、ABI 与共享库 | 绑定和计数用例、链接库身份、错误传播、所有权及共享核差异报告 | 本机已增加 32 位边界、CSF 基组及活动系数所有权、混合流故障、Davidson 近简并和 Breit 回归。其余共享接口与部署环境继续按批核验。 |
 | 各程序的科学数值回归 | 四种 RMCDHF 各自的固定轮次/收敛记录、固定轨道 RCI、双正交及性质与跃迁分项对照 | 四种 RMCDHF 已完成小型多根、Zn I AS1 七根收敛及串行／2-rank 峰值内存对照。固定轨道 RCI 已覆盖小稠密块、解析存储分支及 Ni I 六种算符设置的双根对照。双正交已完成单电子解析和角缓存验收。辐射跃迁已完成单电子 E1/M1 及 Ni I 的 M1/E2 对照；Landé 因子已完成 LS、Ni I 态匹配和 MPI 归约对照。RHFS 已完成 A、B 及非对角元的相位、单位与归约对照。RIS4 与 FICAL 已核对 NMS、SMS、场位移及谱线总位移。密度批次已完成单电子解析和 Ni I 九根的串行与 MPI 对照。 |
+| P1 · 生产规模固定轨道 RCI | 默认存储分支、冷启动与续算数值对照、逐根残差和逐 rank 资源记录 | Zn I AS6 的 MPI 1 rank 磁盘冷启动、完整续算及 4 ranks 稀疏内存冷启动已通过。其余路径及独立残差见 [待验收项](#p1--zn-i-as6-生产规模-rci)。 |
 | 整体验收 | 候选提交的 24 配置结果、正确性告警逐项处理结论及目标部署环境报告 | 历史矩阵供追溯，候选版本另行签收 |
