@@ -166,6 +166,7 @@
         "rdensity_mpi_1",
         "rdensity_mpi_2",
         "rdensity_mpi_4",
+        "rangular_pair_coefficients",
         "rci_restart_mpi_1",
         "rci_restart_mpi_2",
         "rci_restart_mpi_4"

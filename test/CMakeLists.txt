@@ -179,6 +179,14 @@ if(Python3_Interpreter_FOUND)
             --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
         set_tests_properties(rangular_mpi_descriptors PROPERTIES TIMEOUT 180 PROCESSORS 4
             LABELS "f2018_io;f2018_mpi")
+        if(TARGET rangular)
+            add_test(NAME rangular_pair_coefficients
+                COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_pair_coefficients.py"
+                --serial $<TARGET_FILE:rangular> --mpi $<TARGET_FILE:rangular_mpi>
+                --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
+            set_tests_properties(rangular_pair_coefficients PROPERTIES TIMEOUT 180 PROCESSORS 4
+                LABELS "f2018_io;f2018_mpi")
+        endif()
     endif()
     if(TARGET rci_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME rci_mpi_breit
