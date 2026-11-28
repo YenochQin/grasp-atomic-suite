@@ -192,6 +192,21 @@ Zn I AS1 的 14,551 个 CSF 分成四个偶宇称块，按统计权重优化七�
 
 修复前，单点轨道表和重复半径可触发运行时信号。导入现在检查轨道元数据、表长、半径顺序与覆盖范围，并在拒绝输入时报告文件名。共用插值例程按源表的点数限制插值模板，保留与源表末点重合的目标网格点。两点源表只要覆盖足够的目标网格点即可通过。Check 和 Release 均通过 4 项初猜回归，包括原有 Ni/Zn 高角动量夹具。Check 另通过串行和 MPI 的状态工作流、4 项 RCI 续算回归及两项源码检查。输入、旧版复现、`metrics.log`、`check-ctest.log` 和 `release-ctest.log` 保存在工作区的 `temp/tests/rwfn-p1.dRQXeT/`。[导入检查](../../src/apps/rwfnestimate/estimate_from_saved_orbitals.f90) · [共用径向插值](../../src/lib/core/radial_orbital_interpolation.f90)
 
+### P1 · 串行和 MPI 角系数及相位
+
+2026-11-28，以 Suite `17ac3842` 的计算代码为基线，在 macOS arm64、GNU Fortran 16.2.0、Open MPI 5.0.11 和 LP64 OpenBLAS 0.3.34 下完成本机数值对照。`f2018-check` 与 `f2018-release` 使用同一 V3 夹具，含一个闭合 `1s` 核壳及两个价电子。四个 `J^π` 块 `0+`、`2+`、`1-` 和 `1+` 分别有 5、2、3 和 1 个 CSF。串行通道文件作为同配置对照，按块、CSF 行列对、积分标签与通道核对 MPI 1、2、4 ranks 索引分片中的每个稀疏位置和带符号系数。比较保留同一键下的多重贡献。4 ranks 下 `1+` 块有 3 个空分片。[逐 CSF 对回归](../../test/rangular/test_pair_coefficients.py) · [MCP 比较规则](../implemented/design-0024-mcp-compare.md) · [必需测试清单](../../test/f2018/required.json)
+
+| 相互作用 | 各块稀疏位置数 | T 与各秩 V 的贡献数 | 各 MPI 布局对串行的最大绝对差 |
+| --- | --- | --- | --- |
+| 全相互作用 | 15、3、6、1 | 2、10、12、5、0 | 0 |
+| 一阶限制，零阶 CSF 数 `[1, 2, 1, 1]` | 9、3、5、1 | 1、7、7、4、0 | 0 |
+
+一阶限制从全相互作用结果中只移除 7 个两侧均为一阶 CSF 的非对角位置及其贡献。独立解析对照覆盖 `2s 3s` 的 `J=0`、`J=1` 库仑交换系数 `+1`、`−1`，`2s² ↔ 3s²` 的 `+1`，以及 `2s² ↔ 2s 3s (J=0)` 的一体 `+√2` 和闭壳层交换 `−√2`。两种构建的解析最大绝对差为 `4.44e-16`。串行多块按通道续写和 MPI 索引分片均完整读回。中断后续算仍无可用入口。[生成和续写路径](../implemented/design-0017-rangular-flow-and-state.md)
+
+两种配置各通过 19 项相关 CTest，覆盖串行复用开关、MPI 描述符与空分片、MCP 通道及四种 RMCDHF 的合法读回。索引分片回归拒绝同尺寸异序基组、错误 rank、不同批次以及缺失或截断分片。本机的构建日志、`check-ctest.log` 和 `release-ctest.log` 在工作区 `temp/tests/angular-p1.9OOJw8/`。[串行复用回归](../../test/rangular/test_reuse.py) · [MPI 路径回归](../../test/test_rmcdhf_mcp_paths.py) · [状态工作流](../../test/test_state_workflow.py)
+
+**串行错基组验收待完成。** 用 MPI 路径回归的 5-CSF 双块夹具，只反排第一个块的 4 个 CSF，保留串行 MCP、初始轨道和其余输入。两种构建下 `rmcdhf` 和 `rmcdhf_mem` 都接受了该输入并写出混合流。Check 中第一个块的终轮能量从 `−774.686229925 Ha` 变为 `−774.645360936 Ha`。串行顺序 MCP 暂无 CSF 顺序摘要。后续须绑定整套通道的基组身份，在两个串行消费端求解前拒绝不符输入。复现结果见同一目录的 `serial-basis-probe.log` 和 `serial-basis/`。[串行通道读入](../../src/apps/rmcdhf/connect_mcp_files.f90) · [串行内存版读入](../../src/apps/rmcdhf_mem/connect_mcp_files.f90)
+
 ## 后续批次与共享库
 
 先用第一批夹具保护读写和失败语义，再迁移通信接口。改动共用矩阵、轨道或角系数之前，先取得相应消费者的固定输入数值基线。单个子项目可按自身依赖推进。以下路径以实现库为单位；描述符的 Rust 端和 Fortran 调用端共同验收。
@@ -215,7 +230,7 @@ Zn I AS1 的 14,551 个 CSF 分成四个偶宇称块，按统计权重优化七�
 | 应用目标 | 工作项 | 退出条件 |
 | --- | --- | --- |
 | `rwfnestimate` · P1 本机默认网格验收完成 | 点核和有限核的默认网格均覆盖轨道导入、Thomas–Fermi、氢样初猜及正交化。Ni/Zn 高角动量夹具已通过。网格参数变化按全流程径向网格计划验收，在各建网格阶段统一设置 `RNT/H/HP/N` 并记录实际 `ACCY`。[入口](../../src/apps/rwfnestimate/rwfnestimate_main.f90) · [全流程径向网格计划](plan-0001-radial-grid-validation.md) | 已核对轨道身份、节点数、同 κ 正交、归一化及相位对齐后的 P/Q，串行和 MPI 工作流已确认首轮 RMCDHF 可读入输出。坏轨道元数据、点数与表长有明确诊断。 |
-| `rangular`、`rangular_mpi` · P1 | 核对配对工作区、计数、排序、续写和空分区。串行按 MCP 通道读取，MPI 按 rank 使用索引分片。[生成路径](../implemented/design-0017-rangular-flow-and-state.md) · [MPI MCP](../../src/lib/mpi/mpi_indexed_mcp.f90) | 逐对称块、CSF 对和积分标签核对稀疏位置、系数与相位。覆盖首阶限制、串行复用开关、错基组和分片不匹配，由相应 RMCDHF 消费端读回。 |
+| `rangular`、`rangular_mpi` · P1 本机数值验收通过，串行身份校验待完成 | 已核对各块配对、计数、排序、通道续写及 MPI 空分片。串行按 MCP 通道读取，MPI 按 rank 使用索引分片。[逐 CSF 对实测](#p1--串行和-mpi-角系数及相位) | 全相互作用和一阶限制均逐 CSF 对核对了稀疏位置、积分标签、带符号系数及解析相位。串行复用开关和四种 RMCDHF 合法读回已通过。MPI 拒绝异序基组及身份不符分片，串行的同尺寸异序回归待补。 |
 | `rmcdhf`、`rmcdhf_mem`、`rmcdhf_mpi`、`rmcdhf_mem_mpi` · P0 首轮夹具，P1 多根 | 分别冻结 EOL 根、权重、初始轨道、变化轨道、阻尼和停止参数。跟踪每块矩阵装配、每轮混合更新、轨道更新次序以及缓存或收缩失效条件。普通 MPI 按当前核势入口验收，另三种目标覆盖支持的 NP 关闭、零势和非零势。[SCF 状态及顺序](../implemented/design-0019-rmcdhf-flow-and-state.md) · [变体差异](../reviews/evidence-0007-rmcdhf-memory-variant-comparison.md) · [核极化范围](../implemented/design-0022-rmcdhf-nuclear-polarization.md) | 每个变体保存同输入下的固定轮次轨迹与独立收敛轨迹。逐轮核对能量、根与权重、系数、残差、P/Q 和停止原因。MPI 分别生成与本次 rank 布局匹配的 MCP；记录各 rank 峰值内存，检查 memory 路径是否因所有权调整引入多余副本。 |
 | `rci`、`rci_mpi` · P0 续算通过，P1 生产规模部分通过 | 小稠密块、解析存储分支及 Ni I 六种算符设置已通过。Zn I AS6 已按默认门槛通过 MPI 1 rank 磁盘冷启动和完整续算，并与 4 ranks 稀疏内存冷启动核对两根能量、系数及峰值内存。[生产规模实测](#p1--zn-i-as6-生产规模-rci) · [Breit 回归](../../test/rci_breit.py) | 生产规模仍需用矩阵分片独立核对矩阵元素、对称性和逐根残差，补齐串行默认磁盘、MPI 稠密内存、真实多块部分续算及目标部署布局。保存最大差异的块、根和元素位置。 |
 | `biorthtransform`、`biorthtransform_mpi` · P1 本机解析验收完成 | 正逆序、不等维、非法顺序、奇异重叠有生产入口回归。复用角缓存前校验来源基组、κ 分组、选定 J 和 rank 身份。[解析验收](../reviews/evidence-0027-biorthogonal-states-and-cache.md) | 已核对交叉重叠、补偿后波函数、单位算符矩阵元及混合流的来源摘要。单侧独有 κ 组已在单电子跃迁流水线补验。两套独立优化的多电子轨道仍需从双正交变换到跃迁矩阵元做端到端对照。 |
