@@ -199,15 +199,15 @@ def main() -> int:
     parser.add_argument("--reference-bindir", type=Path, required=True)
     parser.add_argument("--candidate-bindir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--solvers", nargs="+", choices=("rmcdhf", "rmcdhf_mem"), default=["rmcdhf", "rmcdhf_mem"],
-                        help="Explicit partial scope is recorded; the default requires both solvers")
+    parser.add_argument("--solvers", nargs="+", choices=("rmcdhf", "rmcdhf_mem"), default=["rmcdhf"],
+                        help="Compare the standard solver by default; select rmcdhf_mem for archived builds")
     args = parser.parse_args()
     output = args.output.resolve()
     reference, candidate = args.reference_bindir.resolve(), args.candidate_bindir.resolve()
     if reference == candidate:
         parser.error("Reference and candidate must be independent build directories")
     output.mkdir(parents=True, exist_ok=False)
-    report: dict = {"status": "running", "solvers": args.solvers, "full_serial_scope": set(args.solvers)=={"rmcdhf","rmcdhf_mem"},
+    report: dict = {"status": "running", "solvers": args.solvers, "full_serial_scope": "rmcdhf" in args.solvers,
                     "threads": THREADS, "results": {}}
     try:
         inputs = output / "inputs"

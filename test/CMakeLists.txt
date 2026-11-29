@@ -61,7 +61,7 @@ if(Python3_Interpreter_FOUND)
     find_program(GRASP_TEST_MAKE NAMES gmake make)
     if(GRASP_TEST_MAKE)
         string(JOIN " " make_lapack ${LAPACK_LINKER_FLAGS} ${LAPACK_LIBRARIES} ${BLAS_LINKER_FLAGS} ${BLAS_LIBRARIES})
-        foreach(app rangular rangular_mpi rmcdhf rmcdhf_mpi biorthtransform_mpi rtransition_mpi)
+        foreach(app rwfnestimate rangular rangular_mpi rmcdhf rmcdhf_mpi biorthtransform_mpi rtransition_mpi)
             if(TARGET ${app})
                 add_test(NAME legacy_make_${app} COMMAND "${Python3_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/test_legacy_make.py" ${app} "${GRASP_TEST_MAKE}"
@@ -151,10 +151,10 @@ if(Python3_Interpreter_FOUND)
             set_tests_properties(descriptor_v3_calculations_mpi PROPERTIES PROCESSORS 2 TIMEOUT 180)
         endif()
     endif()
-    if(TARGET rwfnestimate AND TARGET rangular AND TARGET rmcdhf_mem AND TARGET rci)
+    if(TARGET rwfnestimate AND TARGET rangular AND TARGET rmcdhf AND TARGET rci)
         add_test(NAME state_workflow_serial COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:rwfnestimate>)
-        if(TARGET rangular_mpi AND TARGET rmcdhf_mem_mpi AND TARGET rci_mpi AND MPIEXEC_EXECUTABLE)
+        if(TARGET rangular_mpi AND TARGET rmcdhf_mpi AND TARGET rci_mpi AND MPIEXEC_EXECUTABLE)
             add_test(NAME state_workflow_mpi COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:rwfnestimate>
                 --mpiexec "${MPIEXEC_EXECUTABLE}")

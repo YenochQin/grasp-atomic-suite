@@ -158,12 +158,6 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
     assert {b"group", b"DA", b"YA", b"XA", b"H", b"multiplier", b"radial"} <= stages
     print(f"Two MPI ranks, two iterations: potential record bytes = {total_reads}")
 
-    memory_solver = binaries / "rmcdhf_mem_mpi"
-    if memory_solver.is_file():
-        work = shutil.copytree(indexed, root / "memory-scf")
-        execute([*launcher, str(memory_solver)], work, ANSWERS, name="scf")
-        assert (work / "case.mix").stat().st_size > 0 and (work / "case.wfn").stat().st_size > 0
-
     reordered = root / "reordered"
     make_basis(reordered, reversed_order=True)
     for name, expected in [
@@ -207,8 +201,6 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
                 stream.seek(-24, os.SEEK_END)
                 stream.write(struct.pack("=q", generation))
         execute([*launcher, solver], work, ANSWERS, name="scf", failure=expected)
-        if name in {"group", "truncated"} and memory_solver.is_file():
-            execute([*launcher, str(memory_solver)], work, ANSWERS, name="memory-scf", failure=expected)
 
 
 def run_format_probe(root: Path, probe: Path, mpiexec: str) -> None:

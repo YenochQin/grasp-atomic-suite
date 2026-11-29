@@ -29,7 +29,7 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(prefix="input-contract-") as temporary:
         work = Path(temporary)
-        for variant in ("rmcdhf", "rmcdhf_mem", "rmcdhf_mpi", "rmcdhf_mem_mpi"):
+        for variant in ("rmcdhf", "rmcdhf_mpi"):
             text = source(f"src/apps/{variant}/assemble_orbital_potential_coefficients.f90",
                           f"src/apps/{variant}/setcof.f90", f"src/appl/{variant}/setcof.f90")
             statements = re.findall(r"^\s*real[^\n]*,\s*parameter\s*::\s*eps\s*=[^\n]+", text, re.I | re.M)

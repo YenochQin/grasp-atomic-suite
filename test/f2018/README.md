@@ -23,7 +23,7 @@ descriptors and write the current radial and mixing streams. It prepares a
 synthetic finite-nucleus Z=10 `1s^2` descriptor and header with the V3
 `RCSFS_TEST_CLI`, copies the same input bytes to each run directory, runs
 preparation followed by **one SCF iteration**, and compares binary
-wavefunction/mixing/MCP outputs for the two retained original serial RMCDHF variants. Match compiler,
+wavefunction/mixing/MCP outputs for the serial `rmcdhf` solver. Match compiler,
 math library, options and thread counts; the script does not certify the supplied
 binary directories' provenance automatically.
 
@@ -80,7 +80,7 @@ see [retirement scope](../../docs/implemented/adr-0002-retire-strict-and-diagnos
 
 The current suite also registers:
 
-- `f2018_weights_*`: four production RMCDHF weight readers, with equal, standard,
+- `f2018_weights_*`: the shared RMCDHF weight reader, with equal, standard,
   custom and retry inputs. A test-only integer poison exposes the former undefined
   read extent; no production default initialization is added.
 - `f2018_rk_count_*`: the serial and MPI RCI Slater-integral tabulation routines with a counted SLATER seam,
@@ -246,12 +246,11 @@ without running atomic calculations.
 
 ## Production CI damping branch
 
-`ci_damping.F90` compiles the four retained RMCDHF matrix implementations with controlled
+`ci_damping.F90` compiles the serial and MPI RMCDHF matrix implementations with controlled
 assembly/eigensolver/input seams and the real BLAS library. It checks FIRST,
 nonzero two-root damping/Schmidt orthogonalization, a zero-damping control,
 nonzero block offsets and finite normalized orthogonal outputs. The full MPI
-configuration registers eight tests, with two serial cases and two MPI variants
-at 1/2/4 ranks. The fixture also exercises the MPI IENDC allocation's required
+configuration registers one serial case and MPI cases at 1, 2 and 4 ranks. The fixture also exercises the MPI IENDC allocation's required
 zero lower bound. End-to-end validation uses separate SCF and RCI fixtures.
 
 ## Complete first-sweep comparison
@@ -264,10 +263,8 @@ are normalized, including the legacy seconds line following `Wall time:`. Warnin
 values and stop states remain significant. Every failure leaves a structured
 `comparison.json` and the available input/output logs.
 
-The default comparison exercises both solvers. The current serial memory solver
-also runs on macOS. To compare an older build that requires Linux
-`/proc/meminfo`, use Linux or apply the same host-memory logging change to
-both builds and record that adjustment.
+The default comparison runs `rmcdhf`. To include the memory variant when both archived
+builds provide it, pass `--solvers rmcdhf rmcdhf_mem`.
 Reference and candidate binary directories must be different. Their compiler,
 math library and flags still need independent verification; executable hashes
 are identities, not an automatic proof of matching build provenance.

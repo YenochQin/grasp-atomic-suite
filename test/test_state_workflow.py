@@ -63,7 +63,8 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
 
     suffix = "_mpi" if launcher else ""
     previous_files: dict[Path, bytes] = {}
-    for name, solver in (("N", "rmcdhf"), ("N_3s", "rmcdhf_mem")):
+    solver = "rmcdhf" + suffix
+    for name in ("N", "N_3s"):
         text = permanent / f"{name}.c"
         text.write_text(CSF if name == "N" else CSF.replace("2s", "3s"))
         descriptors(text)
@@ -79,7 +80,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         previous_files.update({path: path.read_bytes() for path in pair})
         run("rwfnestimate", f"{name}\ny\n2\n*\n")
         run("rangular" + suffix, name + ("\nn\n" if launcher else "\ny\n"))
-        run(solver + suffix, f"{name}\ny\n1\n1s\n\n1\n")
+        run(solver, f"{name}\ny\n1\n1s\n\n1\n")
         run(
             "rci" + suffix,
             f"y\n{name}\n" + ("n\n" if launcher else "") + "n\n" * 6 + "1\n",
@@ -227,14 +228,13 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     root_requirement = "Block 2 (0-) requires at least one valid ASF root"
     missing_root = "Missing ASF selection. " + root_requirement
     blank_selections = ["\n", " \t\n"]
-    for solver in ("rmcdhf", "rmcdhf_mem"):
-        run(solver + suffix, "blocks\ny\n1-2\n1\n1\n1s\n\n1\n")
-        path = permanent / "blocks.mix"
-        check_roots(path)
-        original = path.read_bytes()
-        for blank_selection in blank_selections:
-            run(solver + suffix, "blocks\ny\n1\n" + blank_selection, failure=missing_root)
-            assert path.read_bytes() == original
+    run(solver, "blocks\ny\n1-2\n1\n1\n1s\n\n1\n")
+    path = permanent / "blocks.mix"
+    check_roots(path)
+    original = path.read_bytes()
+    for blank_selection in blank_selections:
+        run(solver, "blocks\ny\n1\n" + blank_selection, failure=missing_root)
+        assert path.read_bytes() == original
 
     ci_answers = "y\nblocks\n" + ("n\n" if launcher else "") + "n\n" * 6
     run("rci" + suffix, ci_answers + "1\t2\n1\n")
@@ -268,9 +268,8 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
             flags_index = 5 if channel.name == "blocks.mcp.30" else 2
             data[flags_index] = struct.pack("=i", 1) + data[flags_index][4:]
             write_records(channel, data)
-    for solver in ("rmcdhf", "rmcdhf_mem"):
-        run(solver + suffix, "blocks\ny\n1\n1\n1\n1s\n\n1\n",
-            failure="Regenerate diagonal-only MCP")
+    run(solver, "blocks\ny\n1\n1\n1\n1s\n\n1\n",
+        failure="Regenerate diagonal-only MCP")
 
 
 if __name__ == "__main__":

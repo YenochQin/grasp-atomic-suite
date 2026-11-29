@@ -14,8 +14,7 @@ import tempfile
 
 def candidates() -> list[tuple[str, str, int]]:
     cases = [(f"src/apps/{name}/{routine}.f90", "0.001", 1)
-             for name, routine in (("rmcdhf", "run_scf_iterations"), ("rmcdhf_mem", "run_scf_iterations"),
-                                   ("rmcdhf_mpi", "run_scf_iterations_mpi"), ("rmcdhf_mem_mpi", "run_scf_iterations_mpi"))]
+             for name, routine in (("rmcdhf", "run_scf_iterations"), ("rmcdhf_mpi", "run_scf_iterations_mpi"))]
     cases += [("src/apps/rwfnestimate/generate_initial_radial_wavefunctions.f90", "0.05", 1),
               ("src/apps/rwfnestimate/solve_homogeneous_radial_equation.f90", "0.1e00", 1),
               ("src/apps/rwfnestimate/solve_homogeneous_radial_equation.f90", "0.2e00", 2)]

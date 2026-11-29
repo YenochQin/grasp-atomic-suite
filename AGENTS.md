@@ -37,7 +37,8 @@ pointing to the files at those revisions.
 
 ### Shared libraries and retained programs
 
-The supported ordinary RMCDHF programs are `rmcdhf{,_mem,_mpi,_mem_mpi}`.
+The Suite builds `rmcdhf` and `rmcdhf_mpi`. It retains the sources of
+`rmcdhf_mem` and `rmcdhf_mem_mpi` outside the build.
 The rejected `rmcdhf_orbopt*`,
 `rmcdhf_mem_strict_mpi`, and `rmcdhf_mem_diag_mpi` programs are retired; historical
 documents are not authorization to restore them. See [retirement scope](docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md).

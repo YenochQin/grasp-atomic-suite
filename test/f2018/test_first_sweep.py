@@ -69,7 +69,7 @@ class FirstSweepTests(unittest.TestCase):
             dirs = [root / 'reference' / (mode if both else 'good'), root / 'candidate' / mode]
             for directory in dirs:
                 directory.mkdir(parents=True)
-                for name in ('rwfnestimate', 'rangular', 'rmcdhf', 'rmcdhf_mem'):
+                for name in ('rwfnestimate', 'rangular', 'rmcdhf'):
                     binary = directory / name
                     binary.write_text('#!'+sys.executable+'\n'+PRODUCER)
                     binary.chmod(0o700)

@@ -58,7 +58,7 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 | `rdensity` | `src/apps/rdensity` | `rdensity`, `rdensity_mpi` | Radial electron densities and statistically averaged natural orbitals; see [implementation and validation](docs/implemented/design-0026-rdensity-mpi.md). |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | Relativistic isotope-shift program. It computes normal mass shift, specific mass shift, and field-shift electronic factors, writing source-specific isotope-shift reports and angular intermediate data. |
 | `fical` | `src/apps/isotope` | `fical` | Standalone [line isotope-shift postprocessor](src/apps/isotope/README.md#fical) for pairs of RIS4 reports. |
-| GRASP RMCDHF | `src/apps/rmcdhf`, `rmcdhf_mem`, `rmcdhf_mpi`, `rmcdhf_mem_mpi` | `rmcdhf`, `rmcdhf_mem`, `rmcdhf_mpi`, `rmcdhf_mem_mpi` | Serial and MPI solvers based on GRASP, with standard and in-memory MCP paths. See the [solver flow and source references](docs/implemented/design-0019-rmcdhf-flow-and-state.md). |
+| GRASP RMCDHF | `src/apps/rmcdhf`, `rmcdhf_mem`, `rmcdhf_mpi`, `rmcdhf_mem_mpi` | `rmcdhf`, `rmcdhf_mpi` | Suite builds the standard solvers and retains both in-memory variants as source. See the [solver flow and source references](docs/implemented/design-0019-rmcdhf-flow-and-state.md). |
 
 The rejected strict/diagnostic RMCDHF variants have been [removed](docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md), together with their dedicated tests and runtime entry points.
 
@@ -104,12 +104,11 @@ The default install prefix is `<build>/install`; use `--prefix PATH` or
 install or overwrite source `bin/`. Use `f2018-check` or `f2018-audit` to run
 [strict acceptance on GNU Fortran 16](test/f2018/README.md).
 
-The resulting executables are in `<build>/bin`, including `rwfnestimate`, the four
-ordinary RMCDHF programs, MPI property programs, `rangular`, `rangular_mpi` and `jj2lsj_omp`.
+The resulting executables are in `<build>/bin`, including `rwfnestimate`, `rmcdhf`, `rmcdhf_mpi`, MPI property programs, `rangular`, `rangular_mpi` and `jj2lsj_omp`.
 Explicit `--no-serial`, `--no-mpi` or `--no-openmp`
 options select a smaller build; `--serial` remains accepted for compatibility.
 
-To build the four original RMCDHF programs and all property programs together:
+To build serial and MPI RMCDHF alongside the property programs, run
 
 ```fish
 cmake -S . -B build-all -DGRASP_ENABLE_MPI=ON -DGRASP_BUILD_SERIAL_APPS=ON \
@@ -175,11 +174,11 @@ enter the same name at each `Name of state:` prompt. For example, the state
 | --- | --- | --- |
 | `rwfnestimate` | `name_header.toml` | `name.initial.wfn` (initial radial orbitals) |
 | `rangular` | `name_desc.parquet` and its header | `name.mcp.NN`, `name.rangular.log` |
-| `rmcdhf` and `rmcdhf_mem` | Same descriptor pair, `name.initial.wfn`, `name.mcp.NN` | `name.wfn` (optimized orbitals), `name.mix` (OL/EOL mixing), `name.rmcdhf.summary`, `name.rmcdhf.log` |
+| `rmcdhf` | Same descriptor pair, `name.initial.wfn`, `name.mcp.NN` | `name.wfn` (optimized orbitals), `name.mix` (OL/EOL mixing), `name.rmcdhf.summary`, `name.rmcdhf.log` |
 | `rci` | Same descriptor pair and `name.wfn` | `name.cimix` (CI mixing), `name.cisum`, `name.cilog`, `name.rci.restart` |
 
 MPI uses the same state name. Each `rangular_mpi` rank writes `name.mpi.mcpidx` in
-its scratch directory. Run `rmcdhf_mpi` or `rmcdhf_mem_mpi` with the same basis
+its scratch directory. Run `rmcdhf_mpi` with the same basis
 and rank layout. For existing caches, restart files and MCP data, see
 [file naming and migration](docs/implemented/design-0034-cache-restart-mcp-names.md).
 The descriptor and radial files live in the permanent I/O directory, and the

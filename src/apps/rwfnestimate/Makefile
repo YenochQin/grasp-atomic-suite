@@ -1,48 +1,41 @@
-EXE=${GRASP}/bin/rwfnestimate
-LIBS=-L ${GRASP}/lib/ -lrang90 -l9290 -lgrasp_shared
-FC_MODULES= -I ${GRASP}/src/lib/spin_angular -I ${GRASP}/src/lib/core -I ${GRASP}/src/lib/grasp_shared
+APP_NAME = rwfnestimate
+EXE = $(GRASP)/bin/$(APP_NAME)
+APP_LIBRARIES = spin_angular breit_angular_support core grasp_shared
+APP_FC = $(FC)
+APP_FFLAGS = $(FC_FLAGS)
+APP_LDFLAGS = $(FC_LD)
 
-OBJS= \
+OBJS = \
+	rwfnestimate_input.o \
 	integrate_radial_tail.o \
-	 \
 	integrate_homogeneous_radial_segment.o \
-	 \
 	solve_homogeneous_radial_equation.o \
-	 \
 	estimate_hydrogenic_orbitals.o \
-	 \
 	estimate_from_saved_orbitals.o \
-	 \
 	estimate_thomas_fermi_orbitals.o \
-	 \
 	build_thomas_fermi_potential.o \
-	 \
 	print_uninitialized_orbitals.o \
-	 \
 	set_hydrogenic_screening.o \
-	 \
 	configure_debug_output.o \
-	 \
 	open_summary_file.o \
-	 \
 	write_input_summary.o \
-	 \
 	write_initial_wavefunction_summary.o \
-	 \
 	write_initial_radial_wavefunctions.o \
-	 \
 	generate_initial_radial_wavefunctions.o \
-	 \
 	read_calculation_options.o \
-	 \
 	rwfnestimate_main.o
 
-$(EXE): $(OBJS)
-	$(FC) -o $@ $? $(FC_LD) $(LIBS) $(LAPACK_LIBS)
+include ../../lib/legacy-application.mk
 
-%.o: %.f90
-	$(FC) -c $(FC_FLAGS) $(FC_MODULES) -o $@ $<
+ifeq ($(shell uname -s),Darwin)
+APP_LDFLAGS += -Wl,-dead_strip
+else ifeq ($(shell uname -s),Linux)
+APP_LDFLAGS += -Wl,--gc-sections
+endif
 
-clean:
-	-@rm $(EXE)
-	-@rm *.o *.mod
+solve_homogeneous_radial_equation.o: integrate_homogeneous_radial_segment.o integrate_radial_tail.o
+estimate_thomas_fermi_orbitals.o: solve_homogeneous_radial_equation.o
+generate_initial_radial_wavefunctions.o: build_thomas_fermi_potential.o print_uninitialized_orbitals.o \
+    estimate_from_saved_orbitals.o estimate_thomas_fermi_orbitals.o estimate_hydrogenic_orbitals.o \
+    write_initial_wavefunction_summary.o
+rwfnestimate_main.o: $(filter-out rwfnestimate_main.o,$(OBJS))

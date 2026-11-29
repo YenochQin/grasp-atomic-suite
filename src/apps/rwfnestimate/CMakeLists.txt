@@ -19,6 +19,7 @@ add_executable(rwfnestimate
     rwfnestimate_main.f90
 )
 target_link_libraries_Fortran(rwfnestimate PUBLIC spin_angular core grasp_shared)
+install(TARGETS rwfnestimate DESTINATION bin/)
 
 # Keep the header parser and discard the unused Parquet code in the Rust archive.
 include(CheckLinkerFlag)
@@ -31,5 +32,3 @@ check_linker_flag(Fortran "${rwfnestimate_dead_strip}" GRASP_RWFNESTIMATE_DEAD_S
 if(GRASP_RWFNESTIMATE_DEAD_STRIP)
     target_link_options(rwfnestimate PRIVATE "${rwfnestimate_dead_strip}")
 endif()
-
-install(TARGETS rwfnestimate DESTINATION bin/)

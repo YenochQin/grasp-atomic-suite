@@ -38,8 +38,8 @@ show_next_steps() {
           $(cache_value GRASP_ENABLE_MPI) == ON &&
           $(cache_value GRASP_JJ2LSJ_OPENMP) == ON &&
           $(cache_value GRASP_BUILD_CSFG) == OFF ]]; then
-        build_scope="ALL NON-CSFG PROGRAMS: serial + MPI + OpenMP"
-        compile_description="Compile ALL non-CSFG programs, including rwfnestimate"
+        build_scope="ALL ENABLED PROGRAMS: serial + MPI + OpenMP"
+        compile_description="Compile all enabled programs, including rwfnestimate"
     fi
     cat <<EOF
 
@@ -94,7 +94,7 @@ show_help() {
         python_option=" -DPython3_EXECUTABLE=$(fish_quote "$shared_python")"
     fi
     cat <<EOF
-Configure ALL non-CSFG programs: serial, MPI and jj2lsj OpenMP.
+Configure the supported serial, MPI and jj2lsj OpenMP programs.
 This includes rwfnestimate. Compilation is the next step shown after configuration.
 
 Usage: ./configure.sh [options] [-DNAME=VALUE ...]

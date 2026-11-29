@@ -48,7 +48,6 @@
         "f2018_first_sweep_driver",
         "f2018_matrix_warnings_driver",
         "f2018_ci_damping_rmcdhf",
-        "f2018_ci_damping_rmcdhf_mem",
         "f2018_davidson_contracts",
         "f2018_davidson_early",
         "f2018_davidson_cluster",
@@ -56,9 +55,7 @@
         "f2018_rk_count",
         "f2018_rci_breit_cutoff",
         "f2018_weights_rmcdhf",
-        "f2018_weights_rmcdhf_mem",
         "f2018_weights_rmcdhf_mpi",
-        "f2018_weights_rmcdhf_mem_mpi",
         "f2018_input_precision",
         "rlevels_file_output",
         "fical_mixed_mass_shift_units"
@@ -81,8 +78,7 @@
         "biorthtransform",
         "rtransition",
         "rtransition_phase",
-        "rmcdhf",
-        "rmcdhf_mem"
+        "rmcdhf"
       ],
       "tests": [
         "biorthogonal_states_serial",
@@ -119,8 +115,7 @@
         "rci_mpi",
         "biorthtransform_mpi",
         "rtransition_mpi",
-        "rmcdhf_mpi",
-        "rmcdhf_mem_mpi"
+        "rmcdhf_mpi"
       ],
       "tests": [
         "biorthogonal_states_mpi",
@@ -184,32 +179,16 @@
       ]
     },
     {
-      "name": "ci_rmcdhf_mem_mpi",
-      "requires": [
-        "mpi"
-      ],
-      "targets": [],
-      "tests": [
-        "f2018_ci_damping_rmcdhf_mem_mpi_1",
-        "f2018_ci_damping_rmcdhf_mem_mpi_2",
-        "f2018_ci_damping_rmcdhf_mem_mpi_4"
-      ]
-    },
-    {
       "name": "input_io_serial",
       "requires": [
         "serial"
       ],
       "targets": [
         "test.mcp_io_rmcdhf",
-        "test.mcp_io_rmcdhf_mem",
-        "test.mcp_memory_rmcdhf_mem",
         "test.csf_record_biorthtransform"
       ],
       "tests": [
         "f2018_mcp_io_rmcdhf",
-        "f2018_mcp_io_rmcdhf_mem",
-        "f2018_mcp_memory_rmcdhf_mem",
         "f2018_csf_record_biorthtransform"
       ]
     },
