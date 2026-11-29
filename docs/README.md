@@ -62,7 +62,7 @@
 | [RMCDHF 的 MCP 读取优化实施计划](plans/plan-0005-rmcdhf-mcp-production-io.md) | 阶段 0–2 已通过本地回归。阶段 3 已完成 Zn I 矩阵分段和逐轮驻留诊断，Cd I 冷态 A→C 和 C→A 均确认一轮 EOL 的收益。生成期磁盘峰值、内存预算和 B 对照仍待验收。 |
 | [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 诊断计划，D0 首版已实现；普通/memory MPI 在大规模 CSF 下全程反复 D 状态；记录单节点条件、SETLAG 冻结侧冗余和 Davidson 候选。普通 MPI 已有 MCP 阶段计时。服务器联合采样、扩展性与根因诊断待完成。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
-| [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。四种 RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存，固定轨道 RCI 已核对 Ni I 双根的稀疏内存与磁盘结果。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。 |
+| [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。四种 RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存。P1 生产规模固定轨道 RCI 验收已完成，覆盖默认存储分支、完整与部分续算，以及单节点 8-rank 默认磁盘运行。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。下一项为[串行 MCP 基组身份校验](plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序)。 |
 
 ## 实施过程记录
 
