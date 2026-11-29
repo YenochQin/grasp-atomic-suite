@@ -33,7 +33,7 @@ def check(app: str, make: str, modules: Path, archives: Path, fc: str, mpifc: st
         retired = {
             "biorthtransform_mpi": ("sort_biorthogonal_mcp_interface", "invert_dense_submatrix_interface",
                                     "build_subshell_transformation_matrix_interface"),
-            "rtransition_mpi": ("sort_transition_angular_coefficients_interface",),
+            "rtransition_mpi": ("sort_transition_angular_coefficients_interface", "transition_lsj_probability"),
         }
         command = [make, "-j4", f"GRASP={installed.parent}", f"FC={fc}", f"FC_MPI={mpifc}", f"LAPACK_LIBS={lapack}"]
         subprocess.run(command, cwd=src, check=True)

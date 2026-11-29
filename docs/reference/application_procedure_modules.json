@@ -3853,9 +3853,9 @@
       "procedure": "write_input_summary"
     },
     {
-      "implementation": "src/lib/transition_common/write_lsj_transition_probability.f90",
+      "implementation": "src/lib/transition_common/transition_lsj_probability.f90",
       "interface": "src/apps/rtransition/write_lsj_transition_probability_interface.f90",
-      "module": "write_lsj_transition_probability_interface",
+      "module": "transition_lsj_probability",
       "original_body": "src/apps/rtransition/write_lsj_transition_probability.f90",
       "procedure": "write_lsj_transition_probability"
     },
@@ -4112,9 +4112,9 @@
       "procedure": "write_input_summary"
     },
     {
-      "implementation": "src/lib/transition_common/write_lsj_transition_probability.f90",
+      "implementation": "src/lib/transition_common/transition_lsj_probability.f90",
       "interface": "src/apps/rtransition_mpi/write_lsj_transition_probability_interface.f90",
-      "module": "write_lsj_transition_probability_interface",
+      "module": "transition_lsj_probability",
       "original_body": "src/apps/rtransition_mpi/write_lsj_transition_probability.f90",
       "procedure": "write_lsj_transition_probability"
     },
@@ -4371,9 +4371,9 @@
       "procedure": "write_input_summary"
     },
     {
-      "implementation": "src/lib/transition_common/write_lsj_transition_probability.f90",
+      "implementation": "src/lib/transition_common/transition_lsj_probability.f90",
       "interface": "src/apps/rtransition_phase/write_lsj_transition_probability_interface.f90",
-      "module": "write_lsj_transition_probability_interface",
+      "module": "transition_lsj_probability",
       "original_body": "src/apps/rtransition_phase/write_lsj_transition_probability.f90",
       "procedure": "write_lsj_transition_probability"
     },

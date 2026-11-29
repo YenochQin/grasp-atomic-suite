@@ -12,6 +12,7 @@ function(retire_moved_lsj_modules)
     retire_fortran_modules("rtransition;rtransition_phase;transition_serial;rtransition_mpi"
         load_final_lsj_labels_interface load_initial_lsj_labels_interface write_lsj_transition_probability_interface
     )
+    retire_fortran_modules("transition_common" write_lsj_transition_probability_interface)
 endfunction()
 
 # Plan 0007, step 3.

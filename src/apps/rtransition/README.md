@@ -11,13 +11,15 @@
 
 串行、phase 和 MPI 版的旧 Makefile 都从 `GRASP` 指定的 Suite 构建目录或安装前缀读取静态库和 Fortran 模块。用 `FC` 或 `FC_MPI` 选择与库兼容的编译器，用 `LAPACK_LIBS` 提供 LP64 BLAS/LAPACK 参数。[共享构建规则](../../lib/legacy-application.mk)
 
-启用 `GRASP_BUILD_SERIAL_APPS` 时，构建 `transition_serial` 会同时构建 `transition_common`。从任一子库目录安装都会更新两个归档和对应的 Fortran 模块，再清理旧 LSJ 接口。仅 MPI 构建可以独立安装 `transition_common`。若现有前缀的串行归档仍含旧 LSJ 过程，须用启用串行应用的构建升级该前缀。串行和 phase 的 Makefile 会在 LSJ 模块路径变化时重编译并链接，包括同秒完成的升级。
+启用 `GRASP_BUILD_SERIAL_APPS` 时，构建 `transition_serial` 会同时构建 `transition_common`。从任一子库目录安装都会更新两个归档和对应的 Fortran 模块，再清理旧 LSJ 接口。仅 MPI 构建可以独立安装 `transition_common`。若现有前缀的串行归档仍含旧 LSJ 过程，须用启用串行应用的构建升级该前缀。
+
+三版共用 `transition_lsj_probability` 中的写入入口，由调用方提供各版的诊断提示。升级后用新 `.mod` 重新编译调用方。旧 Makefile 记录所用 LSJ 模块的路径和内容校验和，同秒发生接口更新时也会重编译。只更新跃迁归档时会复用接口相同的对象重新链接。
 
 ## 计算流程
 
 1. 将初、末态描述符基组映射到共同轨道顺序，读入双正交轨道和变换后的混合向量，再按请求的电或磁多极生成允许的 CSF 对角系数。[基组合并](../../lib/transition_serial/merge_transition_csf_bases.f90) · [多极角系数](../../lib/transition_serial/write_transition_angular_coefficients.f90)
 2. 对每对选定能级恢复各自的块能量偏移，求跃迁频率并据此制备球 Bessel 核。对一组规范或磁算符，振幅是 $\sum_{I,F}c_F^fc_I^i\sum_{ab}A_{FI,ab}\,R_{ab}(\omega)$，其中 $A$ 是单电子角系数，$R$ 是相应径向积分。[径向矩阵元](../../lib/transition_common/single_particle_transition_element.f90) · [态间收缩](../../lib/transition_serial/write_transition_csf_weights.f90)
-3. 平方振幅并将它与多极阶、频率及简并度因子结合，生成 `A`、`gf` 和 `S`。如有请求，写使用 LSJ 标签的额外报告。[辐射参数](write_transition_probability.f90) · [标签输出](../../lib/transition_common/write_lsj_transition_probability.f90)
+3. 平方振幅并将它与多极阶、频率及简并度因子结合，生成 `A`、`gf` 和 `S`。如有请求，写使用 LSJ 标签的额外报告。[辐射参数](write_transition_probability.f90) · [标签输出](../../lib/transition_common/transition_lsj_probability.f90)
 
 ## 逐文件计算与数据流程
 
@@ -72,7 +74,7 @@
 | [`open_transition_angular_cache.f90`](../../lib/transition_serial/open_transition_angular_cache.f90) | 核对块头和末尾完成记录中的初末态描述符摘要、多极代码、J 筛选及进程布局。旧格式、截断或身份不符的角缓存会重算。[共享格式](../../lib/transition_common/transition_angular_cache.f90) |
 | [`read_transition_angular_coefficients.f90`](../../lib/transition_serial/read_transition_angular_coefficients.f90) | 读取指定块／多极的积分数、打包轨道对、每组的贡献边界及系数，检查并扩充工作数组后交给振幅计算。 |
 | [`transition_input_summary.f90`](../../lib/transition_common/transition_input_summary.f90) | 由初、末态名及混合来源构造并打开跃迁报告，启用标签时建立对应的 LSJ 报告。 |
-| [`write_lsj_transition_probability.f90`](../../lib/transition_common/write_lsj_transition_probability.f90) | 把级编号映射为初末 LSJ 标签，配合频率或波长及两规范的强度，写出可选的带标签谱线记录。 |
+| [`transition_lsj_probability.f90`](../../lib/transition_common/transition_lsj_probability.f90) | 把级编号映射为初末 LSJ 标签，配合频率或波长及两规范的强度，写出可选的带标签谱线记录。 |
 | [`write_transition_level_energies.f90`](../../lib/transition_serial/write_transition_level_energies.f90) | 把本征值加回块平均位移后列出两态各级总能量，按 Hartree、cm⁻¹ 与 eV 生成可比较的能级数据。 |
 | [`write_transition_probability.f90`](write_transition_probability.f90) | 把振幅平方并乘频率、角动量简并度及单位因子，生成 Einstein `A`、加权振子强度 `gf` 和线强度。按能量差确定上、下能级顺序并累计各规范总概率。 |
 

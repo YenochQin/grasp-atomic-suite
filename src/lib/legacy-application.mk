@@ -1,7 +1,8 @@
 # Use the libraries and Fortran modules of a Suite build or installation.
 GRASP_MODULE_ROOT ?= $(if $(wildcard $(GRASP)/modules/core),$(GRASP)/modules,$(GRASP)/lib)
 GRASP_MODULE_DIRS := $(addprefix $(GRASP_MODULE_ROOT)/,$(APP_LIBRARIES))
-GRASP_MODULE_FILES := $(wildcard $(addsuffix /*.mod,$(GRASP_MODULE_DIRS)))
+GRASP_MODULE_FILES := $(filter-out $(addprefix %/,$(APP_TRACKED_MODULES)),\
+    $(wildcard $(addsuffix /*.mod,$(GRASP_MODULE_DIRS))))
 GRASP_LIBRARIES := $(APP_LIBRARIES) csf_descriptor
 GRASP_ARCHIVES := $(foreach library,$(GRASP_LIBRARIES),$(GRASP)/lib/lib$(library).a)
 FC_MODULES = $(foreach directory,$(GRASP_MODULE_DIRS),-I"$(directory)")

@@ -70,7 +70,7 @@ Coulomb 和 Babushkin 规范的值。
 | [`open_transition_angular_cache.f90`](../../lib/transition_serial/open_transition_angular_cache.f90) | 核对块头和末尾完成记录中的初末态描述符摘要、多极代码、J 筛选及进程布局。旧格式、截断或身份不符的角缓存会重算。[共享格式](../../lib/transition_common/transition_angular_cache.f90) |
 | [`read_transition_angular_coefficients.f90`](../../lib/transition_serial/read_transition_angular_coefficients.f90) | 读取指定块／多极的积分数、打包轨道对、每组的贡献边界及系数，检查并扩充工作数组后交给振幅计算。 |
 | [`write_input_summary.f90`](write_input_summary.f90) | 由初、末态名及混合来源构造并打开跃迁报告，启用标签时建立对应的 LSJ 报告。 |
-| [`write_lsj_transition_probability.f90`](../../lib/transition_common/write_lsj_transition_probability.f90) | 把级编号映射为初末 LSJ 标签，配合频率或波长及两规范的强度，写出可选的带标签谱线记录。 |
+| [`transition_lsj_probability.f90`](../../lib/transition_common/transition_lsj_probability.f90) | 把级编号映射为初末 LSJ 标签，配合频率或波长及两规范的强度，写出可选的带标签谱线记录。 |
 | [`write_transition_level_energies.f90`](../../lib/transition_serial/write_transition_level_energies.f90) | 把本征值加回块平均位移后列出两态各级总能量，按 Hartree、cm⁻¹ 与 eV 生成可比较的能级数据。 |
 | [`write_transition_probability.f90`](write_transition_probability.f90) | 用同一振幅和频率生成 `A`、`gf`、`S`，主报告的每个适用行还写 $\operatorname{sgn}(M)\sqrt{S}$。电跃迁分别保留两个规范的符号，磁跃迁保留磁振幅的符号。 |
 

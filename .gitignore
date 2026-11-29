@@ -4,6 +4,8 @@
 .calculate_oscillator_strengths.lsj-modules
 .calculate_oscillator_strengths.lsj-modules.relink
 .calculate_oscillator_strengths.lsj-modules.tmp
+.calculate_oscillator_strengths.lsj-linked
+.calculate_oscillator_strengths.lsj-linked.tmp
 /bin/*
 !/bin/.gitkeep
 /lib/*

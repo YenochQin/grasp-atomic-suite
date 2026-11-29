@@ -1,31 +1,12 @@
 ! Write transition data with the supplied LSJ spectroscopic labels.
-module write_lsj_transition_probability_interface
+module transition_lsj_probability
     use, intrinsic :: iso_fortran_env, only: real32, real64
     implicit none (type, external)
 
     ! Module interface
     private
-    public :: write_lsj_transition_probability, write_lsj_transition_probability_mpi
+    public :: write_lsj_transition_probability
 contains
-
-    ! Keep the original eight-argument entry for existing Fortran callers.
-    subroutine write_lsj_transition_probability &
-        (inum_ii, inum_ff, coulomb_or_magnetic_amplitude, babushkin_amplitude, i, j, transition_angular_frequency, factor)
-        integer :: i, j, inum_ii, inum_ff
-        real(real64), intent(in) :: coulomb_or_magnetic_amplitude, babushkin_amplitude, transition_angular_frequency, factor
-
-        call write_lsj_transition_line(inum_ii, inum_ff, coulomb_or_magnetic_amplitude, babushkin_amplitude, &
-            i, j, transition_angular_frequency, factor, " Then rerun rtransition.                                   ")
-    end subroutine write_lsj_transition_probability
-
-    subroutine write_lsj_transition_probability_mpi &
-        (inum_ii, inum_ff, coulomb_or_magnetic_amplitude, babushkin_amplitude, i, j, transition_angular_frequency, factor)
-        integer :: i, j, inum_ii, inum_ff
-        real(real64), intent(in) :: coulomb_or_magnetic_amplitude, babushkin_amplitude, transition_angular_frequency, factor
-
-        call write_lsj_transition_line(inum_ii, inum_ff, coulomb_or_magnetic_amplitude, babushkin_amplitude, &
-            i, j, transition_angular_frequency, factor, " Then rerun rtransition.                              ")
-    end subroutine write_lsj_transition_probability_mpi
 
     !    This  routine  prints the basic oscillator strength  information
     !    for transitions between level I and level J in LSJ coupling.
@@ -35,7 +16,7 @@ contains
     !
     ! Translated by Charlotte Froese Fischer
     !                        Gediminas Gaigalas  10/05/17
-    subroutine write_lsj_transition_line &
+    subroutine write_lsj_transition_probability &
         & (inum_ii,inum_ff,coulomb_or_magnetic_amplitude,babushkin_amplitude,i,j,transition_angular_frequency,factor,rerun_hint)
         ! Module dependencies
         use calculation_file_units, only: lsj_transition_output_unit
@@ -283,5 +264,5 @@ contains
             end if
         end if
         return
-    end subroutine write_lsj_transition_line
-end module write_lsj_transition_probability_interface
+    end subroutine write_lsj_transition_probability
+end module transition_lsj_probability

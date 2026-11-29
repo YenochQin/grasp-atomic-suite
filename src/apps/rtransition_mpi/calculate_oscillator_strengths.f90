@@ -51,7 +51,7 @@ contains
         use build_transition_bessel_functions_interface, only: build_transition_bessel_functions
         use write_transition_csf_weights_interface, only: write_transition_csf_weights
         use write_transition_probability_interface, only: write_transition_probability
-        use write_lsj_transition_probability_interface, only: write_lsj_transition_probability_mpi
+        use transition_lsj_probability, only: write_lsj_transition_probability
 
         ! Module dependencies
         use posix_services, only: terminate_process
@@ -320,10 +320,11 @@ contains
                                         initial_level_index, final_level_index, transition_angular_frequency, factor, &
                                         lines,same_initial_and_final_state)
                                     if(iopen_status1==0 .and. iopen_status2 ==0) then
-                                        call write_lsj_transition_probability_mpi &
+                                        call write_lsj_transition_probability &
                                 & (inum_ii, inum_ff, coulomb_or_magnetic_amplitude, babushkin_amplitude, &
                                     initial_level_index, final_level_index, &
-                                            transition_angular_frequency, factor)
+                                            transition_angular_frequency, factor, &
+                                            rerun_hint=" Then rerun rtransition.                              ")
                                     end if
                                 end if
                             end do

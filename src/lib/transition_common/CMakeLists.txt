@@ -22,8 +22,8 @@ add_library(transition_common STATIC
     transition_input_summary.f90
     transition_lsj_label_reader.f90
     transition_lsj_labels.f90
+    transition_lsj_probability.f90
     transition_output_cutoff.f90
-    write_lsj_transition_probability.f90
 )
 target_link_libraries_Fortran(transition_common PRIVATE core grasp_shared)
 
