@@ -14,10 +14,8 @@ contains
     subroutine open_mcp_outputs(mpi_rank, mpi_process_count, core_subshell_count, block_labels, filehead)
         ! Module dependencies
         use mcp_generation_options, only: mcp_output_units
-        use atomic_calculation_state, only: electron_count
         use csf_block_cutoffs, only: active_csf_cutoffs
         use mcp_generation_options, only: diagonal_only, max_coulomb_multipole_rank, use_first_order_restriction
-        use orbital_csf_basis, only: csf_count, orbital_count
 
         ! Procedure interfaces
         use connect_mcp_files_interface, only: connect_mcp_files
@@ -41,7 +39,6 @@ contains
         if (mpi_rank == 0) call read_calculation_options
 
         do k = 30, 32 + max_coulomb_multipole_rank
-            write (mcp_output_units(k)) electron_count, csf_count, orbital_count
             write (mcp_output_units(k)) diagonal_only, active_csf_cutoffs(1), use_first_order_restriction
         end do
 

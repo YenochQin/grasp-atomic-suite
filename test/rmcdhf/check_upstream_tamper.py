@@ -24,30 +24,32 @@ from check_upstream import (
     RADIAL_STREAM_SNAPSHOT,
     REQUIRED_ASF_ROOTS_SNAPSHOT,
     RUN_TIMER_SNAPSHOT,
+    SERIAL_MCP_IDENTITY_SNAPSHOT,
     SHARED_PROCEDURES_SNAPSHOT,
     STATE_INPUT_SNAPSHOT,
     SPARSE_STORAGE_SNAPSHOT,
     V3_J_LABELS_SNAPSHOT,
+    read_snapshot,
     suite_source_path,
 )
 
 
 def main() -> None:
     root = Path(__file__).resolve().parents[2]
-    manifest = json.loads((root / "docs/reference/rmcdhf_upstream_snapshot.json").read_text())
+    manifest = read_snapshot(root / "docs/reference/rmcdhf_upstream_snapshot.json")
     with tempfile.TemporaryDirectory(prefix="upstream-tamper-") as temporary:
         work = Path(temporary)
-        migration = json.loads((root / "docs/reference/rmcdhf_descriptor_snapshot.json").read_text())
-        app_symbols = json.loads((root / APP_SYMBOLS_SNAPSHOT).read_text())
-        app_modules = json.loads((root / APP_MODULES_SNAPSHOT).read_text())
-        audited_names = json.loads((root / AUDITED_NAMES_SNAPSHOT).read_text())
-        mcp_snapshot = json.loads((root / MPI_MCP_IO_SNAPSHOT).read_text())
+        migration = read_snapshot(root / "docs/reference/rmcdhf_descriptor_snapshot.json")
+        app_symbols = read_snapshot(root / APP_SYMBOLS_SNAPSHOT)
+        app_modules = read_snapshot(root / APP_MODULES_SNAPSHOT)
+        audited_names = read_snapshot(root / AUDITED_NAMES_SNAPSHOT)
+        mcp_snapshot = read_snapshot(root / MPI_MCP_IO_SNAPSHOT)
         removed = set(migration["removed"]) | set(app_modules["merged_interfaces"]) | set(mcp_snapshot["removed"])
         renamed_paths = {name: record["suite_path"] for name, record in app_symbols["files"].items()}
         renamed_paths.update({
             name: record["suite_path"] for name, record in audited_names["files"].items() if "suite_path" in record
         })
-        shared = json.loads((root / SHARED_PROCEDURES_SNAPSHOT).read_text())
+        shared = read_snapshot(root / SHARED_PROCEDURES_SNAPSHOT)
         renamed_paths.update({
             name: record["suite_path"] for name, record in shared["files"].items() if "suite_path" in record
         })
@@ -66,8 +68,8 @@ def main() -> None:
         for relative in ("src/lib/rmcdhf_common/basis_csf_two_j_plus_one.f90", "src/apps/rmcdhf/load_csf_basis_data.f90", "src/apps/rmcdhf/run_scf_iterations.f90", "src/lib/rmcdhf_common/solve_radial_orbital.f90",
                          "src/lib/rmcdhf_common/direct_angular_coefficient.f90",
                          "src/apps/rmcdhf/serial_mpi_context.f90",
+                         "src/apps/rmcdhf/connect_mcp_files.f90",
                          "src/apps/rmcdhf/rmcdhf_main.f90",
-                         "src/apps/rmcdhf_mem_mpi/rmcdhf_mem_mpi_main.f90",
                          "src/apps/rmcdhf/diagonalize_hamiltonian_block.f90",
                          "src/apps/rmcdhf/CMakeLists.txt",
                          "src/apps/rmcdhf_mpi/Makefile",
@@ -95,6 +97,7 @@ def main() -> None:
                          NAMED_MCP_SNAPSHOT,
                          COULOMB_INITIALIZATION_SNAPSHOT,
                          SHARED_PROCEDURES_SNAPSHOT,
+                         SERIAL_MCP_IDENTITY_SNAPSHOT,
                          "src/apps/rmcdhf_mpi/mcp_density_contractions.f90",
                          "docs/reference/rmcdhf_grasp_mpi_naming_snapshot.json",
                          "docs/reference/rmcdhf_grasp_shared_naming_snapshot.json",
@@ -129,9 +132,10 @@ def main() -> None:
                             MPI_MCP_IO_SNAPSHOT, RUN_TIMER_SNAPSHOT, REQUIRED_ASF_ROOTS_SNAPSHOT,
                             RADIAL_STREAM_SNAPSHOT, MIXING_STREAM_SNAPSHOT, SPARSE_STORAGE_SNAPSHOT,
                             BASIS_OWNERSHIP_SNAPSHOT, STATE_INPUT_SNAPSHOT, NAMED_MCP_SNAPSHOT,
-                            COULOMB_INITIALIZATION_SNAPSHOT, SHARED_PROCEDURES_SNAPSHOT):
+                            COULOMB_INITIALIZATION_SNAPSHOT, SHARED_PROCEDURES_SNAPSHOT, SERIAL_MCP_IDENTITY_SNAPSHOT):
                 snapshot = json.loads(original)
-                next(iter(snapshot["files"].values()))["after_suite_sha256"] = "0" * 64
+                name = next(iter(read_snapshot(target)["files"]))
+                snapshot["files"][name]["after_suite_sha256"] = "0" * 64
                 target.write_text(json.dumps(snapshot))
             else:
                 target.write_bytes(original + b"\n")

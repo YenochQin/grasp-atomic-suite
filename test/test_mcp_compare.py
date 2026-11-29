@@ -53,6 +53,7 @@ def fixture(
     bad_column: bool = False,
     bad_count: bool = False,
     bad_endpoint: bool = False,
+    basis_id: bytes | None = None,
 ) -> None:
     root.mkdir()
     (root / "rcsf.inp").write_text("same CSFs and orbitals\n", encoding="ascii")
@@ -81,18 +82,17 @@ def fixture(
 
     for rank in range(ranks):
         stem = "mcp" if ranks == 1 else f"mcp{rank:03d}"
-        common = (
-            record(b"MCP" + ints(2, rank, ranks))
-            + record(ints(2, 4, 4))
-            + record(ints(0, 0, 0))
-        )
+        def common(unit: int) -> bytes:
+            tag = b"MCP" if basis_id is None else b"MC2"
+            identity = b"" if basis_id is None else ints(unit) + basis_id
+            return record(tag + ints(2, rank, ranks)) + record(ints(2, 4, 4) + identity) + record(ints(0, 0, 0))
         structure = (
             record(ints(0, 2, 1))
             + record(ints(3, 1))
             + record(b"   0+      1+   ")
-            + common
+            + common(30)
         )
-        outputs = {unit: common for unit in (31, 32, 33)}
+        outputs = {unit: common(unit) for unit in (31, 32, 33)}
         for block, ncf in ((1, 3), (2, 1)):
             pairs, ends = [], []
             for column in range(rank + 1, ncf + 1, ranks):
@@ -305,6 +305,19 @@ class MCPTests(unittest.TestCase):
             )[0],
             2,
         )
+
+    def test_stored_serial_basis_identity(self) -> None:
+        fixture(self.right, basis_id=b"a" * 64, endian=">", integer=8, marker=8)
+        self.assertEqual(self.compare()["status"], "equal")  # Archived MCP vs MC2.
+        other = self.root / "other"
+        fixture(other, basis_id=b"b" * 64)
+        self.assertEqual(self.run_cli("compare", str(self.right), str(other), "--assume-same-csfs")[0], 2)
+        (self.right / "rcsf.inp").unlink()
+        code, out, _ = self.run_cli("compare", str(self.right), str(self.right))
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["csf_identity"]["sha256"], "a" * 64)
+        (other / "mcp.32").write_bytes((self.right / "mcp.32").read_bytes())
+        self.assertEqual(self.run_cli("inspect", str(other))[0], 2)
 
     def test_cli_reports_and_dump(self) -> None:
         fixture(self.right, terms=TERMS[:-1])

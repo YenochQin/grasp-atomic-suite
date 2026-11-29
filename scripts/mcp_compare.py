@@ -20,7 +20,7 @@ from collections.abc import Iterator
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, NoReturn
 
 import numpy as np
 from numpy.typing import NDArray
@@ -51,7 +51,7 @@ class Records:
                 if n not in allowed or len(prefix) < 2 * width + n:
                     continue
                 if struct.unpack_from(endian + code, prefix, width + n)[0] == n and (
-                    structure or prefix[width : width + 3] == b"MCP"
+                    structure or prefix[width : width + 3] in (b"MCP", b"MC2")
                 ):
                     candidates.append((endian, width, code, n))
         if len(candidates) != 1:
@@ -61,7 +61,7 @@ class Records:
         self.int_width = n // 3 if structure else (n - 3) // 3
         self.idtype = np.dtype(f"{self.endian}i{self.int_width}")
 
-    def fail(self, message: str) -> None:
+    def fail(self, message: str) -> NoReturn:
         raise MCPError(f"{self.path} at byte {self.stream.tell()}: {message}")
 
     def record(self, expected: int | None = None) -> bytes:
@@ -121,6 +121,7 @@ class Header:
     diag: bool
     iccut: int
     lfordr: bool
+    basis_id: str | None = None
 
     def semantics(self) -> tuple[Any, ...]:
         return (
@@ -134,9 +135,22 @@ class Header:
         )
 
 
-def header(reader: Records) -> Header:
-    nb, rank, procs = reader.tagged(3)
-    nelec, ncf, nw = reader.ints(3)
+def header(reader: Records, channel: int) -> Header:
+    record = reader.record(3 + 3 * reader.int_width)
+    nb, rank, procs = map(int, np.frombuffer(record, reader.idtype, offset=3))
+    basis_id = None
+    if record[:3] == b"MC2":
+        dimensions = reader.record(4 * reader.int_width + 64)
+        nelec, ncf, nw, file_channel = map(int, np.frombuffer(dimensions, reader.idtype, count=4))
+        if file_channel != channel:
+            reader.fail("incorrect channel number")
+        if not re.fullmatch(rb"[0-9a-f]{64}", dimensions[-64:]):
+            reader.fail("invalid basis identifier")
+        basis_id = dimensions[-64:].decode("ascii")
+    elif record[:3] == b"MCP":
+        nelec, ncf, nw = reader.ints(3)
+    else:
+        reader.fail("unsupported MCP channel signature")
     diag, iccut, lfordr = reader.ints(3)
     if not (
         nb > 0 and 0 <= rank < procs and nelec > 0 and ncf > 0 and nw > 0 and iccut >= 0
@@ -144,7 +158,7 @@ def header(reader: Records) -> Header:
         reader.fail("invalid global header values")
     if diag not in (0, 1, -1) or lfordr not in (0, 1, -1):
         reader.fail("unsupported LOGICAL representation")
-    return Header(nb, rank, procs, nelec, ncf, nw, bool(diag), iccut, bool(lfordr))
+    return Header(nb, rank, procs, nelec, ncf, nw, bool(diag), iccut, bool(lfordr), basis_id)
 
 
 @dataclass
@@ -193,7 +207,6 @@ class IndexedShard(Shard):
     endian: str
     radix: int
     generation: int
-    basis_id: bytes
     cutoffs: tuple[int, ...]
 
 
@@ -285,8 +298,8 @@ def read_indexed_shard(path: Path) -> tuple[IndexedShard, tuple[Any, ...]]:
             if np.any(pairs[1:] == pairs[:-1]):
                 fail("duplicate indexed sparse CSF pair")
             sparse.append(block)
-    h = Header(blocks, rank, ranks, electrons, csfs, nw, bool(flags & 1), cutoffs[0], bool(flags & 2))
-    return IndexedShard(path, h, sparse, directory, channels, endian, radix, generation, basis_id, tuple(cutoffs)), (
+    h = Header(blocks, rank, ranks, electrons, csfs, nw, bool(flags & 1), cutoffs[0], bool(flags & 2), basis_id.decode("ascii"))
+    return IndexedShard(path, h, sparse, directory, channels, endian, radix, generation, tuple(cutoffs)), (
         core, tuple(ncfs), tuple(ids), kmax, h.semantics()
     )
 
@@ -377,7 +390,7 @@ class Dataset:
                 ids = tuple(
                     raw_ids[i : i + 8].strip() for i in range(0, len(raw_ids), 8)
                 )
-                h = header(r)
+                h = header(r, 30)
                 if (
                     h.nblock != nblock
                     or sum(ncfs) != h.ncf
@@ -392,7 +405,7 @@ class Dataset:
                     self.metadata = meta
                     self.ncore, self.ncfs, self.ids, self.kmax = ncore, ncfs, ids, kmax
                     self.header = h
-                elif meta != self.metadata or h.nprocs != self.header.nprocs:
+                elif meta != self.metadata or h.nprocs != self.header.nprocs or h.basis_id != self.header.basis_id:
                     r.fail("inconsistent headers between MPI ranks")
                 filename_rank = re.fullmatch(r"mcp([0-9]+)", path.stem)
                 if filename_rank and int(filename_rank[1]) != h.rank:
@@ -461,8 +474,8 @@ class Dataset:
         for path in paths:
             shard, metadata = (first, self.metadata) if path == paths[0] else read_indexed_shard(path)
             if (metadata != self.metadata or shard.header.nprocs != self.header.nprocs
-                    or (shard.generation, shard.basis_id, shard.cutoffs, shard.radix, shard.endian)
-                    != (first.generation, first.basis_id, first.cutoffs, first.radix, first.endian)):
+                    or (shard.generation, shard.header.basis_id, shard.cutoffs, shard.radix, shard.endian)
+                    != (first.generation, first.header.basis_id, first.cutoffs, first.radix, first.endian)):
                 raise MCPError(f"{path}: inconsistent indexed shard metadata")
             if path.parent != self.directory and int(path.parent.name) != shard.header.rank:
                 raise MCPError(f"{path}: rank directory does not match header")
@@ -512,7 +525,7 @@ class Dataset:
                 else:
                     path = shard.prefix.with_name(f"{shard.prefix.name}.{unit}")
                     r = Records(path, stack.enter_context(path.open("rb")), False)
-                    if header(r) != shard.header:
+                    if header(r, unit) != shard.header:
                         r.fail("coefficient header differs from mcp.30")
                     readers.append(r)
             for block in range(1, self.header.nblock + 1):
@@ -674,8 +687,8 @@ def compare(
     if isinstance(indexed_reference, IndexedShard) and isinstance(indexed_candidate, IndexedShard):
         if indexed_reference.cutoffs != indexed_candidate.cutoffs:
             difference({"type": "interaction_cutoffs", "reference": indexed_reference.cutoffs, "candidate": indexed_candidate.cutoffs})
-        if indexed_reference.basis_id != indexed_candidate.basis_id:
-            raise MCPError("indexed MCP basis identifiers differ")
+    if reference.header.basis_id and candidate.header.basis_id and reference.header.basis_id != candidate.header.basis_id:
+        raise MCPError("MCP basis identifiers differ")
     if reference.metadata != candidate.metadata:
         difference(
             {
@@ -918,11 +931,10 @@ def main(argv: list[str] | None = None) -> int:
             other = Dataset(args.candidate, args.candidate_state)
             if other.header.nw >= args.keyorb:
                 raise MCPError("candidate NW must be less than --keyorb")
-            first, second = dataset.shards[0], other.shards[0]
-            if isinstance(first, IndexedShard) and isinstance(second, IndexedShard):
-                if first.basis_id != second.basis_id:
-                    raise MCPError("indexed MCP basis identifiers differ")
-                identity = {"status": "indexed_basis_sha256_identical", "sha256": first.basis_id.decode("ascii")}
+            if dataset.header.basis_id and other.header.basis_id:
+                indexed = isinstance(dataset.shards[0], IndexedShard) and isinstance(other.shards[0], IndexedShard)
+                identity = {"status": "indexed_basis_sha256_identical" if indexed else "basis_sha256_identical",
+                            "sha256": dataset.header.basis_id}
             else:
                 identity = input_identity(args.reference,args.candidate,args.assume_same_csfs)
             result = compare(

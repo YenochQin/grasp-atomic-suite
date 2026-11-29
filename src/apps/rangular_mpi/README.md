@@ -7,7 +7,7 @@
 各 rank 在自己的工作目录写入 `name.mpi.mcpidx` 分片，rank 0 在启动目录写入 `name.rangular.log`。
 后续 MPI MCDHF 需要使用相同的基组、进程数和临时目录布局。
 
-[MCP 通道说明](../rangular/README.md) · [rmcdhf_mpi](../rmcdhf_mpi/README.md) · [rmcdhf_mem_mpi](../rmcdhf_mem_mpi/README.md)
+[MCP 通道说明](../rangular/README.md) · [rmcdhf_mpi](../rmcdhf_mpi/README.md)
 
 [原生 CSF 输入及零阶优先分区](../../../docs/implemented/design-0001-native-csf-descriptors.md)
 

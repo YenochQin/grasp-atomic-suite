@@ -14,7 +14,7 @@
 | 程序 | CSF 输入 |
 | --- | --- |
 | `rangular`、`rangular_mpi` | 输入状态名后读取 `name_desc.parquet` 和 `name_header.toml`；`--csf-descriptors FILE.parquet --header FILE.toml` 可显式指定输入路径 |
-| `rmcdhf{,_mem,_mpi,_mem_mpi}` | 同一状态的描述符文件对、`name.initial.wfn` 和对应 MCP；输出 `name.wfn` 及 OL/EOL 的 `name.mix` |
+| `rmcdhf`、`rmcdhf_mpi` | 同一状态的描述符文件对、`name.initial.wfn` 和对应 MCP；输出 `name.wfn` 及 OL/EOL 的 `name.mix` |
 | `rci{,_mpi}`、`gj{,_mpi}`、`hyperfine{,_mpi}`、`isotope{,_mpi}`、`rdensity{,_mpi}`、JJ2LSJ | 状态名 `name` 对应 `name_desc.parquet` + `name_header.toml` |
 | `biorthtransform{,_mpi}`、`rtransition{,_mpi,_phase}` | 初态、末态分别提供上述状态名对应的两套文件 |
 | `rwfnestimate` | `name_header.toml` 或 `--header FILE.toml`；只读轨道表和含 core 的 `header_info.electron_count`，写出初猜 `name.initial.wfn` |
@@ -25,8 +25,7 @@
 状态名 `name` 对应 `name_desc.parquet` 和 `name_header.toml`。
 串行与 MPI 的 MCP 位置、日志及状态名输入见[状态名计算流程](../../README_ZH.md#输入与输出)。
 命名由 [calculation_state_files](../../src/lib/core/calculation_state_files.f90) 管理。
-[端到端回归](../../test/test_state_workflow.py) 在同一目录使用两个状态名，分别经过普通和内存版
-RMCDHF，再用 RCI 读取结果。回归还检查无效状态名在写出前被拒绝。
+[端到端回归](../../test/test_state_workflow.py) 在同一目录使用两个状态名，分别验证串行和 MPI 的 RMCDHF 到 RCI 流程。回归还检查无效状态名在写出前被拒绝。
 
 直接指定 Parquet 时，省略 `--header` 会从文件名推导。`name_desc.parquet` 和 `name.parquet` 均对应
 `name_header.toml`。MPI rangular 的相对路径以

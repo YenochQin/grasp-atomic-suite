@@ -16,6 +16,8 @@ program rmcdhf_mem_main
     use calculation_file_units, only: calculation_log_unit
     use calculation_input_defaults, only: nondefault_options_flag
     use closed_core_subshells, only: closed_core_subshell_count
+    use hamiltonian_symmetry_blocks, only: symmetry_block_count
+    use mcp_file_metadata, only: mcp_input_units
     use serial_mpi_context, only: mpi_process_count, mpi_rank
     use calculation_state_files, only: check_orbital_output
     use calculation_state_files, only: state_files, state_name_length, files_for_state, read_state_name, read_state_settings
@@ -31,6 +33,7 @@ program rmcdhf_mem_main
     ! Procedure interfaces
     use open_summary_file_interface, only: open_summary_file
     use connect_mcp_files_interface, only: connect_mcp_files
+    use cache_mcp_files_interface, only: cache_mcp_files
     use load_csf_basis_data_interface, only: load_csf_basis_data
     use read_scf_options_interface, only: read_scf_options
     use write_input_summary_interface, only: write_input_summary
@@ -45,7 +48,7 @@ program rmcdhf_mem_main
     ! Module dependencies
     implicit none (type, external)
     integer, parameter :: maximum_input_symmetry_blocks = 50  ! Maximum number of blocks
-    integer :: core_subshell_count
+    integer :: core_subshell_count, channel
     integer(int64) :: start_clock_count
     type(state_files) :: files
     character(state_name_length+1) :: state
@@ -93,6 +96,10 @@ program rmcdhf_mem_main
     call connect_mcp_files (closed_core_subshell_count, maximum_input_symmetry_blocks, block_labels, files%mcp)
     call load_csf_basis_data (files%descriptors, core_subshell_count, block_labels)
     if (closed_core_subshell_count /= core_subshell_count) stop "RMCDHF: closed-core subshell count mismatch"
+    do channel = 30, ubound(mcp_input_units, 1)
+        call cache_mcp_files(symmetry_block_count, channel)
+    end do
+    write(*,"(A1)") ""
 
     ! Read the SCF controls and prepare the radial orbitals.
 

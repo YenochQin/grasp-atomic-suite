@@ -1,7 +1,7 @@
 # GRASP 辅助脚本
 
 2026-11-16：网格工具同时识别原版及语义变量名，命令行/TOML 参数保持不变。
-`atomic-suite` 覆盖十五个普通网格入口和两个 RCI 续算入口。串行 `rtransition` 与 `rtransition_phase` 共用 [transition_serial 的网格入口](../src/lib/transition_serial/read_transition_options.f90)。`hyperfine`、`gj`、`isotope`、`rdensity` 的串行和 MPI 版共用 [core 的性质计算网格入口](../src/lib/core/property_radial_grid.f90)。
+`atomic-suite` 覆盖登记的网格入口和两个 RCI 续算入口。串行 `rtransition` 与 `rtransition_phase` 共用 [transition_serial 的网格入口](../src/lib/transition_serial/read_transition_options.f90)。`hyperfine`、`gj`、`isotope`、`rdensity` 的串行和 MPI 版共用 [core 的性质计算网格入口](../src/lib/core/property_radial_grid.f90)。
 集中配置及 `grasp_parameters` 转导的正式名称见[共同参数说明](../docs/implemented/design-0003-shared-grid-parameters.md)。
 
 大规模 RMCDHF MPI 停顿采样使用 [sample_rmcdhf_mpi.py](sample_rmcdhf_mpi.py)，
@@ -80,7 +80,7 @@ nnnp = 1990
 | `--hp` / `hp` | 两种核模型的公共渐近步长。设为 0 时选用指数网格。 |
 | `--accy` / `accy` | 工作容差，包括两个 RCI 续算入口。设为 0 时使用 `transformed_grid_step**6`。 |
 
-脚本检查十五个网格入口、串行与 MPI 共用的 RCI 续算容差赋值和六项共享容量的转导，并扫描整个 `src/`，
+脚本检查登记的网格入口、串行与 MPI 共用的 RCI 续算容差赋值和六项共享容量的转导，并扫描整个 `src/`，
 发现未知网格初始化或重复的容量定义时退出。显式设置 H（包括点核 H）或 ACCY 时，
 脚本在 RMCDHF 的 ACCY 交互提示前同步容差。
 

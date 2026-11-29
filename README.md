@@ -19,12 +19,13 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 .
 ├── configure.sh              # out-of-source CMake configuration helper
 ├── CMakeLists.txt            # top-level CMake build
+├── archive/apps/             # historical rmcdhf_mem and rmcdhf_mem_mpi sources
 ├── src/
 │   ├── apps/
 │   │   ├── gj/               # standalone Landé g_J calculator
 │   │   ├── rdensity/         # serial/MPI radial density and natural orbitals
 │   │   ├── hyperfine/             # relativistic hyperfine-structure program
-│   │   ├── rmcdhf{,_mem,_mpi,_mem_mpi}/ # serial and MPI GRASP solvers
+│   │   ├── rmcdhf{,_mpi}/         # serial and MPI GRASP solvers
 │   │   └── isotope/             # relativistic isotope-shift program
 │   └── lib/
 │       ├── grasp_shared/     # shared state, capacities, and interfaces
@@ -58,7 +59,7 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 | `rdensity` | `src/apps/rdensity` | `rdensity`, `rdensity_mpi` | Radial electron densities and statistically averaged natural orbitals; see [implementation and validation](docs/implemented/design-0026-rdensity-mpi.md). |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | Relativistic isotope-shift program. It computes normal mass shift, specific mass shift, and field-shift electronic factors, writing source-specific isotope-shift reports and angular intermediate data. |
 | `fical` | `src/apps/isotope` | `fical` | Standalone [line isotope-shift postprocessor](src/apps/isotope/README.md#fical) for pairs of RIS4 reports. |
-| GRASP RMCDHF | `src/apps/rmcdhf`, `rmcdhf_mem`, `rmcdhf_mpi`, `rmcdhf_mem_mpi` | `rmcdhf`, `rmcdhf_mpi` | Suite builds the standard solvers and retains both in-memory variants as source. See the [solver flow and source references](docs/implemented/design-0019-rmcdhf-flow-and-state.md). |
+| GRASP RMCDHF | `src/apps/rmcdhf`, `src/apps/rmcdhf_mpi` | `rmcdhf`, `rmcdhf_mpi` | Serial and MPI solvers covered by Suite development and acceptance tests. See the [solver flow and source references](docs/implemented/design-0019-rmcdhf-flow-and-state.md). |
 
 The rejected strict/diagnostic RMCDHF variants have been [removed](docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md), together with their dedicated tests and runtime entry points.
 
@@ -397,7 +398,7 @@ full rebuild and numerical convergence checks.
 
 See [shared parameter guide](docs/implemented/design-0003-shared-grid-parameters.md) for the parameter table,
 initialization order, and validation. The suite layout edits the central capacity configuration
-and the fifteen individual grid entry points as needed. Explicit changes to `working_tolerance`
+and the grid entry points registered in the patcher as needed. Explicit changes to `working_tolerance`
 also cover the serial and MPI RCI restart paths.
 For candidate values, their rationale, test datasets, and convergence criteria,
 see [GRASP grid parameter tuning](docs/plans/plan-0001-radial-grid-validation.md) (Chinese).

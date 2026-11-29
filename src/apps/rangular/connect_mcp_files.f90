@@ -24,6 +24,7 @@ contains
         use standard_io_units, only: stderr_unit
         use integer_format, only: format_integer
         use file_open, only: open_calculation_file
+        use serial_mcp_header, only: write_serial_mcp_header
         implicit none (type, external)
 
         ! Arguments
@@ -67,7 +68,7 @@ contains
         write (mcp_output_units(30)) (block_labels(i),i=1,symmetry_block_count)
 
         do k = 30, 32 + max_coulomb_multipole_rank
-            write (mcp_output_units(k)) "MCP", symmetry_block_count, mpi_rank, mpi_process_count
+            call write_serial_mcp_header(mcp_output_units(k), k, symmetry_block_count, mpi_rank, mpi_process_count)
         end do
 
         return

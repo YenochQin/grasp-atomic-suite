@@ -142,9 +142,9 @@ H_fixed 不依赖 C，因此 **EOL 继续更新混合系数并不使它失效**�
 固定侧的部分工作目前是冗余的。但是直接删旧文件中的条目也不是现有程序已支持的路径。
 将来必须调整或兼容这些访问，且先核对固定/可变分支、原占据因子和 MPI 归约。
 依据：[普通 SETLAGMPI](../../src/apps/rmcdhf_mpi/calculate_lagrange_multipliers_mpi.f90)、
-[内存 SETLAGMPI](../../src/apps/rmcdhf_mem_mpi/calculate_lagrange_multipliers_mpi.f90)、
+[内存 SETLAGMPI](../../archive/apps/rmcdhf_mem_mpi/calculate_lagrange_multipliers_mpi.f90)、
 [串行 SETLAG](../../src/apps/rmcdhf/calculate_lagrange_multipliers.f90)、
-[内存串行 SETLAG](../../src/apps/rmcdhf_mem/calculate_lagrange_multipliers.f90)。
+[内存串行 SETLAG](../../archive/apps/rmcdhf_mem/calculate_lagrange_multipliers.f90)。
 
 ### 收益怎样估算
 

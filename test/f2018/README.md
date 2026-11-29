@@ -263,8 +263,7 @@ are normalized, including the legacy seconds line following `Wall time:`. Warnin
 values and stop states remain significant. Every failure leaves a structured
 `comparison.json` and the available input/output logs.
 
-The default comparison runs `rmcdhf`. To include the memory variant when both archived
-builds provide it, pass `--solvers rmcdhf rmcdhf_mem`.
+The comparison runs the serial `rmcdhf` solver in both builds.
 Reference and candidate binary directories must be different. Their compiler,
 math library and flags still need independent verification; executable hashes
 are identities, not an automatic proof of matching build provenance.

@@ -56,7 +56,7 @@ contains
         if (status /= 0) return
         if (present(expected_basis_id)) then
             if (basis_reader%basis_id /= expected_basis_id) then
-                write(*,*) "MCP indexed basis identifier does not match the CSF descriptors"
+                write(*,*) "MCP basis identifier does not match the CSF descriptors: ", trim(state_name)
                 call close_descriptor_source(basis_reader)
                 status = 1
                 return

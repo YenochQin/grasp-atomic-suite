@@ -4,6 +4,7 @@ add_library(core STATIC
     calculation_state_files.f90
     csf_descriptor_c_bindings.f90
     rmcdhf_csf_input.f90
+    serial_mcp_header.f90
     csf_full_basis_reader.f90
     csf_basis_merging.f90
     rci_csf_block_reader.f90

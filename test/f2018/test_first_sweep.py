@@ -93,12 +93,6 @@ class FirstSweepTests(unittest.TestCase):
                   "Wall time: 9 seconds\n")
         self.assertEqual(normalize(first), normalize(second))
         self.assertNotEqual(normalize(first), normalize(second + "Wall time: unavailable\n"))
-        for template in ("     Free  memory on computer:", "        Free memory on computer"):
-            with self.subTest(template=template):
-                old = f"{template}      6.53 Gb\n"
-                new = f"{template}     10.51 Gb\n"
-                self.assertEqual(normalize(old), normalize(new))
-                self.assertNotEqual(normalize(old), normalize(new.replace("Gb", "Mb")))
 
     def test_changed_science_warning_iteration_or_completion_fails(self) -> None:
         for mode in ('warning', 'energy', 'iteration', 'unfinished'):

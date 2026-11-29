@@ -36,6 +36,22 @@ STATE_INPUT_SNAPSHOT = Path("docs/reference/rmcdhf_required_state_input_snapshot
 NAMED_MCP_SNAPSHOT = Path("docs/reference/rmcdhf_named_mcp_snapshot.json")
 COULOMB_INITIALIZATION_SNAPSHOT = Path("docs/reference/rmcdhf_coulomb_initialization_snapshot.json")
 SHARED_PROCEDURES_SNAPSHOT = Path("docs/reference/rmcdhf_shared_procedures_snapshot.json")
+SERIAL_MCP_IDENTITY_SNAPSHOT = Path("docs/reference/rmcdhf_serial_mcp_identity_snapshot.json")
+
+
+ACTIVE_SOLVERS = ("rmcdhf", "rmcdhf_mpi")
+
+
+def read_snapshot(path: Path) -> dict:
+    """Select the active solvers from manifests whose on-disk hashes are checked separately."""
+    snapshot = json.loads(path.read_text())
+    for field in ("files", "added", "removed", "merged_interfaces"):
+        if field in snapshot:
+            snapshot[field] = {
+                name: record for name, record in snapshot[field].items()
+                if Path(name).parts[2] in ACTIVE_SOLVERS
+            }
+    return snapshot
 
 
 def suite_source_path(root: Path, upstream_path: str, renamed_paths: dict[str, str]) -> Path:
@@ -56,13 +72,13 @@ def reverse_reviewed_edits(text: str, path: Path, edits: list[dict[str, str | in
 def main(root: Path) -> None:
     upstream_path = root / "docs/reference/rmcdhf_upstream_snapshot.json"
     compatibility_path = root / "docs/reference/rmcdhf_f2018_compatibility.json"
-    manifest = json.loads(upstream_path.read_text())
+    manifest = read_snapshot(upstream_path)
     expected = manifest["files"]
-    compatibility = json.loads(compatibility_path.read_text())["files"]
+    compatibility = read_snapshot(compatibility_path)["files"]
     assert set(compatibility).issubset(expected), "F2018 edits must refer to imported files"
     # The lowercase snapshot pins the exact result for every imported Fortran file.
     lowercase_path = root / "docs/reference/rmcdhf_lowercase_snapshot.json"
-    lowercase = json.loads(lowercase_path.read_text())
+    lowercase = read_snapshot(lowercase_path)
     assert lowercase["schema_version"] == 1, "Unknown lowercase snapshot schema"
     assert hashlib.sha256(upstream_path.read_bytes()).hexdigest() == lowercase["upstream_manifest_sha256"], \
         "Upstream manifest changed; review lowercase provenance"
@@ -71,7 +87,7 @@ def main(root: Path) -> None:
     assert set(lowercase["files"]) == {name for name in expected if name.endswith(".f90")}, \
         "Lowercase snapshot must cover exactly the imported Fortran files"
     renamed_path = root / "docs/reference/rmcdhf_variable_rename_snapshot.json"
-    renamed = json.loads(renamed_path.read_text())
+    renamed = read_snapshot(renamed_path)
     assert renamed["schema_version"] == 1, "Unknown variable-rename snapshot schema"
     assert hashlib.sha256(lowercase_path.read_bytes()).hexdigest() == renamed["previous_manifest_sha256"], \
         "Lowercase snapshot changed; review variable-rename provenance"
@@ -80,7 +96,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == lowercase["files"][name]["after_suite_sha256"], \
             f"Variable-rename snapshot has a different predecessor: {name}"
     safety_path = root / "docs/reference/rmcdhf_input_safety_snapshot.json"
-    safety = json.loads(safety_path.read_text())
+    safety = read_snapshot(safety_path)
     assert safety["schema_version"] == 1, "Unknown input-safety snapshot schema"
     assert hashlib.sha256(renamed_path.read_bytes()).hexdigest() == safety["previous_manifest_sha256"], \
         "Variable-rename snapshot changed; review input-safety provenance"
@@ -88,7 +104,7 @@ def main(root: Path) -> None:
     for name, record in safety["files"].items():
         assert record["before_suite_sha256"] == renamed["files"][name]["after_suite_sha256"], \
             f"Input-safety snapshot has a different predecessor: {name}"
-    declarations = json.loads((root / "docs/reference/rmcdhf_declarations_snapshot.json").read_text())
+    declarations = read_snapshot(root / "docs/reference/rmcdhf_declarations_snapshot.json")
     assert declarations["schema_version"] == 1, "Unknown declaration snapshot schema"
     assert hashlib.sha256(safety_path.read_bytes()).hexdigest() == declarations["previous_manifest_sha256"], \
         "Input-safety snapshot changed; review declaration provenance"
@@ -99,19 +115,17 @@ def main(root: Path) -> None:
             f"Declaration snapshot has a different predecessor: {name}"
     reviewed_fortran = prior_fortran | declarations["files"]
     numeric_path = root / "docs/reference/rmcdhf_numeric_kind_snapshot.json"
-    numeric = json.loads(numeric_path.read_text())
+    numeric = read_snapshot(numeric_path)
     assert numeric["schema_version"] == 1, "Unknown numeric-kind snapshot schema"
     assert hashlib.sha256((root / "docs/reference/rmcdhf_declarations_snapshot.json").read_bytes()).hexdigest() == \
         numeric["previous_manifest_sha256"], "Declaration snapshot changed; review numeric-kind provenance"
-    numeric_scope = {f"src/appl/{name}/{routine}.f90" for name, routine in (
-        ("rmcdhf", "scf"), ("rmcdhf_mem", "scf"),
-        ("rmcdhf_mpi", "scfmpi"), ("rmcdhf_mem_mpi", "scfmpi"))}
+    numeric_scope = {"src/appl/rmcdhf/scf.f90", "src/appl/rmcdhf_mpi/scfmpi.f90"}
     assert set(numeric["files"]) == numeric_scope, "Numeric-kind snapshot coverage changed"
     for name, record in numeric["files"].items():
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], \
             f"Numeric-kind snapshot has a different predecessor: {name}"
     reviewed_fortran |= numeric["files"]
-    spacing = json.loads((root / "docs/reference/rmcdhf_spacing_snapshot.json").read_text())
+    spacing = read_snapshot(root / "docs/reference/rmcdhf_spacing_snapshot.json")
     assert spacing["schema_version"] == 1, "Unknown spacing snapshot schema"
     assert hashlib.sha256(numeric_path.read_bytes()).hexdigest() == spacing["previous_manifest_sha256"], \
         "Numeric-kind snapshot changed; review spacing provenance"
@@ -120,7 +134,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], \
             f"Spacing snapshot has a different predecessor: {name}"
     reviewed_fortran |= spacing["files"]
-    quote_end = json.loads((root / "docs/reference/rmcdhf_quote_end_snapshot.json").read_text())
+    quote_end = read_snapshot(root / "docs/reference/rmcdhf_quote_end_snapshot.json")
     assert quote_end["schema_version"] == 1, "Unknown quote/end snapshot schema"
     assert hashlib.sha256((root / "docs/reference/rmcdhf_spacing_snapshot.json").read_bytes()).hexdigest() == \
         quote_end["previous_manifest_sha256"], "Spacing snapshot changed; review quote/end provenance"
@@ -129,7 +143,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], \
             f"Quote/end snapshot has a different predecessor: {name}"
     reviewed_fortran |= quote_end["files"]
-    decimal = json.loads((root / "docs/reference/rmcdhf_decimal_snapshot.json").read_text())
+    decimal = read_snapshot(root / "docs/reference/rmcdhf_decimal_snapshot.json")
     assert decimal["schema_version"] == 1, "Unknown decimal snapshot schema"
     assert hashlib.sha256((root / "docs/reference/rmcdhf_quote_end_snapshot.json").read_bytes()).hexdigest() == \
         decimal["previous_manifest_sha256"], "Quote/end snapshot changed; review decimal provenance"
@@ -138,7 +152,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], \
             f"Decimal snapshot has a different predecessor: {name}"
     reviewed_fortran |= decimal["files"]
-    parser_style = json.loads((root / "docs/reference/rmcdhf_parser_style_snapshot.json").read_text())
+    parser_style = read_snapshot(root / "docs/reference/rmcdhf_parser_style_snapshot.json")
     assert parser_style["schema_version"] == 1, "Unknown parser-style snapshot schema"
     assert hashlib.sha256((root / "docs/reference/rmcdhf_decimal_snapshot.json").read_bytes()).hexdigest() == \
         parser_style["previous_manifest_sha256"], "Decimal snapshot changed; review parser-style provenance"
@@ -147,7 +161,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], \
             f"Parser-style snapshot has a different predecessor: {name}"
     reviewed_fortran |= parser_style["files"]
-    operator_style = json.loads((root / "docs/reference/rmcdhf_operator_style_snapshot.json").read_text())
+    operator_style = read_snapshot(root / "docs/reference/rmcdhf_operator_style_snapshot.json")
     assert operator_style["schema_version"] == 1, "Unknown operator-style snapshot schema"
     assert hashlib.sha256((root / "docs/reference/rmcdhf_parser_style_snapshot.json").read_bytes()).hexdigest() == \
         operator_style["previous_manifest_sha256"], "Parser-style snapshot changed; review operator-style provenance"
@@ -156,7 +170,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], \
             f"Operator-style snapshot has a different predecessor: {name}"
     reviewed_fortran |= operator_style["files"]
-    use_only = json.loads((root / "docs/reference/rmcdhf_use_only_snapshot.json").read_text())
+    use_only = read_snapshot(root / "docs/reference/rmcdhf_use_only_snapshot.json")
     assert use_only["schema_version"] == 1, "Unknown USE ONLY snapshot schema"
     assert hashlib.sha256((root / "docs/reference/rmcdhf_operator_style_snapshot.json").read_bytes()).hexdigest() == \
         use_only["previous_manifest_sha256"], "Operator-style snapshot changed; review USE ONLY provenance"
@@ -165,7 +179,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], \
             f"USE ONLY snapshot has a different predecessor: {name}"
     reviewed_fortran |= use_only["files"]
-    use_state = json.loads((root / "docs/reference/rmcdhf_use_only_state_snapshot.json").read_text())
+    use_state = read_snapshot(root / "docs/reference/rmcdhf_use_only_state_snapshot.json")
     assert use_state["schema_version"] == 1, "Unknown state USE ONLY snapshot schema"
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_snapshot.json").read_bytes()).hexdigest() == \
         use_state["previous_manifest_sha256"], "USE ONLY snapshot changed; review state import provenance"
@@ -174,7 +188,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], \
             f"State USE ONLY snapshot has a different predecessor: {name}"
     reviewed_fortran |= use_state["files"]
-    use_state2 = json.loads((root / "docs/reference/rmcdhf_use_only_state2_snapshot.json").read_text())
+    use_state2 = read_snapshot(root / "docs/reference/rmcdhf_use_only_state2_snapshot.json")
     assert use_state2["schema_version"] == 1, "Unknown state2 USE ONLY snapshot schema"
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_state_snapshot.json").read_bytes()).hexdigest() == \
         use_state2["previous_manifest_sha256"], "State USE ONLY snapshot changed; review state2 import provenance"
@@ -183,7 +197,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], \
             f"State2 USE ONLY snapshot has a different predecessor: {name}"
     reviewed_fortran |= use_state2["files"]
-    use_state3 = json.loads((root / "docs/reference/rmcdhf_use_only_state3_snapshot.json").read_text())
+    use_state3 = read_snapshot(root / "docs/reference/rmcdhf_use_only_state3_snapshot.json")
     assert use_state3["schema_version"] == 1, "Unknown state3 USE ONLY snapshot schema"
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_state2_snapshot.json").read_bytes()).hexdigest() == \
         use_state3["previous_manifest_sha256"], "State2 USE ONLY snapshot changed; review state3 import provenance"
@@ -192,77 +206,77 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], \
             f"State3 USE ONLY snapshot has a different predecessor: {name}"
     reviewed_fortran |= use_state3["files"]
-    use_debug = json.loads((root / "docs/reference/rmcdhf_use_only_debug_snapshot.json").read_text())
+    use_debug = read_snapshot(root / "docs/reference/rmcdhf_use_only_debug_snapshot.json")
     assert use_debug["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_state3_snapshot.json").read_bytes()).hexdigest() == use_debug["previous_manifest_sha256"]
     assert set(use_debug["files"]).issubset(reviewed_fortran)
     for name, record in use_debug["files"].items():
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], name
     reviewed_fortran |= use_debug["files"]
-    use_state4 = json.loads((root / "docs/reference/rmcdhf_use_only_state4_snapshot.json").read_text())
+    use_state4 = read_snapshot(root / "docs/reference/rmcdhf_use_only_state4_snapshot.json")
     assert use_state4["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_debug_snapshot.json").read_bytes()).hexdigest() == use_state4["previous_manifest_sha256"]
     assert set(use_state4["files"]).issubset(reviewed_fortran)
     for name, record in use_state4["files"].items():
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], name
     reviewed_fortran |= use_state4["files"]
-    use_pack = json.loads((root / "docs/reference/rmcdhf_use_only_pack_snapshot.json").read_text())
+    use_pack = read_snapshot(root / "docs/reference/rmcdhf_use_only_pack_snapshot.json")
     assert use_pack["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_state4_snapshot.json").read_bytes()).hexdigest() == use_pack["previous_manifest_sha256"]
     assert set(use_pack["files"]).issubset(reviewed_fortran)
     for name, record in use_pack["files"].items():
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], name
     reviewed_fortran |= use_pack["files"]
-    use_pos = json.loads((root / "docs/reference/rmcdhf_use_only_pos_snapshot.json").read_text())
+    use_pos = read_snapshot(root / "docs/reference/rmcdhf_use_only_pos_snapshot.json")
     assert use_pos["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_pack_snapshot.json").read_bytes()).hexdigest() == use_pos["previous_manifest_sha256"]
     assert set(use_pos["files"]).issubset(reviewed_fortran)
     for name, record in use_pos["files"].items():
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], name
     reviewed_fortran |= use_pos["files"]
-    use_eigv = json.loads((root / "docs/reference/rmcdhf_use_only_eigv_snapshot.json").read_text())
+    use_eigv = read_snapshot(root / "docs/reference/rmcdhf_use_only_eigv_snapshot.json")
     assert use_eigv["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_pos_snapshot.json").read_bytes()).hexdigest() == use_eigv["previous_manifest_sha256"]
     assert set(use_eigv["files"]).issubset(reviewed_fortran)
     for name, record in use_eigv["files"].items():
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], name
     reviewed_fortran |= use_eigv["files"]
-    use_radial = json.loads((root / "docs/reference/rmcdhf_use_only_radial_snapshot.json").read_text())
+    use_radial = read_snapshot(root / "docs/reference/rmcdhf_use_only_radial_snapshot.json")
     assert use_radial["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_eigv_snapshot.json").read_bytes()).hexdigest() == use_radial["previous_manifest_sha256"]
     assert set(use_radial["files"]).issubset(reviewed_fortran)
     for name, record in use_radial["files"].items():
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], name
     reviewed_fortran |= use_radial["files"]
-    use_scf = json.loads((root / "docs/reference/rmcdhf_use_only_scf_snapshot.json").read_text())
+    use_scf = read_snapshot(root / "docs/reference/rmcdhf_use_only_scf_snapshot.json")
     assert use_scf["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_radial_snapshot.json").read_bytes()).hexdigest() == use_scf["previous_manifest_sha256"]
     assert set(use_scf["files"]).issubset(reviewed_fortran)
     for name, record in use_scf["files"].items():
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], name
     reviewed_fortran |= use_scf["files"]
-    use_memory = json.loads((root / "docs/reference/rmcdhf_use_only_memory_snapshot.json").read_text())
+    use_memory = read_snapshot(root / "docs/reference/rmcdhf_use_only_memory_snapshot.json")
     assert use_memory["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_scf_snapshot.json").read_bytes()).hexdigest() == use_memory["previous_manifest_sha256"]
     assert set(use_memory["files"]).issubset(reviewed_fortran)
     for name, record in use_memory["files"].items():
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], name
     reviewed_fortran |= use_memory["files"]
-    use_def_orb = json.loads((root / "docs/reference/rmcdhf_use_only_def_orb_snapshot.json").read_text())
+    use_def_orb = read_snapshot(root / "docs/reference/rmcdhf_use_only_def_orb_snapshot.json")
     assert use_def_orb["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_memory_snapshot.json").read_bytes()).hexdigest() == use_def_orb["previous_manifest_sha256"]
     assert set(use_def_orb["files"]).issubset(reviewed_fortran)
     for name, record in use_def_orb["files"].items():
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], name
     reviewed_fortran |= use_def_orb["files"]
-    use_orb_label = json.loads((root / "docs/reference/rmcdhf_use_only_orb_label_snapshot.json").read_text())
+    use_orb_label = read_snapshot(root / "docs/reference/rmcdhf_use_only_orb_label_snapshot.json")
     assert use_orb_label["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_def_orb_snapshot.json").read_bytes()).hexdigest() == use_orb_label["previous_manifest_sha256"]
     assert set(use_orb_label["files"]).issubset(reviewed_fortran)
     for name, record in use_orb_label["files"].items():
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], name
     reviewed_fortran |= use_orb_label["files"]
-    use_mpi = json.loads((root / "docs/reference/rmcdhf_use_only_mpi_snapshot.json").read_text())
+    use_mpi = read_snapshot(root / "docs/reference/rmcdhf_use_only_mpi_snapshot.json")
     assert use_mpi["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_orb_label_snapshot.json").read_bytes()).hexdigest() == use_mpi["previous_manifest_sha256"]
     assert set(use_mpi["files"]).issubset(reviewed_fortran)
@@ -270,7 +284,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"], name
     reviewed_fortran |= use_mpi["files"]
     migration_path = root / "docs/reference/rmcdhf_descriptor_snapshot.json"
-    migration = json.loads(migration_path.read_text())
+    migration = read_snapshot(migration_path)
     assert migration["schema_version"] == 1
     assert hashlib.sha256((root / "docs/reference/rmcdhf_use_only_mpi_snapshot.json").read_bytes()).hexdigest() == migration["previous_manifest_sha256"]
     for name, record in migration["removed"].items():
@@ -284,7 +298,7 @@ def main(root: Path) -> None:
             assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"]
     reviewed_files = reviewed_fortran | migration["files"]
     csf_queries_path = root / "docs/reference/rmcdhf_csf_queries_snapshot.json"
-    csf_queries = json.loads(csf_queries_path.read_text())
+    csf_queries = read_snapshot(csf_queries_path)
     assert csf_queries["schema_version"] == 1, "Unknown CSF queries snapshot schema"
     assert hashlib.sha256(migration_path.read_bytes()).hexdigest() == csf_queries["previous_manifest_sha256"], \
         "Descriptor snapshot changed; review CSF queries provenance"
@@ -294,7 +308,7 @@ def main(root: Path) -> None:
             f"CSF queries snapshot has a different predecessor: {name}"
     reviewed_files |= csf_queries["files"]
     kind_cleanup_path = root / "docs/reference/rmcdhf_kind_alias_cleanup_snapshot.json"
-    kind_cleanup = json.loads(kind_cleanup_path.read_text())
+    kind_cleanup = read_snapshot(kind_cleanup_path)
     assert kind_cleanup["schema_version"] == 1, "Unknown kind alias cleanup snapshot schema"
     assert hashlib.sha256(csf_queries_path.read_bytes()).hexdigest() == kind_cleanup["previous_manifest_sha256"], \
         "CSF queries snapshot changed; review kind alias cleanup provenance"
@@ -304,7 +318,7 @@ def main(root: Path) -> None:
             f"Kind alias cleanup snapshot has a different predecessor: {name}"
     reviewed_files |= kind_cleanup["files"]
     davidson_naming_path = root / "docs/reference/rmcdhf_davidson_naming_snapshot.json"
-    davidson_naming = json.loads(davidson_naming_path.read_text())
+    davidson_naming = read_snapshot(davidson_naming_path)
     assert davidson_naming["schema_version"] == 1, "Unknown Davidson naming snapshot schema"
     assert hashlib.sha256(kind_cleanup_path.read_bytes()).hexdigest() == davidson_naming["previous_manifest_sha256"], \
         "Kind alias cleanup snapshot changed; review Davidson naming provenance"
@@ -319,7 +333,7 @@ def main(root: Path) -> None:
             f"Davidson naming snapshot has a different predecessor: {name}"
     reviewed_files |= davidson_naming["files"]
     core_naming_path = root / "docs/reference/rmcdhf_core_names_snapshot.json"
-    core_naming = json.loads(core_naming_path.read_text())
+    core_naming = read_snapshot(core_naming_path)
     assert core_naming["schema_version"] == 1, "Unknown GRASP core naming snapshot schema"
     assert hashlib.sha256(davidson_naming_path.read_bytes()).hexdigest() == core_naming["previous_manifest_sha256"], \
         "Davidson naming snapshot changed; review GRASP core naming provenance"
@@ -333,7 +347,7 @@ def main(root: Path) -> None:
             f"GRASP core naming snapshot has a different predecessor: {name}"
     reviewed_files |= core_naming["files"]
     shared_naming_path = root / "docs/reference/rmcdhf_grasp_shared_naming_snapshot.json"
-    shared_naming = json.loads(shared_naming_path.read_text())
+    shared_naming = read_snapshot(shared_naming_path)
     assert shared_naming["schema_version"] == 1, "Unknown GRASP shared naming snapshot schema"
     assert hashlib.sha256(core_naming_path.read_bytes()).hexdigest() == shared_naming["previous_manifest_sha256"], \
         "Core naming snapshot changed; review GRASP shared naming provenance"
@@ -343,13 +357,13 @@ def main(root: Path) -> None:
             f"GRASP shared naming snapshot has a different predecessor: {name}"
     reviewed_files |= shared_naming["files"]
     mpi_naming_path = root / "docs/reference/rmcdhf_grasp_mpi_naming_snapshot.json"
-    mpi_naming = json.loads(mpi_naming_path.read_text())
+    mpi_naming = read_snapshot(mpi_naming_path)
     assert mpi_naming["schema_version"] == 1, "Unknown GRASP MPI naming snapshot schema"
     assert hashlib.sha256(shared_naming_path.read_bytes()).hexdigest() == mpi_naming["previous_manifest_sha256"], \
         "Shared naming snapshot changed; review GRASP MPI naming provenance"
     assert set(mpi_naming["files"]).issubset(expected.keys() & reviewed_files.keys())
     inline_path = root / "docs/reference/rmcdhf_inline_output_formats_snapshot.json"
-    inline_formats = json.loads(inline_path.read_text())
+    inline_formats = read_snapshot(inline_path)
     assert inline_formats["schema_version"] == 1, "Unknown inline output formats snapshot schema"
     assert hashlib.sha256(mpi_naming_path.read_bytes()).hexdigest() == inline_formats["previous_manifest_sha256"], \
         "GRASP MPI naming snapshot changed; review inline output format provenance"
@@ -359,7 +373,7 @@ def main(root: Path) -> None:
             f"Inline output format snapshot has a different predecessor: {name}"
     reviewed_files |= inline_formats["files"]
     io_units_path = root / "docs/reference/rmcdhf_io_units_snapshot.json"
-    io_units = json.loads(io_units_path.read_text())
+    io_units = read_snapshot(io_units_path)
     assert io_units["schema_version"] == 1, "Unknown I/O unit snapshot schema"
     assert hashlib.sha256(inline_path.read_bytes()).hexdigest() == io_units["previous_manifest_sha256"], \
         "Inline output formats snapshot changed; review I/O unit provenance"
@@ -368,7 +382,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_files[name]["after_suite_sha256"], \
             f"I/O unit snapshot has a different predecessor: {name}"
     state_files_path = root / "docs/reference/rmcdhf_state_files_snapshot.json"
-    state_files = json.loads(state_files_path.read_text())
+    state_files = read_snapshot(state_files_path)
     assert state_files["schema_version"] == 1
     assert hashlib.sha256(io_units_path.read_bytes()).hexdigest() == state_files["previous_manifest_sha256"], \
         "I/O unit snapshot changed; review state-name provenance"
@@ -376,7 +390,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == io_units["files"][name]["after_suite_sha256"], name
     reviewed_io = io_units["files"] | state_files["files"]
     app_names_path = root / "docs/reference/rmcdhf_app_variable_names_snapshot.json"
-    app_names = json.loads(app_names_path.read_text())
+    app_names = read_snapshot(app_names_path)
     assert app_names["schema_version"] == 1, "Unknown app variable names snapshot schema"
     assert hashlib.sha256(state_files_path.read_bytes()).hexdigest() == app_names["previous_manifest_sha256"], \
         "State-name snapshot changed; review app variable naming provenance"
@@ -387,7 +401,7 @@ def main(root: Path) -> None:
             f"App variable names snapshot has a different predecessor: {name}"
     reviewed_migration = reviewed_io | app_names["files"]
     app_symbols_path = root / APP_SYMBOLS_SNAPSHOT
-    app_symbols = json.loads(app_symbols_path.read_text())
+    app_symbols = read_snapshot(app_symbols_path)
     assert app_symbols["schema_version"] == 1, "Unknown app symbols snapshot schema"
     assert hashlib.sha256(app_names_path.read_bytes()).hexdigest() == app_symbols["previous_manifest_sha256"], \
         "App variable names snapshot changed; review app symbol naming provenance"
@@ -404,7 +418,7 @@ def main(root: Path) -> None:
     reviewed_migration |= app_symbols["files"]
 
     app_style_path = root / "docs/reference/rmcdhf_app_source_style_snapshot.json"
-    app_style = json.loads(app_style_path.read_text())
+    app_style = read_snapshot(app_style_path)
     assert app_style["schema_version"] == 1, "Unknown app source style snapshot schema"
     assert hashlib.sha256(app_symbols_path.read_bytes()).hexdigest() == app_style["previous_manifest_sha256"], \
         "App symbols snapshot changed; review app source style provenance"
@@ -416,7 +430,7 @@ def main(root: Path) -> None:
             f"App source style snapshot has a different predecessor: {name}"
     reviewed_migration |= app_style["files"]
 
-    app_modules = json.loads((root / APP_MODULES_SNAPSHOT).read_text())
+    app_modules = read_snapshot(root / APP_MODULES_SNAPSHOT)
     assert app_modules["schema_version"] == 1, "Unknown app modules snapshot schema"
     assert hashlib.sha256(app_style_path.read_bytes()).hexdigest() == app_modules["previous_manifest_sha256"], \
         "App source style snapshot changed; review app module provenance"
@@ -434,7 +448,7 @@ def main(root: Path) -> None:
     reviewed_migration |= app_modules["files"]
     expected = {name: record for name, record in expected.items() if name not in merged_interfaces}
 
-    semantic_names = json.loads((root / SEMANTIC_NAMES_SNAPSHOT).read_text())
+    semantic_names = read_snapshot(root / SEMANTIC_NAMES_SNAPSHOT)
     assert semantic_names["schema_version"] == 1, "Unknown semantic names snapshot schema"
     assert semantic_names["previous_manifest_sha256"] == hashlib.sha256((root / APP_MODULES_SNAPSHOT).read_bytes()).hexdigest(), \
         "App modules snapshot changed; review semantic naming provenance"
@@ -445,7 +459,7 @@ def main(root: Path) -> None:
             f"Semantic names snapshot has a different predecessor: {name}"
     reviewed_migration |= semantic_names["files"]
 
-    audited_names = json.loads((root / AUDITED_NAMES_SNAPSHOT).read_text())
+    audited_names = read_snapshot(root / AUDITED_NAMES_SNAPSHOT)
     assert audited_names["schema_version"] == 1, "Unknown audited names snapshot schema"
     assert audited_names["previous_manifest_sha256"] == hashlib.sha256((root / SEMANTIC_NAMES_SNAPSHOT).read_bytes()).hexdigest(), \
         "Semantic names snapshot changed; review audited naming provenance"
@@ -461,7 +475,7 @@ def main(root: Path) -> None:
             renamed_paths[name] = record["suite_path"]
     reviewed_migration |= audited_names["files"]
 
-    mcp_snapshot = json.loads((root / MPI_MCP_IO_SNAPSHOT).read_text())
+    mcp_snapshot = read_snapshot(root / MPI_MCP_IO_SNAPSHOT)
     added = {}
     predecessor = AUDITED_NAMES_SNAPSHOT
     for snapshot in (DIAGNOSTIC_LABELS_SNAPSHOT, V3_J_LABELS_SNAPSHOT, APP_COMMENTS_SNAPSHOT, MPI_RUN_LOGGING_SNAPSHOT,
@@ -469,7 +483,7 @@ def main(root: Path) -> None:
                      RADIAL_STREAM_SNAPSHOT, MIXING_STREAM_SNAPSHOT, MPI_F08_SNAPSHOT, SPARSE_STORAGE_SNAPSHOT,
                      BASIS_OWNERSHIP_SNAPSHOT, HOST_MEMORY_SNAPSHOT, STATE_INPUT_SNAPSHOT, NAMED_MCP_SNAPSHOT,
                      COULOMB_INITIALIZATION_SNAPSHOT):
-        app_update = json.loads((root / snapshot).read_text())
+        app_update = read_snapshot(root / snapshot)
         assert app_update["schema_version"] == 1, f"Unknown application snapshot schema: {snapshot}"
         assert app_update["previous_manifest_sha256"] == hashlib.sha256(
             (root / predecessor).read_bytes()
@@ -500,7 +514,7 @@ def main(root: Path) -> None:
         assert not path.exists(), f"Retired MPI memory probe restored: {path}"
         del expected[name]
 
-    shared = json.loads((root / SHARED_PROCEDURES_SNAPSHOT).read_text())
+    shared = read_snapshot(root / SHARED_PROCEDURES_SNAPSHOT)
     assert shared["schema_version"] == 1
     assert shared["previous_manifest_sha256"] == hashlib.sha256((root / predecessor).read_bytes()).hexdigest()
     previous = reviewed_files | reviewed_migration
@@ -519,9 +533,18 @@ def main(root: Path) -> None:
             shared_paths.add(updated)
     reviewed_migration |= shared["files"]
 
+    serial_mcp = read_snapshot(root / SERIAL_MCP_IDENTITY_SNAPSHOT)
+    assert serial_mcp["schema_version"] == 1
+    shared_digest = hashlib.sha256((root / SHARED_PROCEDURES_SNAPSHOT).read_bytes()).hexdigest()
+    assert serial_mcp["previous_manifest_sha256"] == shared_digest, "Serial MCP snapshot predecessor mismatch"
+    assert set(serial_mcp["files"]) == {"src/appl/rmcdhf/setcsl.f90", "src/appl/rmcdhf/setmcp.f90"}
+    for name, record in serial_mcp["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= serial_mcp["files"]
+
     actual = {
         path
-        for name in ("rmcdhf", "rmcdhf_mem", "rmcdhf_mpi", "rmcdhf_mem_mpi")
+        for name in ACTIVE_SOLVERS
         for path in (root / "src/apps" / name).iterdir()
         if path.suffix in (".f90", ".sh", ".txt") or path.name == "Makefile"
     }

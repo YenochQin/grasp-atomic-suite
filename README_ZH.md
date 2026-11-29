@@ -19,12 +19,13 @@ reader 源码已内置于本仓库，随 suite 编译为 `build/lib/libcsf_descr
 .
 ├── configure.sh              # CMake out-of-source 配置入口
 ├── CMakeLists.txt            # CMake 总构建文件
+├── archive/apps/             # rmcdhf_mem 和 rmcdhf_mem_mpi 的历史源码
 ├── src/
 │   ├── apps/
 │   │   ├── gj/               # Landé g_J 独立计算程序
 │   │   ├── rdensity/         # 串行/MPI 径向电子密度与自然轨道
 │   │   ├── hyperfine/             # 相对论超精细结构程序
-│   │   ├── rmcdhf{,_mem,_mpi,_mem_mpi}/ # 原版 GRASP 串行及 MPI 求解器
+│   │   ├── rmcdhf{,_mpi}/         # 原版 GRASP 串行及 MPI 求解器
 │   │   └── isotope/             # 相对论同位素位移程序
 │   └── lib/
 │       ├── grasp_shared/     # 共享状态、容量和基础接口
@@ -57,7 +58,7 @@ reader 源码已内置于本仓库，随 suite 编译为 `build/lib/libcsf_descr
 | `hyperfine` | `src/apps/hyperfine` | `hyperfine`, `hyperfine_mpi` | 相对论超精细结构程序，计算超精细常数和相关矩阵元，输出 `name.hyperfine/name.cihyperfine` 与 `name.hyperfine.off-diagonal/name.cihyperfine.off-diagonal`。 |
 | `rdensity` | `src/apps/rdensity` | `rdensity`、`rdensity_mpi` | 径向电子密度与按 `2J+1` 平均的自然轨道，详见[迁移与验证说明](docs/implemented/design-0026-rdensity-mpi.md)。 |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | 相对论同位素位移程序，计算正常质量位移、特殊质量位移和场位移电子因子，按混合系数来源输出电子因子报告及中间角向数据。 |
-| 原版 RMCDHF | `src/apps/rmcdhf`、`rmcdhf_mem`、`rmcdhf_mpi`、`rmcdhf_mem_mpi` | `rmcdhf`、`rmcdhf_mpi` | 构建普通串行和 MPI 求解器，两个内存版保留源码。见[求解流程及来源](docs/implemented/design-0019-rmcdhf-flow-and-state.md)。 |
+| 原版 RMCDHF | `src/apps/rmcdhf`、`src/apps/rmcdhf_mpi` | `rmcdhf`、`rmcdhf_mpi` | Suite 开发与验收覆盖的串行和 MPI 求解器。见[求解流程及来源](docs/implemented/design-0019-rmcdhf-flow-and-state.md)。 |
 
 已否决的 strict/diag 独立求解器及专用测试、运行入口均已[移除](docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md)。
 
@@ -278,7 +279,7 @@ ctest --test-dir build-all --output-on-failure
 需先将旧生成文件移出源码目录。
 
 参数列表、调用顺序和验证见[公共参数说明](docs/implemented/design-0003-shared-grid-parameters.md)。
-本仓库的脚本布局按需修改集中容量配置和十五个独立网格入口。显式修改 `working_tolerance` 还覆盖
+本仓库的脚本布局按需修改集中容量配置和脚本登记的网格入口。显式修改 `working_tolerance` 还覆盖
 串行和 MPI 两个 RCI 续算入口。
 参数调整的具体数值、原因、测试数据及验收标准见
 [径向网格参数调整与验证规程](docs/plans/plan-0001-radial-grid-validation.md)。

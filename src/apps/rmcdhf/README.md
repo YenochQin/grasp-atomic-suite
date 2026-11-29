@@ -11,7 +11,7 @@
 
 [初猜](../rwfnestimate/README.md) · [角系数](../rangular/README.md) · [RCI](../rci/README.md)
 
-[SCF 计算流程](../../../docs/implemented/design-0019-rmcdhf-flow-and-state.md) · [串行内存版](../rmcdhf_mem/README.md) · [MPI 版](../rmcdhf_mpi/README.md) · [MPI 内存版](../rmcdhf_mem_mpi/README.md)
+[SCF 计算流程](../../../docs/implemented/design-0019-rmcdhf-flow-and-state.md) · [MPI 版](../rmcdhf_mpi/README.md)
 
 普通串行和 MPI 版的 Makefile 从 `GRASP` 指定的 Suite 构建目录或安装前缀读取模块和归档。用 `FC` 或 `FC_MPI` 指定编译器，用 `LAPACK_LIBS` 指定 LP64 BLAS/LAPACK 链接参数。[Make 构建规则](../../lib/rmcdhf_common/legacy-rmcdhf.mk)
 
@@ -30,7 +30,7 @@
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`configure_debug_output.f90`](configure_debug_output.f90) | 初始化 SCF 径向、角向、矩阵与正交化诊断位，按需打开指定 `.dbg` 路径。 |
-| [`connect_mcp_files.f90`](connect_mcp_files.f90) | 读 `name.mcp.30` 的闭核数、块长度、标签和最大多极阶，再核对各通道的电子、CSF、轨道数及 rank／进程数。保留各块位置与相互作用截止。内存版在这里预载已检查的通道。 |
+| [`connect_mcp_files.f90`](connect_mcp_files.f90) | 从 `name.mcp.30` 读闭核数、块长度、标签和最大多极阶。逐通道核对编号、rank 布局、基组尺寸和描述符 SHA-256。旧通道需由当前 `rangular` 重新生成。 |
 | [`load_csf_basis_data.f90`](load_csf_basis_data.f90) | 以已经读出的 MCP 元数据调用 RMCDHF 描述符适配器，核查轨道、CSF 和对称性块，随后装入占据及块量子数，供 SCF 用统一的全基组下标访问。 |
 | [`read_al_average_options.f90`](read_al_average_options.f90) | 设置 AL/EAL 的权重、迭代上限及正交化策略，将 CSF 占据按选定权重收缩成各轨道的平均占据。 |
 | [`read_al_level_weights.f90`](../../lib/rmcdhf_common/read_al_level_weights.f90) | 按等权、$2J+1$ 或用户给出的正权重填入向量，对总和归一化供平均能量与占据计算。 |

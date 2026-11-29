@@ -24,9 +24,6 @@ program ci_damping
     use serial_mpi_context, only: mpi_rank, mpi_process_count
     use solve_hamiltonian_blocks_interface, only: solve_hamiltonian_blocks
 #endif
-#ifdef CI_MEM
-    use rmcdhf_mcp_memory, only: imin1_30, imax1_30, imin2_30, imax2_30
-#endif
 #ifdef CI_INDEXED
     use mpi_mcp_calculation_input, only: indexed_input
 #endif
@@ -51,10 +48,7 @@ program ci_damping
         eigenvalue_offsets_by_block=0; mixing_offsets_by_block=2
     requested_level_indices=[1,2]; mixing_damping_factors=[0.0_real64,0.5_real64]; csf_mixing_coefficients=99.0_real64
     local_size = count([(mod(i-1,mpi_process_count)==mpi_rank, i=1,2)])
-#ifdef CI_MEM
-    allocate(imin1_30(1),imax1_30(1),imin2_30(1),imax2_30(1))
-    imin1_30=0; imax1_30=2; imin2_30=0; imax2_30=local_size
-#elif defined(CI_INDEXED)
+#ifdef CI_INDEXED
     allocate(indexed_input%sparse_positions(1),indexed_input%row_counts(1),indexed_input%column_counts(1))
     indexed_input%sparse_positions = 1
     indexed_input%row_counts = local_size
@@ -117,7 +111,7 @@ program ci_damping
     end if
 #if defined(CI_INDEXED)
     close(indexed_input%unit)
-#elif !defined(CI_MEM)
+#else
     do channel_suffix=30,33
         close(mcp_input_units(channel_suffix))
     end do

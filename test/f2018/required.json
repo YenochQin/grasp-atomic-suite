@@ -96,6 +96,7 @@
         "f2018_rci_sparse_serial",
         "f2018_rci_disk_serial",
         "rci_restart_serial",
+        "serial_mcp_identity",
         "csf_descriptor_input",
         "rangular_version_comparison"
       ]

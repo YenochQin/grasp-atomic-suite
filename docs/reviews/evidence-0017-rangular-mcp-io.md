@@ -92,7 +92,7 @@ MPI 按列号循环分工。每个 rank 写 `Kmax+3` 个最终文件，`Kmax` �
 
 每次为一个轨道构造势系数，一电子通道遍历一次全部块的 `.30`，随后每个二电子 `k` 重新遍历。即使该通道为空，也先读取本块行号。历史例 `Kmax=11`，共 13 遍，结构主体逻辑读取约 315.18 GB。保留 rank 本地各块结构，可复用至基组或 MPI 布局改变。若每次组装由 13 遍降为 1 遍，约少读 290.94 GB。缓存全部紧凑结构平均需 0.505 GB/rank，规划时应取最大 rank。容量受限时可考虑把块循环提到通道外层，仅保留当前块，并验证累加顺序。
 
-系数文件中与目标轨道无关的标签组已有跳过操作，估算磁盘流量时应区分读取与跳过。内存版在启动时对整套 MCP 计数、重绕并装载，RAM 预算还须包含所有 T/V 贡献。[普通版结构循环](../../src/apps/rmcdhf_mpi/assemble_orbital_potential_coefficients.f90#L223) · [逐 k 重绕](../../src/apps/rmcdhf_mpi/assemble_orbital_potential_coefficients.f90#L368) · [内存版装载](../../src/apps/rmcdhf_mem_mpi/cache_mcp_files.f90)
+系数文件中与目标轨道无关的标签组已有跳过操作，估算磁盘流量时应区分读取与跳过。内存版在启动时对整套 MCP 计数、重绕并装载，RAM 预算还须包含所有 T/V 贡献。[普通版结构循环](../../src/apps/rmcdhf_mpi/assemble_orbital_potential_coefficients.f90#L223) · [逐 k 重绕](../../src/apps/rmcdhf_mpi/assemble_orbital_potential_coefficients.f90#L368) · [内存版装载](../../archive/apps/rmcdhf_mem_mpi/cache_mcp_files.f90)
 
 矩阵装配也会重绕各 MCP 通道。在没有选取本征根的块上，普通 MPI 版仍把各组贡献读入临时标量，以便把顺序文件推进到下一块。若作业只选部分块的能级，按块记录偏移量还能省掉这部分读取。可用所有块均选根的算例和部分块选根的算例分别检验。[矩阵装配的跳块分支](../../src/apps/rmcdhf_mpi/solve_hamiltonian_blocks_mpi.f90#L138)
 

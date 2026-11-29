@@ -28,7 +28,7 @@
 | [design-0001-native-csf-descriptors.md](implemented/design-0001-native-csf-descriptors.md) | 现行 V3 生产 CSF 输入、ABI、MPI、双基组、低内存、错误传播和数值回归。接入设计与验收用例见 [plan-0006 归档](archive/plan-0006-csf-descriptor-v3-integration.md)。 |
 | [design-0018-rangular-angular-reuse.md](implemented/design-0018-rangular-angular-reuse.md) | 已实施，串行专项回归通过；默认关闭的有界 CSF 对缓存；保留顺序、占据/耦合及轨道共享关系，复用原始 T/V 系数，普通 MCP 写出不变；包含命中率、缓存容量与 RSS 测量，MPI 未接入；rangular OpenMP 已移除。 |
 | [design-0023-rwfnestimate-header-input.md](implemented/design-0023-rwfnestimate-header-input.md) | header 输入说明；保留 header 轨道表、电子数和初猜检查背景；当前仅 header 输入，无旧文本回退。 |
-| [adr-0002-retire-strict-and-diagnostic-rmcdhf.md](implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md) | 已移除被否决变体；删除 strict/diag 两个独立求解器、专用测试、构建/安装入口及当前二进制；普通四种 RMCDHF 和共享库保持原流程。 |
+| [adr-0002-retire-strict-and-diagnostic-rmcdhf.md](implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md) | 已移除被否决变体；删除 strict/diag 两个独立求解器、专用测试、构建/安装入口及当前二进制；现行开发和验收覆盖 `rmcdhf`、`rmcdhf_mpi`。 |
 | [design-0005-program-naming.md](implemented/design-0005-program-naming.md) | 普通 GRASP 应用目录和可执行文件的命名及迁移对照。共享库及上游来源命名保留。 |
 | [design-0002-fortran-build-profiles.md](implemented/design-0002-fortran-build-profiles.md) | 生产默认 `-O2`，OpenMP 用于 jj2lsj。Check/Audit 用于标准、接口和运行时诊断。串行程序、MPI 和 jj2lsj OpenMP 组成 24 个配置，其中 16 个诊断配置沿用关闭 rangular OpenMP 时的告警预算 ID。当前告警验收须以候选版本实测为准。 |
 | [rangular 对照工具](../scripts/README.md) | 原生描述符默认和显式输入、历史文本 oracle、阶段计时与 MCP 对照。 |
@@ -53,16 +53,16 @@
 | [design-0010-mpi-library-naming.md](implemented/design-0010-mpi-library-naming.md) | MPI 支持库的目录、静态库、Fortran 文件和模块命名对照。 |
 | [design-0011-mpi-variable-migration.md](implemented/design-0011-mpi-variable-migration.md) | MPI 支持库的作用域级变量与常量对应表，含通信、输入、目录管理和稀疏矩阵例程。 |
 | [design-0027-rhfs-lande-g.md](implemented/design-0027-rhfs-lande-g.md) | 已实施；串行 RHFS 的加载、矩阵元、ASF 投影及输出链仍存在。仅覆盖该路径，不是 gj/MPI 完整说明。 |
-| [design-0020-rmcdhf-mcp-io.md](implemented/design-0020-rmcdhf-mcp-io.md) | MPI 计算链统一使用目录格式。普通版使用每轮 EOL 收缩，内存版读取相同分片。生产 A/C 的 SCF 数值和墙钟对照已完成。 |
+| [design-0020-rmcdhf-mcp-io.md](implemented/design-0020-rmcdhf-mcp-io.md) | MPI 计算链统一使用目录格式。`rmcdhf_mpi` 使用每轮 EOL 收缩。生产 A/C 的 SCF 数值和墙钟对照已完成。 |
 
 ## 未完成的计划与清单
 
 | 文档 | 范围与状态 |
 | --- | --- |
 | [RMCDHF 的 MCP 读取优化实施计划](plans/plan-0005-rmcdhf-mcp-production-io.md) | 阶段 0–2 已通过本地回归。阶段 3 已完成 Zn I 矩阵分段和逐轮驻留诊断，Cd I 冷态 A→C 和 C→A 均确认一轮 EOL 的收益。生成期磁盘峰值、内存预算和 B 对照仍待验收。 |
-| [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 诊断计划，D0 首版已实现；普通/memory MPI 在大规模 CSF 下全程反复 D 状态；记录单节点条件、SETLAG 冻结侧冗余和 Davidson 候选。普通 MPI 已有 MCP 阶段计时。服务器联合采样、扩展性与根因诊断待完成。 |
+| [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 诊断计划，D0 首版已实现；`rmcdhf_mpi` 在大规模 CSF 下反复进入 D 状态；记录单节点条件、SETLAG 冻结侧冗余和 Davidson 候选。普通 MPI 已有 MCP 阶段计时。服务器联合采样、扩展性与根因诊断待完成。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
-| [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。四种 RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存。P1 生产规模固定轨道 RCI 验收已完成，覆盖默认存储分支、完整与部分续算，以及单节点 8-rank 默认磁盘运行。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。下一项为[串行 MCP 基组身份校验](plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序)。 |
+| [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。串行和 MPI RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存。P1 生产规模固定轨道 RCI 验收已完成，覆盖默认存储分支、完整与部分续算，以及单节点 8-rank 默认磁盘运行。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。[串行 MCP 基组身份校验](plans/plan-0004-f2018-follow-up-validation.md#p1--串行-mcp-基组身份)已通过。下一项为[多电子双正交与跃迁端到端对照](plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序)。 |
 
 ## 实施过程记录
 

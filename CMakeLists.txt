@@ -202,7 +202,6 @@ add_subdirectory("src/apps/jj2lsj")
 add_subdirectory("src/apps/rlevels")
 # add_subdirectory("src/apps/rhfszeeman95")
 
-# The memory variants remain in src/apps for reference.
 if(GRASP_BUILD_SERIAL_APPS)
     foreach(app rangular rwfnestimate rci biorthtransform
                 rtransition rtransition_phase)

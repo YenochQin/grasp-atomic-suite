@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "previous_manifest_sha256": "82d6beafaf5599c7b5f6fca3b8e1d896553c89b6a38f5dbcc78a7ec35c6aca53",
+  "note": "The serial solver validates the MC2 channel headers and passes the MCP basis identifier to the CSF descriptor loader.",
+  "files": {
+    "src/appl/rmcdhf/setcsl.f90": {
+      "before_suite_sha256": "d059d61cb0a6a643024a96bce1fbaf407d035f2f8ae8c4f0375962f09be01c49",
+      "after_suite_sha256": "dbf6d6ec2275520a82b783643c01111c663cd10b3ca5c5ec9cb00a69372921c2"
+    },
+    "src/appl/rmcdhf/setmcp.f90": {
+      "before_suite_sha256": "9e1a58c67e668e37026691b02fd6c41ae959c8b38a8f9d1987098444426b1de6",
+      "after_suite_sha256": "779c62a70f4b9b071e2d10dfd17b7ee0d0578be71914dc9f068694cc3c58c4aa"
+    }
+  }
+}

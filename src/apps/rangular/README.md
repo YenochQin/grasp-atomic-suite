@@ -7,7 +7,7 @@ MCDHF 在优化轨道时将这些系数与径向积分结合，组装哈密顿�
 `name.mcp.31` 保存一电子角系数，`name.mcp.32` 起的通道保存各阶二电子角系数，
 `name.rangular.log` 记录运行选项。后续串行 MCDHF 使用同一基组和生成的 MCP 文件。
 
-[rmcdhf](../rmcdhf/README.md) · [rmcdhf_mem](../rmcdhf_mem/README.md) · [MPI 版本](../rangular_mpi/README.md)
+[rmcdhf](../rmcdhf/README.md) · [MPI 版本](../rangular_mpi/README.md)
 
 [角系数计算流程](../../../docs/implemented/design-0017-rangular-flow-and-state.md) · [原生 CSF 输入](../../../docs/implemented/design-0001-native-csf-descriptors.md)
 
@@ -45,9 +45,9 @@ MCDHF 在优化轨道时将这些系数与径向积分结合，组装哈密顿�
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`connect_mcp_files.f90`](connect_mcp_files.f90) | 从轨道的最大 `2j` 确定 V 通道数。创建 `name.mcp.30` 起的二进制文件，把闭核数、块大小与标签写入结构文件，并写各通道的 MCP 标记和 rank 布局。 |
+| [`connect_mcp_files.f90`](connect_mcp_files.f90) | 从轨道的最大 `2j` 确定 V 通道数。把闭核数、块大小与标签写入结构文件，并在各通道的 `MC2` 公共头写入 rank 布局、基组尺寸、通道号及 V3 描述符 SHA-256。 |
 | [`locate_mcp_restart_position.f90`](../../lib/rangular_support/locate_mcp_restart_position.f90) | 扫描 MCP 记录以定位已完成的 CSF 对，根据已保留记录恢复矩阵位置和各积分通道计数。正常的 `rangular` 和 `rangular_mpi` 主程序把续算标志初始化为假。 |
-| [`open_mcp_outputs.f90`](open_mcp_outputs.f90) | 调用 `connect_mcp_files` 打开通道，读取相互作用选项，并将电子数、轨道数、CSF 数和对角／一阶设置写入 MCP 记录。 |
+| [`open_mcp_outputs.f90`](open_mcp_outputs.f90) | 调用 `connect_mcp_files` 写通道头，再读取相互作用选项并将对角／一阶设置写入各通道。 |
 | [`rangular_summary_file.f90`](../../lib/rangular_support/rangular_summary_file.f90) | 把路径关联到摘要输出单元，检查打开状态。摘要内容由输入汇总例程写入。 |
 | [`open_temporary_mcp_channels.f90`](open_temporary_mcp_channels.f90) | 按块号和通道编号拼接临时文件路径，在计算前连接存放稀疏结构及未排序系数的单元。 |
 | [`rangular_profile.f90`](../../lib/rangular_support/rangular_profile.f90) | 用 `system_clock` 对输入、内存分配、内核、排序等阶段计时，在启用时写阶段、块号、通道、记录数和存储路径类型。 |

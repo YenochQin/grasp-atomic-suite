@@ -269,42 +269,19 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_input_precision.py
         ${CMAKE_Fortran_COMPILER} "${Fortran_MODULE_DIRECTORY_root}/grasp_shared")
     set_tests_properties(f2018_input_precision PROPERTIES TIMEOUT 60)
-    foreach(variant rmcdhf rmcdhf_mem)
-        if(NOT TARGET ${variant})
-            continue()
-        endif()
-        set(app "${PROJECT_SOURCE_DIR}/src/apps/${variant}")
-        set(target test.mcp_io_${variant})
-        add_executable(${target} mcp_reader_io.F90 "${app}/connect_mcp_files.f90")
+    if(TARGET rmcdhf)
+        set(app "${PROJECT_SOURCE_DIR}/src/apps/rmcdhf")
+        set(target test.mcp_io_rmcdhf)
+        add_executable(${target} mcp_reader_io.F90 mcp_angular_doubles.f90
+            "${app}/connect_mcp_files.f90" "${app}/serial_mpi_context.f90"
+            "${app}/assemble_orbital_potential_coefficients.f90")
         set_property(TARGET ${target} PROPERTY Fortran_MODULE_DIRECTORY "${Fortran_MODULE_DIRECTORY_root}/${target}")
         target_link_libraries_Fortran(${target} PRIVATE grasp_shared core)
         target_compile_options(${target} PRIVATE -fcheck=all -fbacktrace -finit-integer=0)
-        target_sources(${target} PRIVATE "${app}/serial_mpi_context.f90")
-        if(variant MATCHES "mem")
-            target_compile_definitions(${target} PRIVATE MCP_MEM)
-            target_sources(${target} PRIVATE mcp_memory_queries.f90
-                "${app}/cache_mcp_files.f90" "${app}/rmcdhf_mcp_memory.f90")
-        else()
-            target_sources(${target} PRIVATE mcp_angular_doubles.f90 "${app}/assemble_orbital_potential_coefficients.f90")
-        endif()
-        add_test(NAME f2018_mcp_io_${variant}
-            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_mcp_io.py
-            $<TARGET_FILE:${target}> --reader)
-        set_tests_properties(f2018_mcp_io_${variant} PROPERTIES TIMEOUT 240)
-        if(variant MATCHES "mem")
-            set(target test.mcp_memory_${variant})
-            add_executable(${target} mcp_memory_io.F90 mcp_memory_io_injection.f90 mcp_memory_queries.f90
-                "${app}/cache_mcp_files.f90" "${app}/rmcdhf_mcp_memory.f90")
-            set_property(TARGET ${target} PROPERTY Fortran_MODULE_DIRECTORY "${Fortran_MODULE_DIRECTORY_root}/${target}")
-            target_link_libraries_Fortran(${target} PRIVATE grasp_shared)
-            target_compile_options(${target} PRIVATE -fcheck=all -fbacktrace -finit-integer=0)
-            target_sources(${target} PRIVATE "${app}/serial_mpi_context.f90")
-            add_test(NAME f2018_mcp_memory_${variant}
-                COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_mcp_io.py
-                $<TARGET_FILE:${target}>)
-            set_tests_properties(f2018_mcp_memory_${variant} PROPERTIES TIMEOUT 180)
-        endif()
-    endforeach()
+        add_test(NAME f2018_mcp_io_rmcdhf
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_mcp_io.py $<TARGET_FILE:${target}>)
+        set_tests_properties(f2018_mcp_io_rmcdhf PROPERTIES TIMEOUT 240)
+    endif()
     foreach(variant biorthtransform biorthtransform_mpi)
         if(NOT TARGET ${variant})
             continue()

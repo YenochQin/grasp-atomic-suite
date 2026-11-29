@@ -49,7 +49,6 @@ METADATA = (
 )
 RUN_TIMESTAMP = re.compile(r"(Date and Time:|Finish Date and Time:) \d{4}-\d{2}-\d{2} "
                            r"\d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{4}")
-FREE_MEMORY = re.compile(r"(\s*(?:Free  memory on computer:|Free memory on computer))\s+\d+\.\d{2} Gb")
 
 
 def solver_inputs(iteration_limit: int) -> str:
@@ -75,8 +74,6 @@ def normalize(text: str) -> str:
             result.append("<wall seconds>\n")
         elif timestamp:
             result.append(f"{timestamp[1]} <date/time metadata>\n")
-        elif memory := FREE_MEMORY.fullmatch(line.rstrip("\n")):
-            result.append(f"{memory[1]} <free memory metadata> Gb\n")
         elif any(re.fullmatch(pattern, line) for pattern in METADATA):
             result.append("<date/time metadata>\n")
         elif line.strip() == "Output files: sweep.mcp.30, sweep.mcp.31, ...":
@@ -110,10 +107,10 @@ def run(binary: Path, stdin: str, work: Path) -> dict[str, object]:
     if result.returncode:
         raise RuntimeError(f"{binary.name} exited {result.returncode}: {work}")
     combined = result.stdout + result.stderr
-    program = "RMCDHF" if binary.name.startswith("rmcdhf") else binary.name.upper()
+    program = binary.name.upper()
     if f"{program}: Execution complete." not in combined:
         raise ValueError(f"{binary.name}: missing completion marker")
-    if binary.name.startswith("rmcdhf"):
+    if binary.name == "rmcdhf":
         if re.findall(r"Iteration number\s+(\d+)", combined) != ["1"]:
             raise ValueError("Expected exactly one SCF iteration")
         if combined.count("Maximum iterations in SCF Exceeded.") != 1:
@@ -199,8 +196,8 @@ def main() -> int:
     parser.add_argument("--reference-bindir", type=Path, required=True)
     parser.add_argument("--candidate-bindir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--solvers", nargs="+", choices=("rmcdhf", "rmcdhf_mem"), default=["rmcdhf"],
-                        help="Compare the standard solver by default; select rmcdhf_mem for archived builds")
+    parser.add_argument("--solvers", nargs="+", choices=("rmcdhf",), default=["rmcdhf"],
+                        help="Compare the serial rmcdhf solver")
     args = parser.parse_args()
     output = args.output.resolve()
     reference, candidate = args.reference_bindir.resolve(), args.candidate_bindir.resolve()

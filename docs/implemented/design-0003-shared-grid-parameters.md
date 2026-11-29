@@ -2,7 +2,7 @@
 
 > 文档状态：现行实现；2026-11-16 共享容量使用语义名称，原版默认值和网格初始化保持一致。
 > 参考源码：工作区 GRASP `488e875d1a7ec631baf4ad33682798bc795b7435`。
-> 网格脚本覆盖十五个普通网格入口与两个 RCI 续算 ACCY 入口。串行 `rtransition` 与 `rtransition_phase` 共用一个源文件。
+> 网格脚本覆盖登记的网格入口与两个 RCI 续算 ACCY 入口。串行 `rtransition` 与 `rtransition_phase` 共用一个源文件。
 > 容量由集中配置定义，经 grasp_parameters 转导；历史实验数值不代表当前默认值。
 
 ## 参数归属
@@ -27,7 +27,7 @@
 
 ## 各入口的原版默认值
 
-四个保留的 RMCDHF 入口各自初始化网格。RHFS、g_J、RIS、RDENSITY 调用 [`core/property_radial_grid`](../../src/lib/core/property_radial_grid.f90)。
+`rmcdhf` 和 `rmcdhf_mpi`各自初始化网格。RHFS、g_J、RIS、RDENSITY 调用 [`core/property_radial_grid`](../../src/lib/core/property_radial_grid.f90)。
 运行时变量保存在 `radial_grid_state`、`atomic_calculation_state` 和 `radial_node_count_settings`。
 
 | 核模型 | RNT | H | N | HP |
@@ -57,7 +57,7 @@ RMCDHF 的 `THRESH=0.05D0`、`METHOD=3`、`ODAMP=0` 保持原版。
 ## 网格实验与重编译
 
 在独立 Suite 源码副本上使用 [网格脚本](../../scripts/README.md)。脚本根据自己的位置定位该副本的 `src/`，
-按需修改 `cal_constants.f90` 和十五个普通入口；显式 ACCY 修改也覆盖两个普通 RCI 续算入口。
+按需修改 `cal_constants.f90` 和登记的网格入口；显式 ACCY 修改也覆盖两个普通 RCI 续算入口。
 命令行 `--nnnp` 和 TOML `nnnp` 都设置中央配置的编译期容量 `max_radial_points`，工作区容量自动派生；
 `--n` 单独选择实际点数，其他网格参数仍修改各入口。脚本检查六项定义与完整转导接口。
 
@@ -85,8 +85,8 @@ ctest --test-dir build-upstream-parameters --output-on-failure
 
 使用 `build-upstream-parameters/bin/` 下的本次产物，或自行安装后核实可执行文件路径。
 Linux 服务器需在服务器上重新编译。`shared_grid_capacity` 检查共享数组编译容量一致；
-网格脚本回归覆盖 Suite 十五个网格入口、两个续算入口的预览、应用、重复应用、备份与恢复。
-十五个普通入口对应十二份源码。两个串行跃迁入口由 [transition_serial/read_transition_options.f90](../../src/lib/transition_serial/read_transition_options.f90) 更新，RHFS、RIS、RDENSITY 的网格由 [core/property_radial_grid.f90](../../src/lib/core/property_radial_grid.f90) 更新。
+网格脚本回归覆盖 Suite 登记的网格入口、两个续算入口的预览、应用、重复应用、备份与恢复。
+登记的网格入口对应十份源码。两个串行跃迁入口由 [transition_serial/read_transition_options.f90](../../src/lib/transition_serial/read_transition_options.f90) 更新，RHFS、RIS、RDENSITY 的网格由 [core/property_radial_grid.f90](../../src/lib/core/property_radial_grid.f90) 更新。
 工程测试不能代替生产模型的收敛验证；候选网格仍按
 [网格实验方案](../plans/plan-0001-radial-grid-validation.md) 验收。
 
