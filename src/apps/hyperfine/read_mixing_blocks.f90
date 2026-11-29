@@ -17,7 +17,8 @@ contains
     ! written by Per Jonsson, September 2003
     subroutine read_mixing_blocks(state_name, ci_input_mode)
         ! Module dependencies
-        use mixing_file_format, only: mixing_file, open_mixing_input, next_mixing_block, read_mixing_levels, read_mixing_vectors
+        use mixing_file_format, only: mixing_file, open_mixing_input, next_mixing_block, &
+            read_mixing_levels, assemble_mixing_block
         use csf_descriptor_reader, only: loaded_csf_basis_id
         use csf_quantum_queries, only: csf_parity_code, csf_total_j_code
         use input_error_handling, only: fail_input_io
@@ -112,19 +113,13 @@ contains
                     end do
                     deallocate(seen_root)
                 end if
-                level_two_j_plus_one(preceding_level_count+1:block_level_count+preceding_level_count) = block_two_j_plus_one
-                level_parity_signs(preceding_level_count+1:block_level_count+preceding_level_count) = block_parity_sign
-
-                ! ...Construct the true energy by adding up the average
-                shifted_eigenvalues(preceding_level_count+1:block_level_count+ &
-                & preceding_level_count) = shifted_eigenvalues(preceding_level_count+1:block_level_count+preceding_level_count) + &
-                    hamiltonian_energy_shift
-                ! ...For overal (all blocks) average energy
-                weighted_energy_shift_sum = weighted_energy_shift_sum + hamiltonian_energy_shift*block_csf_count
-                contributing_csf_count = contributing_csf_count + block_csf_count
-
-                call read_mixing_vectors(input_file, &
-                    csf_mixing_coefficients(preceding_mixing_size+preceding_csf_count+1:), total_csf_count)
+                call assemble_mixing_block(input_file, &
+                    shifted_eigenvalues(preceding_level_count+1:preceding_level_count+block_level_count), &
+                    level_two_j_plus_one(preceding_level_count+1:preceding_level_count+block_level_count), &
+                    level_parity_signs(preceding_level_count+1:preceding_level_count+block_level_count), &
+                    csf_mixing_coefficients(preceding_mixing_size+preceding_csf_count+1:), total_csf_count, &
+                    block_two_j_plus_one, block_parity_sign, hamiltonian_energy_shift, &
+                    weighted_energy_shift_sum, contributing_csf_count)
             end if
 
             preceding_level_count = preceding_level_count + block_level_count

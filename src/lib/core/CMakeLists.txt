@@ -1,14 +1,12 @@
 add_library(core STATIC
-    transition_angular_cache.f90
-    biorthogonal_angular_cache.f90
     biorthogonal_state_files.f90
+    state_file_services.f90
     calculation_state_files.f90
     csf_descriptor_c_bindings.f90
     rmcdhf_csf_input.f90
     csf_full_basis_reader.f90
     csf_basis_merging.f90
     rci_csf_block_reader.f90
-    rci_restart_records.f90
     csf_descriptor_reader.f90
     csf_quantum_queries.f90
     posix_services.f90
@@ -43,6 +41,7 @@ add_library(core STATIC
     aitken_interpolation.f90
     radial_quadrature.f90
     weighted_radial_overlap.f90
+    vinti_radial_integral.f90
     radial_orbital_interpolation.f90
     level_selection_parser.f90
     angular_momentum_triangle.f90
@@ -57,6 +56,8 @@ add_library(core STATIC
     nuclear_coulomb_potential.f90
     file_positioning.f90
     radial_grid_setup.f90
+    property_radial_grid.f90
+    property_debug_output.f90
     one_electron_radial_integral.f90
     physical_constants.f90
     csf_basis_loader.f90

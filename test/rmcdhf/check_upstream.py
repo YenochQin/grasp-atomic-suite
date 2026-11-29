@@ -7,6 +7,7 @@ silently reverting to the older orbopt implementation.
 
 from __future__ import annotations
 
+from collections import Counter
 import hashlib
 import json
 import re
@@ -34,6 +35,7 @@ HOST_MEMORY_SNAPSHOT = Path("docs/reference/rmcdhf_optional_host_memory_snapshot
 STATE_INPUT_SNAPSHOT = Path("docs/reference/rmcdhf_required_state_input_snapshot.json")
 NAMED_MCP_SNAPSHOT = Path("docs/reference/rmcdhf_named_mcp_snapshot.json")
 COULOMB_INITIALIZATION_SNAPSHOT = Path("docs/reference/rmcdhf_coulomb_initialization_snapshot.json")
+SHARED_PROCEDURES_SNAPSHOT = Path("docs/reference/rmcdhf_shared_procedures_snapshot.json")
 
 
 def suite_source_path(root: Path, upstream_path: str, renamed_paths: dict[str, str]) -> Path:
@@ -498,15 +500,37 @@ def main(root: Path) -> None:
         assert not path.exists(), f"Retired MPI memory probe restored: {path}"
         del expected[name]
 
+    shared = json.loads((root / SHARED_PROCEDURES_SNAPSHOT).read_text())
+    assert shared["schema_version"] == 1
+    assert shared["previous_manifest_sha256"] == hashlib.sha256((root / predecessor).read_bytes()).hexdigest()
+    previous = reviewed_files | reviewed_migration
+    shared_folder = root / "src/lib/rmcdhf_common"
+    shared_paths = set()
+    for name, record in shared["files"].items():
+        assert name in expected and name in previous
+        assert name.split("/")[2] in ("rmcdhf", "rmcdhf_mpi"), name
+        assert record["before_suite_sha256"] == previous[name]["after_suite_sha256"], name
+        if "suite_path" in record:
+            former = suite_source_path(root, name, renamed_paths)
+            updated = root / record["suite_path"]
+            assert not former.exists(), f"Duplicate ordinary RMCDHF implementation: {former}"
+            assert updated.parent == shared_folder and former.suffix == updated.suffix == ".f90"
+            renamed_paths[name] = record["suite_path"]
+            shared_paths.add(updated)
+    reviewed_migration |= shared["files"]
+
     actual = {
         path
         for name in ("rmcdhf", "rmcdhf_mem", "rmcdhf_mpi", "rmcdhf_mem_mpi")
         for path in (root / "src/apps" / name).iterdir()
         if path.suffix in (".f90", ".sh", ".txt") or path.name == "Makefile"
     }
+    actual.update(shared_folder.glob("*.f90"))
     expected_paths = {name: suite_source_path(root, name, renamed_paths) for name in expected}
     paths = set(expected_paths.values())
-    assert len(paths) == len(expected), "App source paths must be unique"
+    for path, count in Counter(expected_paths.values()).items():
+        expected_count = 2 if path in shared_paths else 1
+        assert count == expected_count, f"Unexpected source mapping count: {path}"
     assert paths.isdisjoint(root / name for name in added)
     paths.update(root / name for name in added)
     assert actual == paths, (actual - paths, paths - actual)

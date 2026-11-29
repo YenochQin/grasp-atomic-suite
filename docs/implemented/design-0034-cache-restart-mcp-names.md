@@ -20,7 +20,7 @@
 
 旧 `R92RES` 文件缺少基组摘要，Suite 会拒绝续算。请用原有输入冷启动 RCI 生成 `R92RS2` 文件。
 新格式将 64 字符摘要追加到第二条顺序无格式记录的四个计数字段之后。续算要求原 V3 描述符、
-相同的顺序记录 ABI 和完整的 MPI 分片集合。[RCI 续算记录](../../src/lib/core/rci_restart_records.f90)
+相同的顺序记录 ABI 和完整的 MPI 分片集合。[RCI 续算记录](../../src/lib/rci_common/rci_restart_records.f90)
 
 旧 MCP 文件可在确认原计算状态及运行条件后复制到新名。串行 MCP 迁移要求原始 CSF 顺序及
 相同的顺序记录 ABI，MPI MCP 要复制整套 rank 文件。旧 MPI 顺序通道应由当前 `rangular_mpi` 重新生成。

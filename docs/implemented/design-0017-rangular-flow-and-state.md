@@ -115,11 +115,11 @@ graph TD
 | 状态及定义 | 谁写、谁读 | 生命周期及并行含义 |
 | --- | --- | --- |
 | [orbital_csf_basis](../../src/lib/grasp_shared/orbital_csf_basis.f90)：`NCF/NW/IQA`、轨道量子数；[csf_coupling_data](../../src/lib/grasp_shared/csf_coupling_data.f90)：`JQSA/JCUPA`；[hamiltonian_symmetry_blocks](../../src/lib/grasp_shared/hamiltonian_symmetry_blocks.f90)：block 元数据 | 入口、`CSLH/LODCSH2` 设置；`MCP`、角动量例程读取。 | 当前 block 的 CSF 数组分配后可供成对计算只读使用，`MCP` 结束时释放；跨 block 会重设 `NCF` 和指针。 |
-| [mcp_generation_options](../../src/lib/grasp_shared/mcp_generation_options.f90)：`KMAX/DIAG/LFORDR`；[csf_block_cutoffs](../../src/lib/grasp_shared/csf_block_cutoffs.f90)：`ICCUT` | `SETMCP/GETINF` 设置，`MCP` 用于筛选和列表维度。 | 设置后在成对计算阶段只读。 |
+| [mcp_generation_options](../../src/lib/rangular_support/mcp_generation_options.f90)：`KMAX/DIAG/LFORDR`；[csf_block_cutoffs](../../src/lib/grasp_shared/csf_block_cutoffs.f90)：`ICCUT` | `SETMCP/GETINF` 设置，`MCP` 用于筛选和列表维度。 | 设置后在成对计算阶段只读。 |
 | [csf_pair_angular_state](../../src/lib/grasp_shared/csf_pair_angular_state.f90)：占据、壳层列表、耦合链、`NCORE/NPEEL` | `SETQNA` 等改写；`ONESCALAR/RKCO_GG` 及下游读取。 | 随 CSF 对变化的工作区；多个对不能共用同一实例。这里的 `NCORE` 不能仅凭同名就视为入口头部变量。 |
 | [angular_recoupling_backup](../../src/lib/grasp_shared/angular_recoupling_backup.f90)：`JLIS/JC1S/JC2S` | 角动量调用链读写。 | 与当前对的耦合计算绑定，不能只私有化 `JA/JB` 就消除竞争。 |
 | [angular_coefficient_buffer_state](../../src/lib/grasp_shared/angular_coefficient_buffer_state.f90)：`NBDIM/NVCOEF/LABEL/COEFF` | `ALCBUF` 管理存储，`SPEAK` 追加，`MCP` 消费。 | 容量、指针及其目标数组都属可变状态；每个并发计算上下文需要独立拥有。 |
-| [angular_coefficient_channels](../../src/lib/grasp_shared/angular_coefficient_channels.f90)：`TCOEFF/IICLMN/IINDEX/ILABEL` | `MCP` 累积/扩容，`SORTMEM` 读取并重排，最后释放。 | 整个 block 的可变输出区；复制每个线程的完整 block 缓冲会放大内存需求。 |
+| [angular_coefficient_channels](../../src/lib/rangular_support/angular_coefficient_channels.f90)：`TCOEFF/IICLMN/IINDEX/ILABEL` | `MCP` 累积/扩容，`SORTMEM` 读取并重排，最后释放。 | 整个 block 的可变输出区；复制每个线程的完整 block 缓冲会放大内存需求。 |
 | `MCP` 局部的 `npos/LLISTT/LLISTV/MARKT/MARK` | 每个 CSF 对及缓冲回退路径更新。 | 虽不是模块变量，仍承载跨循环迭代的计数、索引和存储模式依赖。 |
 | `SIXJ` 局部缓存 `RACA` | 6-j 计算按需填充并复用。 | 已有 `!$OMP THREADPRIVATE(RACA)`；只有该源文件以 OpenMP 编译时才生效，且不能覆盖调用链其他状态。 |
 | 文件连接及当前位置 | `CSLH/LODCSH2`、`MCP`、`SETSDA`、排序及日志例程读写。 | 单元 21 读 CSF，30 读写临时结构，31 及以上用于回退列表，29 追加最终文件；739/99 分别用于日志/调试。不能让多个任务任意共享同一文件位置。 |

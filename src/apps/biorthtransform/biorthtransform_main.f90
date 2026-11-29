@@ -47,8 +47,8 @@ program biorthtransform_main
     use load_merged_csf_basis_interface, only: load_merged_csf_basis
     use copy_state_csf_data_interface, only: copy_state_csf_data
     use prepare_biorthogonal_subshells_interface, only: prepare_biorthogonal_subshells
-    use read_initial_radial_wavefunctions_interface, only: read_initial_radial_wavefunctions
-    use read_final_radial_wavefunctions_interface, only: read_final_radial_wavefunctions
+    use biorthogonal_initial_wavefunction_input, only: read_initial_radial_wavefunctions
+    use biorthogonal_final_wavefunction_input, only: read_final_radial_wavefunctions
     use calculate_orbital_overlap_matrix_interface, only: calculate_orbital_overlap_matrix
     use calculate_subshell_overlap_interface, only: calculate_subshell_overlap
     use transform_orbital_sets_interface, only: transform_orbital_sets

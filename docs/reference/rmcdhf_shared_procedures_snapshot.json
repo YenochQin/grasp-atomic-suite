@@ -1,0 +1,358 @@
+{
+  "files": {
+    "src/appl/rmcdhf/BUILDCONF.sh": {
+      "after_suite_sha256": "526e561151ab931272c6f220dfd208d9cbfce20b8ddfd2ea21167a84a43fc88c",
+      "before_suite_sha256": "cd44209b7e76c639255eb74ff665b4a22faa4321d9ac91f91bde3b33f5885244"
+    },
+    "src/appl/rmcdhf/CMakeLists.txt": {
+      "after_suite_sha256": "e794aa4364584146bfd08f5656c458b15f3014aa46732e6de0f1d8cdebfb3c0a",
+      "before_suite_sha256": "1808f6d7cb3fe14a455cb3c39bd7c2751481560f91421eeaabf11f083d25ab85"
+    },
+    "src/appl/rmcdhf/Makefile": {
+      "after_suite_sha256": "b64dbc718a05d8dc8ff8e36239985a056830914246117e09ba511fb506d85377",
+      "before_suite_sha256": "ba4206a9b54805dd89e516b209bb3a82a74d2017896c7f37ad85cf120a37e36b"
+    },
+    "src/appl/rmcdhf/consis.f90": {
+      "after_suite_sha256": "97b3fb1ea4c8ea7ba8a352d3af6c7766d6cdb86a91e6afdb00cbcb43bbf2d18e",
+      "before_suite_sha256": "97b3fb1ea4c8ea7ba8a352d3af6c7766d6cdb86a91e6afdb00cbcb43bbf2d18e",
+      "suite_path": "src/lib/rmcdhf_common/evaluate_radial_self_consistency.f90"
+    },
+    "src/appl/rmcdhf/csfwgt.f90": {
+      "after_suite_sha256": "34f0eb3f33f3b59b61aaffd14c74954030b776ee7735bbf802aa950eb7f70f79",
+      "before_suite_sha256": "34f0eb3f33f3b59b61aaffd14c74954030b776ee7735bbf802aa950eb7f70f79",
+      "suite_path": "src/lib/rmcdhf_common/write_csf_weights.f90"
+    },
+    "src/appl/rmcdhf/dacon.f90": {
+      "after_suite_sha256": "115e78386aff7d67020ed1abae1c1447a86b8c295cc853ae517f0550c5563ea4",
+      "before_suite_sha256": "115e78386aff7d67020ed1abae1c1447a86b8c295cc853ae517f0550c5563ea4",
+      "suite_path": "src/lib/rmcdhf_common/apply_off_diagonal_integrals.f90"
+    },
+    "src/appl/rmcdhf/dampor.f90": {
+      "after_suite_sha256": "f563cfb6788f45cabfc71fef4151e4e4949cc735c1016327672669dbbd41a716",
+      "before_suite_sha256": "f563cfb6788f45cabfc71fef4151e4e4949cc735c1016327672669dbbd41a716",
+      "suite_path": "src/lib/rmcdhf_common/damp_orbital_update.f90"
+    },
+    "src/appl/rmcdhf/defcor.f90": {
+      "after_suite_sha256": "9c8ba2f880af0c8c9221b727a5ee4e55e04bffb0f599356f0558ac0c9e36131d",
+      "before_suite_sha256": "9c8ba2f880af0c8c9221b727a5ee4e55e04bffb0f599356f0558ac0c9e36131d",
+      "suite_path": "src/lib/rmcdhf_common/calculate_deferred_corrections.f90"
+    },
+    "src/appl/rmcdhf/dsubrs.f90": {
+      "after_suite_sha256": "0119beb66d842885acdd6605f535b711490e99596417b56047d9bdc77c49e184",
+      "before_suite_sha256": "0119beb66d842885acdd6605f535b711490e99596417b56047d9bdc77c49e184",
+      "suite_path": "src/lib/rmcdhf_common/csf_density_matrix_element.f90"
+    },
+    "src/appl/rmcdhf/eigen.f90": {
+      "after_suite_sha256": "895085a9460e94e9a8872be5e0f206e9c2b948dcdf9596157b4746f6cb47c4d6",
+      "before_suite_sha256": "895085a9460e94e9a8872be5e0f206e9c2b948dcdf9596157b4746f6cb47c4d6",
+      "suite_path": "src/lib/rmcdhf_common/solve_radial_eigenvalue.f90"
+    },
+    "src/appl/rmcdhf/endsum.f90": {
+      "after_suite_sha256": "d61d261f7cee9d537b7844354009b8e3ffcfe780d11abe0688801f03fad3648a",
+      "before_suite_sha256": "d61d261f7cee9d537b7844354009b8e3ffcfe780d11abe0688801f03fad3648a",
+      "suite_path": "src/lib/rmcdhf_common/finish_summary.f90"
+    },
+    "src/appl/rmcdhf/engoutgg.f90": {
+      "after_suite_sha256": "5a6c505875dc1e3360d94e9861d8d23bdae68400868e0f14e06369bdfd70de1d",
+      "before_suite_sha256": "5a6c505875dc1e3360d94e9861d8d23bdae68400868e0f14e06369bdfd70de1d",
+      "suite_path": "src/lib/rmcdhf_common/write_scf_energies.f90"
+    },
+    "src/appl/rmcdhf/estim.f90": {
+      "after_suite_sha256": "7f36a935e139752b8395bfd27e4ec0f48ae0040343f8a0c2af24b15fa31e8aca",
+      "before_suite_sha256": "7f36a935e139752b8395bfd27e4ec0f48ae0040343f8a0c2af24b15fa31e8aca",
+      "suite_path": "src/lib/rmcdhf_common/estimate_orbital_energy.f90"
+    },
+    "src/appl/rmcdhf/fco.f90": {
+      "after_suite_sha256": "28ee2afa0ea3522c29c0eb2180748ad6bb0639064939398ac89b0ff23251a410",
+      "before_suite_sha256": "28ee2afa0ea3522c29c0eb2180748ad6bb0639064939398ac89b0ff23251a410",
+      "suite_path": "src/lib/rmcdhf_common/direct_angular_coefficient.f90"
+    },
+    "src/appl/rmcdhf/gco.f90": {
+      "after_suite_sha256": "6af2da51a46d93b38d0f19c0c6bb49d3012fa6800793b60407169f861724916a",
+      "before_suite_sha256": "6af2da51a46d93b38d0f19c0c6bb49d3012fa6800793b60407169f861724916a",
+      "suite_path": "src/lib/rmcdhf_common/exchange_angular_coefficient.f90"
+    },
+    "src/appl/rmcdhf/getaldwt.f90": {
+      "after_suite_sha256": "fd1320d64204d2609faa038f75487ca19546c30fa36db1215648c170c1cb75d1",
+      "before_suite_sha256": "fd1320d64204d2609faa038f75487ca19546c30fa36db1215648c170c1cb75d1",
+      "suite_path": "src/lib/rmcdhf_common/read_al_level_weights.f90"
+    },
+    "src/appl/rmcdhf/in.f90": {
+      "after_suite_sha256": "cb46eefecff4941a43c59fd2ebbf92031acfa8e0219c1f03a5dcc0e9e5320be0",
+      "before_suite_sha256": "cb46eefecff4941a43c59fd2ebbf92031acfa8e0219c1f03a5dcc0e9e5320be0",
+      "suite_path": "src/lib/rmcdhf_common/integrate_radial_inward.f90"
+    },
+    "src/appl/rmcdhf/ispar.f90": {
+      "after_suite_sha256": "fdfe55aa93fe6e00e2a78d6dd2e75a9e506430c57d9771774d50f7f5488b395e",
+      "before_suite_sha256": "fdfe55aa93fe6e00e2a78d6dd2e75a9e506430c57d9771774d50f7f5488b395e",
+      "suite_path": "src/lib/rmcdhf_common/basis_csf_parity.f90"
+    },
+    "src/appl/rmcdhf/itjpo.f90": {
+      "after_suite_sha256": "1cf7c21566c22ae0741e049135d732eb4e2d4b0a41f64d958fc8ac421c372336",
+      "before_suite_sha256": "1cf7c21566c22ae0741e049135d732eb4e2d4b0a41f64d958fc8ac421c372336",
+      "suite_path": "src/lib/rmcdhf_common/basis_csf_two_j_plus_one.f90"
+    },
+    "src/appl/rmcdhf/lagcon.f90": {
+      "after_suite_sha256": "d5015a072d8c156df431c88df7419ec6a014f9f186b3b54aa9b23dc39c66e905",
+      "before_suite_sha256": "d5015a072d8c156df431c88df7419ec6a014f9f186b3b54aa9b23dc39c66e905",
+      "suite_path": "src/lib/rmcdhf_common/apply_lagrange_constraints.f90"
+    },
+    "src/appl/rmcdhf/maxarr.f90": {
+      "after_suite_sha256": "db79958396175fdf98e6f95be0d777b3dc32ed9e1865da832036116f41f1d8ce",
+      "before_suite_sha256": "db79958396175fdf98e6f95be0d777b3dc32ed9e1865da832036116f41f1d8ce",
+      "suite_path": "src/lib/rmcdhf_common/find_least_consistent_orbital.f90"
+    },
+    "src/appl/rmcdhf/newe.f90": {
+      "after_suite_sha256": "088ab8fdbc578691a66bb5e09567c697b5349ff8d2c818bd623acdbb1a3284ad",
+      "before_suite_sha256": "088ab8fdbc578691a66bb5e09567c697b5349ff8d2c818bd623acdbb1a3284ad",
+      "suite_path": "src/lib/rmcdhf_common/update_trial_orbital_energy.f90"
+    },
+    "src/appl/rmcdhf/orbout.f90": {
+      "after_suite_sha256": "b006e97c6e5bf70798121ab1d0b7ffe59568e934605b9517af6b9d298b36bbc8",
+      "before_suite_sha256": "b006e97c6e5bf70798121ab1d0b7ffe59568e934605b9517af6b9d298b36bbc8",
+      "suite_path": "src/lib/rmcdhf_common/write_scf_radial_wavefunctions.f90"
+    },
+    "src/appl/rmcdhf/orthor.f90": {
+      "after_suite_sha256": "e4fc4d4895cee750d9e9812f995c695f6066df1143695efb5bbf1a7e9b5fed19",
+      "before_suite_sha256": "e4fc4d4895cee750d9e9812f995c695f6066df1143695efb5bbf1a7e9b5fed19",
+      "suite_path": "src/lib/rmcdhf_common/orthogonalize_to_more_consistent_orbitals.f90"
+    },
+    "src/appl/rmcdhf/orthy.f90": {
+      "after_suite_sha256": "56772d48d5cab09f8df8b9937d7a0e8434af35130f9d02c4a1631ff1ab5d6eef",
+      "before_suite_sha256": "56772d48d5cab09f8df8b9937d7a0e8434af35130f9d02c4a1631ff1ab5d6eef",
+      "suite_path": "src/lib/rmcdhf_common/orthogonalize_same_kappa_orbitals.f90"
+    },
+    "src/appl/rmcdhf/out.f90": {
+      "after_suite_sha256": "6f90eec0a442990c3a3ba32f67dbca53efc66832b5c5b829e4fa7c7f31dfabea",
+      "before_suite_sha256": "6f90eec0a442990c3a3ba32f67dbca53efc66832b5c5b829e4fa7c7f31dfabea",
+      "suite_path": "src/lib/rmcdhf_common/integrate_radial_outward.f90"
+    },
+    "src/appl/rmcdhf/outbnd.f90": {
+      "after_suite_sha256": "cc4e3d0b9ef8e423e8d95ecc93521396be995ca34334bcc81944293175a96a09",
+      "before_suite_sha256": "cc4e3d0b9ef8e423e8d95ecc93521396be995ca34334bcc81944293175a96a09",
+      "suite_path": "src/lib/rmcdhf_common/energy_outside_bounds.f90"
+    },
+    "src/appl/rmcdhf/prtrsl.f90": {
+      "after_suite_sha256": "7f28467edb0f876ecb2443331593f667afe685bf67defe53d7e44a69c07740e2",
+      "before_suite_sha256": "7f28467edb0f876ecb2443331593f667afe685bf67defe53d7e44a69c07740e2",
+      "suite_path": "src/lib/rmcdhf_common/print_scf_results.f90"
+    },
+    "src/appl/rmcdhf/prwf.f90": {
+      "after_suite_sha256": "99c8cef084825707a5525af7a922c7d187289e13560ce98786cfba84bbc0a5e2",
+      "before_suite_sha256": "99c8cef084825707a5525af7a922c7d187289e13560ce98786cfba84bbc0a5e2",
+      "suite_path": "src/lib/rmcdhf_common/print_radial_wavefunction.f90"
+    },
+    "src/appl/rmcdhf/rscfvu.f90": {
+      "after_suite_sha256": "1135c19b97f10ea870868656eeeea9712dc6e942ba1db42d69a137212eb4c31d",
+      "before_suite_sha256": "c24dd68e2529f412e2bc04a6c1bc2374559393e569c11f59d75379b4cb9a19b3"
+    },
+    "src/appl/rmcdhf/setsum.f90": {
+      "after_suite_sha256": "fcc51d78e6cb3ac8c6bf08d4061f416f1c131981c18449b4cd73b642a51286b3",
+      "before_suite_sha256": "9f177518bb506fcb247baf39b1ae6b7f3c78736924ee139279142c72c3d1cdb3",
+      "suite_path": "src/lib/rmcdhf_common/rmcdhf_summary_file.f90"
+    },
+    "src/appl/rmcdhf/setxuv.f90": {
+      "after_suite_sha256": "b4208887f95c32224d4c47f15986c38e84b4b9b6f66f55ba3251852ed47337eb",
+      "before_suite_sha256": "b4208887f95c32224d4c47f15986c38e84b4b9b6f66f55ba3251852ed47337eb",
+      "suite_path": "src/lib/rmcdhf_common/build_radial_inhomogeneous_terms.f90"
+    },
+    "src/appl/rmcdhf/setxv.f90": {
+      "after_suite_sha256": "949bb19ce22b74e930d5ddc534413d05f5b1e74a7f0b1b10d75b8273f590953c",
+      "before_suite_sha256": "949bb19ce22b74e930d5ddc534413d05f5b1e74a7f0b1b10d75b8273f590953c",
+      "suite_path": "src/lib/rmcdhf_common/build_variation_source_term.f90"
+    },
+    "src/appl/rmcdhf/setxz.f90": {
+      "after_suite_sha256": "79b9761611bcf38248e9e1f96bfdd29792b4c5119195f203346f9ac29ef24c75",
+      "before_suite_sha256": "79b9761611bcf38248e9e1f96bfdd29792b4c5119195f203346f9ac29ef24c75",
+      "suite_path": "src/lib/rmcdhf_common/clear_radial_inhomogeneous_terms.f90"
+    },
+    "src/appl/rmcdhf/solve.f90": {
+      "after_suite_sha256": "69ecd4f4bb8157985a89f9c49f4128ac37c78413587962b419bec7e4e72db5ef",
+      "before_suite_sha256": "69ecd4f4bb8157985a89f9c49f4128ac37c78413587962b419bec7e4e72db5ef",
+      "suite_path": "src/lib/rmcdhf_common/solve_radial_orbital.f90"
+    },
+    "src/appl/rmcdhf/strsum.f90": {
+      "after_suite_sha256": "f60225a47d79df0b76dd47503bedb0c9ca975cc319f85d4cd33ce0f57a2be93d",
+      "before_suite_sha256": "d3c784e9b27cffd16f4127a3dd9a8cd56ca31cd7c6e3850545389834591c3311",
+      "suite_path": "src/lib/rmcdhf_common/rmcdhf_input_summary.f90"
+    },
+    "src/appl/rmcdhf_mpi/BUILDCONF.sh": {
+      "after_suite_sha256": "5fb4f2108a2afbd7aabae1e8afeec9ed45db13483ee4c4d9c14180b538027cef",
+      "before_suite_sha256": "e93ffba6ab841a21a87767e5ffd11c58dc72baede4a1df8f306d1c53f8326602"
+    },
+    "src/appl/rmcdhf_mpi/CMakeLists.txt": {
+      "after_suite_sha256": "e802f4f9f0376cbed3bbe2acd46f62c572614f6541daab482af960e9ce3fb172",
+      "before_suite_sha256": "bf83e5124d085785a1d1914372de2fdc48f01d5cb4541ae53b12a3f715634350"
+    },
+    "src/appl/rmcdhf_mpi/Makefile": {
+      "after_suite_sha256": "6ad5b0cd680f9ca60a970665bb531536d0e70f936a6b925b875796f323a45b9f",
+      "before_suite_sha256": "efefae59acd75848d913eb20d9579a972836a48edcd94387a5b6e23d102b97ed"
+    },
+    "src/appl/rmcdhf_mpi/consis.f90": {
+      "after_suite_sha256": "97b3fb1ea4c8ea7ba8a352d3af6c7766d6cdb86a91e6afdb00cbcb43bbf2d18e",
+      "before_suite_sha256": "97b3fb1ea4c8ea7ba8a352d3af6c7766d6cdb86a91e6afdb00cbcb43bbf2d18e",
+      "suite_path": "src/lib/rmcdhf_common/evaluate_radial_self_consistency.f90"
+    },
+    "src/appl/rmcdhf_mpi/csfwgt.f90": {
+      "after_suite_sha256": "34f0eb3f33f3b59b61aaffd14c74954030b776ee7735bbf802aa950eb7f70f79",
+      "before_suite_sha256": "34f0eb3f33f3b59b61aaffd14c74954030b776ee7735bbf802aa950eb7f70f79",
+      "suite_path": "src/lib/rmcdhf_common/write_csf_weights.f90"
+    },
+    "src/appl/rmcdhf_mpi/dacon.f90": {
+      "after_suite_sha256": "115e78386aff7d67020ed1abae1c1447a86b8c295cc853ae517f0550c5563ea4",
+      "before_suite_sha256": "115e78386aff7d67020ed1abae1c1447a86b8c295cc853ae517f0550c5563ea4",
+      "suite_path": "src/lib/rmcdhf_common/apply_off_diagonal_integrals.f90"
+    },
+    "src/appl/rmcdhf_mpi/dampor.f90": {
+      "after_suite_sha256": "f563cfb6788f45cabfc71fef4151e4e4949cc735c1016327672669dbbd41a716",
+      "before_suite_sha256": "f563cfb6788f45cabfc71fef4151e4e4949cc735c1016327672669dbbd41a716",
+      "suite_path": "src/lib/rmcdhf_common/damp_orbital_update.f90"
+    },
+    "src/appl/rmcdhf_mpi/defcor.f90": {
+      "after_suite_sha256": "9c8ba2f880af0c8c9221b727a5ee4e55e04bffb0f599356f0558ac0c9e36131d",
+      "before_suite_sha256": "9c8ba2f880af0c8c9221b727a5ee4e55e04bffb0f599356f0558ac0c9e36131d",
+      "suite_path": "src/lib/rmcdhf_common/calculate_deferred_corrections.f90"
+    },
+    "src/appl/rmcdhf_mpi/dsubrs.f90": {
+      "after_suite_sha256": "0119beb66d842885acdd6605f535b711490e99596417b56047d9bdc77c49e184",
+      "before_suite_sha256": "0119beb66d842885acdd6605f535b711490e99596417b56047d9bdc77c49e184",
+      "suite_path": "src/lib/rmcdhf_common/csf_density_matrix_element.f90"
+    },
+    "src/appl/rmcdhf_mpi/eigen.f90": {
+      "after_suite_sha256": "895085a9460e94e9a8872be5e0f206e9c2b948dcdf9596157b4746f6cb47c4d6",
+      "before_suite_sha256": "895085a9460e94e9a8872be5e0f206e9c2b948dcdf9596157b4746f6cb47c4d6",
+      "suite_path": "src/lib/rmcdhf_common/solve_radial_eigenvalue.f90"
+    },
+    "src/appl/rmcdhf_mpi/endsum.f90": {
+      "after_suite_sha256": "d61d261f7cee9d537b7844354009b8e3ffcfe780d11abe0688801f03fad3648a",
+      "before_suite_sha256": "d61d261f7cee9d537b7844354009b8e3ffcfe780d11abe0688801f03fad3648a",
+      "suite_path": "src/lib/rmcdhf_common/finish_summary.f90"
+    },
+    "src/appl/rmcdhf_mpi/engoutgg.f90": {
+      "after_suite_sha256": "5a6c505875dc1e3360d94e9861d8d23bdae68400868e0f14e06369bdfd70de1d",
+      "before_suite_sha256": "5a6c505875dc1e3360d94e9861d8d23bdae68400868e0f14e06369bdfd70de1d",
+      "suite_path": "src/lib/rmcdhf_common/write_scf_energies.f90"
+    },
+    "src/appl/rmcdhf_mpi/estim.f90": {
+      "after_suite_sha256": "7f36a935e139752b8395bfd27e4ec0f48ae0040343f8a0c2af24b15fa31e8aca",
+      "before_suite_sha256": "7f36a935e139752b8395bfd27e4ec0f48ae0040343f8a0c2af24b15fa31e8aca",
+      "suite_path": "src/lib/rmcdhf_common/estimate_orbital_energy.f90"
+    },
+    "src/appl/rmcdhf_mpi/fco.f90": {
+      "after_suite_sha256": "28ee2afa0ea3522c29c0eb2180748ad6bb0639064939398ac89b0ff23251a410",
+      "before_suite_sha256": "28ee2afa0ea3522c29c0eb2180748ad6bb0639064939398ac89b0ff23251a410",
+      "suite_path": "src/lib/rmcdhf_common/direct_angular_coefficient.f90"
+    },
+    "src/appl/rmcdhf_mpi/gco.f90": {
+      "after_suite_sha256": "6af2da51a46d93b38d0f19c0c6bb49d3012fa6800793b60407169f861724916a",
+      "before_suite_sha256": "6af2da51a46d93b38d0f19c0c6bb49d3012fa6800793b60407169f861724916a",
+      "suite_path": "src/lib/rmcdhf_common/exchange_angular_coefficient.f90"
+    },
+    "src/appl/rmcdhf_mpi/getaldwt.f90": {
+      "after_suite_sha256": "fd1320d64204d2609faa038f75487ca19546c30fa36db1215648c170c1cb75d1",
+      "before_suite_sha256": "51b09763972b97b3c413b708ccdbffadc0b99d1d85fcedc15aeb856e3049cdd6",
+      "suite_path": "src/lib/rmcdhf_common/read_al_level_weights.f90"
+    },
+    "src/appl/rmcdhf_mpi/in.f90": {
+      "after_suite_sha256": "cb46eefecff4941a43c59fd2ebbf92031acfa8e0219c1f03a5dcc0e9e5320be0",
+      "before_suite_sha256": "cff888ecdbd1f8dc44e38e3ac939c41027e84e70d08421efd694b752c90ca591",
+      "suite_path": "src/lib/rmcdhf_common/integrate_radial_inward.f90"
+    },
+    "src/appl/rmcdhf_mpi/ispar.f90": {
+      "after_suite_sha256": "fdfe55aa93fe6e00e2a78d6dd2e75a9e506430c57d9771774d50f7f5488b395e",
+      "before_suite_sha256": "fdfe55aa93fe6e00e2a78d6dd2e75a9e506430c57d9771774d50f7f5488b395e",
+      "suite_path": "src/lib/rmcdhf_common/basis_csf_parity.f90"
+    },
+    "src/appl/rmcdhf_mpi/itjpo.f90": {
+      "after_suite_sha256": "1cf7c21566c22ae0741e049135d732eb4e2d4b0a41f64d958fc8ac421c372336",
+      "before_suite_sha256": "1cf7c21566c22ae0741e049135d732eb4e2d4b0a41f64d958fc8ac421c372336",
+      "suite_path": "src/lib/rmcdhf_common/basis_csf_two_j_plus_one.f90"
+    },
+    "src/appl/rmcdhf_mpi/lagcon.f90": {
+      "after_suite_sha256": "d5015a072d8c156df431c88df7419ec6a014f9f186b3b54aa9b23dc39c66e905",
+      "before_suite_sha256": "d3a2eb7bd3ba6556c8691bd14d0bb7d9f4a650cf4cf34f0f561bc74669af0646",
+      "suite_path": "src/lib/rmcdhf_common/apply_lagrange_constraints.f90"
+    },
+    "src/appl/rmcdhf_mpi/maxarr.f90": {
+      "after_suite_sha256": "db79958396175fdf98e6f95be0d777b3dc32ed9e1865da832036116f41f1d8ce",
+      "before_suite_sha256": "db79958396175fdf98e6f95be0d777b3dc32ed9e1865da832036116f41f1d8ce",
+      "suite_path": "src/lib/rmcdhf_common/find_least_consistent_orbital.f90"
+    },
+    "src/appl/rmcdhf_mpi/newe.f90": {
+      "after_suite_sha256": "088ab8fdbc578691a66bb5e09567c697b5349ff8d2c818bd623acdbb1a3284ad",
+      "before_suite_sha256": "db55429d1fa28b5a65163886117b7fa0646e1ed0cf103b25e6612714d8a156c3",
+      "suite_path": "src/lib/rmcdhf_common/update_trial_orbital_energy.f90"
+    },
+    "src/appl/rmcdhf_mpi/orbout.f90": {
+      "after_suite_sha256": "b006e97c6e5bf70798121ab1d0b7ffe59568e934605b9517af6b9d298b36bbc8",
+      "before_suite_sha256": "b006e97c6e5bf70798121ab1d0b7ffe59568e934605b9517af6b9d298b36bbc8",
+      "suite_path": "src/lib/rmcdhf_common/write_scf_radial_wavefunctions.f90"
+    },
+    "src/appl/rmcdhf_mpi/orthor.f90": {
+      "after_suite_sha256": "e4fc4d4895cee750d9e9812f995c695f6066df1143695efb5bbf1a7e9b5fed19",
+      "before_suite_sha256": "e4fc4d4895cee750d9e9812f995c695f6066df1143695efb5bbf1a7e9b5fed19",
+      "suite_path": "src/lib/rmcdhf_common/orthogonalize_to_more_consistent_orbitals.f90"
+    },
+    "src/appl/rmcdhf_mpi/orthy.f90": {
+      "after_suite_sha256": "56772d48d5cab09f8df8b9937d7a0e8434af35130f9d02c4a1631ff1ab5d6eef",
+      "before_suite_sha256": "56772d48d5cab09f8df8b9937d7a0e8434af35130f9d02c4a1631ff1ab5d6eef",
+      "suite_path": "src/lib/rmcdhf_common/orthogonalize_same_kappa_orbitals.f90"
+    },
+    "src/appl/rmcdhf_mpi/out.f90": {
+      "after_suite_sha256": "6f90eec0a442990c3a3ba32f67dbca53efc66832b5c5b829e4fa7c7f31dfabea",
+      "before_suite_sha256": "6f90eec0a442990c3a3ba32f67dbca53efc66832b5c5b829e4fa7c7f31dfabea",
+      "suite_path": "src/lib/rmcdhf_common/integrate_radial_outward.f90"
+    },
+    "src/appl/rmcdhf_mpi/outbnd.f90": {
+      "after_suite_sha256": "cc4e3d0b9ef8e423e8d95ecc93521396be995ca34334bcc81944293175a96a09",
+      "before_suite_sha256": "cc4e3d0b9ef8e423e8d95ecc93521396be995ca34334bcc81944293175a96a09",
+      "suite_path": "src/lib/rmcdhf_common/energy_outside_bounds.f90"
+    },
+    "src/appl/rmcdhf_mpi/prtrsl.f90": {
+      "after_suite_sha256": "7f28467edb0f876ecb2443331593f667afe685bf67defe53d7e44a69c07740e2",
+      "before_suite_sha256": "7f28467edb0f876ecb2443331593f667afe685bf67defe53d7e44a69c07740e2",
+      "suite_path": "src/lib/rmcdhf_common/print_scf_results.f90"
+    },
+    "src/appl/rmcdhf_mpi/prwf.f90": {
+      "after_suite_sha256": "99c8cef084825707a5525af7a922c7d187289e13560ce98786cfba84bbc0a5e2",
+      "before_suite_sha256": "99c8cef084825707a5525af7a922c7d187289e13560ce98786cfba84bbc0a5e2",
+      "suite_path": "src/lib/rmcdhf_common/print_radial_wavefunction.f90"
+    },
+    "src/appl/rmcdhf_mpi/rscfmpivu.f90": {
+      "after_suite_sha256": "6f1112d3822c904ec9f063c8e089a5e6aa6072f9532cb36a45bb15e0b8acb2f4",
+      "before_suite_sha256": "c9c1c482e5bdc6f9c9fa8f6bb01719bb432ee7afbf827d47ea5f495a4e3060b7"
+    },
+    "src/appl/rmcdhf_mpi/setsum.f90": {
+      "after_suite_sha256": "fcc51d78e6cb3ac8c6bf08d4061f416f1c131981c18449b4cd73b642a51286b3",
+      "before_suite_sha256": "9f177518bb506fcb247baf39b1ae6b7f3c78736924ee139279142c72c3d1cdb3",
+      "suite_path": "src/lib/rmcdhf_common/rmcdhf_summary_file.f90"
+    },
+    "src/appl/rmcdhf_mpi/setxuv.f90": {
+      "after_suite_sha256": "b4208887f95c32224d4c47f15986c38e84b4b9b6f66f55ba3251852ed47337eb",
+      "before_suite_sha256": "b4208887f95c32224d4c47f15986c38e84b4b9b6f66f55ba3251852ed47337eb",
+      "suite_path": "src/lib/rmcdhf_common/build_radial_inhomogeneous_terms.f90"
+    },
+    "src/appl/rmcdhf_mpi/setxv.f90": {
+      "after_suite_sha256": "949bb19ce22b74e930d5ddc534413d05f5b1e74a7f0b1b10d75b8273f590953c",
+      "before_suite_sha256": "949bb19ce22b74e930d5ddc534413d05f5b1e74a7f0b1b10d75b8273f590953c",
+      "suite_path": "src/lib/rmcdhf_common/build_variation_source_term.f90"
+    },
+    "src/appl/rmcdhf_mpi/setxz.f90": {
+      "after_suite_sha256": "79b9761611bcf38248e9e1f96bfdd29792b4c5119195f203346f9ac29ef24c75",
+      "before_suite_sha256": "79b9761611bcf38248e9e1f96bfdd29792b4c5119195f203346f9ac29ef24c75",
+      "suite_path": "src/lib/rmcdhf_common/clear_radial_inhomogeneous_terms.f90"
+    },
+    "src/appl/rmcdhf_mpi/solve.f90": {
+      "after_suite_sha256": "69ecd4f4bb8157985a89f9c49f4128ac37c78413587962b419bec7e4e72db5ef",
+      "before_suite_sha256": "ece19c3fbd2cb822a57c88422d0b309574460020f8a0015ac802614af2da1e13",
+      "suite_path": "src/lib/rmcdhf_common/solve_radial_orbital.f90"
+    },
+    "src/appl/rmcdhf_mpi/strsum.f90": {
+      "after_suite_sha256": "f60225a47d79df0b76dd47503bedb0c9ca975cc319f85d4cd33ce0f57a2be93d",
+      "before_suite_sha256": "67d0c70bcab14393dffab60436fabc2bd142ad11292209ab798a8752b11e08fb",
+      "suite_path": "src/lib/rmcdhf_common/rmcdhf_input_summary.f90"
+    }
+  },
+  "previous_manifest_sha256": "dc9f1b9cc8e79518ff3655ac58520f09466d1f0ce9ef0a9b05b615b7cdac2133",
+  "schema_version": 1
+}

@@ -268,6 +268,12 @@ $$
 
 代码第一项用 `dpbdt` 给出的 $h\,dP/dt,h\,dQ/dt$ 写入求积数组并除以 $h$，后三项按 $r'_i$ 或 $r'_i/r_i$ 加权。势能项读取已装入的核库仑势 $\mathcal Z$。
 
+### Vinti 径向积分
+
+`vinti_radial_integral_interface` 为 RCI 和同位素位移程序提供比质量位移所用的单电子积分。
+积分取两个轨道末格点索引的较大值。第一项对第二个轨道的大小分量求径向导数并与第一个轨道收缩。
+第二项用两轨道的 `kappa` 构造含 `1/r` 的权重。例程对两项分别求积，返回两项之差。[实现](vinti_radial_integral.f90)
+
 ### Hartree 积分和 Slater 积分
 
 [`hartree_yz_functions.f90`](hartree_yz_functions.f90) 以 $D_{bd}(s)=P_b(s)P_d(s)+Q_b(s)Q_d(s)$ 构造

@@ -1,6 +1,6 @@
 # 双正交变换的单电子态与角缓存验收
 
-2026-11-27，以 Suite `5e2320a8` 为基准，对照本批工作树的 `rbiotransform` 和 `rbiotransform_mpi`。四种合法布局均保持了单电子态。基准串行程序复用同维度错误基组的角缓存时，轨道交叉重叠仍满足双正交条件，但单位算符矩阵元偏差达到 0.126。候选程序识别该缓存并重算，恢复了冷启动的输出。[生产入口回归](../../test/test_biorthogonal_states.py) · [共享缓存实现](../../src/lib/core/biorthogonal_angular_cache.f90)
+2026-11-27，以 Suite `5e2320a8` 为基准，对照本批工作树的 `rbiotransform` 和 `rbiotransform_mpi`。四种合法布局均保持了单电子态。基准串行程序复用同维度错误基组的角缓存时，轨道交叉重叠仍满足双正交条件，但单位算符矩阵元偏差达到 0.126。候选程序识别该缓存并重算，恢复了冷启动的输出。[生产入口回归](../../test/test_biorthogonal_states.py) · [共享缓存实现](../../src/lib/biorthogonal_common/biorthogonal_angular_cache.f90)
 
 ## 夹具和判据
 

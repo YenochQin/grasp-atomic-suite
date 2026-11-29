@@ -51,7 +51,7 @@ contains
         use build_transition_bessel_functions_interface, only: build_transition_bessel_functions
         use write_transition_csf_weights_interface, only: write_transition_csf_weights
         use write_transition_probability_interface, only: write_transition_probability
-        use write_lsj_transition_probability_interface, only: write_lsj_transition_probability
+        use write_lsj_transition_probability_interface, only: write_lsj_transition_probability_mpi
 
         ! Module dependencies
         use posix_services, only: terminate_process
@@ -59,7 +59,7 @@ contains
         ! Procedure interfaces
         use load_initial_lsj_labels_interface, only: load_initial_lsj_labels
         use load_final_lsj_labels_interface, only: load_final_lsj_labels
-        use write_input_summary_interface, only: write_input_summary
+        use transition_input_summary, only: write_input_summary
 
         ! Module dependencies
         use mpi_change_directory, only: change_mpi_directory
@@ -320,10 +320,10 @@ contains
                                         initial_level_index, final_level_index, transition_angular_frequency, factor, &
                                         lines,same_initial_and_final_state)
                                     if(iopen_status1==0 .and. iopen_status2 ==0) then
-                                        call write_lsj_transition_probability &
+                                        call write_lsj_transition_probability_mpi &
                                 & (inum_ii, inum_ff, coulomb_or_magnetic_amplitude, babushkin_amplitude, &
                                     initial_level_index, final_level_index, &
-                                            transition_angular_frequency,factor)
+                                            transition_angular_frequency, factor)
                                     end if
                                 end if
                             end do

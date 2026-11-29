@@ -53,7 +53,7 @@ contains
         use write_lsj_transition_probability_interface, only: write_lsj_transition_probability
         use load_initial_lsj_labels_interface, only: load_initial_lsj_labels
         use load_final_lsj_labels_interface, only: load_final_lsj_labels
-        use write_input_summary_interface, only: write_input_summary
+        use transition_input_summary, only: write_input_summary
         implicit none (type, external)
 
         ! Arguments

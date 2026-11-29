@@ -1350,7 +1350,7 @@
 | `stem` | `trimmed_name` | 变量 |
 | `n` | `name_length` | 变量 |
 
-保留 `path`。
+保留 `path`。路径解析的实现已移入 [calculation_state_files.f90](../../src/lib/core/calculation_state_files.f90)，原模块仍转导此过程。
 
 ### `rmcdhf_csf_input → load_rmcdhf_descriptors`
 

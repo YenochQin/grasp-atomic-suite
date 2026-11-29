@@ -1,72 +1,25 @@
 add_executable(rci
-    write_ci_eigenvectors.f90
-    radial_density_ratio.f90
-    ci_restart_units.f90
-    collect_breit_angular_coefficient.f90
-    build_breit_bessel_kernels.f90
-    reduce_sparse_matrix_product.f90
     multiply_sparse_hamiltonian.f90
-    write_level_energies.f90
-    fullerton_rinker_k_function.f90
-    fullerton_rinker_l_function.f90
-    mohr_self_energy_factor.f90
-    klarsfeld_maquet_self_energy_factor.f90
-    hydrogenic_self_energy_factor.f90
-    accumulate_closed_shell_breit.f90
-    evaluate_breit_hartree_z.f90
-    coulomb_radial_integral.f90
-    lookup_slater_integral.f90
-    transverse_radial_integral.f90
-    breit_radial_integral.f90
-    lookup_breit_radial_integral.f90
-    breit_radial_integral_1.f90
-    breit_radial_integral_2.f90
-    breit_radial_integral_3.f90
-    breit_radial_integral_4.f90
-    breit_radial_integral_5.f90
-    breit_radial_integral_6.f90
-    satisfies_breit_group1_triangle.f90
-    satisfies_breit_group2_triangle.f90
-    tabulate_breit_integrals_1.f90
-    tabulate_breit_integrals_2.f90
-    tabulate_slater_integrals.f90
     read_ci_options.f90
-    write_hamiltonian_records.f90
-    hydrogenic_radial_overlap.f90
-    one_electron_integral.f90
-    find_breit_integral_index.f90
     initialize_dense_eigenvectors.f90
     initialize_sparse_eigenvectors.f90
-    kinetic_energy_integral.f90
     read_ci_mixing_coefficients.f90
     read_ci_restart.f90
     multiply_restart_hamiltonian.f90
     diagonalize_hamiltonian_block.f90
-    build_nuclear_charge_distribution.f90
-    build_qed_self_energy.f90
     tabulate_self_energy_integrals.f90
     load_csf_basis_data.f90
-    configure_ci_debug_output.f90
     open_mixing_output.f90
     connect_ci_restart_file.f90
     open_summary_file.f90
     electron_screening_factor.f90
     write_input_summary.f90
-    satisfies_coulomb_triangle.f90
-    build_second_order_vacuum_polarization.f90
-    build_fourth_order_vacuum_polarization.f90
-    build_vacuum_polarization.f90
-    vinti_radial_integral.f90
-    calculate_vinti_integral.f90
-    vacuum_polarization_integral.f90
-    calculate_vacuum_polarization_integral.f90
-    read_ci_level_selection.f90
     assemble_hamiltonian_block.f90
     assemble_ci_matrix.f90
     assemble_ci_matrix_from_restart.f90
-    prepare_correction_integral_tables.f90
     solve_hamiltonian_blocks.f90
     rci_main.f90
 )
-target_link_libraries_Fortran(rci PUBLIC spin_angular core davidson_eigensolver grasp_shared breit_angular_support)
+target_sources(rci PRIVATE $<TARGET_OBJECTS:rci_breit_collector>)
+target_link_libraries_Fortran(rci PUBLIC rci_common spin_angular breit_angular_support davidson_eigensolver core grasp_shared)
 install(TARGETS rci DESTINATION bin/)

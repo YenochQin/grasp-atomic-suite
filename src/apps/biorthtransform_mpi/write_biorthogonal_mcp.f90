@@ -168,7 +168,8 @@ contains
             ! sort the MCP data into inegral based lists.
             do l = 1, kappa_group_count
                 if (llistt(l) > 0) then
-                    call sort_biorthogonal_mcp (l, llistt(l), ik, name, kappa_group_count)
+                    call sort_biorthogonal_mcp (l, llistt(l), ik, name, kappa_group_count, &
+                        process_layout=[mpi_process_count, mpi_rank])
                 else
                     if (l == 1) write (biorthogonal_angular_unit) csf_count, orbital_count, kappa_group_count
                     write (biorthogonal_angular_unit) llistt(l), llistt(l)

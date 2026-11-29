@@ -32,10 +32,11 @@ if(GRASP_CSF_READER_OFFLINE)
     list(APPEND cargo_network_args --offline)
 endif()
 set(reader_sources src/lib.rs src/descriptor_transport.rs src/descriptor_reader.rs src/descriptor_ffi.rs src/state_file_ffi.rs)
+set(reader_features --no-default-features --features descriptor-ffi,state-file-ffi)
 add_custom_command(OUTPUT "${reader_archive}"
     COMMAND "${CMAKE_COMMAND}" -E env "RUSTC=${GRASP_RUSTC}" "${GRASP_CARGO}" build
         --manifest-path "${reader_manifest}" --target-dir "${reader_target_dir}"
-        --release --locked ${cargo_network_args}
+        --release --locked ${reader_features} ${cargo_network_args}
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_ARCHIVE_OUTPUT_DIRECTORY}"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${reader_cargo_archive}" "${reader_archive}"
     COMMAND "${CMAKE_COMMAND}" -E touch "${reader_archive}"
@@ -48,6 +49,11 @@ add_library(csf_descriptor STATIC IMPORTED GLOBAL)
 set_target_properties(csf_descriptor PROPERTIES IMPORTED_LOCATION "${reader_archive}")
 add_dependencies(csf_descriptor csf_descriptor_build)
 target_link_libraries(csf_descriptor INTERFACE ${CMAKE_DL_LIBS} m)
+if(APPLE)
+    # The native Rust archive uses CoreFoundation for system time-zone lookup.
+    find_library(GRASP_COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
+    target_link_libraries(csf_descriptor INTERFACE "${GRASP_COREFOUNDATION_FRAMEWORK}")
+endif()
 
 # FindThreads requires C or CXX. Test the POSIX symbol with the Fortran
 # linker that will consume the Rust archive. The probe is never executed.
@@ -92,5 +98,5 @@ endif()
 add_test(NAME csf_descriptor_rust
     COMMAND "${CMAKE_COMMAND}" -E env ${reader_test_environment} "${GRASP_CARGO}" test
         --manifest-path "${reader_manifest}" --target-dir "${reader_target_dir}"
-        --release --locked ${cargo_network_args} --jobs 4)
+        --release --locked ${reader_features} ${cargo_network_args} --jobs 4)
 set_tests_properties(csf_descriptor_rust PROPERTIES TIMEOUT 300 PROCESSORS 4)

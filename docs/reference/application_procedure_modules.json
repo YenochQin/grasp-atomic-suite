@@ -73,7 +73,7 @@
       "procedure": "connect_mcp_files"
     },
     {
-      "implementation": "src/apps/rangular/locate_mcp_restart_position.f90",
+      "implementation": "src/lib/rangular_support/locate_mcp_restart_position.f90",
       "interface": "src/apps/rangular/locate_mcp_restart_position_interface.f90",
       "module": "locate_mcp_restart_position_interface",
       "original_body": "src/apps/rangular/locate_mcp_restart_position.f90",
@@ -87,9 +87,9 @@
       "procedure": "open_mcp_outputs"
     },
     {
-      "implementation": "src/apps/rangular/open_summary_file.f90",
+      "implementation": "src/lib/rangular_support/rangular_summary_file.f90",
       "interface": "src/apps/rangular/open_summary_file_interface.f90",
-      "module": "open_summary_file_interface",
+      "module": "rangular_summary_file",
       "original_body": "src/apps/rangular/open_summary_file.f90",
       "procedure": "open_summary_file"
     },
@@ -129,9 +129,9 @@
       "procedure": "try_allocate_sort_buffers"
     },
     {
-      "implementation": "src/apps/rangular/write_input_summary.f90",
+      "implementation": "src/lib/rangular_support/rangular_input_summary.f90",
       "interface": "src/apps/rangular/write_input_summary_interface.f90",
-      "module": "write_input_summary_interface",
+      "module": "rangular_input_summary",
       "original_body": "src/apps/rangular/write_input_summary.f90",
       "procedure": "write_input_summary"
     },
@@ -178,7 +178,7 @@
       "procedure": "connect_mcp_files"
     },
     {
-      "implementation": "src/apps/rangular_mpi/locate_mcp_restart_position.f90",
+      "implementation": "src/lib/rangular_support/locate_mcp_restart_position.f90",
       "interface": "src/apps/rangular_mpi/locate_mcp_restart_position_interface.f90",
       "module": "locate_mcp_restart_position_interface",
       "original_body": "src/apps/rangular_mpi/locate_mcp_restart_position.f90",
@@ -192,9 +192,9 @@
       "procedure": "open_mcp_outputs_mpi"
     },
     {
-      "implementation": "src/apps/rangular_mpi/open_summary_file.f90",
+      "implementation": "src/lib/rangular_support/rangular_summary_file.f90",
       "interface": "src/apps/rangular_mpi/open_summary_file_interface.f90",
-      "module": "open_summary_file_interface",
+      "module": "rangular_summary_file",
       "original_body": "src/apps/rangular_mpi/open_summary_file.f90",
       "procedure": "open_summary_file"
     },
@@ -220,9 +220,9 @@
       "procedure": "sort_mcp_coefficients"
     },
     {
-      "implementation": "src/apps/rangular_mpi/write_input_summary.f90",
+      "implementation": "src/lib/rangular_support/rangular_input_summary.f90",
       "interface": "src/apps/rangular_mpi/write_input_summary_interface.f90",
-      "module": "write_input_summary_interface",
+      "module": "rangular_input_summary",
       "original_body": "src/apps/rangular_mpi/write_input_summary.f90",
       "procedure": "write_input_summary"
     },
@@ -255,7 +255,7 @@
       "procedure": "apply_subshell_transfer"
     },
     {
-      "implementation": "src/apps/rbiotransform/build_subshell_transformation_matrix.f90",
+      "implementation": "src/lib/biorthogonal_common/build_subshell_transformation_matrix.f90",
       "interface": "src/apps/rbiotransform/build_subshell_transformation_matrix_interface.f90",
       "module": "build_subshell_transformation_matrix_interface",
       "original_body": "src/apps/rbiotransform/build_subshell_transformation_matrix.f90",
@@ -276,21 +276,14 @@
       "procedure": "calculate_subshell_overlap"
     },
     {
-      "implementation": "src/apps/rbiotransform/check_orbital_order_stub.f90",
-      "interface": "src/apps/rbiotransform/check_orbital_order_interface.f90",
-      "module": "check_orbital_order_interface",
-      "original_body": "src/apps/rbiotransform/check_orbital_order.f90",
-      "procedure": "check_orbital_order"
-    },
-    {
-      "implementation": "src/apps/rbiotransform/combine_upper_lower_factors.f90",
+      "implementation": "src/lib/biorthogonal_common/combine_upper_lower_factors.f90",
       "interface": "src/apps/rbiotransform/combine_upper_lower_factors_interface.f90",
       "module": "combine_upper_lower_factors_interface",
       "original_body": "src/apps/rbiotransform/combine_upper_lower_factors.f90",
       "procedure": "combine_upper_lower_factors"
     },
     {
-      "implementation": "src/apps/rbiotransform/combine_vectors.f90",
+      "implementation": "src/lib/biorthogonal_common/combine_vectors.f90",
       "interface": "src/apps/rbiotransform/combine_vectors_interface.f90",
       "module": "combine_vectors_interface",
       "original_body": "src/apps/rbiotransform/combine_vectors.f90",
@@ -304,77 +297,77 @@
       "procedure": "configure_radial_grid"
     },
     {
-      "implementation": "src/apps/rbiotransform/copy_state_csf_data.f90",
+      "implementation": "src/lib/biorthogonal_common/copy_state_csf_data.f90",
       "interface": "src/apps/rbiotransform/copy_state_csf_data_interface.f90",
       "module": "copy_state_csf_data_interface",
       "original_body": "src/apps/rbiotransform/copy_state_csf_data.f90",
       "procedure": "copy_state_csf_data"
     },
     {
-      "implementation": "src/apps/rbiotransform/copy_vector.f90",
+      "implementation": "src/lib/biorthogonal_common/copy_vector.f90",
       "interface": "src/apps/rbiotransform/copy_vector_interface.f90",
       "module": "copy_vector_interface",
       "original_body": "src/apps/rbiotransform/copy_vector.f90",
       "procedure": "copy_vector"
     },
     {
-      "implementation": "src/apps/rbiotransform/factor_lower_upper.f90",
+      "implementation": "src/lib/biorthogonal_common/factor_lower_upper.f90",
       "interface": "src/apps/rbiotransform/factor_lower_upper_interface.f90",
       "module": "factor_lower_upper_interface",
       "original_body": "src/apps/rbiotransform/factor_lower_upper.f90",
       "procedure": "factor_lower_upper"
     },
     {
-      "implementation": "src/apps/rbiotransform/fill_vector.f90",
+      "implementation": "src/lib/biorthogonal_common/fill_vector.f90",
       "interface": "src/apps/rbiotransform/fill_vector_interface.f90",
       "module": "fill_vector_interface",
       "original_body": "src/apps/rbiotransform/fill_vector.f90",
       "procedure": "fill_vector"
     },
     {
-      "implementation": "src/apps/rbiotransform/final_state_radial_integral.f90",
+      "implementation": "src/lib/biorthogonal_common/final_state_radial_integral.f90",
       "interface": "src/apps/rbiotransform/final_state_radial_integral_interface.f90",
       "module": "final_state_radial_integral_interface",
       "original_body": "src/apps/rbiotransform/final_state_radial_integral.f90",
       "procedure": "final_state_radial_integral"
     },
     {
-      "implementation": "src/apps/rbiotransform/find_integer_extremum.f90",
+      "implementation": "src/lib/biorthogonal_common/find_integer_extremum.f90",
       "interface": "src/apps/rbiotransform/find_integer_extremum_interface.f90",
       "module": "find_integer_extremum_interface",
       "original_body": "src/apps/rbiotransform/find_integer_extremum.f90",
       "procedure": "find_integer_extremum"
     },
     {
-      "implementation": "src/apps/rbiotransform/initial_state_radial_integral.f90",
+      "implementation": "src/lib/biorthogonal_common/initial_state_radial_integral.f90",
       "interface": "src/apps/rbiotransform/initial_state_radial_integral_interface.f90",
       "module": "initial_state_radial_integral_interface",
       "original_body": "src/apps/rbiotransform/initial_state_radial_integral.f90",
       "procedure": "initial_state_radial_integral"
     },
     {
-      "implementation": "src/apps/rbiotransform/interpolate_final_orbital.f90",
+      "implementation": "src/lib/biorthogonal_common/interpolate_final_orbital.f90",
       "interface": "src/apps/rbiotransform/interpolate_final_orbital_interface.f90",
       "module": "interpolate_final_orbital_interface",
       "original_body": "src/apps/rbiotransform/interpolate_final_orbital.f90",
       "procedure": "interpolate_final_orbital"
     },
     {
-      "implementation": "src/apps/rbiotransform/interpolate_initial_orbital.f90",
+      "implementation": "src/lib/biorthogonal_common/interpolate_initial_orbital.f90",
       "interface": "src/apps/rbiotransform/interpolate_initial_orbital_interface.f90",
       "module": "interpolate_initial_orbital_interface",
       "original_body": "src/apps/rbiotransform/interpolate_initial_orbital.f90",
       "procedure": "interpolate_initial_orbital"
     },
     {
-      "implementation": "src/apps/rbiotransform/invert_banded_matrix.f90",
+      "implementation": "src/lib/biorthogonal_common/invert_banded_matrix.f90",
       "interface": "src/apps/rbiotransform/invert_banded_matrix_interface.f90",
       "module": "invert_banded_matrix_interface",
       "original_body": "src/apps/rbiotransform/invert_banded_matrix.f90",
       "procedure": "invert_banded_matrix"
     },
     {
-      "implementation": "src/apps/rbiotransform/invert_dense_submatrix.f90",
+      "implementation": "src/lib/biorthogonal_common/invert_dense_submatrix.f90",
       "interface": "src/apps/rbiotransform/invert_dense_submatrix_interface.f90",
       "module": "invert_dense_submatrix_interface",
       "original_body": "src/apps/rbiotransform/invert_dense_submatrix.f90",
@@ -388,7 +381,7 @@
       "procedure": "load_merged_csf_basis"
     },
     {
-      "implementation": "src/apps/rbiotransform/multiply_submatrices.f90",
+      "implementation": "src/lib/biorthogonal_common/multiply_submatrices.f90",
       "interface": "src/apps/rbiotransform/multiply_submatrices_interface.f90",
       "module": "multiply_submatrices_interface",
       "original_body": "src/apps/rbiotransform/multiply_submatrices.f90",
@@ -423,7 +416,7 @@
       "procedure": "prepare_biorthogonal_subshells"
     },
     {
-      "implementation": "src/apps/rbiotransform/print_matrix_symmetry.f90",
+      "implementation": "src/lib/biorthogonal_common/print_matrix_symmetry.f90",
       "interface": "src/apps/rbiotransform/print_matrix_symmetry_interface.f90",
       "module": "print_matrix_symmetry_interface",
       "original_body": "src/apps/rbiotransform/print_matrix_symmetry.f90",
@@ -437,16 +430,16 @@
       "procedure": "read_biorthogonal_mcp"
     },
     {
-      "implementation": "src/apps/rbiotransform/read_final_radial_wavefunctions.f90",
+      "implementation": "src/lib/biorthogonal_common/biorthogonal_final_wavefunction_input.f90",
       "interface": "src/apps/rbiotransform/read_final_radial_wavefunctions_interface.f90",
-      "module": "read_final_radial_wavefunctions_interface",
+      "module": "biorthogonal_final_wavefunction_input",
       "original_body": "src/apps/rbiotransform/read_final_radial_wavefunctions.f90",
       "procedure": "read_final_radial_wavefunctions"
     },
     {
-      "implementation": "src/apps/rbiotransform/read_initial_radial_wavefunctions.f90",
+      "implementation": "src/lib/biorthogonal_common/biorthogonal_initial_wavefunction_input.f90",
       "interface": "src/apps/rbiotransform/read_initial_radial_wavefunctions_interface.f90",
-      "module": "read_initial_radial_wavefunctions_interface",
+      "module": "biorthogonal_initial_wavefunction_input",
       "original_body": "src/apps/rbiotransform/read_initial_radial_wavefunctions.f90",
       "procedure": "read_initial_radial_wavefunctions"
     },
@@ -465,21 +458,21 @@
       "procedure": "read_state_mixing_coefficients"
     },
     {
-      "implementation": "src/apps/rbiotransform/scale_vector.f90",
+      "implementation": "src/lib/biorthogonal_common/scale_vector.f90",
       "interface": "src/apps/rbiotransform/scale_vector_interface.f90",
       "module": "scale_vector_interface",
       "original_body": "src/apps/rbiotransform/scale_vector.f90",
       "procedure": "scale_vector"
     },
     {
-      "implementation": "src/apps/rbiotransform/sort_biorthogonal_mcp.f90",
+      "implementation": "src/lib/biorthogonal_common/sort_biorthogonal_mcp.f90",
       "interface": "src/apps/rbiotransform/sort_biorthogonal_mcp_interface.f90",
       "module": "sort_biorthogonal_mcp_interface",
       "original_body": "src/apps/rbiotransform/sort_biorthogonal_mcp.f90",
       "procedure": "sort_biorthogonal_mcp"
     },
     {
-      "implementation": "src/apps/rbiotransform/sum_integer_vector.f90",
+      "implementation": "src/lib/biorthogonal_common/sum_integer_vector.f90",
       "interface": "src/apps/rbiotransform/sum_integer_vector_interface.f90",
       "module": "sum_integer_vector_interface",
       "original_body": "src/apps/rbiotransform/sum_integer_vector.f90",
@@ -500,14 +493,14 @@
       "procedure": "transform_orbital_sets"
     },
     {
-      "implementation": "src/apps/rbiotransform/transpose_matrix.f90",
+      "implementation": "src/lib/biorthogonal_common/transpose_matrix.f90",
       "interface": "src/apps/rbiotransform/transpose_matrix_interface.f90",
       "module": "transpose_matrix_interface",
       "original_body": "src/apps/rbiotransform/transpose_matrix.f90",
       "procedure": "transpose_matrix"
     },
     {
-      "implementation": "src/apps/rbiotransform/vector_inner_product.f90",
+      "implementation": "src/lib/biorthogonal_common/vector_inner_product.f90",
       "interface": "src/apps/rbiotransform/vector_inner_product_interface.f90",
       "module": "vector_inner_product_interface",
       "original_body": "src/apps/rbiotransform/vector_inner_product.f90",
@@ -521,14 +514,14 @@
       "procedure": "write_biorthogonal_mcp"
     },
     {
-      "implementation": "src/apps/rbiotransform/write_matrix.f90",
+      "implementation": "src/lib/biorthogonal_common/write_matrix.f90",
       "interface": "src/apps/rbiotransform/write_matrix_interface.f90",
       "module": "write_matrix_interface",
       "original_body": "src/apps/rbiotransform/write_matrix.f90",
       "procedure": "write_matrix"
     },
     {
-      "implementation": "src/apps/rbiotransform/write_transformed_radial_wavefunctions.f90",
+      "implementation": "src/lib/biorthogonal_common/write_transformed_radial_wavefunctions.f90",
       "interface": "src/apps/rbiotransform/write_transformed_radial_wavefunctions_interface.f90",
       "module": "write_transformed_radial_wavefunctions_interface",
       "original_body": "src/apps/rbiotransform/write_transformed_radial_wavefunctions.f90",
@@ -549,7 +542,7 @@
       "procedure": "apply_subshell_transfer"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/build_subshell_transformation_matrix.f90",
+      "implementation": "src/lib/biorthogonal_common/build_subshell_transformation_matrix.f90",
       "interface": "src/apps/rbiotransform_mpi/build_subshell_transformation_matrix_interface.f90",
       "module": "build_subshell_transformation_matrix_interface",
       "original_body": "src/apps/rbiotransform_mpi/build_subshell_transformation_matrix.f90",
@@ -570,21 +563,14 @@
       "procedure": "calculate_subshell_overlap"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/check_orbital_order_stub.f90",
-      "interface": "src/apps/rbiotransform_mpi/check_orbital_order_interface.f90",
-      "module": "check_orbital_order_interface",
-      "original_body": "src/apps/rbiotransform_mpi/check_orbital_order.f90",
-      "procedure": "check_orbital_order"
-    },
-    {
-      "implementation": "src/apps/rbiotransform_mpi/combine_upper_lower_factors.f90",
+      "implementation": "src/lib/biorthogonal_common/combine_upper_lower_factors.f90",
       "interface": "src/apps/rbiotransform_mpi/combine_upper_lower_factors_interface.f90",
       "module": "combine_upper_lower_factors_interface",
       "original_body": "src/apps/rbiotransform_mpi/combine_upper_lower_factors.f90",
       "procedure": "combine_upper_lower_factors"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/combine_vectors.f90",
+      "implementation": "src/lib/biorthogonal_common/combine_vectors.f90",
       "interface": "src/apps/rbiotransform_mpi/combine_vectors_interface.f90",
       "module": "combine_vectors_interface",
       "original_body": "src/apps/rbiotransform_mpi/combine_vectors.f90",
@@ -598,77 +584,77 @@
       "procedure": "configure_radial_grid"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/copy_state_csf_data.f90",
+      "implementation": "src/lib/biorthogonal_common/copy_state_csf_data.f90",
       "interface": "src/apps/rbiotransform_mpi/copy_state_csf_data_interface.f90",
       "module": "copy_state_csf_data_interface",
       "original_body": "src/apps/rbiotransform_mpi/copy_state_csf_data.f90",
       "procedure": "copy_state_csf_data"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/copy_vector.f90",
+      "implementation": "src/lib/biorthogonal_common/copy_vector.f90",
       "interface": "src/apps/rbiotransform_mpi/copy_vector_interface.f90",
       "module": "copy_vector_interface",
       "original_body": "src/apps/rbiotransform_mpi/copy_vector.f90",
       "procedure": "copy_vector"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/factor_lower_upper.f90",
+      "implementation": "src/lib/biorthogonal_common/factor_lower_upper.f90",
       "interface": "src/apps/rbiotransform_mpi/factor_lower_upper_interface.f90",
       "module": "factor_lower_upper_interface",
       "original_body": "src/apps/rbiotransform_mpi/factor_lower_upper.f90",
       "procedure": "factor_lower_upper"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/fill_vector.f90",
+      "implementation": "src/lib/biorthogonal_common/fill_vector.f90",
       "interface": "src/apps/rbiotransform_mpi/fill_vector_interface.f90",
       "module": "fill_vector_interface",
       "original_body": "src/apps/rbiotransform_mpi/fill_vector.f90",
       "procedure": "fill_vector"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/final_state_radial_integral.f90",
+      "implementation": "src/lib/biorthogonal_common/final_state_radial_integral.f90",
       "interface": "src/apps/rbiotransform_mpi/final_state_radial_integral_interface.f90",
       "module": "final_state_radial_integral_interface",
       "original_body": "src/apps/rbiotransform_mpi/final_state_radial_integral.f90",
       "procedure": "final_state_radial_integral"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/find_integer_extremum.f90",
+      "implementation": "src/lib/biorthogonal_common/find_integer_extremum.f90",
       "interface": "src/apps/rbiotransform_mpi/find_integer_extremum_interface.f90",
       "module": "find_integer_extremum_interface",
       "original_body": "src/apps/rbiotransform_mpi/find_integer_extremum.f90",
       "procedure": "find_integer_extremum"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/initial_state_radial_integral.f90",
+      "implementation": "src/lib/biorthogonal_common/initial_state_radial_integral.f90",
       "interface": "src/apps/rbiotransform_mpi/initial_state_radial_integral_interface.f90",
       "module": "initial_state_radial_integral_interface",
       "original_body": "src/apps/rbiotransform_mpi/initial_state_radial_integral.f90",
       "procedure": "initial_state_radial_integral"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/interpolate_final_orbital.f90",
+      "implementation": "src/lib/biorthogonal_common/interpolate_final_orbital.f90",
       "interface": "src/apps/rbiotransform_mpi/interpolate_final_orbital_interface.f90",
       "module": "interpolate_final_orbital_interface",
       "original_body": "src/apps/rbiotransform_mpi/interpolate_final_orbital.f90",
       "procedure": "interpolate_final_orbital"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/interpolate_initial_orbital.f90",
+      "implementation": "src/lib/biorthogonal_common/interpolate_initial_orbital.f90",
       "interface": "src/apps/rbiotransform_mpi/interpolate_initial_orbital_interface.f90",
       "module": "interpolate_initial_orbital_interface",
       "original_body": "src/apps/rbiotransform_mpi/interpolate_initial_orbital.f90",
       "procedure": "interpolate_initial_orbital"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/invert_banded_matrix.f90",
+      "implementation": "src/lib/biorthogonal_common/invert_banded_matrix.f90",
       "interface": "src/apps/rbiotransform_mpi/invert_banded_matrix_interface.f90",
       "module": "invert_banded_matrix_interface",
       "original_body": "src/apps/rbiotransform_mpi/invert_banded_matrix.f90",
       "procedure": "invert_banded_matrix"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/invert_dense_submatrix.f90",
+      "implementation": "src/lib/biorthogonal_common/invert_dense_submatrix.f90",
       "interface": "src/apps/rbiotransform_mpi/invert_dense_submatrix_interface.f90",
       "module": "invert_dense_submatrix_interface",
       "original_body": "src/apps/rbiotransform_mpi/invert_dense_submatrix.f90",
@@ -689,7 +675,7 @@
       "procedure": "load_merged_csf_basis"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/multiply_submatrices.f90",
+      "implementation": "src/lib/biorthogonal_common/multiply_submatrices.f90",
       "interface": "src/apps/rbiotransform_mpi/multiply_submatrices_interface.f90",
       "module": "multiply_submatrices_interface",
       "original_body": "src/apps/rbiotransform_mpi/multiply_submatrices.f90",
@@ -710,7 +696,7 @@
       "procedure": "prepare_biorthogonal_subshells"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/print_matrix_symmetry.f90",
+      "implementation": "src/lib/biorthogonal_common/print_matrix_symmetry.f90",
       "interface": "src/apps/rbiotransform_mpi/print_matrix_symmetry_interface.f90",
       "module": "print_matrix_symmetry_interface",
       "original_body": "src/apps/rbiotransform_mpi/print_matrix_symmetry.f90",
@@ -724,16 +710,16 @@
       "procedure": "read_biorthogonal_mcp"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/read_final_radial_wavefunctions.f90",
+      "implementation": "src/lib/biorthogonal_common/biorthogonal_final_wavefunction_input.f90",
       "interface": "src/apps/rbiotransform_mpi/read_final_radial_wavefunctions_interface.f90",
-      "module": "read_final_radial_wavefunctions_interface",
+      "module": "biorthogonal_final_wavefunction_input",
       "original_body": "src/apps/rbiotransform_mpi/read_final_radial_wavefunctions.f90",
       "procedure": "read_final_radial_wavefunctions"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/read_initial_radial_wavefunctions.f90",
+      "implementation": "src/lib/biorthogonal_common/biorthogonal_initial_wavefunction_input.f90",
       "interface": "src/apps/rbiotransform_mpi/read_initial_radial_wavefunctions_interface.f90",
-      "module": "read_initial_radial_wavefunctions_interface",
+      "module": "biorthogonal_initial_wavefunction_input",
       "original_body": "src/apps/rbiotransform_mpi/read_initial_radial_wavefunctions.f90",
       "procedure": "read_initial_radial_wavefunctions"
     },
@@ -752,21 +738,21 @@
       "procedure": "read_state_mixing_coefficients"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/scale_vector.f90",
+      "implementation": "src/lib/biorthogonal_common/scale_vector.f90",
       "interface": "src/apps/rbiotransform_mpi/scale_vector_interface.f90",
       "module": "scale_vector_interface",
       "original_body": "src/apps/rbiotransform_mpi/scale_vector.f90",
       "procedure": "scale_vector"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/sort_biorthogonal_mcp.f90",
+      "implementation": "src/lib/biorthogonal_common/sort_biorthogonal_mcp.f90",
       "interface": "src/apps/rbiotransform_mpi/sort_biorthogonal_mcp_interface.f90",
       "module": "sort_biorthogonal_mcp_interface",
       "original_body": "src/apps/rbiotransform_mpi/sort_biorthogonal_mcp.f90",
       "procedure": "sort_biorthogonal_mcp"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/sum_integer_vector.f90",
+      "implementation": "src/lib/biorthogonal_common/sum_integer_vector.f90",
       "interface": "src/apps/rbiotransform_mpi/sum_integer_vector_interface.f90",
       "module": "sum_integer_vector_interface",
       "original_body": "src/apps/rbiotransform_mpi/sum_integer_vector.f90",
@@ -787,14 +773,14 @@
       "procedure": "transform_orbital_sets"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/transpose_matrix.f90",
+      "implementation": "src/lib/biorthogonal_common/transpose_matrix.f90",
       "interface": "src/apps/rbiotransform_mpi/transpose_matrix_interface.f90",
       "module": "transpose_matrix_interface",
       "original_body": "src/apps/rbiotransform_mpi/transpose_matrix.f90",
       "procedure": "transpose_matrix"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/vector_inner_product.f90",
+      "implementation": "src/lib/biorthogonal_common/vector_inner_product.f90",
       "interface": "src/apps/rbiotransform_mpi/vector_inner_product_interface.f90",
       "module": "vector_inner_product_interface",
       "original_body": "src/apps/rbiotransform_mpi/vector_inner_product.f90",
@@ -808,21 +794,21 @@
       "procedure": "write_biorthogonal_mcp"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/write_matrix.f90",
+      "implementation": "src/lib/biorthogonal_common/write_matrix.f90",
       "interface": "src/apps/rbiotransform_mpi/write_matrix_interface.f90",
       "module": "write_matrix_interface",
       "original_body": "src/apps/rbiotransform_mpi/write_matrix.f90",
       "procedure": "write_matrix"
     },
     {
-      "implementation": "src/apps/rbiotransform_mpi/write_transformed_radial_wavefunctions.f90",
+      "implementation": "src/lib/biorthogonal_common/write_transformed_radial_wavefunctions.f90",
       "interface": "src/apps/rbiotransform_mpi/write_transformed_radial_wavefunctions_interface.f90",
       "module": "write_transformed_radial_wavefunctions_interface",
       "original_body": "src/apps/rbiotransform_mpi/write_transformed_radial_wavefunctions.f90",
       "procedure": "write_transformed_radial_wavefunctions"
     },
     {
-      "implementation": "src/apps/rci/accumulate_closed_shell_breit.f90",
+      "implementation": "src/lib/rci_common/accumulate_closed_shell_breit.f90",
       "interface": "src/apps/rci/accumulate_closed_shell_breit_interface.f90",
       "module": "accumulate_closed_shell_breit_interface",
       "original_body": "src/apps/rci/accumulate_closed_shell_breit.f90",
@@ -850,112 +836,112 @@
       "procedure": "assemble_hamiltonian_block"
     },
     {
-      "implementation": "src/apps/rci/breit_radial_integral.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral.f90",
       "interface": "src/apps/rci/breit_radial_integral_interface.f90",
       "module": "breit_radial_integral_interface",
       "original_body": "src/apps/rci/breit_radial_integral.f90",
       "procedure": "breit_radial_integral"
     },
     {
-      "implementation": "src/apps/rci/breit_radial_integral_1.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_1.f90",
       "interface": "src/apps/rci/breit_radial_integral_1_interface.f90",
       "module": "breit_radial_integral_1_interface",
       "original_body": "src/apps/rci/breit_radial_integral_1.f90",
       "procedure": "breit_radial_integral_1"
     },
     {
-      "implementation": "src/apps/rci/breit_radial_integral_2.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_2.f90",
       "interface": "src/apps/rci/breit_radial_integral_2_interface.f90",
       "module": "breit_radial_integral_2_interface",
       "original_body": "src/apps/rci/breit_radial_integral_2.f90",
       "procedure": "breit_radial_integral_2"
     },
     {
-      "implementation": "src/apps/rci/breit_radial_integral_3.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_3.f90",
       "interface": "src/apps/rci/breit_radial_integral_3_interface.f90",
       "module": "breit_radial_integral_3_interface",
       "original_body": "src/apps/rci/breit_radial_integral_3.f90",
       "procedure": "breit_radial_integral_3"
     },
     {
-      "implementation": "src/apps/rci/breit_radial_integral_4.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_4.f90",
       "interface": "src/apps/rci/breit_radial_integral_4_interface.f90",
       "module": "breit_radial_integral_4_interface",
       "original_body": "src/apps/rci/breit_radial_integral_4.f90",
       "procedure": "breit_radial_integral_4"
     },
     {
-      "implementation": "src/apps/rci/breit_radial_integral_5.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_5.f90",
       "interface": "src/apps/rci/breit_radial_integral_5_interface.f90",
       "module": "breit_radial_integral_5_interface",
       "original_body": "src/apps/rci/breit_radial_integral_5.f90",
       "procedure": "breit_radial_integral_5"
     },
     {
-      "implementation": "src/apps/rci/breit_radial_integral_6.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_6.f90",
       "interface": "src/apps/rci/breit_radial_integral_6_interface.f90",
       "module": "breit_radial_integral_6_interface",
       "original_body": "src/apps/rci/breit_radial_integral_6.f90",
       "procedure": "breit_radial_integral_6"
     },
     {
-      "implementation": "src/apps/rci/build_breit_bessel_kernels.f90",
+      "implementation": "src/lib/rci_common/build_breit_bessel_kernels.f90",
       "interface": "src/apps/rci/build_breit_bessel_kernels_interface.f90",
       "module": "build_breit_bessel_kernels_interface",
       "original_body": "src/apps/rci/build_breit_bessel_kernels.f90",
       "procedure": "build_breit_bessel_kernels"
     },
     {
-      "implementation": "src/apps/rci/build_fourth_order_vacuum_polarization.f90",
+      "implementation": "src/lib/rci_common/build_fourth_order_vacuum_polarization.f90",
       "interface": "src/apps/rci/build_fourth_order_vacuum_polarization_interface.f90",
       "module": "build_fourth_order_vacuum_polarization_interface",
       "original_body": "src/apps/rci/build_fourth_order_vacuum_polarization.f90",
       "procedure": "build_fourth_order_vacuum_polarization"
     },
     {
-      "implementation": "src/apps/rci/build_nuclear_charge_distribution.f90",
+      "implementation": "src/lib/rci_common/build_nuclear_charge_distribution.f90",
       "interface": "src/apps/rci/build_nuclear_charge_distribution_interface.f90",
       "module": "build_nuclear_charge_distribution_interface",
       "original_body": "src/apps/rci/build_nuclear_charge_distribution.f90",
       "procedure": "build_nuclear_charge_distribution"
     },
     {
-      "implementation": "src/apps/rci/build_qed_self_energy.f90",
+      "implementation": "src/lib/rci_common/build_qed_self_energy.f90",
       "interface": "src/apps/rci/build_qed_self_energy_interface.f90",
       "module": "build_qed_self_energy_interface",
       "original_body": "src/apps/rci/build_qed_self_energy.f90",
       "procedure": "build_qed_self_energy"
     },
     {
-      "implementation": "src/apps/rci/build_second_order_vacuum_polarization.f90",
+      "implementation": "src/lib/rci_common/build_second_order_vacuum_polarization.f90",
       "interface": "src/apps/rci/build_second_order_vacuum_polarization_interface.f90",
       "module": "build_second_order_vacuum_polarization_interface",
       "original_body": "src/apps/rci/build_second_order_vacuum_polarization.f90",
       "procedure": "build_second_order_vacuum_polarization"
     },
     {
-      "implementation": "src/apps/rci/build_vacuum_polarization.f90",
+      "implementation": "src/lib/rci_common/build_vacuum_polarization.f90",
       "interface": "src/apps/rci/build_vacuum_polarization_interface.f90",
       "module": "build_vacuum_polarization_interface",
       "original_body": "src/apps/rci/build_vacuum_polarization.f90",
       "procedure": "build_vacuum_polarization"
     },
     {
-      "implementation": "src/apps/rci/calculate_vacuum_polarization_integral.f90",
+      "implementation": "src/lib/rci_common/calculate_vacuum_polarization_integral.f90",
       "interface": "src/apps/rci/calculate_vacuum_polarization_integral_interface.f90",
       "module": "calculate_vacuum_polarization_integral_interface",
       "original_body": "src/apps/rci/calculate_vacuum_polarization_integral.f90",
       "procedure": "calculate_vacuum_polarization_integral"
     },
     {
-      "implementation": "src/apps/rci/calculate_vinti_integral.f90",
+      "implementation": "src/lib/rci_common/calculate_vinti_integral.f90",
       "interface": "src/apps/rci/calculate_vinti_integral_interface.f90",
       "module": "calculate_vinti_integral_interface",
       "original_body": "src/apps/rci/calculate_vinti_integral.f90",
       "procedure": "calculate_vinti_integral"
     },
     {
-      "implementation": "src/apps/rci/configure_ci_debug_output.f90",
+      "implementation": "src/lib/rci_common/configure_ci_debug_output.f90",
       "interface": "src/apps/rci/configure_ci_debug_output_interface.f90",
       "module": "configure_ci_debug_output_interface",
       "original_body": "src/apps/rci/configure_ci_debug_output.f90",
@@ -969,7 +955,7 @@
       "procedure": "connect_ci_restart_file"
     },
     {
-      "implementation": "src/apps/rci/coulomb_radial_integral.f90",
+      "implementation": "src/lib/rci_common/coulomb_radial_integral.f90",
       "interface": "src/apps/rci/coulomb_radial_integral_interface.f90",
       "module": "coulomb_radial_integral_interface",
       "original_body": "src/apps/rci/coulomb_radial_integral.f90",
@@ -990,42 +976,42 @@
       "procedure": "electron_screening_factor"
     },
     {
-      "implementation": "src/apps/rci/evaluate_breit_hartree_z.f90",
+      "implementation": "src/lib/rci_common/evaluate_breit_hartree_z.f90",
       "interface": "src/apps/rci/evaluate_breit_hartree_z_interface.f90",
       "module": "evaluate_breit_hartree_z_interface",
       "original_body": "src/apps/rci/evaluate_breit_hartree_z.f90",
       "procedure": "evaluate_breit_hartree_z"
     },
     {
-      "implementation": "src/apps/rci/find_breit_integral_index.f90",
+      "implementation": "src/lib/rci_common/find_breit_integral_index.f90",
       "interface": "src/apps/rci/find_breit_integral_index_interface.f90",
       "module": "find_breit_integral_index_interface",
       "original_body": "src/apps/rci/find_breit_integral_index.f90",
       "procedure": "find_breit_integral_index"
     },
     {
-      "implementation": "src/apps/rci/fullerton_rinker_k_function.f90",
+      "implementation": "src/lib/rci_common/fullerton_rinker_k_function.f90",
       "interface": "src/apps/rci/fullerton_rinker_k_function_interface.f90",
       "module": "fullerton_rinker_k_function_interface",
       "original_body": "src/apps/rci/fullerton_rinker_k_function.f90",
       "procedure": "fullerton_rinker_k_function"
     },
     {
-      "implementation": "src/apps/rci/fullerton_rinker_l_function.f90",
+      "implementation": "src/lib/rci_common/fullerton_rinker_l_function.f90",
       "interface": "src/apps/rci/fullerton_rinker_l_function_interface.f90",
       "module": "fullerton_rinker_l_function_interface",
       "original_body": "src/apps/rci/fullerton_rinker_l_function.f90",
       "procedure": "fullerton_rinker_l_function"
     },
     {
-      "implementation": "src/apps/rci/hydrogenic_radial_overlap.f90",
+      "implementation": "src/lib/rci_common/hydrogenic_radial_overlap.f90",
       "interface": "src/apps/rci/hydrogenic_radial_overlap_interface.f90",
       "module": "hydrogenic_radial_overlap_interface",
       "original_body": "src/apps/rci/hydrogenic_radial_overlap.f90",
       "procedure": "hydrogenic_radial_overlap"
     },
     {
-      "implementation": "src/apps/rci/hydrogenic_self_energy_factor.f90",
+      "implementation": "src/lib/rci_common/hydrogenic_self_energy_factor.f90",
       "interface": "src/apps/rci/hydrogenic_self_energy_factor_interface.f90",
       "module": "hydrogenic_self_energy_factor_interface",
       "original_body": "src/apps/rci/hydrogenic_self_energy_factor.f90",
@@ -1046,14 +1032,14 @@
       "procedure": "initialize_sparse_eigenvectors"
     },
     {
-      "implementation": "src/apps/rci/kinetic_energy_integral.f90",
+      "implementation": "src/lib/rci_common/kinetic_energy_integral.f90",
       "interface": "src/apps/rci/kinetic_energy_integral_interface.f90",
       "module": "kinetic_energy_integral_interface",
       "original_body": "src/apps/rci/kinetic_energy_integral.f90",
       "procedure": "kinetic_energy_integral"
     },
     {
-      "implementation": "src/apps/rci/klarsfeld_maquet_self_energy_factor.f90",
+      "implementation": "src/lib/rci_common/klarsfeld_maquet_self_energy_factor.f90",
       "interface": "src/apps/rci/klarsfeld_maquet_self_energy_factor_interface.f90",
       "module": "klarsfeld_maquet_self_energy_factor_interface",
       "original_body": "src/apps/rci/klarsfeld_maquet_self_energy_factor.f90",
@@ -1067,21 +1053,21 @@
       "procedure": "load_csf_basis_data"
     },
     {
-      "implementation": "src/apps/rci/lookup_breit_radial_integral.f90",
+      "implementation": "src/lib/rci_common/lookup_breit_radial_integral.f90",
       "interface": "src/apps/rci/lookup_breit_radial_integral_interface.f90",
       "module": "lookup_breit_radial_integral_interface",
       "original_body": "src/apps/rci/lookup_breit_radial_integral.f90",
       "procedure": "lookup_breit_radial_integral"
     },
     {
-      "implementation": "src/apps/rci/lookup_slater_integral.f90",
+      "implementation": "src/lib/rci_common/lookup_slater_integral.f90",
       "interface": "src/apps/rci/lookup_slater_integral_interface.f90",
       "module": "lookup_slater_integral_interface",
       "original_body": "src/apps/rci/lookup_slater_integral.f90",
       "procedure": "lookup_slater_integral"
     },
     {
-      "implementation": "src/apps/rci/mohr_self_energy_factor.f90",
+      "implementation": "src/lib/rci_common/mohr_self_energy_factor.f90",
       "interface": "src/apps/rci/mohr_self_energy_factor_interface.f90",
       "module": "mohr_self_energy_factor_interface",
       "original_body": "src/apps/rci/mohr_self_energy_factor.f90",
@@ -1102,7 +1088,7 @@
       "procedure": "multiply_sparse_hamiltonian"
     },
     {
-      "implementation": "src/apps/rci/one_electron_integral.f90",
+      "implementation": "src/lib/rci_common/one_electron_integral.f90",
       "interface": "src/apps/rci/one_electron_integral_interface.f90",
       "module": "one_electron_integral_interface",
       "original_body": "src/apps/rci/one_electron_integral.f90",
@@ -1123,21 +1109,21 @@
       "procedure": "open_summary_file"
     },
     {
-      "implementation": "src/apps/rci/prepare_correction_integral_tables.f90",
+      "implementation": "src/lib/rci_common/prepare_correction_integral_tables.f90",
       "interface": "src/apps/rci/prepare_correction_integral_tables_interface.f90",
       "module": "prepare_correction_integral_tables_interface",
       "original_body": "src/apps/rci/prepare_correction_integral_tables.f90",
       "procedure": "prepare_correction_integral_tables"
     },
     {
-      "implementation": "src/apps/rci/radial_density_ratio.f90",
+      "implementation": "src/lib/rci_common/radial_density_ratio.f90",
       "interface": "src/apps/rci/radial_density_ratio_interface.f90",
       "module": "radial_density_ratio_interface",
       "original_body": "src/apps/rci/build_qed_self_energy.f90",
       "procedure": "radial_density_ratio"
     },
     {
-      "implementation": "src/apps/rci/read_ci_level_selection.f90",
+      "implementation": "src/lib/rci_common/read_ci_level_selection.f90",
       "interface": "src/apps/rci/read_ci_level_selection_interface.f90",
       "module": "read_ci_level_selection_interface",
       "original_body": "src/apps/rci/read_ci_level_selection.f90",
@@ -1165,28 +1151,28 @@
       "procedure": "read_ci_restart"
     },
     {
-      "implementation": "src/apps/rci/reduce_sparse_matrix_product.f90",
+      "implementation": "src/lib/rci_common/reduce_sparse_matrix_product.f90",
       "interface": "src/apps/rci/reduce_sparse_matrix_product_interface.f90",
       "module": "reduce_sparse_matrix_product_interface",
       "original_body": "src/apps/rci/multiply_sparse_hamiltonian.f90",
       "procedure": "reduce_sparse_matrix_product"
     },
     {
-      "implementation": "src/apps/rci/satisfies_breit_group1_triangle.f90",
+      "implementation": "src/lib/rci_common/satisfies_breit_group1_triangle.f90",
       "interface": "src/apps/rci/satisfies_breit_group1_triangle_interface.f90",
       "module": "satisfies_breit_group1_triangle_interface",
       "original_body": "src/apps/rci/satisfies_breit_group1_triangle.f90",
       "procedure": "satisfies_breit_group1_triangle"
     },
     {
-      "implementation": "src/apps/rci/satisfies_breit_group2_triangle.f90",
+      "implementation": "src/lib/rci_common/satisfies_breit_group2_triangle.f90",
       "interface": "src/apps/rci/satisfies_breit_group2_triangle_interface.f90",
       "module": "satisfies_breit_group2_triangle_interface",
       "original_body": "src/apps/rci/satisfies_breit_group2_triangle.f90",
       "procedure": "satisfies_breit_group2_triangle"
     },
     {
-      "implementation": "src/apps/rci/satisfies_coulomb_triangle.f90",
+      "implementation": "src/lib/rci_common/satisfies_coulomb_triangle.f90",
       "interface": "src/apps/rci/satisfies_coulomb_triangle_interface.f90",
       "module": "satisfies_coulomb_triangle_interface",
       "original_body": "src/apps/rci/satisfies_coulomb_triangle.f90",
@@ -1200,14 +1186,14 @@
       "procedure": "solve_hamiltonian_blocks"
     },
     {
-      "implementation": "src/apps/rci/tabulate_breit_integrals_1.f90",
+      "implementation": "src/lib/rci_common/tabulate_breit_integrals_1.f90",
       "interface": "src/apps/rci/tabulate_breit_integrals_1_interface.f90",
       "module": "tabulate_breit_integrals_1_interface",
       "original_body": "src/apps/rci/tabulate_breit_integrals_1.f90",
       "procedure": "tabulate_breit_integrals_1"
     },
     {
-      "implementation": "src/apps/rci/tabulate_breit_integrals_2.f90",
+      "implementation": "src/lib/rci_common/tabulate_breit_integrals_2.f90",
       "interface": "src/apps/rci/tabulate_breit_integrals_2_interface.f90",
       "module": "tabulate_breit_integrals_2_interface",
       "original_body": "src/apps/rci/tabulate_breit_integrals_2.f90",
@@ -1221,37 +1207,37 @@
       "procedure": "tabulate_self_energy_integrals"
     },
     {
-      "implementation": "src/apps/rci/tabulate_slater_integrals.f90",
+      "implementation": "src/lib/rci_common/tabulate_slater_integrals.f90",
       "interface": "src/apps/rci/tabulate_slater_integrals_interface.f90",
       "module": "tabulate_slater_integrals_interface",
       "original_body": "src/apps/rci/tabulate_slater_integrals.f90",
       "procedure": "tabulate_slater_integrals"
     },
     {
-      "implementation": "src/apps/rci/transverse_radial_integral.f90",
+      "implementation": "src/lib/rci_common/transverse_radial_integral.f90",
       "interface": "src/apps/rci/transverse_radial_integral_interface.f90",
       "module": "transverse_radial_integral_interface",
       "original_body": "src/apps/rci/transverse_radial_integral.f90",
       "procedure": "transverse_radial_integral"
     },
     {
-      "implementation": "src/apps/rci/vacuum_polarization_integral.f90",
+      "implementation": "src/lib/rci_common/vacuum_polarization_integral.f90",
       "interface": "src/apps/rci/vacuum_polarization_integral_interface.f90",
       "module": "vacuum_polarization_integral_interface",
       "original_body": "src/apps/rci/vacuum_polarization_integral.f90",
       "procedure": "vacuum_polarization_integral"
     },
     {
-      "implementation": "src/apps/rci/vinti_radial_integral.f90",
+      "implementation": "src/lib/core/vinti_radial_integral.f90",
       "interface": "src/apps/rci/vinti_radial_integral_interface.f90",
       "module": "vinti_radial_integral_interface",
       "original_body": "src/apps/rci/vinti_radial_integral.f90",
       "procedure": "vinti_radial_integral"
     },
     {
-      "implementation": "src/apps/rci/write_hamiltonian_records.f90",
+      "implementation": "src/lib/rci_common/rci_hamiltonian_records.f90",
       "interface": "src/apps/rci/write_hamiltonian_records_interface.f90",
-      "module": "write_hamiltonian_records_interface",
+      "module": "rci_hamiltonian_records",
       "original_body": "src/apps/rci/write_hamiltonian_records.f90",
       "procedure": "write_hamiltonian_records"
     },
@@ -1263,14 +1249,14 @@
       "procedure": "write_input_summary"
     },
     {
-      "implementation": "src/apps/rci/write_level_energies.f90",
+      "implementation": "src/lib/rci_common/rci_level_energies.f90",
       "interface": "src/apps/rci/write_level_energies_interface.f90",
-      "module": "write_level_energies_interface",
+      "module": "rci_level_energies",
       "original_body": "src/apps/rci/write_level_energies.f90",
       "procedure": "write_level_energies"
     },
     {
-      "implementation": "src/apps/rci_mpi/accumulate_closed_shell_breit.f90",
+      "implementation": "src/lib/rci_common/accumulate_closed_shell_breit.f90",
       "interface": "src/apps/rci_mpi/accumulate_closed_shell_breit_interface.f90",
       "module": "accumulate_closed_shell_breit_interface",
       "original_body": "src/apps/rci_mpi/accumulate_closed_shell_breit.f90",
@@ -1298,112 +1284,112 @@
       "procedure": "assemble_hamiltonian_block"
     },
     {
-      "implementation": "src/apps/rci_mpi/breit_radial_integral.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral.f90",
       "interface": "src/apps/rci_mpi/breit_radial_integral_interface.f90",
       "module": "breit_radial_integral_interface",
       "original_body": "src/apps/rci_mpi/breit_radial_integral.f90",
       "procedure": "breit_radial_integral"
     },
     {
-      "implementation": "src/apps/rci_mpi/breit_radial_integral_1.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_1.f90",
       "interface": "src/apps/rci_mpi/breit_radial_integral_1_interface.f90",
       "module": "breit_radial_integral_1_interface",
       "original_body": "src/apps/rci_mpi/breit_radial_integral_1.f90",
       "procedure": "breit_radial_integral_1"
     },
     {
-      "implementation": "src/apps/rci_mpi/breit_radial_integral_2.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_2.f90",
       "interface": "src/apps/rci_mpi/breit_radial_integral_2_interface.f90",
       "module": "breit_radial_integral_2_interface",
       "original_body": "src/apps/rci_mpi/breit_radial_integral_2.f90",
       "procedure": "breit_radial_integral_2"
     },
     {
-      "implementation": "src/apps/rci_mpi/breit_radial_integral_3.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_3.f90",
       "interface": "src/apps/rci_mpi/breit_radial_integral_3_interface.f90",
       "module": "breit_radial_integral_3_interface",
       "original_body": "src/apps/rci_mpi/breit_radial_integral_3.f90",
       "procedure": "breit_radial_integral_3"
     },
     {
-      "implementation": "src/apps/rci_mpi/breit_radial_integral_4.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_4.f90",
       "interface": "src/apps/rci_mpi/breit_radial_integral_4_interface.f90",
       "module": "breit_radial_integral_4_interface",
       "original_body": "src/apps/rci_mpi/breit_radial_integral_4.f90",
       "procedure": "breit_radial_integral_4"
     },
     {
-      "implementation": "src/apps/rci_mpi/breit_radial_integral_5.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_5.f90",
       "interface": "src/apps/rci_mpi/breit_radial_integral_5_interface.f90",
       "module": "breit_radial_integral_5_interface",
       "original_body": "src/apps/rci_mpi/breit_radial_integral_5.f90",
       "procedure": "breit_radial_integral_5"
     },
     {
-      "implementation": "src/apps/rci_mpi/breit_radial_integral_6.f90",
+      "implementation": "src/lib/rci_common/breit_radial_integral_6.f90",
       "interface": "src/apps/rci_mpi/breit_radial_integral_6_interface.f90",
       "module": "breit_radial_integral_6_interface",
       "original_body": "src/apps/rci_mpi/breit_radial_integral_6.f90",
       "procedure": "breit_radial_integral_6"
     },
     {
-      "implementation": "src/apps/rci_mpi/build_breit_bessel_kernels.f90",
+      "implementation": "src/lib/rci_common/build_breit_bessel_kernels.f90",
       "interface": "src/apps/rci_mpi/build_breit_bessel_kernels_interface.f90",
       "module": "build_breit_bessel_kernels_interface",
       "original_body": "src/apps/rci_mpi/build_breit_bessel_kernels.f90",
       "procedure": "build_breit_bessel_kernels"
     },
     {
-      "implementation": "src/apps/rci_mpi/build_fourth_order_vacuum_polarization.f90",
+      "implementation": "src/lib/rci_common/build_fourth_order_vacuum_polarization.f90",
       "interface": "src/apps/rci_mpi/build_fourth_order_vacuum_polarization_interface.f90",
       "module": "build_fourth_order_vacuum_polarization_interface",
       "original_body": "src/apps/rci_mpi/build_fourth_order_vacuum_polarization.f90",
       "procedure": "build_fourth_order_vacuum_polarization"
     },
     {
-      "implementation": "src/apps/rci_mpi/build_nuclear_charge_distribution.f90",
+      "implementation": "src/lib/rci_common/build_nuclear_charge_distribution.f90",
       "interface": "src/apps/rci_mpi/build_nuclear_charge_distribution_interface.f90",
       "module": "build_nuclear_charge_distribution_interface",
       "original_body": "src/apps/rci_mpi/build_nuclear_charge_distribution.f90",
       "procedure": "build_nuclear_charge_distribution"
     },
     {
-      "implementation": "src/apps/rci_mpi/build_qed_self_energy.f90",
+      "implementation": "src/lib/rci_common/build_qed_self_energy.f90",
       "interface": "src/apps/rci_mpi/build_qed_self_energy_interface.f90",
       "module": "build_qed_self_energy_interface",
       "original_body": "src/apps/rci_mpi/build_qed_self_energy.f90",
       "procedure": "build_qed_self_energy"
     },
     {
-      "implementation": "src/apps/rci_mpi/build_second_order_vacuum_polarization.f90",
+      "implementation": "src/lib/rci_common/build_second_order_vacuum_polarization.f90",
       "interface": "src/apps/rci_mpi/build_second_order_vacuum_polarization_interface.f90",
       "module": "build_second_order_vacuum_polarization_interface",
       "original_body": "src/apps/rci_mpi/build_second_order_vacuum_polarization.f90",
       "procedure": "build_second_order_vacuum_polarization"
     },
     {
-      "implementation": "src/apps/rci_mpi/build_vacuum_polarization.f90",
+      "implementation": "src/lib/rci_common/build_vacuum_polarization.f90",
       "interface": "src/apps/rci_mpi/build_vacuum_polarization_interface.f90",
       "module": "build_vacuum_polarization_interface",
       "original_body": "src/apps/rci_mpi/build_vacuum_polarization.f90",
       "procedure": "build_vacuum_polarization"
     },
     {
-      "implementation": "src/apps/rci_mpi/calculate_vacuum_polarization_integral.f90",
+      "implementation": "src/lib/rci_common/calculate_vacuum_polarization_integral.f90",
       "interface": "src/apps/rci_mpi/calculate_vacuum_polarization_integral_interface.f90",
       "module": "calculate_vacuum_polarization_integral_interface",
       "original_body": "src/apps/rci_mpi/calculate_vacuum_polarization_integral.f90",
       "procedure": "calculate_vacuum_polarization_integral"
     },
     {
-      "implementation": "src/apps/rci_mpi/calculate_vinti_integral.f90",
+      "implementation": "src/lib/rci_common/calculate_vinti_integral.f90",
       "interface": "src/apps/rci_mpi/calculate_vinti_integral_interface.f90",
       "module": "calculate_vinti_integral_interface",
       "original_body": "src/apps/rci_mpi/calculate_vinti_integral.f90",
       "procedure": "calculate_vinti_integral"
     },
     {
-      "implementation": "src/apps/rci_mpi/configure_ci_debug_output.f90",
+      "implementation": "src/lib/rci_common/configure_ci_debug_output.f90",
       "interface": "src/apps/rci_mpi/configure_ci_debug_output_interface.f90",
       "module": "configure_ci_debug_output_interface",
       "original_body": "src/apps/rci_mpi/configure_ci_debug_output.f90",
@@ -1417,7 +1403,7 @@
       "procedure": "connect_ci_restart_file"
     },
     {
-      "implementation": "src/apps/rci_mpi/coulomb_radial_integral.f90",
+      "implementation": "src/lib/rci_common/coulomb_radial_integral.f90",
       "interface": "src/apps/rci_mpi/coulomb_radial_integral_interface.f90",
       "module": "coulomb_radial_integral_interface",
       "original_body": "src/apps/rci_mpi/coulomb_radial_integral.f90",
@@ -1431,42 +1417,42 @@
       "procedure": "diagonalize_hamiltonian_block"
     },
     {
-      "implementation": "src/apps/rci_mpi/evaluate_breit_hartree_z.f90",
+      "implementation": "src/lib/rci_common/evaluate_breit_hartree_z.f90",
       "interface": "src/apps/rci_mpi/evaluate_breit_hartree_z_interface.f90",
       "module": "evaluate_breit_hartree_z_interface",
       "original_body": "src/apps/rci_mpi/evaluate_breit_hartree_z.f90",
       "procedure": "evaluate_breit_hartree_z"
     },
     {
-      "implementation": "src/apps/rci_mpi/find_breit_integral_index.f90",
+      "implementation": "src/lib/rci_common/find_breit_integral_index.f90",
       "interface": "src/apps/rci_mpi/find_breit_integral_index_interface.f90",
       "module": "find_breit_integral_index_interface",
       "original_body": "src/apps/rci_mpi/find_breit_integral_index.f90",
       "procedure": "find_breit_integral_index"
     },
     {
-      "implementation": "src/apps/rci_mpi/fullerton_rinker_k_function.f90",
+      "implementation": "src/lib/rci_common/fullerton_rinker_k_function.f90",
       "interface": "src/apps/rci_mpi/fullerton_rinker_k_function_interface.f90",
       "module": "fullerton_rinker_k_function_interface",
       "original_body": "src/apps/rci_mpi/fullerton_rinker_k_function.f90",
       "procedure": "fullerton_rinker_k_function"
     },
     {
-      "implementation": "src/apps/rci_mpi/fullerton_rinker_l_function.f90",
+      "implementation": "src/lib/rci_common/fullerton_rinker_l_function.f90",
       "interface": "src/apps/rci_mpi/fullerton_rinker_l_function_interface.f90",
       "module": "fullerton_rinker_l_function_interface",
       "original_body": "src/apps/rci_mpi/fullerton_rinker_l_function.f90",
       "procedure": "fullerton_rinker_l_function"
     },
     {
-      "implementation": "src/apps/rci_mpi/hydrogenic_radial_overlap.f90",
+      "implementation": "src/lib/rci_common/hydrogenic_radial_overlap.f90",
       "interface": "src/apps/rci_mpi/hydrogenic_radial_overlap_interface.f90",
       "module": "hydrogenic_radial_overlap_interface",
       "original_body": "src/apps/rci_mpi/hydrogenic_radial_overlap.f90",
       "procedure": "hydrogenic_radial_overlap"
     },
     {
-      "implementation": "src/apps/rci_mpi/hydrogenic_self_energy_factor.f90",
+      "implementation": "src/lib/rci_common/hydrogenic_self_energy_factor.f90",
       "interface": "src/apps/rci_mpi/hydrogenic_self_energy_factor_interface.f90",
       "module": "hydrogenic_self_energy_factor_interface",
       "original_body": "src/apps/rci_mpi/hydrogenic_self_energy_factor.f90",
@@ -1487,35 +1473,35 @@
       "procedure": "initialize_sparse_eigenvectors"
     },
     {
-      "implementation": "src/apps/rci_mpi/kinetic_energy_integral.f90",
+      "implementation": "src/lib/rci_common/kinetic_energy_integral.f90",
       "interface": "src/apps/rci_mpi/kinetic_energy_integral_interface.f90",
       "module": "kinetic_energy_integral_interface",
       "original_body": "src/apps/rci_mpi/kinetic_energy_integral.f90",
       "procedure": "kinetic_energy_integral"
     },
     {
-      "implementation": "src/apps/rci_mpi/klarsfeld_maquet_self_energy_factor.f90",
+      "implementation": "src/lib/rci_common/klarsfeld_maquet_self_energy_factor.f90",
       "interface": "src/apps/rci_mpi/klarsfeld_maquet_self_energy_factor_interface.f90",
       "module": "klarsfeld_maquet_self_energy_factor_interface",
       "original_body": "src/apps/rci_mpi/klarsfeld_maquet_self_energy_factor.f90",
       "procedure": "klarsfeld_maquet_self_energy_factor"
     },
     {
-      "implementation": "src/apps/rci_mpi/lookup_breit_radial_integral.f90",
+      "implementation": "src/lib/rci_common/lookup_breit_radial_integral.f90",
       "interface": "src/apps/rci_mpi/lookup_breit_radial_integral_interface.f90",
       "module": "lookup_breit_radial_integral_interface",
       "original_body": "src/apps/rci_mpi/lookup_breit_radial_integral.f90",
       "procedure": "lookup_breit_radial_integral"
     },
     {
-      "implementation": "src/apps/rci_mpi/lookup_slater_integral.f90",
+      "implementation": "src/lib/rci_common/lookup_slater_integral.f90",
       "interface": "src/apps/rci_mpi/lookup_slater_integral_interface.f90",
       "module": "lookup_slater_integral_interface",
       "original_body": "src/apps/rci_mpi/lookup_slater_integral.f90",
       "procedure": "lookup_slater_integral"
     },
     {
-      "implementation": "src/apps/rci_mpi/mohr_self_energy_factor.f90",
+      "implementation": "src/lib/rci_common/mohr_self_energy_factor.f90",
       "interface": "src/apps/rci_mpi/mohr_self_energy_factor_interface.f90",
       "module": "mohr_self_energy_factor_interface",
       "original_body": "src/apps/rci_mpi/mohr_self_energy_factor.f90",
@@ -1536,7 +1522,7 @@
       "procedure": "multiply_sparse_hamiltonian"
     },
     {
-      "implementation": "src/apps/rci_mpi/one_electron_integral.f90",
+      "implementation": "src/lib/rci_common/one_electron_integral.f90",
       "interface": "src/apps/rci_mpi/one_electron_integral_interface.f90",
       "module": "one_electron_integral_interface",
       "original_body": "src/apps/rci_mpi/one_electron_integral.f90",
@@ -1557,21 +1543,21 @@
       "procedure": "open_summary_file"
     },
     {
-      "implementation": "src/apps/rci_mpi/prepare_correction_integral_tables.f90",
+      "implementation": "src/lib/rci_common/prepare_correction_integral_tables.f90",
       "interface": "src/apps/rci_mpi/prepare_correction_integral_tables_interface.f90",
       "module": "prepare_correction_integral_tables_interface",
       "original_body": "src/apps/rci_mpi/prepare_correction_integral_tables.f90",
       "procedure": "prepare_correction_integral_tables"
     },
     {
-      "implementation": "src/apps/rci_mpi/radial_density_ratio.f90",
+      "implementation": "src/lib/rci_common/radial_density_ratio.f90",
       "interface": "src/apps/rci_mpi/radial_density_ratio_interface.f90",
       "module": "radial_density_ratio_interface",
       "original_body": "src/apps/rci_mpi/build_qed_self_energy.f90",
       "procedure": "radial_density_ratio"
     },
     {
-      "implementation": "src/apps/rci_mpi/read_ci_level_selection.f90",
+      "implementation": "src/lib/rci_common/read_ci_level_selection.f90",
       "interface": "src/apps/rci_mpi/read_ci_level_selection_interface.f90",
       "module": "read_ci_level_selection_interface",
       "original_body": "src/apps/rci_mpi/read_ci_level_selection.f90",
@@ -1599,28 +1585,28 @@
       "procedure": "read_ci_restart"
     },
     {
-      "implementation": "src/apps/rci_mpi/reduce_sparse_matrix_product.f90",
+      "implementation": "src/lib/rci_common/reduce_sparse_matrix_product.f90",
       "interface": "src/apps/rci/reduce_sparse_matrix_product_interface.f90",
       "module": "reduce_sparse_matrix_product_interface",
       "original_body": "src/apps/rci_mpi/multiply_sparse_hamiltonian.f90",
       "procedure": "reduce_sparse_matrix_product"
     },
     {
-      "implementation": "src/apps/rci_mpi/satisfies_breit_group1_triangle.f90",
+      "implementation": "src/lib/rci_common/satisfies_breit_group1_triangle.f90",
       "interface": "src/apps/rci_mpi/satisfies_breit_group1_triangle_interface.f90",
       "module": "satisfies_breit_group1_triangle_interface",
       "original_body": "src/apps/rci_mpi/satisfies_breit_group1_triangle.f90",
       "procedure": "satisfies_breit_group1_triangle"
     },
     {
-      "implementation": "src/apps/rci_mpi/satisfies_breit_group2_triangle.f90",
+      "implementation": "src/lib/rci_common/satisfies_breit_group2_triangle.f90",
       "interface": "src/apps/rci_mpi/satisfies_breit_group2_triangle_interface.f90",
       "module": "satisfies_breit_group2_triangle_interface",
       "original_body": "src/apps/rci_mpi/satisfies_breit_group2_triangle.f90",
       "procedure": "satisfies_breit_group2_triangle"
     },
     {
-      "implementation": "src/apps/rci_mpi/satisfies_coulomb_triangle.f90",
+      "implementation": "src/lib/rci_common/satisfies_coulomb_triangle.f90",
       "interface": "src/apps/rci_mpi/satisfies_coulomb_triangle_interface.f90",
       "module": "satisfies_coulomb_triangle_interface",
       "original_body": "src/apps/rci_mpi/satisfies_coulomb_triangle.f90",
@@ -1634,7 +1620,7 @@
       "procedure": "solve_hamiltonian_blocks"
     },
     {
-      "implementation": "src/apps/rci_mpi/tabulate_breit_integrals_1.f90",
+      "implementation": "src/lib/rci_common/tabulate_breit_integrals_1.f90",
       "interface": "src/apps/rci_mpi/tabulate_breit_integrals_1_interface.f90",
       "module": "tabulate_breit_integrals_1_interface",
       "original_body": "src/apps/rci_mpi/tabulate_breit_integrals_1.f90",
@@ -1648,7 +1634,7 @@
       "procedure": "tabulate_breit_integrals_1_mpi"
     },
     {
-      "implementation": "src/apps/rci_mpi/tabulate_breit_integrals_2.f90",
+      "implementation": "src/lib/rci_common/tabulate_breit_integrals_2.f90",
       "interface": "src/apps/rci_mpi/tabulate_breit_integrals_2_interface.f90",
       "module": "tabulate_breit_integrals_2_interface",
       "original_body": "src/apps/rci_mpi/tabulate_breit_integrals_2.f90",
@@ -1669,7 +1655,7 @@
       "procedure": "tabulate_self_energy_integrals"
     },
     {
-      "implementation": "src/apps/rci_mpi/tabulate_slater_integrals.f90",
+      "implementation": "src/lib/rci_common/tabulate_slater_integrals.f90",
       "interface": "src/apps/rci_mpi/tabulate_slater_integrals_interface.f90",
       "module": "tabulate_slater_integrals_interface",
       "original_body": "src/apps/rci_mpi/tabulate_slater_integrals.f90",
@@ -1683,30 +1669,30 @@
       "procedure": "tabulate_slater_integrals_mpi"
     },
     {
-      "implementation": "src/apps/rci_mpi/transverse_radial_integral.f90",
+      "implementation": "src/lib/rci_common/transverse_radial_integral.f90",
       "interface": "src/apps/rci_mpi/transverse_radial_integral_interface.f90",
       "module": "transverse_radial_integral_interface",
       "original_body": "src/apps/rci_mpi/transverse_radial_integral.f90",
       "procedure": "transverse_radial_integral"
     },
     {
-      "implementation": "src/apps/rci_mpi/vacuum_polarization_integral.f90",
+      "implementation": "src/lib/rci_common/vacuum_polarization_integral.f90",
       "interface": "src/apps/rci_mpi/vacuum_polarization_integral_interface.f90",
       "module": "vacuum_polarization_integral_interface",
       "original_body": "src/apps/rci_mpi/vacuum_polarization_integral.f90",
       "procedure": "vacuum_polarization_integral"
     },
     {
-      "implementation": "src/apps/rci_mpi/vinti_radial_integral.f90",
+      "implementation": "src/lib/core/vinti_radial_integral.f90",
       "interface": "src/apps/rci_mpi/vinti_radial_integral_interface.f90",
       "module": "vinti_radial_integral_interface",
       "original_body": "src/apps/rci_mpi/vinti_radial_integral.f90",
       "procedure": "vinti_radial_integral"
     },
     {
-      "implementation": "src/apps/rci_mpi/write_hamiltonian_records.f90",
+      "implementation": "src/lib/rci_common/rci_hamiltonian_records.f90",
       "interface": "src/apps/rci_mpi/write_hamiltonian_records_interface.f90",
-      "module": "write_hamiltonian_records_interface",
+      "module": "rci_hamiltonian_records",
       "original_body": "src/apps/rci_mpi/write_hamiltonian_records.f90",
       "procedure": "write_hamiltonian_records"
     },
@@ -1718,9 +1704,9 @@
       "procedure": "write_input_summary"
     },
     {
-      "implementation": "src/apps/rci_mpi/write_level_energies.f90",
+      "implementation": "src/lib/rci_common/rci_level_energies.f90",
       "interface": "src/apps/rci_mpi/write_level_energies_interface.f90",
-      "module": "write_level_energies_interface",
+      "module": "rci_level_energies",
       "original_body": "src/apps/rci_mpi/write_level_energies.f90",
       "procedure": "write_level_energies"
     },
@@ -2012,7 +1998,7 @@
       "procedure": "specific_mass_shift_radial_integral_3"
     },
     {
-      "implementation": "src/apps/ris4/vinti_radial_integral.f90",
+      "implementation": "src/lib/core/vinti_radial_integral.f90",
       "interface": "src/apps/ris4/vinti_radial_integral_interface.f90",
       "module": "vinti_radial_integral_interface",
       "original_body": "src/apps/ris4/vinti_radial_integral.f90",
@@ -2033,14 +2019,14 @@
       "procedure": "write_level_energies"
     },
     {
-      "implementation": "src/apps/rmcdhf/apply_lagrange_constraints.f90",
+      "implementation": "src/lib/rmcdhf_common/apply_lagrange_constraints.f90",
       "interface": "src/apps/rmcdhf/apply_lagrange_constraints_interface.f90",
       "module": "apply_lagrange_constraints_interface",
       "original_body": "src/apps/rmcdhf/apply_lagrange_constraints.f90",
       "procedure": "apply_lagrange_constraints"
     },
     {
-      "implementation": "src/apps/rmcdhf/apply_off_diagonal_integrals.f90",
+      "implementation": "src/lib/rmcdhf_common/apply_off_diagonal_integrals.f90",
       "interface": "src/apps/rmcdhf/apply_off_diagonal_integrals_interface.f90",
       "module": "apply_off_diagonal_integrals_interface",
       "original_body": "src/apps/rmcdhf/apply_off_diagonal_integrals.f90",
@@ -2061,14 +2047,14 @@
       "procedure": "assemble_orbital_potential_coefficients"
     },
     {
-      "implementation": "src/apps/rmcdhf/basis_csf_parity.f90",
+      "implementation": "src/lib/rmcdhf_common/basis_csf_parity.f90",
       "interface": "src/apps/rmcdhf/basis_csf_parity_interface.f90",
       "module": "basis_csf_parity_interface",
       "original_body": "src/apps/rmcdhf/basis_csf_parity.f90",
       "procedure": "basis_csf_parity"
     },
     {
-      "implementation": "src/apps/rmcdhf/basis_csf_two_j_plus_one.f90",
+      "implementation": "src/lib/rmcdhf_common/basis_csf_two_j_plus_one.f90",
       "interface": "src/apps/rmcdhf/basis_csf_two_j_plus_one_interface.f90",
       "module": "basis_csf_two_j_plus_one_interface",
       "original_body": "src/apps/rmcdhf/basis_csf_two_j_plus_one.f90",
@@ -2096,21 +2082,21 @@
       "procedure": "build_orbital_potential"
     },
     {
-      "implementation": "src/apps/rmcdhf/build_radial_inhomogeneous_terms.f90",
+      "implementation": "src/lib/rmcdhf_common/build_radial_inhomogeneous_terms.f90",
       "interface": "src/apps/rmcdhf/build_radial_inhomogeneous_terms_interface.f90",
       "module": "build_radial_inhomogeneous_terms_interface",
       "original_body": "src/apps/rmcdhf/build_radial_inhomogeneous_terms.f90",
       "procedure": "build_radial_inhomogeneous_terms"
     },
     {
-      "implementation": "src/apps/rmcdhf/build_variation_source_term.f90",
+      "implementation": "src/lib/rmcdhf_common/build_variation_source_term.f90",
       "interface": "src/apps/rmcdhf/build_variation_source_term_interface.f90",
       "module": "build_variation_source_term_interface",
       "original_body": "src/apps/rmcdhf/build_variation_source_term.f90",
       "procedure": "build_variation_source_term"
     },
     {
-      "implementation": "src/apps/rmcdhf/calculate_deferred_corrections.f90",
+      "implementation": "src/lib/rmcdhf_common/calculate_deferred_corrections.f90",
       "interface": "src/apps/rmcdhf/calculate_deferred_corrections_interface.f90",
       "module": "calculate_deferred_corrections_interface",
       "original_body": "src/apps/rmcdhf/calculate_deferred_corrections.f90",
@@ -2131,7 +2117,7 @@
       "procedure": "check_orbital_damping"
     },
     {
-      "implementation": "src/apps/rmcdhf/clear_radial_inhomogeneous_terms.f90",
+      "implementation": "src/lib/rmcdhf_common/clear_radial_inhomogeneous_terms.f90",
       "interface": "src/apps/rmcdhf/clear_radial_inhomogeneous_terms_interface.f90",
       "module": "clear_radial_inhomogeneous_terms_interface",
       "original_body": "src/apps/rmcdhf/clear_radial_inhomogeneous_terms.f90",
@@ -2152,14 +2138,14 @@
       "procedure": "connect_mcp_files"
     },
     {
-      "implementation": "src/apps/rmcdhf/csf_density_matrix_element.f90",
+      "implementation": "src/lib/rmcdhf_common/csf_density_matrix_element.f90",
       "interface": "src/apps/rmcdhf/csf_density_matrix_element_interface.f90",
       "module": "csf_density_matrix_element_interface",
       "original_body": "src/apps/rmcdhf/csf_density_matrix_element.f90",
       "procedure": "csf_density_matrix_element"
     },
     {
-      "implementation": "src/apps/rmcdhf/damp_orbital_update.f90",
+      "implementation": "src/lib/rmcdhf_common/damp_orbital_update.f90",
       "interface": "src/apps/rmcdhf/damp_orbital_update_interface.f90",
       "module": "damp_orbital_update_interface",
       "original_body": "src/apps/rmcdhf/damp_orbital_update.f90",
@@ -2173,49 +2159,49 @@
       "procedure": "diagonalize_hamiltonian_block"
     },
     {
-      "implementation": "src/apps/rmcdhf/direct_angular_coefficient.f90",
+      "implementation": "src/lib/rmcdhf_common/direct_angular_coefficient.f90",
       "interface": "src/apps/rmcdhf/direct_angular_coefficient_interface.f90",
       "module": "direct_angular_coefficient_interface",
       "original_body": "src/apps/rmcdhf/direct_angular_coefficient.f90",
       "procedure": "direct_angular_coefficient"
     },
     {
-      "implementation": "src/apps/rmcdhf/energy_outside_bounds.f90",
+      "implementation": "src/lib/rmcdhf_common/energy_outside_bounds.f90",
       "interface": "src/apps/rmcdhf/energy_outside_bounds_interface.f90",
       "module": "energy_outside_bounds_interface",
       "original_body": "src/apps/rmcdhf/energy_outside_bounds.f90",
       "procedure": "energy_outside_bounds"
     },
     {
-      "implementation": "src/apps/rmcdhf/estimate_orbital_energy.f90",
+      "implementation": "src/lib/rmcdhf_common/estimate_orbital_energy.f90",
       "interface": "src/apps/rmcdhf/estimate_orbital_energy_interface.f90",
       "module": "estimate_orbital_energy_interface",
       "original_body": "src/apps/rmcdhf/estimate_orbital_energy.f90",
       "procedure": "estimate_orbital_energy"
     },
     {
-      "implementation": "src/apps/rmcdhf/evaluate_radial_self_consistency.f90",
+      "implementation": "src/lib/rmcdhf_common/evaluate_radial_self_consistency.f90",
       "interface": "src/apps/rmcdhf/evaluate_radial_self_consistency_interface.f90",
       "module": "evaluate_radial_self_consistency_interface",
       "original_body": "src/apps/rmcdhf/evaluate_radial_self_consistency.f90",
       "procedure": "evaluate_radial_self_consistency"
     },
     {
-      "implementation": "src/apps/rmcdhf/exchange_angular_coefficient.f90",
+      "implementation": "src/lib/rmcdhf_common/exchange_angular_coefficient.f90",
       "interface": "src/apps/rmcdhf/exchange_angular_coefficient_interface.f90",
       "module": "exchange_angular_coefficient_interface",
       "original_body": "src/apps/rmcdhf/exchange_angular_coefficient.f90",
       "procedure": "exchange_angular_coefficient"
     },
     {
-      "implementation": "src/apps/rmcdhf/find_least_consistent_orbital.f90",
+      "implementation": "src/lib/rmcdhf_common/find_least_consistent_orbital.f90",
       "interface": "src/apps/rmcdhf/find_least_consistent_orbital_interface.f90",
       "module": "find_least_consistent_orbital_interface",
       "original_body": "src/apps/rmcdhf/find_least_consistent_orbital.f90",
       "procedure": "find_least_consistent_orbital"
     },
     {
-      "implementation": "src/apps/rmcdhf/finish_summary.f90",
+      "implementation": "src/lib/rmcdhf_common/finish_summary.f90",
       "interface": "src/apps/rmcdhf/finish_summary_interface.f90",
       "module": "finish_summary_interface",
       "original_body": "src/apps/rmcdhf/finish_summary.f90",
@@ -2229,14 +2215,14 @@
       "procedure": "improve_orbital"
     },
     {
-      "implementation": "src/apps/rmcdhf/integrate_radial_inward.f90",
+      "implementation": "src/lib/rmcdhf_common/integrate_radial_inward.f90",
       "interface": "src/apps/rmcdhf/integrate_radial_inward_interface.f90",
       "module": "integrate_radial_inward_interface",
       "original_body": "src/apps/rmcdhf/integrate_radial_inward.f90",
       "procedure": "integrate_radial_inward"
     },
     {
-      "implementation": "src/apps/rmcdhf/integrate_radial_outward.f90",
+      "implementation": "src/lib/rmcdhf_common/integrate_radial_outward.f90",
       "interface": "src/apps/rmcdhf/integrate_radial_outward_interface.f90",
       "module": "integrate_radial_outward_interface",
       "original_body": "src/apps/rmcdhf/integrate_radial_outward.f90",
@@ -2257,35 +2243,35 @@
       "procedure": "open_mixing_output"
     },
     {
-      "implementation": "src/apps/rmcdhf/open_summary_file.f90",
+      "implementation": "src/lib/rmcdhf_common/rmcdhf_summary_file.f90",
       "interface": "src/apps/rmcdhf/open_summary_file_interface.f90",
-      "module": "open_summary_file_interface",
+      "module": "rmcdhf_summary_file",
       "original_body": "src/apps/rmcdhf/open_summary_file.f90",
       "procedure": "open_summary_file"
     },
     {
-      "implementation": "src/apps/rmcdhf/orthogonalize_same_kappa_orbitals.f90",
+      "implementation": "src/lib/rmcdhf_common/orthogonalize_same_kappa_orbitals.f90",
       "interface": "src/apps/rmcdhf/orthogonalize_same_kappa_orbitals_interface.f90",
       "module": "orthogonalize_same_kappa_orbitals_interface",
       "original_body": "src/apps/rmcdhf/orthogonalize_same_kappa_orbitals.f90",
       "procedure": "orthogonalize_same_kappa_orbitals"
     },
     {
-      "implementation": "src/apps/rmcdhf/orthogonalize_to_more_consistent_orbitals.f90",
+      "implementation": "src/lib/rmcdhf_common/orthogonalize_to_more_consistent_orbitals.f90",
       "interface": "src/apps/rmcdhf/orthogonalize_to_more_consistent_orbitals_interface.f90",
       "module": "orthogonalize_to_more_consistent_orbitals_interface",
       "original_body": "src/apps/rmcdhf/orthogonalize_to_more_consistent_orbitals.f90",
       "procedure": "orthogonalize_to_more_consistent_orbitals"
     },
     {
-      "implementation": "src/apps/rmcdhf/print_radial_wavefunction.f90",
+      "implementation": "src/lib/rmcdhf_common/print_radial_wavefunction.f90",
       "interface": "src/apps/rmcdhf/print_radial_wavefunction_interface.f90",
       "module": "print_radial_wavefunction_interface",
       "original_body": "src/apps/rmcdhf/print_radial_wavefunction.f90",
       "procedure": "print_radial_wavefunction"
     },
     {
-      "implementation": "src/apps/rmcdhf/print_scf_results.f90",
+      "implementation": "src/lib/rmcdhf_common/print_scf_results.f90",
       "interface": "src/apps/rmcdhf/print_scf_results_interface.f90",
       "module": "print_scf_results_interface",
       "original_body": "src/apps/rmcdhf/print_scf_results.f90",
@@ -2299,7 +2285,7 @@
       "procedure": "read_al_average_options"
     },
     {
-      "implementation": "src/apps/rmcdhf/read_al_level_weights.f90",
+      "implementation": "src/lib/rmcdhf_common/read_al_level_weights.f90",
       "interface": "src/apps/rmcdhf/read_al_level_weights_interface.f90",
       "module": "read_al_level_weights_interface",
       "original_body": "src/apps/rmcdhf/read_al_level_weights.f90",
@@ -2341,14 +2327,14 @@
       "procedure": "solve_hamiltonian_blocks"
     },
     {
-      "implementation": "src/apps/rmcdhf/solve_radial_eigenvalue.f90",
+      "implementation": "src/lib/rmcdhf_common/solve_radial_eigenvalue.f90",
       "interface": "src/apps/rmcdhf/solve_radial_eigenvalue_interface.f90",
       "module": "solve_radial_eigenvalue_interface",
       "original_body": "src/apps/rmcdhf/solve_radial_eigenvalue.f90",
       "procedure": "solve_radial_eigenvalue"
     },
     {
-      "implementation": "src/apps/rmcdhf/solve_radial_orbital.f90",
+      "implementation": "src/lib/rmcdhf_common/solve_radial_orbital.f90",
       "interface": "src/apps/rmcdhf/solve_radial_orbital_interface.f90",
       "module": "solve_radial_orbital_interface",
       "original_body": "src/apps/rmcdhf/solve_radial_orbital.f90",
@@ -2362,14 +2348,14 @@
       "procedure": "update_scf_mixing"
     },
     {
-      "implementation": "src/apps/rmcdhf/update_trial_orbital_energy.f90",
+      "implementation": "src/lib/rmcdhf_common/update_trial_orbital_energy.f90",
       "interface": "src/apps/rmcdhf/update_trial_orbital_energy_interface.f90",
       "module": "update_trial_orbital_energy_interface",
       "original_body": "src/apps/rmcdhf/update_trial_orbital_energy.f90",
       "procedure": "update_trial_orbital_energy"
     },
     {
-      "implementation": "src/apps/rmcdhf/write_csf_weights.f90",
+      "implementation": "src/lib/rmcdhf_common/write_csf_weights.f90",
       "interface": "src/apps/rmcdhf/write_csf_weights_interface.f90",
       "module": "write_csf_weights_interface",
       "original_body": "src/apps/rmcdhf/write_csf_weights.f90",
@@ -2383,21 +2369,21 @@
       "procedure": "write_hamiltonian_records"
     },
     {
-      "implementation": "src/apps/rmcdhf/write_input_summary.f90",
+      "implementation": "src/lib/rmcdhf_common/rmcdhf_input_summary.f90",
       "interface": "src/apps/rmcdhf/write_input_summary_interface.f90",
-      "module": "write_input_summary_interface",
+      "module": "rmcdhf_input_summary",
       "original_body": "src/apps/rmcdhf/write_input_summary.f90",
       "procedure": "write_input_summary"
     },
     {
-      "implementation": "src/apps/rmcdhf/write_scf_energies.f90",
+      "implementation": "src/lib/rmcdhf_common/write_scf_energies.f90",
       "interface": "src/apps/rmcdhf/write_scf_energies_interface.f90",
       "module": "write_scf_energies_interface",
       "original_body": "src/apps/rmcdhf/write_scf_energies.f90",
       "procedure": "write_scf_energies"
     },
     {
-      "implementation": "src/apps/rmcdhf/write_scf_radial_wavefunctions.f90",
+      "implementation": "src/lib/rmcdhf_common/write_scf_radial_wavefunctions.f90",
       "interface": "src/apps/rmcdhf/write_scf_radial_wavefunctions_interface.f90",
       "module": "write_scf_radial_wavefunctions_interface",
       "original_body": "src/apps/rmcdhf/write_scf_radial_wavefunctions.f90",
@@ -3265,14 +3251,14 @@
       "procedure": "write_scf_radial_wavefunctions"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/apply_lagrange_constraints.f90",
+      "implementation": "src/lib/rmcdhf_common/apply_lagrange_constraints.f90",
       "interface": "src/apps/rmcdhf_mpi/apply_lagrange_constraints_interface.f90",
       "module": "apply_lagrange_constraints_interface",
       "original_body": "src/apps/rmcdhf_mpi/apply_lagrange_constraints.f90",
       "procedure": "apply_lagrange_constraints"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/apply_off_diagonal_integrals.f90",
+      "implementation": "src/lib/rmcdhf_common/apply_off_diagonal_integrals.f90",
       "interface": "src/apps/rmcdhf_mpi/apply_off_diagonal_integrals_interface.f90",
       "module": "apply_off_diagonal_integrals_interface",
       "original_body": "src/apps/rmcdhf_mpi/apply_off_diagonal_integrals.f90",
@@ -3293,14 +3279,14 @@
       "procedure": "assemble_orbital_potential_coefficients"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/basis_csf_parity.f90",
+      "implementation": "src/lib/rmcdhf_common/basis_csf_parity.f90",
       "interface": "src/apps/rmcdhf_mpi/basis_csf_parity_interface.f90",
       "module": "basis_csf_parity_interface",
       "original_body": "src/apps/rmcdhf_mpi/basis_csf_parity.f90",
       "procedure": "basis_csf_parity"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/basis_csf_two_j_plus_one.f90",
+      "implementation": "src/lib/rmcdhf_common/basis_csf_two_j_plus_one.f90",
       "interface": "src/apps/rmcdhf_mpi/basis_csf_two_j_plus_one_interface.f90",
       "module": "basis_csf_two_j_plus_one_interface",
       "original_body": "src/apps/rmcdhf_mpi/basis_csf_two_j_plus_one.f90",
@@ -3328,21 +3314,21 @@
       "procedure": "build_orbital_potential_mpi"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/build_radial_inhomogeneous_terms.f90",
+      "implementation": "src/lib/rmcdhf_common/build_radial_inhomogeneous_terms.f90",
       "interface": "src/apps/rmcdhf_mpi/build_radial_inhomogeneous_terms_interface.f90",
       "module": "build_radial_inhomogeneous_terms_interface",
       "original_body": "src/apps/rmcdhf_mpi/build_radial_inhomogeneous_terms.f90",
       "procedure": "build_radial_inhomogeneous_terms"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/build_variation_source_term.f90",
+      "implementation": "src/lib/rmcdhf_common/build_variation_source_term.f90",
       "interface": "src/apps/rmcdhf_mpi/build_variation_source_term_interface.f90",
       "module": "build_variation_source_term_interface",
       "original_body": "src/apps/rmcdhf_mpi/build_variation_source_term.f90",
       "procedure": "build_variation_source_term"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/calculate_deferred_corrections.f90",
+      "implementation": "src/lib/rmcdhf_common/calculate_deferred_corrections.f90",
       "interface": "src/apps/rmcdhf_mpi/calculate_deferred_corrections_interface.f90",
       "module": "calculate_deferred_corrections_interface",
       "original_body": "src/apps/rmcdhf_mpi/calculate_deferred_corrections.f90",
@@ -3363,7 +3349,7 @@
       "procedure": "check_orbital_damping"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/clear_radial_inhomogeneous_terms.f90",
+      "implementation": "src/lib/rmcdhf_common/clear_radial_inhomogeneous_terms.f90",
       "interface": "src/apps/rmcdhf_mpi/clear_radial_inhomogeneous_terms_interface.f90",
       "module": "clear_radial_inhomogeneous_terms_interface",
       "original_body": "src/apps/rmcdhf_mpi/clear_radial_inhomogeneous_terms.f90",
@@ -3391,14 +3377,14 @@
       "procedure": "connect_mcp_files"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/csf_density_matrix_element.f90",
+      "implementation": "src/lib/rmcdhf_common/csf_density_matrix_element.f90",
       "interface": "src/apps/rmcdhf_mpi/csf_density_matrix_element_interface.f90",
       "module": "csf_density_matrix_element_interface",
       "original_body": "src/apps/rmcdhf_mpi/csf_density_matrix_element.f90",
       "procedure": "csf_density_matrix_element"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/damp_orbital_update.f90",
+      "implementation": "src/lib/rmcdhf_common/damp_orbital_update.f90",
       "interface": "src/apps/rmcdhf_mpi/damp_orbital_update_interface.f90",
       "module": "damp_orbital_update_interface",
       "original_body": "src/apps/rmcdhf_mpi/damp_orbital_update.f90",
@@ -3412,49 +3398,49 @@
       "procedure": "diagonalize_hamiltonian_block_mpi"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/direct_angular_coefficient.f90",
+      "implementation": "src/lib/rmcdhf_common/direct_angular_coefficient.f90",
       "interface": "src/apps/rmcdhf_mpi/direct_angular_coefficient_interface.f90",
       "module": "direct_angular_coefficient_interface",
       "original_body": "src/apps/rmcdhf_mpi/direct_angular_coefficient.f90",
       "procedure": "direct_angular_coefficient"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/energy_outside_bounds.f90",
+      "implementation": "src/lib/rmcdhf_common/energy_outside_bounds.f90",
       "interface": "src/apps/rmcdhf_mpi/energy_outside_bounds_interface.f90",
       "module": "energy_outside_bounds_interface",
       "original_body": "src/apps/rmcdhf_mpi/energy_outside_bounds.f90",
       "procedure": "energy_outside_bounds"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/estimate_orbital_energy.f90",
+      "implementation": "src/lib/rmcdhf_common/estimate_orbital_energy.f90",
       "interface": "src/apps/rmcdhf_mpi/estimate_orbital_energy_interface.f90",
       "module": "estimate_orbital_energy_interface",
       "original_body": "src/apps/rmcdhf_mpi/estimate_orbital_energy.f90",
       "procedure": "estimate_orbital_energy"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/evaluate_radial_self_consistency.f90",
+      "implementation": "src/lib/rmcdhf_common/evaluate_radial_self_consistency.f90",
       "interface": "src/apps/rmcdhf_mpi/evaluate_radial_self_consistency_interface.f90",
       "module": "evaluate_radial_self_consistency_interface",
       "original_body": "src/apps/rmcdhf_mpi/evaluate_radial_self_consistency.f90",
       "procedure": "evaluate_radial_self_consistency"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/exchange_angular_coefficient.f90",
+      "implementation": "src/lib/rmcdhf_common/exchange_angular_coefficient.f90",
       "interface": "src/apps/rmcdhf_mpi/exchange_angular_coefficient_interface.f90",
       "module": "exchange_angular_coefficient_interface",
       "original_body": "src/apps/rmcdhf_mpi/exchange_angular_coefficient.f90",
       "procedure": "exchange_angular_coefficient"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/find_least_consistent_orbital.f90",
+      "implementation": "src/lib/rmcdhf_common/find_least_consistent_orbital.f90",
       "interface": "src/apps/rmcdhf_mpi/find_least_consistent_orbital_interface.f90",
       "module": "find_least_consistent_orbital_interface",
       "original_body": "src/apps/rmcdhf_mpi/find_least_consistent_orbital.f90",
       "procedure": "find_least_consistent_orbital"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/finish_summary.f90",
+      "implementation": "src/lib/rmcdhf_common/finish_summary.f90",
       "interface": "src/apps/rmcdhf_mpi/finish_summary_interface.f90",
       "module": "finish_summary_interface",
       "original_body": "src/apps/rmcdhf_mpi/finish_summary.f90",
@@ -3468,14 +3454,14 @@
       "procedure": "improve_orbital_mpi"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/integrate_radial_inward.f90",
+      "implementation": "src/lib/rmcdhf_common/integrate_radial_inward.f90",
       "interface": "src/apps/rmcdhf_mpi/integrate_radial_inward_interface.f90",
       "module": "integrate_radial_inward_interface",
       "original_body": "src/apps/rmcdhf_mpi/integrate_radial_inward.f90",
       "procedure": "integrate_radial_inward"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/integrate_radial_outward.f90",
+      "implementation": "src/lib/rmcdhf_common/integrate_radial_outward.f90",
       "interface": "src/apps/rmcdhf_mpi/integrate_radial_outward_interface.f90",
       "module": "integrate_radial_outward_interface",
       "original_body": "src/apps/rmcdhf_mpi/integrate_radial_outward.f90",
@@ -3496,35 +3482,35 @@
       "procedure": "open_mixing_output"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/open_summary_file.f90",
+      "implementation": "src/lib/rmcdhf_common/rmcdhf_summary_file.f90",
       "interface": "src/apps/rmcdhf_mpi/open_summary_file_interface.f90",
-      "module": "open_summary_file_interface",
+      "module": "rmcdhf_summary_file",
       "original_body": "src/apps/rmcdhf_mpi/open_summary_file.f90",
       "procedure": "open_summary_file"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/orthogonalize_same_kappa_orbitals.f90",
+      "implementation": "src/lib/rmcdhf_common/orthogonalize_same_kappa_orbitals.f90",
       "interface": "src/apps/rmcdhf_mpi/orthogonalize_same_kappa_orbitals_interface.f90",
       "module": "orthogonalize_same_kappa_orbitals_interface",
       "original_body": "src/apps/rmcdhf_mpi/orthogonalize_same_kappa_orbitals.f90",
       "procedure": "orthogonalize_same_kappa_orbitals"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/orthogonalize_to_more_consistent_orbitals.f90",
+      "implementation": "src/lib/rmcdhf_common/orthogonalize_to_more_consistent_orbitals.f90",
       "interface": "src/apps/rmcdhf_mpi/orthogonalize_to_more_consistent_orbitals_interface.f90",
       "module": "orthogonalize_to_more_consistent_orbitals_interface",
       "original_body": "src/apps/rmcdhf_mpi/orthogonalize_to_more_consistent_orbitals.f90",
       "procedure": "orthogonalize_to_more_consistent_orbitals"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/print_radial_wavefunction.f90",
+      "implementation": "src/lib/rmcdhf_common/print_radial_wavefunction.f90",
       "interface": "src/apps/rmcdhf_mpi/print_radial_wavefunction_interface.f90",
       "module": "print_radial_wavefunction_interface",
       "original_body": "src/apps/rmcdhf_mpi/print_radial_wavefunction.f90",
       "procedure": "print_radial_wavefunction"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/print_scf_results.f90",
+      "implementation": "src/lib/rmcdhf_common/print_scf_results.f90",
       "interface": "src/apps/rmcdhf_mpi/print_scf_results_interface.f90",
       "module": "print_scf_results_interface",
       "original_body": "src/apps/rmcdhf_mpi/print_scf_results.f90",
@@ -3538,7 +3524,7 @@
       "procedure": "read_al_average_options_mpi"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/read_al_level_weights.f90",
+      "implementation": "src/lib/rmcdhf_common/read_al_level_weights.f90",
       "interface": "src/apps/rmcdhf_mpi/read_al_level_weights_interface.f90",
       "module": "read_al_level_weights_interface",
       "original_body": "src/apps/rmcdhf_mpi/read_al_level_weights.f90",
@@ -3580,14 +3566,14 @@
       "procedure": "solve_hamiltonian_blocks_mpi"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/solve_radial_eigenvalue.f90",
+      "implementation": "src/lib/rmcdhf_common/solve_radial_eigenvalue.f90",
       "interface": "src/apps/rmcdhf_mpi/solve_radial_eigenvalue_interface.f90",
       "module": "solve_radial_eigenvalue_interface",
       "original_body": "src/apps/rmcdhf_mpi/solve_radial_eigenvalue.f90",
       "procedure": "solve_radial_eigenvalue"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/solve_radial_orbital.f90",
+      "implementation": "src/lib/rmcdhf_common/solve_radial_orbital.f90",
       "interface": "src/apps/rmcdhf_mpi/solve_radial_orbital_interface.f90",
       "module": "solve_radial_orbital_interface",
       "original_body": "src/apps/rmcdhf_mpi/solve_radial_orbital.f90",
@@ -3601,14 +3587,14 @@
       "procedure": "update_scf_mixing_mpi"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/update_trial_orbital_energy.f90",
+      "implementation": "src/lib/rmcdhf_common/update_trial_orbital_energy.f90",
       "interface": "src/apps/rmcdhf_mpi/update_trial_orbital_energy_interface.f90",
       "module": "update_trial_orbital_energy_interface",
       "original_body": "src/apps/rmcdhf_mpi/update_trial_orbital_energy.f90",
       "procedure": "update_trial_orbital_energy"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/write_csf_weights.f90",
+      "implementation": "src/lib/rmcdhf_common/write_csf_weights.f90",
       "interface": "src/apps/rmcdhf_mpi/write_csf_weights_interface.f90",
       "module": "write_csf_weights_interface",
       "original_body": "src/apps/rmcdhf_mpi/write_csf_weights.f90",
@@ -3622,35 +3608,35 @@
       "procedure": "write_hamiltonian_records_mpi"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/write_input_summary.f90",
+      "implementation": "src/lib/rmcdhf_common/rmcdhf_input_summary.f90",
       "interface": "src/apps/rmcdhf_mpi/write_input_summary_interface.f90",
-      "module": "write_input_summary_interface",
+      "module": "rmcdhf_input_summary",
       "original_body": "src/apps/rmcdhf_mpi/write_input_summary.f90",
       "procedure": "write_input_summary"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/write_scf_energies.f90",
+      "implementation": "src/lib/rmcdhf_common/write_scf_energies.f90",
       "interface": "src/apps/rmcdhf_mpi/write_scf_energies_interface.f90",
       "module": "write_scf_energies_interface",
       "original_body": "src/apps/rmcdhf_mpi/write_scf_energies.f90",
       "procedure": "write_scf_energies"
     },
     {
-      "implementation": "src/apps/rmcdhf_mpi/write_scf_radial_wavefunctions.f90",
+      "implementation": "src/lib/rmcdhf_common/write_scf_radial_wavefunctions.f90",
       "interface": "src/apps/rmcdhf_mpi/write_scf_radial_wavefunctions_interface.f90",
       "module": "write_scf_radial_wavefunctions_interface",
       "original_body": "src/apps/rmcdhf_mpi/write_scf_radial_wavefunctions.f90",
       "procedure": "write_scf_radial_wavefunctions"
     },
     {
-      "implementation": "src/apps/rtransition/build_transition_bessel_functions.f90",
+      "implementation": "src/lib/transition_common/build_transition_bessel_functions.f90",
       "interface": "src/apps/rtransition/build_transition_bessel_functions_interface.f90",
       "module": "build_transition_bessel_functions_interface",
       "original_body": "src/apps/rtransition/build_transition_bessel_functions.f90",
       "procedure": "build_transition_bessel_functions"
     },
     {
-      "implementation": "src/apps/rtransition/calculate_biorthogonal_overlap.f90",
+      "implementation": "src/lib/transition_serial/calculate_biorthogonal_overlap.f90",
       "interface": "src/apps/rtransition/calculate_biorthogonal_overlap_interface.f90",
       "module": "calculate_biorthogonal_overlap_interface",
       "original_body": "src/apps/rtransition/calculate_biorthogonal_overlap.f90",
@@ -3664,63 +3650,63 @@
       "procedure": "calculate_oscillator_strengths"
     },
     {
-      "implementation": "src/apps/rtransition/check_transition_mixing_coefficients.f90",
+      "implementation": "src/lib/transition_common/check_transition_mixing_coefficients.f90",
       "interface": "src/apps/rtransition/check_transition_mixing_coefficients_interface.f90",
       "module": "check_transition_mixing_coefficients_interface",
       "original_body": "src/apps/rtransition/check_transition_mixing_coefficients.f90",
       "procedure": "check_transition_mixing_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition/load_final_lsj_labels.f90",
+      "implementation": "src/lib/transition_common/load_final_lsj_labels.f90",
       "interface": "src/apps/rtransition/load_final_lsj_labels_interface.f90",
       "module": "load_final_lsj_labels_interface",
       "original_body": "src/apps/rtransition/load_final_lsj_labels.f90",
       "procedure": "load_final_lsj_labels"
     },
     {
-      "implementation": "src/apps/rtransition/load_final_transition_basis.f90",
+      "implementation": "src/lib/transition_serial/load_final_transition_basis.f90",
       "interface": "src/apps/rtransition/load_final_transition_basis_interface.f90",
       "module": "load_final_transition_basis_interface",
       "original_body": "src/apps/rtransition/load_final_transition_basis.f90",
       "procedure": "load_final_transition_basis"
     },
     {
-      "implementation": "src/apps/rtransition/load_initial_lsj_labels.f90",
+      "implementation": "src/lib/transition_common/load_initial_lsj_labels.f90",
       "interface": "src/apps/rtransition/load_initial_lsj_labels_interface.f90",
       "module": "load_initial_lsj_labels_interface",
       "original_body": "src/apps/rtransition/load_initial_lsj_labels.f90",
       "procedure": "load_initial_lsj_labels"
     },
     {
-      "implementation": "src/apps/rtransition/load_initial_transition_basis.f90",
+      "implementation": "src/lib/transition_serial/load_initial_transition_basis.f90",
       "interface": "src/apps/rtransition/load_initial_transition_basis_interface.f90",
       "module": "load_initial_transition_basis_interface",
       "original_body": "src/apps/rtransition/load_initial_transition_basis.f90",
       "procedure": "load_initial_transition_basis"
     },
     {
-      "implementation": "src/apps/rtransition/map_merged_orbitals.f90",
+      "implementation": "src/lib/transition_common/map_merged_orbitals.f90",
       "interface": "src/apps/rtransition/map_merged_orbitals_interface.f90",
       "module": "map_merged_orbitals_interface",
       "original_body": "src/apps/rtransition/map_merged_orbitals.f90",
       "procedure": "map_merged_orbitals"
     },
     {
-      "implementation": "src/apps/rtransition/merge_transition_basis_records.f90",
+      "implementation": "src/lib/transition_serial/merge_transition_basis_records.f90",
       "interface": "src/apps/rtransition/merge_transition_basis_records_interface.f90",
       "module": "merge_transition_basis_records_interface",
       "original_body": "src/apps/rtransition/merge_transition_basis_records.f90",
       "procedure": "merge_transition_basis_records"
     },
     {
-      "implementation": "src/apps/rtransition/merge_transition_csf_bases.f90",
+      "implementation": "src/lib/transition_serial/merge_transition_csf_bases.f90",
       "interface": "src/apps/rtransition/merge_transition_csf_bases_interface.f90",
       "module": "merge_transition_csf_bases_interface",
       "original_body": "src/apps/rtransition/merge_transition_csf_bases.f90",
       "procedure": "merge_transition_csf_bases"
     },
     {
-      "implementation": "src/apps/rtransition/open_transition_angular_cache.f90",
+      "implementation": "src/lib/transition_serial/open_transition_angular_cache.f90",
       "interface": "src/apps/rtransition/open_transition_angular_cache_interface.f90",
       "module": "open_transition_angular_cache_interface",
       "original_body": "src/apps/rtransition/open_transition_angular_cache.f90",
@@ -3734,21 +3720,21 @@
       "procedure": "prepare_transition_mixing_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition/read_final_radial_wavefunctions.f90",
+      "implementation": "src/lib/transition_common/transition_final_wavefunction_input.f90",
       "interface": "src/apps/rtransition/read_final_radial_wavefunctions_interface.f90",
-      "module": "read_final_radial_wavefunctions_interface",
+      "module": "transition_final_wavefunction_input",
       "original_body": "src/apps/rtransition/read_final_radial_wavefunctions.f90",
       "procedure": "read_final_radial_wavefunctions"
     },
     {
-      "implementation": "src/apps/rtransition/read_initial_radial_wavefunctions.f90",
+      "implementation": "src/lib/transition_common/transition_initial_wavefunction_input.f90",
       "interface": "src/apps/rtransition/read_initial_radial_wavefunctions_interface.f90",
-      "module": "read_initial_radial_wavefunctions_interface",
+      "module": "transition_initial_wavefunction_input",
       "original_body": "src/apps/rtransition/read_initial_radial_wavefunctions.f90",
       "procedure": "read_initial_radial_wavefunctions"
     },
     {
-      "implementation": "src/apps/rtransition/read_multipole_options.f90",
+      "implementation": "src/lib/transition_serial/read_multipole_options.f90",
       "interface": "src/apps/rtransition/read_multipole_options_interface.f90",
       "module": "read_multipole_options_interface",
       "original_body": "src/apps/rtransition/read_multipole_options.f90",
@@ -3762,133 +3748,133 @@
       "procedure": "read_state_filenames"
     },
     {
-      "implementation": "src/apps/rtransition/read_transition_angular_coefficients.f90",
+      "implementation": "src/lib/transition_serial/read_transition_angular_coefficients.f90",
       "interface": "src/apps/rtransition/read_transition_angular_coefficients_interface.f90",
       "module": "read_transition_angular_coefficients_interface",
       "original_body": "src/apps/rtransition/read_transition_angular_coefficients.f90",
       "procedure": "read_transition_angular_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition/read_transition_mixing_coefficients.f90",
+      "implementation": "src/lib/transition_common/read_transition_mixing_coefficients.f90",
       "interface": "src/apps/rtransition/read_transition_mixing_coefficients_interface.f90",
       "module": "read_transition_mixing_coefficients_interface",
       "original_body": "src/apps/rtransition/read_transition_mixing_coefficients.f90",
       "procedure": "read_transition_mixing_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition/read_transition_options.f90",
+      "implementation": "src/lib/transition_serial/read_transition_options.f90",
       "interface": "src/apps/rtransition/read_transition_options_interface.f90",
       "module": "read_transition_options_interface",
       "original_body": "src/apps/rtransition/read_transition_options.f90",
       "procedure": "read_transition_options"
     },
     {
-      "implementation": "src/apps/rtransition/resize_transition_coefficient_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_coefficient_arrays.f90",
       "interface": "src/apps/rtransition/resize_transition_coefficient_arrays_interface.f90",
       "module": "resize_transition_coefficient_arrays_interface",
       "original_body": "src/apps/rtransition/resize_transition_coefficient_arrays.f90",
       "procedure": "resize_transition_coefficient_arrays"
     },
     {
-      "implementation": "src/apps/rtransition/resize_transition_integral_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_integral_arrays.f90",
       "interface": "src/apps/rtransition/resize_transition_integral_arrays_interface.f90",
       "module": "resize_transition_integral_arrays_interface",
       "original_body": "src/apps/rtransition/resize_transition_integral_arrays.f90",
       "procedure": "resize_transition_integral_arrays"
     },
     {
-      "implementation": "src/apps/rtransition/resize_transition_label_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_label_arrays.f90",
       "interface": "src/apps/rtransition/resize_transition_label_arrays_interface.f90",
       "module": "resize_transition_label_arrays_interface",
       "original_body": "src/apps/rtransition/resize_transition_label_arrays.f90",
       "procedure": "resize_transition_label_arrays"
     },
     {
-      "implementation": "src/apps/rtransition/resize_transition_matrix_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_matrix_arrays.f90",
       "interface": "src/apps/rtransition/resize_transition_matrix_arrays_interface.f90",
       "module": "resize_transition_matrix_arrays_interface",
       "original_body": "src/apps/rtransition/resize_transition_matrix_arrays.f90",
       "procedure": "resize_transition_matrix_arrays"
     },
     {
-      "implementation": "src/apps/rtransition/right_csf_intermediate_coupling.f90",
+      "implementation": "src/lib/transition_common/right_csf_intermediate_coupling.f90",
       "interface": "src/apps/rtransition/right_csf_intermediate_coupling_interface.f90",
       "module": "right_csf_intermediate_coupling_interface",
       "original_body": "src/apps/rtransition/right_csf_intermediate_coupling.f90",
       "procedure": "right_csf_intermediate_coupling"
     },
     {
-      "implementation": "src/apps/rtransition/right_csf_parity.f90",
+      "implementation": "src/lib/transition_common/right_csf_parity.f90",
       "interface": "src/apps/rtransition/right_csf_parity_interface.f90",
       "module": "right_csf_parity_interface",
       "original_body": "src/apps/rtransition/right_csf_parity.f90",
       "procedure": "right_csf_parity"
     },
     {
-      "implementation": "src/apps/rtransition/right_csf_subshell_occupation.f90",
+      "implementation": "src/lib/transition_common/right_csf_subshell_occupation.f90",
       "interface": "src/apps/rtransition/right_csf_subshell_occupation_interface.f90",
       "module": "right_csf_subshell_occupation_interface",
       "original_body": "src/apps/rtransition/right_csf_subshell_occupation.f90",
       "procedure": "right_csf_subshell_occupation"
     },
     {
-      "implementation": "src/apps/rtransition/right_csf_subshell_quantum_number.f90",
+      "implementation": "src/lib/transition_common/right_csf_subshell_quantum_number.f90",
       "interface": "src/apps/rtransition/right_csf_subshell_quantum_number_interface.f90",
       "module": "right_csf_subshell_quantum_number_interface",
       "original_body": "src/apps/rtransition/right_csf_subshell_quantum_number.f90",
       "procedure": "right_csf_subshell_quantum_number"
     },
     {
-      "implementation": "src/apps/rtransition/right_csf_two_j_plus_one.f90",
+      "implementation": "src/lib/transition_common/right_csf_two_j_plus_one.f90",
       "interface": "src/apps/rtransition/right_csf_two_j_plus_one_interface.f90",
       "module": "right_csf_two_j_plus_one_interface",
       "original_body": "src/apps/rtransition/right_csf_two_j_plus_one.f90",
       "procedure": "right_csf_two_j_plus_one"
     },
     {
-      "implementation": "src/apps/rtransition/single_particle_transition_element.f90",
+      "implementation": "src/lib/transition_common/single_particle_transition_element.f90",
       "interface": "src/apps/rtransition/single_particle_transition_element_interface.f90",
       "module": "single_particle_transition_element_interface",
       "original_body": "src/apps/rtransition/single_particle_transition_element.f90",
       "procedure": "single_particle_transition_element"
     },
     {
-      "implementation": "src/apps/rtransition/sort_transition_angular_coefficients.f90",
+      "implementation": "src/lib/transition_common/sort_transition_angular_coefficients.f90",
       "interface": "src/apps/rtransition/sort_transition_angular_coefficients_interface.f90",
       "module": "sort_transition_angular_coefficients_interface",
       "original_body": "src/apps/rtransition/sort_transition_angular_coefficients.f90",
       "procedure": "sort_transition_angular_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition/write_input_summary.f90",
+      "implementation": "src/lib/transition_common/transition_input_summary.f90",
       "interface": "src/apps/rtransition/write_input_summary_interface.f90",
-      "module": "write_input_summary_interface",
+      "module": "transition_input_summary",
       "original_body": "src/apps/rtransition/write_input_summary.f90",
       "procedure": "write_input_summary"
     },
     {
-      "implementation": "src/apps/rtransition/write_lsj_transition_probability.f90",
+      "implementation": "src/lib/transition_common/write_lsj_transition_probability.f90",
       "interface": "src/apps/rtransition/write_lsj_transition_probability_interface.f90",
       "module": "write_lsj_transition_probability_interface",
       "original_body": "src/apps/rtransition/write_lsj_transition_probability.f90",
       "procedure": "write_lsj_transition_probability"
     },
     {
-      "implementation": "src/apps/rtransition/write_transition_angular_coefficients.f90",
+      "implementation": "src/lib/transition_serial/write_transition_angular_coefficients.f90",
       "interface": "src/apps/rtransition/write_transition_angular_coefficients_interface.f90",
       "module": "write_transition_angular_coefficients_interface",
       "original_body": "src/apps/rtransition/write_transition_angular_coefficients.f90",
       "procedure": "write_transition_angular_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition/write_transition_csf_weights.f90",
+      "implementation": "src/lib/transition_serial/write_transition_csf_weights.f90",
       "interface": "src/apps/rtransition/write_transition_csf_weights_interface.f90",
       "module": "write_transition_csf_weights_interface",
       "original_body": "src/apps/rtransition/write_transition_csf_weights.f90",
       "procedure": "write_transition_csf_weights"
     },
     {
-      "implementation": "src/apps/rtransition/write_transition_level_energies.f90",
+      "implementation": "src/lib/transition_serial/write_transition_level_energies.f90",
       "interface": "src/apps/rtransition/write_transition_level_energies_interface.f90",
       "module": "write_transition_level_energies_interface",
       "original_body": "src/apps/rtransition/write_transition_level_energies.f90",
@@ -3902,7 +3888,7 @@
       "procedure": "write_transition_probability"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/build_transition_bessel_functions.f90",
+      "implementation": "src/lib/transition_common/build_transition_bessel_functions.f90",
       "interface": "src/apps/rtransition_mpi/build_transition_bessel_functions_interface.f90",
       "module": "build_transition_bessel_functions_interface",
       "original_body": "src/apps/rtransition_mpi/build_transition_bessel_functions.f90",
@@ -3923,14 +3909,14 @@
       "procedure": "calculate_oscillator_strengths"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/check_transition_mixing_coefficients.f90",
+      "implementation": "src/lib/transition_common/check_transition_mixing_coefficients.f90",
       "interface": "src/apps/rtransition_mpi/check_transition_mixing_coefficients_interface.f90",
       "module": "check_transition_mixing_coefficients_interface",
       "original_body": "src/apps/rtransition_mpi/check_transition_mixing_coefficients.f90",
       "procedure": "check_transition_mixing_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/load_final_lsj_labels.f90",
+      "implementation": "src/lib/transition_common/load_final_lsj_labels.f90",
       "interface": "src/apps/rtransition_mpi/load_final_lsj_labels_interface.f90",
       "module": "load_final_lsj_labels_interface",
       "original_body": "src/apps/rtransition_mpi/load_final_lsj_labels.f90",
@@ -3944,7 +3930,7 @@
       "procedure": "load_final_transition_basis"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/load_initial_lsj_labels.f90",
+      "implementation": "src/lib/transition_common/load_initial_lsj_labels.f90",
       "interface": "src/apps/rtransition_mpi/load_initial_lsj_labels_interface.f90",
       "module": "load_initial_lsj_labels_interface",
       "original_body": "src/apps/rtransition_mpi/load_initial_lsj_labels.f90",
@@ -3958,7 +3944,7 @@
       "procedure": "load_initial_transition_basis"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/map_merged_orbitals.f90",
+      "implementation": "src/lib/transition_common/map_merged_orbitals.f90",
       "interface": "src/apps/rtransition_mpi/map_merged_orbitals_interface.f90",
       "module": "map_merged_orbitals_interface",
       "original_body": "src/apps/rtransition_mpi/map_merged_orbitals.f90",
@@ -3993,16 +3979,16 @@
       "procedure": "prepare_transition_mixing_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/read_final_radial_wavefunctions.f90",
+      "implementation": "src/lib/transition_common/transition_final_wavefunction_input.f90",
       "interface": "src/apps/rtransition_mpi/read_final_radial_wavefunctions_interface.f90",
-      "module": "read_final_radial_wavefunctions_interface",
+      "module": "transition_final_wavefunction_input",
       "original_body": "src/apps/rtransition_mpi/read_final_radial_wavefunctions.f90",
       "procedure": "read_final_radial_wavefunctions"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/read_initial_radial_wavefunctions.f90",
+      "implementation": "src/lib/transition_common/transition_initial_wavefunction_input.f90",
       "interface": "src/apps/rtransition_mpi/read_initial_radial_wavefunctions_interface.f90",
-      "module": "read_initial_radial_wavefunctions_interface",
+      "module": "transition_initial_wavefunction_input",
       "original_body": "src/apps/rtransition_mpi/read_initial_radial_wavefunctions.f90",
       "procedure": "read_initial_radial_wavefunctions"
     },
@@ -4028,7 +4014,7 @@
       "procedure": "read_transition_angular_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/read_transition_mixing_coefficients.f90",
+      "implementation": "src/lib/transition_common/read_transition_mixing_coefficients.f90",
       "interface": "src/apps/rtransition_mpi/read_transition_mixing_coefficients_interface.f90",
       "module": "read_transition_mixing_coefficients_interface",
       "original_body": "src/apps/rtransition_mpi/read_transition_mixing_coefficients.f90",
@@ -4042,91 +4028,91 @@
       "procedure": "read_transition_options"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/resize_transition_coefficient_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_coefficient_arrays.f90",
       "interface": "src/apps/rtransition_mpi/resize_transition_coefficient_arrays_interface.f90",
       "module": "resize_transition_coefficient_arrays_interface",
       "original_body": "src/apps/rtransition_mpi/resize_transition_coefficient_arrays.f90",
       "procedure": "resize_transition_coefficient_arrays"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/resize_transition_integral_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_integral_arrays.f90",
       "interface": "src/apps/rtransition_mpi/resize_transition_integral_arrays_interface.f90",
       "module": "resize_transition_integral_arrays_interface",
       "original_body": "src/apps/rtransition_mpi/resize_transition_integral_arrays.f90",
       "procedure": "resize_transition_integral_arrays"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/resize_transition_label_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_label_arrays.f90",
       "interface": "src/apps/rtransition_mpi/resize_transition_label_arrays_interface.f90",
       "module": "resize_transition_label_arrays_interface",
       "original_body": "src/apps/rtransition_mpi/resize_transition_label_arrays.f90",
       "procedure": "resize_transition_label_arrays"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/resize_transition_matrix_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_matrix_arrays.f90",
       "interface": "src/apps/rtransition_mpi/resize_transition_matrix_arrays_interface.f90",
       "module": "resize_transition_matrix_arrays_interface",
       "original_body": "src/apps/rtransition_mpi/resize_transition_matrix_arrays.f90",
       "procedure": "resize_transition_matrix_arrays"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/right_csf_intermediate_coupling.f90",
+      "implementation": "src/lib/transition_common/right_csf_intermediate_coupling.f90",
       "interface": "src/apps/rtransition_mpi/right_csf_intermediate_coupling_interface.f90",
       "module": "right_csf_intermediate_coupling_interface",
       "original_body": "src/apps/rtransition_mpi/right_csf_intermediate_coupling.f90",
       "procedure": "right_csf_intermediate_coupling"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/right_csf_parity.f90",
+      "implementation": "src/lib/transition_common/right_csf_parity.f90",
       "interface": "src/apps/rtransition_mpi/right_csf_parity_interface.f90",
       "module": "right_csf_parity_interface",
       "original_body": "src/apps/rtransition_mpi/right_csf_parity.f90",
       "procedure": "right_csf_parity"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/right_csf_subshell_occupation.f90",
+      "implementation": "src/lib/transition_common/right_csf_subshell_occupation.f90",
       "interface": "src/apps/rtransition_mpi/right_csf_subshell_occupation_interface.f90",
       "module": "right_csf_subshell_occupation_interface",
       "original_body": "src/apps/rtransition_mpi/right_csf_subshell_occupation.f90",
       "procedure": "right_csf_subshell_occupation"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/right_csf_subshell_quantum_number.f90",
+      "implementation": "src/lib/transition_common/right_csf_subshell_quantum_number.f90",
       "interface": "src/apps/rtransition_mpi/right_csf_subshell_quantum_number_interface.f90",
       "module": "right_csf_subshell_quantum_number_interface",
       "original_body": "src/apps/rtransition_mpi/right_csf_subshell_quantum_number.f90",
       "procedure": "right_csf_subshell_quantum_number"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/right_csf_two_j_plus_one.f90",
+      "implementation": "src/lib/transition_common/right_csf_two_j_plus_one.f90",
       "interface": "src/apps/rtransition_mpi/right_csf_two_j_plus_one_interface.f90",
       "module": "right_csf_two_j_plus_one_interface",
       "original_body": "src/apps/rtransition_mpi/right_csf_two_j_plus_one.f90",
       "procedure": "right_csf_two_j_plus_one"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/single_particle_transition_element.f90",
+      "implementation": "src/lib/transition_common/single_particle_transition_element.f90",
       "interface": "src/apps/rtransition_mpi/single_particle_transition_element_interface.f90",
       "module": "single_particle_transition_element_interface",
       "original_body": "src/apps/rtransition_mpi/single_particle_transition_element.f90",
       "procedure": "single_particle_transition_element"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/sort_transition_angular_coefficients.f90",
+      "implementation": "src/lib/transition_common/sort_transition_angular_coefficients.f90",
       "interface": "src/apps/rtransition_mpi/sort_transition_angular_coefficients_interface.f90",
       "module": "sort_transition_angular_coefficients_interface",
       "original_body": "src/apps/rtransition_mpi/sort_transition_angular_coefficients.f90",
       "procedure": "sort_transition_angular_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/write_input_summary.f90",
+      "implementation": "src/lib/transition_common/transition_input_summary.f90",
       "interface": "src/apps/rtransition_mpi/write_input_summary_interface.f90",
-      "module": "write_input_summary_interface",
+      "module": "transition_input_summary",
       "original_body": "src/apps/rtransition_mpi/write_input_summary.f90",
       "procedure": "write_input_summary"
     },
     {
-      "implementation": "src/apps/rtransition_mpi/write_lsj_transition_probability.f90",
+      "implementation": "src/lib/transition_common/write_lsj_transition_probability.f90",
       "interface": "src/apps/rtransition_mpi/write_lsj_transition_probability_interface.f90",
       "module": "write_lsj_transition_probability_interface",
       "original_body": "src/apps/rtransition_mpi/write_lsj_transition_probability.f90",
@@ -4161,14 +4147,14 @@
       "procedure": "write_transition_probability"
     },
     {
-      "implementation": "src/apps/rtransition_phase/build_transition_bessel_functions.f90",
+      "implementation": "src/lib/transition_common/build_transition_bessel_functions.f90",
       "interface": "src/apps/rtransition_phase/build_transition_bessel_functions_interface.f90",
       "module": "build_transition_bessel_functions_interface",
       "original_body": "src/apps/rtransition_phase/build_transition_bessel_functions.f90",
       "procedure": "build_transition_bessel_functions"
     },
     {
-      "implementation": "src/apps/rtransition_phase/calculate_biorthogonal_overlap.f90",
+      "implementation": "src/lib/transition_serial/calculate_biorthogonal_overlap.f90",
       "interface": "src/apps/rtransition_phase/calculate_biorthogonal_overlap_interface.f90",
       "module": "calculate_biorthogonal_overlap_interface",
       "original_body": "src/apps/rtransition_phase/calculate_biorthogonal_overlap.f90",
@@ -4182,63 +4168,63 @@
       "procedure": "calculate_oscillator_strengths"
     },
     {
-      "implementation": "src/apps/rtransition_phase/check_transition_mixing_coefficients.f90",
+      "implementation": "src/lib/transition_common/check_transition_mixing_coefficients.f90",
       "interface": "src/apps/rtransition_phase/check_transition_mixing_coefficients_interface.f90",
       "module": "check_transition_mixing_coefficients_interface",
       "original_body": "src/apps/rtransition_phase/check_transition_mixing_coefficients.f90",
       "procedure": "check_transition_mixing_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition_phase/load_final_lsj_labels.f90",
+      "implementation": "src/lib/transition_common/load_final_lsj_labels.f90",
       "interface": "src/apps/rtransition_phase/load_final_lsj_labels_interface.f90",
       "module": "load_final_lsj_labels_interface",
       "original_body": "src/apps/rtransition_phase/load_final_lsj_labels.f90",
       "procedure": "load_final_lsj_labels"
     },
     {
-      "implementation": "src/apps/rtransition_phase/load_final_transition_basis.f90",
+      "implementation": "src/lib/transition_serial/load_final_transition_basis.f90",
       "interface": "src/apps/rtransition_phase/load_final_transition_basis_interface.f90",
       "module": "load_final_transition_basis_interface",
       "original_body": "src/apps/rtransition_phase/load_final_transition_basis.f90",
       "procedure": "load_final_transition_basis"
     },
     {
-      "implementation": "src/apps/rtransition_phase/load_initial_lsj_labels.f90",
+      "implementation": "src/lib/transition_common/load_initial_lsj_labels.f90",
       "interface": "src/apps/rtransition_phase/load_initial_lsj_labels_interface.f90",
       "module": "load_initial_lsj_labels_interface",
       "original_body": "src/apps/rtransition_phase/load_initial_lsj_labels.f90",
       "procedure": "load_initial_lsj_labels"
     },
     {
-      "implementation": "src/apps/rtransition_phase/load_initial_transition_basis.f90",
+      "implementation": "src/lib/transition_serial/load_initial_transition_basis.f90",
       "interface": "src/apps/rtransition_phase/load_initial_transition_basis_interface.f90",
       "module": "load_initial_transition_basis_interface",
       "original_body": "src/apps/rtransition_phase/load_initial_transition_basis.f90",
       "procedure": "load_initial_transition_basis"
     },
     {
-      "implementation": "src/apps/rtransition_phase/map_merged_orbitals.f90",
+      "implementation": "src/lib/transition_common/map_merged_orbitals.f90",
       "interface": "src/apps/rtransition_phase/map_merged_orbitals_interface.f90",
       "module": "map_merged_orbitals_interface",
       "original_body": "src/apps/rtransition_phase/map_merged_orbitals.f90",
       "procedure": "map_merged_orbitals"
     },
     {
-      "implementation": "src/apps/rtransition_phase/merge_transition_basis_records.f90",
+      "implementation": "src/lib/transition_serial/merge_transition_basis_records.f90",
       "interface": "src/apps/rtransition_phase/merge_transition_basis_records_interface.f90",
       "module": "merge_transition_basis_records_interface",
       "original_body": "src/apps/rtransition_phase/merge_transition_basis_records.f90",
       "procedure": "merge_transition_basis_records"
     },
     {
-      "implementation": "src/apps/rtransition_phase/merge_transition_csf_bases.f90",
+      "implementation": "src/lib/transition_serial/merge_transition_csf_bases.f90",
       "interface": "src/apps/rtransition_phase/merge_transition_csf_bases_interface.f90",
       "module": "merge_transition_csf_bases_interface",
       "original_body": "src/apps/rtransition_phase/merge_transition_csf_bases.f90",
       "procedure": "merge_transition_csf_bases"
     },
     {
-      "implementation": "src/apps/rtransition_phase/open_transition_angular_cache.f90",
+      "implementation": "src/lib/transition_serial/open_transition_angular_cache.f90",
       "interface": "src/apps/rtransition_phase/open_transition_angular_cache_interface.f90",
       "module": "open_transition_angular_cache_interface",
       "original_body": "src/apps/rtransition_phase/open_transition_angular_cache.f90",
@@ -4252,21 +4238,21 @@
       "procedure": "prepare_transition_mixing_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition_phase/read_final_radial_wavefunctions.f90",
+      "implementation": "src/lib/transition_common/transition_final_wavefunction_input.f90",
       "interface": "src/apps/rtransition_phase/read_final_radial_wavefunctions_interface.f90",
-      "module": "read_final_radial_wavefunctions_interface",
+      "module": "transition_final_wavefunction_input",
       "original_body": "src/apps/rtransition_phase/read_final_radial_wavefunctions.f90",
       "procedure": "read_final_radial_wavefunctions"
     },
     {
-      "implementation": "src/apps/rtransition_phase/read_initial_radial_wavefunctions.f90",
+      "implementation": "src/lib/transition_common/transition_initial_wavefunction_input.f90",
       "interface": "src/apps/rtransition_phase/read_initial_radial_wavefunctions_interface.f90",
-      "module": "read_initial_radial_wavefunctions_interface",
+      "module": "transition_initial_wavefunction_input",
       "original_body": "src/apps/rtransition_phase/read_initial_radial_wavefunctions.f90",
       "procedure": "read_initial_radial_wavefunctions"
     },
     {
-      "implementation": "src/apps/rtransition_phase/read_multipole_options.f90",
+      "implementation": "src/lib/transition_serial/read_multipole_options.f90",
       "interface": "src/apps/rtransition_phase/read_multipole_options_interface.f90",
       "module": "read_multipole_options_interface",
       "original_body": "src/apps/rtransition_phase/read_multipole_options.f90",
@@ -4280,98 +4266,98 @@
       "procedure": "read_state_filenames"
     },
     {
-      "implementation": "src/apps/rtransition_phase/read_transition_angular_coefficients.f90",
+      "implementation": "src/lib/transition_serial/read_transition_angular_coefficients.f90",
       "interface": "src/apps/rtransition_phase/read_transition_angular_coefficients_interface.f90",
       "module": "read_transition_angular_coefficients_interface",
       "original_body": "src/apps/rtransition_phase/read_transition_angular_coefficients.f90",
       "procedure": "read_transition_angular_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition_phase/read_transition_mixing_coefficients.f90",
+      "implementation": "src/lib/transition_common/read_transition_mixing_coefficients.f90",
       "interface": "src/apps/rtransition_phase/read_transition_mixing_coefficients_interface.f90",
       "module": "read_transition_mixing_coefficients_interface",
       "original_body": "src/apps/rtransition_phase/read_transition_mixing_coefficients.f90",
       "procedure": "read_transition_mixing_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition_phase/read_transition_options.f90",
+      "implementation": "src/lib/transition_serial/read_transition_options.f90",
       "interface": "src/apps/rtransition_phase/read_transition_options_interface.f90",
       "module": "read_transition_options_interface",
       "original_body": "src/apps/rtransition_phase/read_transition_options.f90",
       "procedure": "read_transition_options"
     },
     {
-      "implementation": "src/apps/rtransition_phase/resize_transition_coefficient_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_coefficient_arrays.f90",
       "interface": "src/apps/rtransition_phase/resize_transition_coefficient_arrays_interface.f90",
       "module": "resize_transition_coefficient_arrays_interface",
       "original_body": "src/apps/rtransition_phase/resize_transition_coefficient_arrays.f90",
       "procedure": "resize_transition_coefficient_arrays"
     },
     {
-      "implementation": "src/apps/rtransition_phase/resize_transition_integral_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_integral_arrays.f90",
       "interface": "src/apps/rtransition_phase/resize_transition_integral_arrays_interface.f90",
       "module": "resize_transition_integral_arrays_interface",
       "original_body": "src/apps/rtransition_phase/resize_transition_integral_arrays.f90",
       "procedure": "resize_transition_integral_arrays"
     },
     {
-      "implementation": "src/apps/rtransition_phase/resize_transition_label_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_label_arrays.f90",
       "interface": "src/apps/rtransition_phase/resize_transition_label_arrays_interface.f90",
       "module": "resize_transition_label_arrays_interface",
       "original_body": "src/apps/rtransition_phase/resize_transition_label_arrays.f90",
       "procedure": "resize_transition_label_arrays"
     },
     {
-      "implementation": "src/apps/rtransition_phase/resize_transition_matrix_arrays.f90",
+      "implementation": "src/lib/transition_common/resize_transition_matrix_arrays.f90",
       "interface": "src/apps/rtransition_phase/resize_transition_matrix_arrays_interface.f90",
       "module": "resize_transition_matrix_arrays_interface",
       "original_body": "src/apps/rtransition_phase/resize_transition_matrix_arrays.f90",
       "procedure": "resize_transition_matrix_arrays"
     },
     {
-      "implementation": "src/apps/rtransition_phase/right_csf_intermediate_coupling.f90",
+      "implementation": "src/lib/transition_common/right_csf_intermediate_coupling.f90",
       "interface": "src/apps/rtransition_phase/right_csf_intermediate_coupling_interface.f90",
       "module": "right_csf_intermediate_coupling_interface",
       "original_body": "src/apps/rtransition_phase/right_csf_intermediate_coupling.f90",
       "procedure": "right_csf_intermediate_coupling"
     },
     {
-      "implementation": "src/apps/rtransition_phase/right_csf_parity.f90",
+      "implementation": "src/lib/transition_common/right_csf_parity.f90",
       "interface": "src/apps/rtransition_phase/right_csf_parity_interface.f90",
       "module": "right_csf_parity_interface",
       "original_body": "src/apps/rtransition_phase/right_csf_parity.f90",
       "procedure": "right_csf_parity"
     },
     {
-      "implementation": "src/apps/rtransition_phase/right_csf_subshell_occupation.f90",
+      "implementation": "src/lib/transition_common/right_csf_subshell_occupation.f90",
       "interface": "src/apps/rtransition_phase/right_csf_subshell_occupation_interface.f90",
       "module": "right_csf_subshell_occupation_interface",
       "original_body": "src/apps/rtransition_phase/right_csf_subshell_occupation.f90",
       "procedure": "right_csf_subshell_occupation"
     },
     {
-      "implementation": "src/apps/rtransition_phase/right_csf_subshell_quantum_number.f90",
+      "implementation": "src/lib/transition_common/right_csf_subshell_quantum_number.f90",
       "interface": "src/apps/rtransition_phase/right_csf_subshell_quantum_number_interface.f90",
       "module": "right_csf_subshell_quantum_number_interface",
       "original_body": "src/apps/rtransition_phase/right_csf_subshell_quantum_number.f90",
       "procedure": "right_csf_subshell_quantum_number"
     },
     {
-      "implementation": "src/apps/rtransition_phase/right_csf_two_j_plus_one.f90",
+      "implementation": "src/lib/transition_common/right_csf_two_j_plus_one.f90",
       "interface": "src/apps/rtransition_phase/right_csf_two_j_plus_one_interface.f90",
       "module": "right_csf_two_j_plus_one_interface",
       "original_body": "src/apps/rtransition_phase/right_csf_two_j_plus_one.f90",
       "procedure": "right_csf_two_j_plus_one"
     },
     {
-      "implementation": "src/apps/rtransition_phase/single_particle_transition_element.f90",
+      "implementation": "src/lib/transition_common/single_particle_transition_element.f90",
       "interface": "src/apps/rtransition_phase/single_particle_transition_element_interface.f90",
       "module": "single_particle_transition_element_interface",
       "original_body": "src/apps/rtransition_phase/single_particle_transition_element.f90",
       "procedure": "single_particle_transition_element"
     },
     {
-      "implementation": "src/apps/rtransition_phase/sort_transition_angular_coefficients.f90",
+      "implementation": "src/lib/transition_common/sort_transition_angular_coefficients.f90",
       "interface": "src/apps/rtransition_phase/sort_transition_angular_coefficients_interface.f90",
       "module": "sort_transition_angular_coefficients_interface",
       "original_body": "src/apps/rtransition_phase/sort_transition_angular_coefficients.f90",
@@ -4385,28 +4371,28 @@
       "procedure": "write_input_summary"
     },
     {
-      "implementation": "src/apps/rtransition_phase/write_lsj_transition_probability.f90",
+      "implementation": "src/lib/transition_common/write_lsj_transition_probability.f90",
       "interface": "src/apps/rtransition_phase/write_lsj_transition_probability_interface.f90",
       "module": "write_lsj_transition_probability_interface",
       "original_body": "src/apps/rtransition_phase/write_lsj_transition_probability.f90",
       "procedure": "write_lsj_transition_probability"
     },
     {
-      "implementation": "src/apps/rtransition_phase/write_transition_angular_coefficients.f90",
+      "implementation": "src/lib/transition_serial/write_transition_angular_coefficients.f90",
       "interface": "src/apps/rtransition_phase/write_transition_angular_coefficients_interface.f90",
       "module": "write_transition_angular_coefficients_interface",
       "original_body": "src/apps/rtransition_phase/write_transition_angular_coefficients.f90",
       "procedure": "write_transition_angular_coefficients"
     },
     {
-      "implementation": "src/apps/rtransition_phase/write_transition_csf_weights.f90",
+      "implementation": "src/lib/transition_serial/write_transition_csf_weights.f90",
       "interface": "src/apps/rtransition_phase/write_transition_csf_weights_interface.f90",
       "module": "write_transition_csf_weights_interface",
       "original_body": "src/apps/rtransition_phase/write_transition_csf_weights.f90",
       "procedure": "write_transition_csf_weights"
     },
     {
-      "implementation": "src/apps/rtransition_phase/write_transition_level_energies.f90",
+      "implementation": "src/lib/transition_serial/write_transition_level_energies.f90",
       "interface": "src/apps/rtransition_phase/write_transition_level_energies_interface.f90",
       "module": "write_transition_level_energies_interface",
       "original_body": "src/apps/rtransition_phase/write_transition_level_energies.f90",
@@ -4540,37 +4526,37 @@
   ],
   "resolved_interface_conflicts": {
     "src/apps/rbiotransform/print_matrix_symmetry_interface.f90": {
-      "implementation": "src/apps/rbiotransform/print_matrix_symmetry.f90",
+      "implementation": "src/lib/biorthogonal_common/print_matrix_symmetry.f90",
       "procedure": "print_matrix_symmetry",
       "reason": "The former declaration exposes a one-element array, while the implementation reads a packed triangle through an assumed-size array.",
       "resolution": "Expose the existing assumed-size array used to read the packed triangle."
     },
     "src/apps/rbiotransform_mpi/print_matrix_symmetry_interface.f90": {
-      "implementation": "src/apps/rbiotransform_mpi/print_matrix_symmetry.f90",
+      "implementation": "src/lib/biorthogonal_common/print_matrix_symmetry.f90",
       "procedure": "print_matrix_symmetry",
       "reason": "The former declaration exposes a one-element array, while the implementation reads a packed triangle through an assumed-size array.",
       "resolution": "Expose the existing assumed-size array used to read the packed triangle."
     },
     "src/apps/rbiotransform_mpi/write_transformed_radial_wavefunctions_interface.f90": {
-      "implementation": "src/apps/rbiotransform_mpi/write_transformed_radial_wavefunctions.f90",
+      "implementation": "src/lib/biorthogonal_common/write_transformed_radial_wavefunctions.f90",
       "procedure": "write_transformed_radial_wavefunctions",
       "reason": "The former declaration uses 24-character filenames, while this MPI implementation and its caller use 128 characters.",
       "resolution": "Declare both filenames as 128 characters, matching the caller and implementation."
     },
     "src/apps/rci/accumulate_closed_shell_breit_interface.f90": {
-      "implementation": "src/apps/rci/accumulate_closed_shell_breit.f90",
+      "implementation": "src/lib/rci_common/accumulate_closed_shell_breit.f90",
       "procedure": "accumulate_closed_shell_breit",
       "reason": "The first two arguments of the legacy CORD callback omit INTENT, while the Breit calculation declares them INTENT(IN).",
       "resolution": "Keep read-only dummies and adapt the legacy CORD callback within Hamiltonian assembly."
     },
     "src/apps/rci/calculate_vacuum_polarization_integral_interface.f90": {
-      "implementation": "src/apps/rci/calculate_vacuum_polarization_integral.f90",
+      "implementation": "src/lib/rci_common/calculate_vacuum_polarization_integral.f90",
       "procedure": "calculate_vacuum_polarization_integral",
       "reason": "The former serial declaration marks the orbital indices INTENT(IN); the implementation swaps them.",
       "resolution": "Expose the existing INOUT orbital indices, as in MPI RCI."
     },
     "src/apps/rci_mpi/accumulate_closed_shell_breit_interface.f90": {
-      "implementation": "src/apps/rci_mpi/accumulate_closed_shell_breit.f90",
+      "implementation": "src/lib/rci_common/accumulate_closed_shell_breit.f90",
       "procedure": "accumulate_closed_shell_breit",
       "reason": "The first two arguments of the legacy CORD callback omit INTENT, while the Breit calculation declares them INTENT(IN).",
       "resolution": "Keep read-only dummies and adapt the legacy CORD callback within Hamiltonian assembly."
@@ -4606,13 +4592,13 @@
       "resolution": "Declare ncontr as input and the returned column index as output."
     },
     "src/apps/rtransition/load_initial_lsj_labels_interface.f90": {
-      "implementation": "src/apps/rtransition/load_initial_lsj_labels.f90",
+      "implementation": "src/lib/transition_common/load_initial_lsj_labels.f90",
       "procedure": "load_initial_lsj_labels",
       "reason": "The former declaration uses a fixed 24-character filename; the implementation uses an assumed-length string.",
       "resolution": "Use the existing assumed-length input name."
     },
     "src/apps/rtransition_phase/load_initial_lsj_labels_interface.f90": {
-      "implementation": "src/apps/rtransition_phase/load_initial_lsj_labels.f90",
+      "implementation": "src/lib/transition_common/load_initial_lsj_labels.f90",
       "procedure": "load_initial_lsj_labels",
       "reason": "The former declaration uses a fixed 24-character filename; the implementation uses an assumed-length string.",
       "resolution": "Use the existing assumed-length input name."

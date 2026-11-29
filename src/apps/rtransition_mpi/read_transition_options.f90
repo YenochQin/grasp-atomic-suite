@@ -37,8 +37,8 @@ contains
         use radial_grid_setup, only: initialize_radial_grid
 
         ! Procedure interfaces
-        use read_initial_radial_wavefunctions_interface, only: read_initial_radial_wavefunctions
-        use read_final_radial_wavefunctions_interface, only: read_final_radial_wavefunctions
+        use transition_initial_wavefunction_input, only: read_initial_radial_wavefunctions
+        use transition_final_wavefunction_input, only: read_final_radial_wavefunctions
         use calculate_biorthogonal_overlap_interface, only: calculate_biorthogonal_overlap
         implicit none (type, external)
 
@@ -163,9 +163,9 @@ contains
         ! Build the radial grid and its derivative arrays.
         call initialize_radial_grid
         ! Load the initial state radial wavefunctions.
-        call read_initial_radial_wavefunctions (paths(1)%orbitals)
+        call read_initial_radial_wavefunctions (paths(1)%orbitals, report_progress=.false.)
         ! Load the final state radial wavefunctions.
-        call read_final_radial_wavefunctions (paths(2)%orbitals)
+        call read_final_radial_wavefunctions (paths(2)%orbitals, report_progress=.false.)
 
         ! Construct the radial overlap matrix.
         call calculate_biorthogonal_overlap

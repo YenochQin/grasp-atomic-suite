@@ -153,7 +153,7 @@ contains
                 call dalloc (coeff,  "COEFF", "write_transition_angular_coefficients")
                 ! Sort the MCT coefficients by integral labels
                 call sort_transition_angular_coefficients(coefficient_scratch_unit, transition_angular_unit, ldbpa(2), &
-                    initial_block_index, final_block_index)
+                    initial_block_index, final_block_index, process_layout=[mpi_process_count, mpi_rank])
                 close(coefficient_scratch_unit)
                 ! end of the loops for blocks
             end do

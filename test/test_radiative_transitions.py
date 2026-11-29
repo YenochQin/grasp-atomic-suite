@@ -417,6 +417,39 @@ def nickel(work: Path, binary: Path, launcher: list[str]) -> None:
     }
 
 
+def check_lsj_level_counts(work: Path, binary: Path, launcher: list[str]) -> None:
+    def level(position: int, j: str, parity: str, energy: float, label: str) -> str:
+        return (
+            f"{position:3d} {j:>4}     {parity}        {energy:16.9f}\n"
+            f"{1.0:19.8f}{' ':17s}{label}\n"
+        )
+
+    header = " Pos   J   Parity      Energy Total      Comp. of ASF\n"
+    initial = [
+        level(1, "1/2", "+", -0.5, "initial-1s"),
+        level(2, "1/2", "+", -0.5, "initial-2s"),
+        level(1, "1/2", "-", -0.13, "initial-2p"),
+    ]
+    final = [level(1, "3/2", "-", -0.125, "final-2p")]
+    answers = "y\nn\nleft\nright\nE1,M1\nn\n"
+    for state, levels in (("left", initial), ("right", final)):
+        labels = work / f"{state}.mcdhf.lsj.labels"
+        for wrong in (levels + [levels[-1]], levels[:-1]):
+            labels.write_text(header + "".join(wrong))
+            execute(
+                binary, work, answers, launcher, native=True,
+                failure=f"LSJ label level count mismatch: expected {len(levels)}, read {len(wrong)}",
+            )
+            output = (work / f"{binary.name}.stdout").read_text()
+            assert "Cannot read LSJ labels: " in output and labels.name in output
+        labels.write_text(header + "".join(levels))
+
+    execute(binary, work, answers, launcher, native=True)
+    phase = ".phase" if binary.name == "rtransition_phase" else ""
+    report = (work / f"left.right.mcdhf.transition{phase}.lsj").read_text()
+    assert "initial-1s" in report and "final-2p" in report
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
@@ -428,6 +461,7 @@ def main() -> None:
         root = args.output.resolve() if args.output else Path(tmp)
         root.mkdir(exist_ok=True)
         regression(root, args.binary.resolve(), launcher)
+        check_lsj_level_counts(root / "strong", args.binary.resolve(), launcher)
         nickel(root / "ni", args.binary.resolve(), launcher)
 
 

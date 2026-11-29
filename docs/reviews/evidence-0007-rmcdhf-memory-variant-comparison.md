@@ -144,9 +144,9 @@ IF (TTHIS + TLAST <= EPS) THEN
 当 `N < NNNP` 时，不能假定普通版总能靠 `NNNP-1` 条件继续运行。
 普通版没有报错也不足以证明轨道尾部已充分衰减。
 
-依据：[普通串行 IN](../../src/apps/rmcdhf/integrate_radial_inward.f90)、
+依据：[普通串行 IN](../../src/lib/rmcdhf_common/integrate_radial_inward.f90)、
 [内存串行 IN](../../src/apps/rmcdhf_mem/integrate_radial_inward.f90)、
-[普通 MPI IN](../../src/apps/rmcdhf_mpi/integrate_radial_inward.f90)、
+[普通 MPI IN](../../src/lib/rmcdhf_common/integrate_radial_inward.f90)、
 [内存 MPI IN](../../src/apps/rmcdhf_mem_mpi/integrate_radial_inward.f90)。
 
 ## 资源开销和异常处理

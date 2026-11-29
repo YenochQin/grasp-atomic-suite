@@ -6,26 +6,19 @@ add_library(grasp_shared STATIC
     array_storage_size.f90
     array_memory_management.f90
     angular_matrix_element_workspace.f90
-    breit_core_occupations.f90
     bessel_function_workspace.f90
-    breit_integral_tables.f90
     biorthogonal_orbital_sets.f90
-    rci_prerun_settings.f90
     transition_basis_blocks.f90
     transition_block_indices.f90
     angular_coefficient_buffer_state.f90
     final_orbital_rotation_matrix.f90
     initial_orbital_rotation_matrix.f90
-    biorthogonal_orbital_rotations.f90
     radial_difference_coefficients.f90
-    coulomb_integral_table.f90
     numeric_constants.f90
     closed_core_subshells.f90
     correlation_orbital_flags.f90
     radial_node_count_settings.f90
     angular_coupling_workspace.f90
-    distributed_slater_integrals.f90
-    transition_output_cutoff.f90
     scf_damping_factors.f90
     debug_output_settings.f90
     calculation_file_units.f90
@@ -34,27 +27,20 @@ add_library(grasp_shared STATIC
     calculation_input_defaults.f90
     angular_recoupling_backup.f90
     eigenstate_expansions.f90
-    scf_previous_eigenvectors.f90
     log_factorial_cache.f90
     fixed_orbital_flags.f90
     first_order_csf_cutoffs.f90
-    rci_matrix_file_position.f90
     radial_grid_state.f90
     hamiltonian_symmetry_blocks.f90
     sparse_hamiltonian_storage.f90
-    hydrogenic_radial_components.f90
     hydrogenic_screening.f90
     csf_block_cutoffs.f90
     radial_dirac_workspace.f90
     orbital_inversion_flags.f90
     standard_io_units.f90
     ls_jj_subshell_terms.f90
-    transition_lsj_labels.f90
     angular_symmetry_labels.f90
     biorthogonal_transition_selection.f90
-    kinetic_energy_integral_table.f90
-    coulomb_rank_offsets.f90
-    breit_rank_offsets.f90
     csf_pair_subshell_couplings.f90
     angular_coupling_triads.f90
     orbital_lagrange_multipliers.f90
@@ -62,14 +48,11 @@ add_library(grasp_shared STATIC
     legacy_plant_settings.f90
     radial_derivative_stencil.f90
     csf_pair_angular_state.f90
-    mcp_generation_options.f90
     mcp_file_metadata.f90
     rmcdhf_mcp_options.f90
-    mcp_coefficient_storage.f90
     high_j_subshell_term_data.f90
     subshell_term_multiplicities.f90
     radial_quadrature_weights.f90
-    nuclear_charge_distribution.f90
     expected_orbital_nodes.f90
     nuclear_model_parameters_state.f90
     isotope_properties.f90
@@ -77,7 +60,6 @@ add_library(grasp_shared STATIC
     transition_off_diagonal_flags.f90
     orbital_csf_basis.f90
     scf_orbital_order.f90
-    biorthogonal_orbital_order.f90
     scf_orthogonality_control.f90
     transition_matrix_workspace.f90
     orbital_overlap_control.f90
@@ -85,25 +67,19 @@ add_library(grasp_shared STATIC
     symmetry_block_offsets.f90
     scf_radial_potentials.f90
     selected_level_indices.f90
-    qed_orbital_cutoffs.f90
     csf_match_workspace.f90
     jj_reduced_coefficients_11.f90
     jj_reduced_coefficients_9.f90
     jj_reduced_coefficients.f90
-    angular_coefficient_channels.f90
     radial_stepping_coefficients.f90
-    biorthogonal_subshell_mapping.f90
     biorthogonal_subshell_layout.f90
     scf_iteration_state.f90
     csf_coupling_data.f90
-    breit_bessel_cache_keys.f90
     level_symmetry_metadata.f90
     radial_quadrature_workspace.f90
     subshell_term_table.f90
     calculation_header.f90
     jj_tensor_coupling_tables.f90
-    vinti_integral_table.f90
-    vacuum_polarization_integral_table.f90
     radial_wavefunctions.f90
     active_symmetry_block.f90
     breit_frequency_scale.f90

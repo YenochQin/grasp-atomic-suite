@@ -17,7 +17,8 @@ contains
     ! written by Per Jonsson, September 2003
     subroutine read_mixing_blocks(state_name, ci_input_mode)
         ! Module dependencies
-        use mixing_file_format, only: mixing_file, open_mixing_input, next_mixing_block, read_mixing_levels, read_mixing_vectors
+        use mixing_file_format, only: mixing_file, open_mixing_input, next_mixing_block, &
+            read_mixing_levels, assemble_mixing_block
         use mixing_file_format, only: validate_mixing_basis
         use csf_descriptor_reader, only: loaded_csf_basis_id
         use, intrinsic :: iso_fortran_env, only: output_unit
@@ -93,18 +94,10 @@ contains
 
                 call read_mixing_levels(input_file, active_level_indices(nvecpat+1:nvecpat+nevblk), &
                     hamiltonian_energy_shift, shifted_eigenvalues(nvecpat+1:nvecpat+nevblk))
-                ! ivec(i)   = ivec(i) + ncfpat ! serial # of the state
-                level_two_j_plus_one(nvecpat+1:nevblk+nvecpat) = iatjp
-                level_parity_signs(nvecpat+1:nevblk+nvecpat) = iaspa
-
-                ! ...Construct the true energy by adding up the average
-                shifted_eigenvalues(nvecpat+1:nevblk+nvecpat) = shifted_eigenvalues(nvecpat+1:nevblk+nvecpat) + &
-                    hamiltonian_energy_shift
-                ! ...For overal (all blocks) average energy
-                eavsum = eavsum + hamiltonian_energy_shift*ncfblk
-                neavsum = neavsum + ncfblk
-
-                call read_mixing_vectors(input_file, csf_mixing_coefficients(nvecsizpat+ncfpat+1:), total_csf_count)
+                call assemble_mixing_block(input_file, shifted_eigenvalues(nvecpat+1:nvecpat+nevblk), &
+                    level_two_j_plus_one(nvecpat+1:nvecpat+nevblk), level_parity_signs(nvecpat+1:nvecpat+nevblk), &
+                    csf_mixing_coefficients(nvecsizpat+ncfpat+1:), total_csf_count, &
+                    iatjp, iaspa, hamiltonian_energy_shift, eavsum, neavsum)
             end if
 
             nvecpat = nvecpat + nevblk

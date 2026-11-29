@@ -68,7 +68,7 @@ MPI 按列号循环分工。每个 rank 写 `Kmax+3` 个最终文件，`Kmax` �
 | 装配哈密顿量并对角化 | 对每个选根的对称块，按一电子、二电子及积分标签读取贡献，在对应稀疏位置累加当前径向积分乘以角系数 | 同一块的稀疏结构和贡献可以连续读。块目录能直接跳过未选根的块 |
 | 给轨道及拉格朗日乘子构造势系数 | 对每个积分组，用当前 CSF 密度权重做收缩。凡是积分标签包含该轨道，就复用该组收缩结果，再按该轨道的广义占据数和标签位置分配到 DA、YA、XA | 每组贡献只存一份。目录保留积分标签、所含轨道和贡献所在位置，可同时服务多个轨道 |
 
-对角化的贡献使用稀疏位置和系数来装配矩阵。势系数还需通过稀疏位置找到行 CSF，再结合列 CSF 求密度矩阵元。对一个 rank 上的积分组 `g = (对称块, T 或 V(k), 积分标签)`，可先累加 `S_g = Σ_(r,s) (2−δ_rs) D_rs A_g,rs`。这里 `D_rs` 由当前混合系数和能级权重决定，`A_g,rs` 是该组角系数。当前的一电子和二电子路径都先算这个和，再按目标轨道的广义占据数除法和轨道在标签内出现的位置处理。RMCDHF 应在每次密度权重更新后重建 `S_g`。同一轮内继续根据最新径向函数构造网格势，乘子和轨道重试可以复用已收缩的系数。角系数本身仍由 `rangular` 生成，供各次矩阵装配使用。[矩阵累加](../../src/apps/rmcdhf_mpi/assemble_hamiltonian_block.f90#L281) · [密度计算](../../src/apps/rmcdhf_mpi/csf_density_matrix_element.f90#L48) · [二电子收缩与系数分配](../../src/apps/rmcdhf_mpi/assemble_orbital_potential_coefficients.f90#L467) · [径向势与 MPI 归约](../../src/apps/rmcdhf_mpi/build_orbital_potential_mpi.f90#L37)
+对角化的贡献使用稀疏位置和系数来装配矩阵。势系数还需通过稀疏位置找到行 CSF，再结合列 CSF 求密度矩阵元。对一个 rank 上的积分组 `g = (对称块, T 或 V(k), 积分标签)`，可先累加 `S_g = Σ_(r,s) (2−δ_rs) D_rs A_g,rs`。这里 `D_rs` 由当前混合系数和能级权重决定，`A_g,rs` 是该组角系数。当前的一电子和二电子路径都先算这个和，再按目标轨道的广义占据数除法和轨道在标签内出现的位置处理。RMCDHF 应在每次密度权重更新后重建 `S_g`。同一轮内继续根据最新径向函数构造网格势，乘子和轨道重试可以复用已收缩的系数。角系数本身仍由 `rangular` 生成，供各次矩阵装配使用。[矩阵累加](../../src/apps/rmcdhf_mpi/assemble_hamiltonian_block.f90#L281) · [密度计算](../../src/lib/rmcdhf_common/csf_density_matrix_element.f90#L48) · [二电子收缩与系数分配](../../src/apps/rmcdhf_mpi/assemble_orbital_potential_coefficients.f90#L467) · [径向势与 MPI 归约](../../src/apps/rmcdhf_mpi/build_orbital_potential_mpi.f90#L37)
 
 ### rangular 写出什么
 
