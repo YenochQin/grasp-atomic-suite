@@ -356,6 +356,19 @@ if(Python3_Interpreter_FOUND)
             --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(radiative_transitions_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
+    if(TARGET rwfnestimate AND TARGET rangular AND TARGET rmcdhf AND TARGET rtransition_phase)
+        if(TARGET biorthtransform AND TARGET rtransition)
+            add_test(NAME multielectron_transition_serial COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/test_multielectron_transition.py --bin $<TARGET_FILE_DIR:rtransition>)
+            set_tests_properties(multielectron_transition_serial PROPERTIES TIMEOUT 180)
+        endif()
+        if(TARGET biorthtransform_mpi AND TARGET rtransition_mpi AND MPIEXEC_EXECUTABLE)
+            add_test(NAME multielectron_transition_mpi COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/test_multielectron_transition.py --bin $<TARGET_FILE_DIR:rtransition_mpi>
+                --mpiexec "${MPIEXEC_EXECUTABLE}")
+            set_tests_properties(multielectron_transition_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
+        endif()
+    endif()
 endif()
 
 if(TARGET biorthtransform AND TARGET rtransition AND TARGET rtransition_phase AND Python3_Interpreter_FOUND)

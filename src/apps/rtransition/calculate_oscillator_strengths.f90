@@ -13,7 +13,7 @@ contains
     subroutine calculate_oscillator_strengths(name, paths)
         ! Module dependencies
         use calculation_state_files, only: state_files
-        use mixing_file_format, only: mixing_file, open_mixing_input
+        use mixing_file_format, only: mixing_file
         use transition_basis_blocks, only: transition_csf_basis_ids
         use calculation_file_units, only: lsj_transition_output_unit, summary_output_unit
         use, intrinsic :: iso_fortran_env, only: real64
@@ -40,7 +40,7 @@ contains
         use resize_transition_integral_arrays_interface, only: resize_transition_integral_arrays
         use map_merged_orbitals_interface, only: map_merged_orbitals
         use write_transition_angular_coefficients_interface, only: write_transition_angular_coefficients
-        use read_transition_mixing_coefficients_interface, only: read_transition_mixing_coefficients
+        use read_transition_mixing_coefficients_interface, only: open_transition_mixing_pair, read_transition_mixing_coefficients
         use read_transition_angular_coefficients_interface, only: read_transition_angular_coefficients
 
         ! Module dependencies
@@ -134,9 +134,8 @@ contains
         kka = 1
         do transition_type_index = 1, requested_multipole_count
             unequal_j = different_j_only(requested_multipole_codes(transition_type_index))
-            call open_mixing_input(initial_mixing, paths(1)%mixing, transition_csf_basis_ids(1))
-            ! Positional reads let the two sides share a unit and use independent block indices.
-            if (same_initial_and_final_state) final_mixing = initial_mixing
+            call open_transition_mixing_pair(initial_mixing, final_mixing, paths, transition_csf_basis_ids, &
+                same_initial_and_final_state)
             electron_count = initial_mixing%electron_count
             initial_csf_count = initial_mixing%csf_count
             initial_orbital_count = initial_mixing%orbital_count
@@ -156,12 +155,8 @@ contains
                 call read_transition_mixing_coefficients(initial_mixing, 1)
                 ! lbl
                 icount1 = initial_level_count + icount1
-                ! read the head of the file of mixing coef. for final
-                if (same_initial_and_final_state) then
-                    final_mixing%block = 0
-                else
-                    call open_mixing_input(final_mixing, paths(2)%mixing, transition_csf_basis_ids(2))
-                end if
+                ! Scan every final block for each initial block.
+                final_mixing%block = 0
                 electron_count = final_mixing%electron_count
                 final_csf_count = final_mixing%csf_count
                 final_orbital_count = final_mixing%orbital_count
@@ -312,7 +307,6 @@ contains
                     call dalloc (final_level_parity_signs, "final_level_parity_signs", "calculate_oscillator_strengths")
 
                 end do
-                if (.not. same_initial_and_final_state) close(final_mixing%unit)
                 ! Deallocate storage; this is allocated in READMIX
                 call dalloc (initial_shifted_eigenvalues, "initial_shifted_eigenvalues", "calculate_oscillator_strengths")
                 call dalloc (initial_csf_mixing_coefficients, "initial_csf_mixing_coefficients", "calculate_oscillator_strengths")
@@ -321,6 +315,7 @@ contains
                 call dalloc (initial_level_parity_signs, "initial_level_parity_signs", "calculate_oscillator_strengths")
 
             end do
+            if (.not. same_initial_and_final_state) close(final_mixing%unit)
             close(initial_mixing%unit)
             close(transition_angular_unit)
         end do

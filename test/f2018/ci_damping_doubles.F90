@@ -4,15 +4,19 @@ module ci_fixture
     use eigenstate_expansions, only: csf_mixing_coefficients, shifted_eigenvalues
     implicit none (type, external)
     private
-    public :: shifted_eigenvalues, csf_mixing_coefficients, solves, eigenpairs
+    public :: shifted_eigenvalues, csf_mixing_coefficients, solves, eigenpairs, fixture_mode
+    character(len=16) :: fixture_mode
     integer :: solves = 0
 contains
     subroutine eigenpairs()
         use, intrinsic :: iso_fortran_env, only: real64
         solves = solves + 1
         shifted_eigenvalues = [-2.0_real64, -1.0_real64]
-        if (solves == 1) then
+        if (solves == 1 .or. fixture_mode == "damping") then
             csf_mixing_coefficients(3:6) = [1.0_real64, 0.0_real64, 0.0_real64, 1.0_real64]
+        else if (fixture_mode == "crossing") then
+            ! Energy ordering switches between two diagonal Hamiltonians.
+            csf_mixing_coefficients(3:6) = [0.0_real64, 1.0_real64, 1.0_real64, 0.0_real64]
         else
             csf_mixing_coefficients(3:6) = [0.6_real64, 0.8_real64, -0.8_real64, 0.6_real64]
         end if

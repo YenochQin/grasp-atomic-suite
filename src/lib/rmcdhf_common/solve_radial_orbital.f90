@@ -4,7 +4,7 @@ module solve_radial_orbital_interface
 
     ! Module interface
     private
-    public :: solve_radial_orbital
+    public :: solve_radial_orbital, choose_variation_step
 contains
 
     ! This subroutine  performs  step  2 in Algorithm 5.2 and 5.3 of C
@@ -81,18 +81,17 @@ contains
 
         ! Local declarations
         integer :: solve_iteration, orbital_relativistic_kappa, maximum_solve_iterations, radial_equation_type, &
-            & homogeneous_last_grid_index, inhomogeneous_last_grid_index, i, combined_last_grid_index, &
+            & homogeneous_last_grid_index, inhomogeneous_last_grid_index, combined_last_grid_index, &
             & variation_last_grid_index, combined_variation_last_grid_index, &
-            loc1, loc2, loc, node_count_difference, effective_principal_n
+            node_count_difference, effective_principal_n
         real(real64) :: large_component_values(max_radial_points), small_component_values(max_radial_points), &
             & pv(max_radial_points), qv(max_radial_points)
         real(real64) :: twocsq, elast, tenej, energy_correction, first_oscillation_sign, homogeneous_outward_match_small, &
             & homogeneous_inward_match_small, inhomogeneous_outward_match_small, &
             inhomogeneous_inward_match_small, dnorm, alfa, p0h, origin_slope_parameter, small_component_origin_coefficient, &
                 & qjpov, qjpiv, crnorm, dvnorm, aa, &
-            bb, cc, discr, qq, root1, root2, pmx, apm, pati, abpi, ratio, test1, &
-            test2, dele
-        logical :: check
+            bb, cc, discr, qq, root1, root2, dele
+        logical :: check, step_found
         ! Initialization
         check = .not.suppress_radial_inversion(orbital_index)
         solve_failed = .false.
@@ -278,47 +277,11 @@ contains
                     qq = -0.5_real64*(bb + sign(1.0_real64,bb)*sqrt(discr))
                     root1 = cc/qq
                     root2 = qq/aa
-                    pmx = 0.0_real64
-                    apm = 0.0_real64
-                    do i = 2, matching_grid_index
-                        pati = trial_large_component(i)
-                        if (pati > pmx) then
-                            pmx = pati
-                            loc1 = i
-                        end if
-                        abpi = abs(pati)
-                        if (abpi <= apm) cycle
-                        apm = abpi
-                        loc2 = i
-                    end do
-                    if (pmx /= 0.0_real64) then
-                        ratio = apm/abs(pmx)
-                        if (ratio < 10.0_real64) then
-                            loc = loc1
-                        else
-                            loc = loc2
-                        end if
-                    else
-                        loc = loc2
-                    end if
-                    test1 = trial_large_component(loc) + root1*pv(loc)
-                    test2 = trial_large_component(loc) + root2*pv(loc)
-                    if (test1>0.0_real64 .and. test2<0.0_real64) then
-                        dele = root1
-                    else if (test1<0.0_real64 .and. test2>0.0_real64) then
-                        dele = root2
-                    else if (test1>0.0_real64 .and. test2>0.0_real64) then
-                        if (test1 < test2) then
-                            dele = root1
-                        else
-                            dele = root2
-                        end if
-                    else if (test1<0.0_real64 .and. test2<0.0_real64) then
-                        if (test1 > test2) then
-                            dele = root1
-                        else
-                            dele = root2
-                        end if
+                    call choose_variation_step(trial_large_component(2:matching_grid_index), pv(2:matching_grid_index), &
+                        root1, root2, dele, step_found)
+                    if (.not. step_found) then
+                        solve_failed = .true.
+                        return
                     end if
                 else
                     dele = -bb/(aa + aa)
@@ -377,4 +340,45 @@ contains
         return
         return
     end subroutine solve_radial_orbital
+
+    subroutine choose_variation_step(component, variation, root1, root2, step, found)
+        use, intrinsic :: iso_fortran_env, only: real64
+        real(real64), intent(in) :: component(:), variation(:), root1, root2
+        real(real64), intent(out) :: step
+        logical, intent(out) :: found
+        integer :: i, peak, positive_peak
+        real(real64) :: test1, test2
+
+        step = 0.0_real64
+        found = .false.
+        if (size(component) == 0) return
+        peak = 1
+        positive_peak = 1
+        do i = 2, size(component)
+            if (abs(component(i)) > abs(component(peak))) peak = i
+            if (component(i) > component(positive_peak)) positive_peak = i
+        end do
+        if (abs(component(peak)) <= 0.0_real64) return
+        if (component(positive_peak) > 0.0_real64) then
+            if (abs(component(peak))/component(positive_peak) < 10.0_real64) peak = positive_peak
+        end if
+
+        test1 = component(peak) + root1*variation(peak)
+        test2 = component(peak) + root2*variation(peak)
+        ! Prefer a positive amplitude. Within a common sign, keep the
+        ! smaller magnitude, preserving the original second-root tie break.
+        if (test1 > 0.0_real64 .and. test2 > 0.0_real64) then
+            step = merge(root1, root2, test1 < test2)
+        else if (test1 > 0.0_real64) then
+            step = root1
+        else if (test2 > 0.0_real64) then
+            step = root2
+        else if (test1 < 0.0_real64 .and. test2 < 0.0_real64) then
+            step = merge(root1, root2, test1 > test2)
+        else
+            ! A node at the matching component supplies no positive phase.
+            return
+        end if
+        found = .true.
+    end subroutine choose_variation_step
 end module solve_radial_orbital_interface

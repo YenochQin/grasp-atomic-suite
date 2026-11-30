@@ -54,12 +54,15 @@ contains
         end if
         ! Allocate storage for IENDC(0:NCF)
         call alloc (column_end_positions, 0,  csf_count,"column_end_positions","write_mcp_sparsity"  )
+        if (nonzero_element_count < size(column_end_positions(mpi_rank+1::mpi_process_count))) &
+            error stop "write_mcp_sparsity: missing diagonal entries"
         call alloc (row_indices, nonzero_element_count, "row_indices", "write_mcp_sparsity" )
         !   Analyse data on file 30; set up IENDC and IROW
         ! In multiprocessor environment, iendc of each node will have the
         ! same length (ncf+1); but will have its own part filled. irow is
         ! local, and its length is determined by the local parameter nnonz.
 
+        column_end_positions = 0
         previous_column_end = 0
         previous_column_index = 0
         do i = 1, nonzero_element_count
@@ -72,7 +75,7 @@ contains
         end do
         ! xhh - changed to suits MPI environment as well
         !       IENDC(NCF) = IEND
-        column_end_positions(column_index) = previous_column_end
+        column_end_positions(previous_column_index) = previous_column_end
         ! Sorting complete; rewrite to mcpXXX.30 file
         open(newunit=mcp_append_unit, file=output_file_prefix//".30", status="OLD", form="UNFORMATTED", iostat=io_status&
             , position="APPEND")

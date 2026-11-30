@@ -31,6 +31,7 @@ contains
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use array_memory_management, only: alloc, dalloc
+        use ci_root_phase, only: orient_ci_root
         use atomic_calculation_state, only: requested_level_indices
         use eigenstate_expansions, only: shifted_eigenvalues, csf_mixing_coefficients
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, eigenvector_counts_by_block, highest_selected_level_by_block
@@ -45,7 +46,7 @@ contains
         ! Procedure interfaces
         use basis_csf_two_j_plus_one_interface, only: basis_csf_two_j_plus_one
         use basis_csf_parity_interface, only: basis_csf_parity
-        use blas_lapack_interfaces, only: dcopy, dscal
+        use blas_lapack_interfaces, only: dcopy
         implicit none (type, external)
 
         ! Arguments
@@ -62,10 +63,9 @@ contains
             & submatrix_order_limit, expansion_block_size, &
             lowest_pair_index, highest_pair_index, integer_workspace_size, csf_index, iteration_count, &
             & matrix_vector_product_count, nend, level_index, jstate, &
-            iofset, i, ia, ierr
+            iofset, ierr
         integer, pointer :: integer_workspace(:), selected_pair_indices(:)
-        real(real64) :: eigenvalue_tolerance, coefficient_tolerance, residual_tolerance, amax, wa, &
-            dnfac
+        real(real64) :: eigenvalue_tolerance, coefficient_tolerance, residual_tolerance
         real(real64), pointer :: real_workspace(:), matrix_diagonal(:)
         logical :: solve_high_end
 
@@ -182,24 +182,8 @@ contains
             ! Find the dominant component of each eigenvector
             iofset = block_mixing_offset + csf_count*(jstate - 1)
 
-            amax = 0.0_real64
-            do i = 1, csf_count
-                wa = abs(csf_mixing_coefficients(i+iofset))
-                if (wa <= amax) cycle
-                amax = wa
-                ia = i
-            end do
-            !    Find the angular momentum and parity of the dominant component
-            !
-            ! IATJPO(JSTATE+NCMINPAT) = ITJPO(IA + NCFPAT)
-            ! IASPAR(JSTATE+NCMINPAT) = ISPAR(IA + NCFPAT)
-            !
-            !    Redefine eigenvectors so that the dominant component
-            !    is positive
-            if (csf_mixing_coefficients(ia+iofset) >= 0.0_real64) cycle
-            dnfac = -1.0_real64
-            call dscal (csf_count, dnfac, csf_mixing_coefficients(iofset+1:iofset+(csf_count)), 1)
-
+            call orient_ci_root(csf_mixing_coefficients(iofset+1:iofset+csf_count), symmetry_block_index, &
+                requested_level_indices(jstate+block_eigenvalue_offset), "diagonalization", normalize=.false.)
         end do
 
         return

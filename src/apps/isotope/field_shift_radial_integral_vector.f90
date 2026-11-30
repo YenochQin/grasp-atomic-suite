@@ -20,15 +20,15 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: max_orbitals
         use atomic_calculation_state,            only: pi
-        use radial_grid_state, only: radial_point_count, radial_grid
+        use radial_grid_state, only: radial_grid
         use radial_wavefunctions, only: max_orbitals, radial_large_components, radial_small_components
         implicit none (type, external)
 
         ! Arguments and local declarations
-        real(real64), intent(out) :: orbital_density_profiles(max_orbitals, max_orbitals, radial_point_count)
         integer, intent(in) :: first_orbital, second_orbital
         integer :: radial_index
         integer, intent(in) :: nuclear_grid_point_count
+        real(real64), intent(inout) :: orbital_density_profiles(max_orbitals, max_orbitals, nuclear_grid_point_count)
 
         do radial_index = 2, nuclear_grid_point_count
             orbital_density_profiles(first_orbital,second_orbital,radial_index) = (radial_large_components(radial_index, &

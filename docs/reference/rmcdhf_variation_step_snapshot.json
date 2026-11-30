@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "previous_manifest_sha256": "f47b12b12461ce191ad44804cb7d45edd23f1ea22bb35396591653a040fc9619",
+  "note": "Resolve zero matching amplitudes before applying a variational energy step.",
+  "files": {
+    "src/appl/rmcdhf/solve.f90": {
+      "before_suite_sha256": "69ecd4f4bb8157985a89f9c49f4128ac37c78413587962b419bec7e4e72db5ef",
+      "after_suite_sha256": "ecf8491d772b71d03d6a0b47892514d0ac995881a7a0883f4945ea838f4e08c2"
+    },
+    "src/appl/rmcdhf_mpi/solve.f90": {
+      "before_suite_sha256": "69ecd4f4bb8157985a89f9c49f4128ac37c78413587962b419bec7e4e72db5ef",
+      "after_suite_sha256": "ecf8491d772b71d03d6a0b47892514d0ac995881a7a0883f4945ea838f4e08c2"
+    }
+  }
+}

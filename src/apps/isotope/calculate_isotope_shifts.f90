@@ -26,10 +26,10 @@ contains
         use grasp_parameters,    only: max_orbitals
         use array_memory_management, only: alloc, dalloc
         use debug_output_settings, only: matrix_element_screening_cutoff
-        use atomic_calculation_state, only: electron_mass_u, hartree_to_wavenumber_cm, max_radial_points, nuclear_charge, &
+        use atomic_calculation_state, only: electron_mass_u, hartree_to_wavenumber_cm, nuclear_charge, &
             speed_of_light_cm_per_s
-        use radial_grid_state, only: radial_grid
-        use nuclear_model_parameters_state, only: nuclear_model_parameters
+        use radial_grid_state, only: radial_grid, radial_point_count
+        use nuclear_model_parameters_state, only: nuclear_model_parameters, nuclear_model_parameter_count
         use selected_level_indices, only: active_level_indices, active_level_count
         use level_symmetry_metadata, only: level_parity_signs, level_two_j_plus_one
         use orbital_csf_basis, only: max_orbitals, orbital_count, orbital_kappa
@@ -68,7 +68,7 @@ contains
         use calculate_field_shift_factors_interface, only: calculate_field_shift_factors
         use read_specific_mass_shift_interface, only: read_specific_mass_shift
         use calculate_specific_mass_shift_interface, only: calculate_specific_mass_shift
-        use fit_electron_density_interface, only: fit_electron_density
+        use fit_electron_density_interface, only: fit_electron_density, density_fit_point_count
         use calculate_seltzer_field_shift_factors_interface, only: calculate_seltzer_field_shift_factors
         use read_seltzer_field_shift_factors_interface, only: read_seltzer_field_shift_factors
 
@@ -81,7 +81,6 @@ contains
 
         real(real64), pointer :: field_shift_radial_integral_profiles(:, :, :)
         real(real64), pointer   :: level_electron_density_profiles(:, :)
-        real(real64), pointer     :: electron_density_fit(:)
         real(real64), pointer     :: density_fit_parameters(:, :)
         real(real64), pointer     :: effective_electron_density(:)
         real(real64), pointer     :: density_fit_residual(:)
@@ -92,8 +91,7 @@ contains
             radius_squared_integrals(max_orbitals, max_orbitals), inverse_radius_integrals(max_orbitals, max_orbitals), &
             inverse_radius_squared_integrals(max_orbitals, max_orbitals), &
             leading_nms_integrals(max_orbitals, max_orbitals)
-        real(real64) :: reduced_rank1_angular_element, specific_mass_shift_hz_u, normal_mass_shift_hz_u, &
-            nuclear_density_fit_radius
+        real(real64) :: reduced_rank1_angular_element, specific_mass_shift_hz_u, normal_mass_shift_hz_u
         logical :: yes, yes2, avail_tb, avail_ob
         integer :: i, orbital_index, one_body_cache_mode, two_body_cache_mode, &
             nuclear_density_grid_point_count, cache_status
@@ -104,22 +102,14 @@ contains
         write(*,*) "calculate_isotope_shifts: Execution Begins ..."
         write(*,*) "-------------------------------"
 
-        ! Determine point end point NRNUC for density fit
-        nuclear_density_fit_radius = nuclear_model_parameters(1)+2.0_real64*log(3.0_real64)*nuclear_model_parameters(2)
-        ! PARM(1) - Fermi parameter c
-        ! PARM(2) - Fermi parameter a
-        do i=1,max_radial_points
-            if(radial_grid(i+1)>nuclear_density_fit_radius.and.radial_grid(i)<=nuclear_density_fit_radius) then
-                nuclear_density_grid_point_count = i+1
-                exit
-            end if
-        end do
+        write(*,*) " Compute higher order field shift electronic factors?"
+        yes2 = read_yes_no ()
 
-        ! Allocate memory
-
+        nuclear_density_grid_point_count = 0
+        if (yes2) nuclear_density_grid_point_count = density_fit_point_count(radial_grid(:radial_point_count), &
+            nuclear_model_parameter_count, nuclear_model_parameters)
         allocate( level_electron_density_profiles(active_level_count,nuclear_density_grid_point_count), &
             & field_shift_radial_integral_profiles(max_orbitals,max_orbitals,nuclear_density_grid_point_count) )    ! JE ADD
-        allocate( electron_density_fit(nuclear_density_grid_point_count) )                                   ! JE ADD
 
         field_shift_radial_integral_profiles(:,:,:) = 0.0_real64                                      ! JE ADD
         level_electron_density_profiles(:,:) = 0.0_real64                                        ! JE ADD
@@ -153,9 +143,6 @@ contains
         end do
 
         ! Calculate all integrals needed for the volume shift calc.
-
-        write(*,*) " Compute higher order field shift electronic factors?"
-        yes2 = read_yes_no ()
 
         do i = 1,orbital_count
             do orbital_index = 1,orbital_count

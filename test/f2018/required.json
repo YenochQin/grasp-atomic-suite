@@ -17,6 +17,8 @@
       ],
       "tests": [
         "core_quadrature",
+        "f2018_isodata_input",
+        "f2018_strict_warning_boundaries",
         "shared_grid_capacity",
         "rdensity_natural_orbitals",
         "grasp_grid_patcher",
@@ -48,6 +50,7 @@
         "f2018_first_sweep_driver",
         "f2018_matrix_warnings_driver",
         "f2018_ci_damping_rmcdhf",
+        "f2018_ci_zero_norm_rmcdhf",
         "f2018_davidson_contracts",
         "f2018_davidson_early",
         "f2018_davidson_cluster",
@@ -85,6 +88,7 @@
         "hyperfine_constants_serial",
         "isotope_shifts_serial",
         "lande_factors_serial",
+        "multielectron_transition_serial",
         "radiative_transitions_serial",
         "radiative_transitions_phase",
         "rdensity_serial_regression",
@@ -158,6 +162,7 @@
       ],
       "targets": [],
       "tests": [
+        "multielectron_transition_mpi",
         "rdensity_mpi_1",
         "rdensity_mpi_2",
         "rdensity_mpi_4",
@@ -176,7 +181,8 @@
       "tests": [
         "f2018_ci_damping_rmcdhf_mpi_1",
         "f2018_ci_damping_rmcdhf_mpi_2",
-        "f2018_ci_damping_rmcdhf_mpi_4"
+        "f2018_ci_damping_rmcdhf_mpi_4",
+        "f2018_ci_zero_norm_rmcdhf_mpi"
       ]
     },
     {

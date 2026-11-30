@@ -4,8 +4,26 @@ module fit_electron_density_interface
 
     ! Module interface
     private
-    public :: fit_electron_density
+    integer, parameter :: first_fit_point = 10
+    public :: fit_electron_density, density_fit_point_count
 contains
+
+    integer function density_fit_point_count(grid, parameter_count, parameters) result(count)
+        use, intrinsic :: iso_fortran_env, only: real64
+        real(real64), intent(in) :: grid(:), parameters(2)
+        integer, intent(in) :: parameter_count
+        real(real64) :: radius
+
+        if (parameter_count /= 2) error stop "Higher order field shift requires a Fermi nucleus"
+        radius = parameters(1) + 2.0_real64*log(3.0_real64)*parameters(2)
+        do count = 2, size(grid)
+            if (grid(count-1) <= radius .and. radius < grid(count)) then
+                if (count < first_fit_point+4) error stop "Too few active radial points for the field shift density fit"
+                return
+            end if
+        end do
+        error stop "Field shift density fit radius is outside the active radial grid"
+    end function density_fit_point_count
 
     !      Fits polynomial b1 + b2r^2 b3r^3 + b4r^4 to (r,rho) electron
     !      density data using least squares method
@@ -18,19 +36,19 @@ contains
         !  Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use atomic_calculation_state,            only: pi,femtometer_to_bohr,speed_of_light_cm_per_s,hartree_to_wavenumber_cm
-        use grasp_parameters,    only: max_radial_points, radial_workspace_capacity
+        use grasp_parameters,    only: radial_workspace_capacity
         implicit none (type, external)
 
         ! Arguments and local declarations
+        integer, intent(in) :: nuclear_density_point_count
         real(real64) :: xvec(radial_workspace_capacity)
-        real(real64) :: yvec(max_radial_points)
+        real(real64) :: yvec(nuclear_density_point_count)
         real(real64) :: p(5)
         real(real64) :: f(6)
         real(real64) :: par(2)
         real(real64) :: z, rho, res
-        integer      :: nuclear_density_point_count
         real(real64) :: x(radial_workspace_capacity)
-        real(real64) :: y(max_radial_points), w(max_radial_points)
+        real(real64) :: y(nuclear_density_point_count), w(nuclear_density_point_count)
         real(real64)  :: m(3, 3), mi(3, 3), c(3, 3), ci(3, 3)
         real(real64)    :: dr2(4)
         real(real64)    :: rm(3), pm(3), b(3)
@@ -51,7 +69,7 @@ contains
         ! SINCE FIRST FEW DATA POINTS IN DENSITY ARE NOT RELIABLE DUE TO DIVISION WITH SMALL
         ! R^2 VALUES (STAGGERING IS SEEN), NMIN IS THE FIRST POINT TO BE USED IN THE SUBSEQUENT LEAST SQUARES FIT
 
-        nmin = 10
+        nmin = first_fit_point
 
         ! SETS NMAX IN FIT TO NR
         nmax = nuclear_density_point_count

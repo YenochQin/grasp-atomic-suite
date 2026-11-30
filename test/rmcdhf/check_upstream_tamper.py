@@ -15,6 +15,8 @@ from check_upstream import (
     APP_SYMBOLS_SNAPSHOT,
     AUDITED_NAMES_SNAPSHOT,
     BASIS_OWNERSHIP_SNAPSHOT,
+    CI_ROOT_PHASE_SNAPSHOT,
+    VARIATION_STEP_SNAPSHOT,
     COULOMB_INITIALIZATION_SNAPSHOT,
     DIAGNOSTIC_LABELS_SNAPSHOT,
     MCP_COLUMN_BOUNDS_SNAPSHOT,
@@ -59,6 +61,8 @@ def main() -> None:
             for name in manifest["files"] if name not in removed
         ]
         paths += [root / name for name in mcp_snapshot["added"]]
+        phase = json.loads((root / CI_ROOT_PHASE_SNAPSHOT).read_text())
+        paths += [root / name for name in phase["added"]]
         paths += list((root / "docs/reference").glob("rmcdhf_*.json"))
         for source in paths:
             target = work / source.relative_to(root)
@@ -100,6 +104,9 @@ def main() -> None:
                          SHARED_PROCEDURES_SNAPSHOT,
                          SERIAL_MCP_IDENTITY_SNAPSHOT,
                          MCP_COLUMN_BOUNDS_SNAPSHOT,
+                         CI_ROOT_PHASE_SNAPSHOT,
+                         VARIATION_STEP_SNAPSHOT,
+                         "src/lib/rmcdhf_common/ci_root_phase.f90",
                          "src/apps/rmcdhf_mpi/mcp_density_contractions.f90",
                          "docs/reference/rmcdhf_grasp_mpi_naming_snapshot.json",
                          "docs/reference/rmcdhf_grasp_shared_naming_snapshot.json",
@@ -135,7 +142,7 @@ def main() -> None:
                             RADIAL_STREAM_SNAPSHOT, MIXING_STREAM_SNAPSHOT, SPARSE_STORAGE_SNAPSHOT,
                             BASIS_OWNERSHIP_SNAPSHOT, STATE_INPUT_SNAPSHOT, NAMED_MCP_SNAPSHOT,
                             COULOMB_INITIALIZATION_SNAPSHOT, SHARED_PROCEDURES_SNAPSHOT, SERIAL_MCP_IDENTITY_SNAPSHOT,
-                            MCP_COLUMN_BOUNDS_SNAPSHOT):
+                            MCP_COLUMN_BOUNDS_SNAPSHOT, CI_ROOT_PHASE_SNAPSHOT, VARIATION_STEP_SNAPSHOT):
                 snapshot = json.loads(original)
                 name = next(iter(read_snapshot(target)["files"]))
                 snapshot["files"][name]["after_suite_sha256"] = "0" * 64

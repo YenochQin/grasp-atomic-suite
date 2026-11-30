@@ -38,6 +38,8 @@ COULOMB_INITIALIZATION_SNAPSHOT = Path("docs/reference/rmcdhf_coulomb_initializa
 SHARED_PROCEDURES_SNAPSHOT = Path("docs/reference/rmcdhf_shared_procedures_snapshot.json")
 SERIAL_MCP_IDENTITY_SNAPSHOT = Path("docs/reference/rmcdhf_serial_mcp_identity_snapshot.json")
 MCP_COLUMN_BOUNDS_SNAPSHOT = Path("docs/reference/rmcdhf_mcp_column_bounds_snapshot.json")
+CI_ROOT_PHASE_SNAPSHOT = Path("docs/reference/rmcdhf_ci_root_phase_snapshot.json")
+VARIATION_STEP_SNAPSHOT = Path("docs/reference/rmcdhf_variation_step_snapshot.json")
 
 
 ACTIVE_SOLVERS = ("rmcdhf", "rmcdhf_mpi")
@@ -550,6 +552,23 @@ def main(root: Path) -> None:
         previous_digest = reviewed_migration[name]["after_suite_sha256"] if name in reviewed_migration else added[name]
         assert record["before_suite_sha256"] == previous_digest, name
     reviewed_migration |= bounds["files"]
+
+    phase = json.loads((root / CI_ROOT_PHASE_SNAPSHOT).read_text())
+    assert phase["schema_version"] == 1
+    assert phase["previous_manifest_sha256"] == hashlib.sha256((root / MCP_COLUMN_BOUNDS_SNAPSHOT).read_bytes()).hexdigest()
+    for name, record in phase["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= phase["files"]
+    assert set(phase["added"]) == {"src/lib/rmcdhf_common/ci_root_phase.f90"}
+    added.update(phase["added"])
+
+    variation = read_snapshot(root / VARIATION_STEP_SNAPSHOT)
+    assert variation["schema_version"] == 1
+    assert variation["previous_manifest_sha256"] == hashlib.sha256((root / CI_ROOT_PHASE_SNAPSHOT).read_bytes()).hexdigest()
+    assert set(variation["files"]) == {f"src/appl/{solver}/solve.f90" for solver in ACTIVE_SOLVERS}
+    for name, record in variation["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= variation["files"]
 
     actual = {
         path

@@ -478,13 +478,12 @@ contains
                     & two_ls_term_j,n1,lower_j_partner_two_quasispin,lower_j_partner_two_term_j,upper_j_partner_two_quasispin, &
                         & upper_j_partner_two_term_j)
             end if
-        else if (two_ls_term_l == 0)  then
-            if (two_ls_term_s == two_ls_term_j .and. lower_partner_orbital_two_j == 1 .and. nn == n1)  then
-                coefficient_value = one
-            else if (two_ls_term_s == two_ls_term_j .and. upper_partner_orbital_two_j == 1 .and. nn == n2)  then
-                coefficient_value = one
-            else
-                coefficient_value = zero
+        else if (two_ls_term_l == 0) then
+            ! The single j=1/2 partner carries the full electron occupation.
+            if (two_ls_term_s == two_ls_term_j) then
+                if (lower_partner_orbital_two_j == 1 .and. lower_j_partner_occupation == subshell_occupation) &
+                    coefficient_value = one
+                if (upper_partner_orbital_two_j == 1 .and. lower_j_partner_occupation == 0) coefficient_value = one
             end if
         else
             stop "ls_jj_recoupling_coefficient: program stop A."

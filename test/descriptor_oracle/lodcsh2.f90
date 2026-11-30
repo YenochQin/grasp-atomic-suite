@@ -170,6 +170,7 @@ contains
 !   angular momentum quantum numbers
 !
          loc = len_trim(str)
+         if (loc == 0) goto 26
          recl = str(loc:loc)
          if (recl == "+") then
             isparc = 1
@@ -183,7 +184,7 @@ contains
          loc = loc - 1
 !
          call parsjl (2, ncore, str, loc, jx, njx, ierr)
-         if (ierr /= 0) goto 26
+         if (ierr /= 0 .or. njx == 0) goto 26
 !
 !   Set the occupation and subshell quantum number array elements
 !   in IQ, JQS for the core subshells
@@ -457,6 +458,6 @@ contains
    29 continue
       close(nfile)
 
-      stop
+      error stop "Invalid CSF text record"
       end subroutine lodcsh2
 end module lodcsh2_i

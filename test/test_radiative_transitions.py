@@ -416,6 +416,24 @@ def nickel(work: Path, binary: Path, launcher: list[str]) -> None:
         k: v for k, v in lines.items() if k[0].j != k[1].j
     }
 
+    # A same-state CI run takes both cursors from the original .cimix.
+    ci_mix = work / f"{state}.cimix"
+    payload = (work / f"{state}.mix").read_bytes()
+    ci_answers = f"y\ny\n{state}\n{state}\nM1,E2\nn\nn\n"
+    directory_count_offset = struct.calcsize("<8s2q")
+    zero_blocks = bytearray(payload)
+    struct.pack_into("<q", zero_blocks, directory_count_offset, 0)
+    for malformed, message in (
+        (zero_blocks, "Invalid mixing stream counts"),
+        (payload[:112], "Truncated mixing block directory or level table"),
+    ):
+        ci_mix.write_bytes(malformed)
+        execute(binary, work, ci_answers, launcher, native=True, failure=message)
+    ci_mix.write_bytes(payload)
+    execute(binary, work, ci_answers, launcher, native=True)
+    ci_report = work / report.name.replace(".mcdhf.", ".ci.")
+    assert read_report(ci_report, signed) == lines
+
 
 def check_lsj_level_counts(work: Path, binary: Path, launcher: list[str]) -> None:
     def level(position: int, j: str, parity: str, energy: float, label: str) -> str:

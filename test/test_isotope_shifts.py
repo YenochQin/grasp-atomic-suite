@@ -222,6 +222,21 @@ def one_electron(work: Path, ris: Path, fical: Path, mpi: list[str]) -> None:
         )
 
 
+def check_density_fit_grid(work: Path, ris: Path, mpi: list[str]) -> None:
+    nickel_input(work)
+    path = work / "isodata"
+    original = path.read_text().splitlines()
+    for case, message in (("point", "requires a Fermi nucleus"), ("short", "Too few active radial points")):
+        lines = original.copy()
+        if case == "point":
+            lines[3] = "0"
+        else:
+            lines[5], lines[7] = "0.0001", "0.002"
+        path.write_text("\n".join(lines) + "\n")
+        run(work, ris, mpi, "y\ntest\nn\ny\nn\n", case, error=message)
+        run(work, ris, mpi, "y\ntest\nn\nn\nn\n", case + "-contact")
+
+
 def reject_wrong_mixing_symmetry(work: Path, ris: Path, mpi: list[str]) -> None:
     ls_input(work)
     mixing = work / "test.mix"
@@ -272,7 +287,7 @@ def reject_damaged_reports(work: Path, fical: Path) -> None:
         assert not (work / "test.bad.fi").exists()
 
 
-def nickel(work: Path, ris: Path, rci: Path, fical: Path, mpi: list[str]) -> None:
+def nickel_input(work: Path) -> None:
     work.mkdir()
     for name in (
         "isodata",
@@ -282,6 +297,10 @@ def nickel(work: Path, ris: Path, rci: Path, fical: Path, mpi: list[str]) -> Non
         "test_header.toml",
     ):
         shutil.copyfile(DATA / name, work / name)
+
+
+def nickel(work: Path, ris: Path, rci: Path, fical: Path, mpi: list[str]) -> None:
+    nickel_input(work)
     for ci in (False, True):
         if ci:
             answers = (
@@ -384,6 +403,7 @@ def main() -> None:
     mpi = [args.mpiexec, "-n", "2"] if args.mpiexec else []
     with tempfile.TemporaryDirectory(prefix="ris-") as tmp:
         one_electron(Path(tmp) / "ls", args.ris.resolve(), args.fical.resolve(), mpi)
+        check_density_fit_grid(Path(tmp) / "fit-grid", args.ris.resolve(), mpi)
         reject_wrong_mixing_symmetry(Path(tmp) / "wrong-j", args.ris.resolve(), mpi)
         nickel(
             Path(tmp) / "ni",

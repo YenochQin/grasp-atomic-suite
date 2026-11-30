@@ -36,18 +36,18 @@ contains
         real(real64), intent(in) :: small_component_values(max_radial_points)
 
         ! Local declarations
-        integer :: mtph, i, k
+        integer :: mtph, i
         real(real64) :: eh, pzh, result, result1
         ! Set up the hydrogenic orbital
         call evaluate_dirac_coulomb_orbital (principal_n, kappa, effective_nuclear_charge, eh, pzh, &
             hydrogenic_large_component, hydrogenic_small_component, mtph)
         ! Compute the overlap
-        integration_last_index = min(mtph,last_radial_index)
-        do i = 2, integration_last_index
+        integration_last_index = 0
+        do i = 2, min(mtph,last_radial_index)
             if (radial_grid_derivative(i) > 0.0219_real64) cycle
-            k = i
+            integration_last_index = i
         end do
-        integration_last_index = k
+        if (integration_last_index == 0) error stop "radial_density_ratio: no radial point within the density cutoff"
         radial_workspace_a(1) = 0.0_real64
         radial_workspace_a(2:integration_last_index) = &
             (large_component_values(2:integration_last_index)*large_component_values(2:integration_last_index)+ &
@@ -60,6 +60,7 @@ contains
             hydrogenic_small_component(2:integration_last_index)*hydrogenic_small_component(2:integration_last_index))* &
                 radial_grid_derivative(2:integration_last_index)
         call integrate_radial_grid (result1)
+        if (.not. (result1 > 0.0_real64)) error stop "radial_density_ratio: no positive reference density integral"
         radial_density_ratio = result/result1
         return
     end function radial_density_ratio
