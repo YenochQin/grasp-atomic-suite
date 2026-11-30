@@ -1,4 +1,4 @@
-"""One-electron E1/M1 transitions from biorthogonalization through the published line list."""
+"""Check radiative line lists against one-electron multipoles and a nickel fixture."""
 
 from __future__ import annotations
 
@@ -50,6 +50,11 @@ def radial(
             large = (2 - r) * common
             derivative = (r / 2 - 2) * common
             origin = 1 / math.sqrt(2)
+        elif (n, kappa) == (4, -4):
+            # Circular 4f_7/2: P = N r^4 exp(-r/4), Q = -P/(8c).
+            origin = 1 / math.sqrt(2**9 * math.factorial(8))
+            large = origin * r**4 * math.exp(-r / 4)
+            derivative = -large / 4
         else:
             common = r * math.exp(-r / 2) / math.sqrt(24)
             large = r * common
@@ -361,6 +366,74 @@ def regression(root: Path, binary: Path, launcher: list[str]) -> None:
     assert not list(work.rglob("4.left.right.rtransition.*.angular.cache"))
 
 
+def higher_multipoles(work: Path, binary: Path, launcher: list[str]) -> None:
+    work.mkdir()
+    (work / "isodata").write_text(ISOTOPE)
+    csf = work / "atom.c"
+    csf.write_text(
+        "Core subshells:\n\nPeel subshells:\n  1s   2p   4f\nCSF(s):\n"
+        "  1s ( 1)\n      1/2\n       1/2+\n *\n"
+        "  2p ( 1)\n      3/2\n       3/2-\n *\n"
+        "  4f ( 1)\n      7/2\n       7/2-\n"
+    )
+    descriptors(csf)
+    orbitals = [radial(n, -n) for n in (1, 2, 4)]
+    write_radial_stream(work / "atom.wfn", GRID, orbitals)
+
+    # Long-wave reduced moments for the two allowed lines. The radial
+    # integrals are analytic: integral(r^m exp(-a r) dr) = m! / a^(m+1).
+    norm_4f = 1 / math.sqrt(2**9 * math.factorial(8))
+    e3 = math.sqrt(8 / 7) * 2 * norm_4f * math.factorial(8) / 1.25**9
+    m2 = math.sqrt(4 / 5) * 1.5 * 2 / math.sqrt(24) * math.factorial(5) / 1.5**6
+    signed = binary.name == "rtransition_phase"
+    suffix = ".phase" if signed else ""
+    reference_elements = {}
+    for case, scale, phase in (("full", 1, 1), ("half", 0.5, 1), ("flip", 1, -1)):
+        blocks = [
+            Block(2 * n - 1, parity, 1, [1], [-scale / (2 * n**2)],
+                  struct.pack("<d", phase if n == 1 else 1))
+            for n, parity in ((1, 1), (2, -1), (4, -1))
+        ]
+        write_stream(work / "atom.mix", 1, 3, blocks, work / "atom_desc.parquet")
+        execute(binary, work, "y\nn\natom\natom\nE3,M2\nn\n", launcher, native=True)
+        report = work / f"atom.atom.mcdhf.transition{suffix}"
+        lines = read_report(report, signed)
+        lower = Level("f", 1, "1/2", "+")
+        expected = {
+            (Level("f", 1, j, "-"), lower, multipole, gauge)
+            for j, multipole, gauge in (("7/2", "E3", "B"), ("7/2", "E3", "C"), ("3/2", "M2", "M"))
+        }
+        assert set(lines) == expected, lines
+        for (_, _, multipole, gauge), line in lines.items():
+            rank, n = (3, 4) if multipole == "E3" else (2, 2)
+            gap = scale * (0.5 - 0.5 / n**2)
+            close(line.energy, gap * KAYSERS, rel=0, absolute=0.0051)
+            # At fixed orbitals the leading Coulomb moment carries the
+            # ratio of the orbital energy difference to the imposed gap.
+            moment = {"M": m2, "B": e3, "C": e3 / scale}[gauge]
+            close(line.strength, moment**2, rel=2e-4)
+            # A and gf have different powers of the photon frequency.
+            double_factorial = math.prod(range(1, 2 * rank + 2, 2))
+            factor = (2 * rank + 1) * (rank + 1) / (rank * double_factorial**2)
+            if gauge == "M":
+                factor /= 4 * C**2
+            close(line.gf, line.strength * factor * gap * (gap / C)**(2 * rank - 2))
+            upper_weight = 2 * n  # j = n - 1/2 for these circular orbitals
+            close(line.rate, 2 * line.strength * factor * AU_RATE / upper_weight * (gap / C)**(2 * rank + 1))
+            if signed:
+                assert line.element is not None
+                close(line.element**2, line.strength)
+                # With all input CSFs positive the phase entry point at
+                # b4ca4e49 prints positive E3 (both gauges) and M2.
+                assert math.copysign(1, line.element) == phase
+                if case == "full":
+                    reference_elements[gauge] = line.element
+                elif case == "flip":
+                    close(line.element, -reference_elements[gauge])
+        report.rename(work / f"{case}{suffix}.report")
+        (work / "atom.mix").rename(work / f"{case}.mix")
+
+
 def nickel(work: Path, binary: Path, launcher: list[str]) -> None:
     work.mkdir()
     data = Path(__file__).resolve().parents[1] / "data"
@@ -481,6 +554,7 @@ def main() -> None:
         regression(root, args.binary.resolve(), launcher)
         check_lsj_level_counts(root / "strong", args.binary.resolve(), launcher)
         nickel(root / "ni", args.binary.resolve(), launcher)
+        higher_multipoles(root / "multipoles", args.binary.resolve(), launcher)
 
 
 if __name__ == "__main__":

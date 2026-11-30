@@ -125,7 +125,7 @@
 
 ## b4ca4e49 整合版 Linux 定向验收
 
-2026-11-30，将默认告警预算与 MPI MCP 批量读取整合后的 Linux 复验固定到 `b4ca4e49d5c3c9bfe6730d129001a17cb36300f0`。该提交与 `f9bf389f` 之间只有文档变更。原 24 配置离线包在工作区 `temp/plan-0004/plan-0004-integration-b4ca4e49.tar.gz`，SHA-256 为 `2bfd0675b097f7cb3c416f49b12bc2bbc0743fb2d9729bc91a5cb15e73e13414`。本机已验证包内清单、固定 Git 树的离线还原、三份 MPI MCP 源码的摘要及失败回传路径。另用上轮回传件核对 24 组预期测试名和 16 组默认预算的历史回放。离线包对应固定提交，[整合源码范围](../plans/plan-0004-f2018-follow-up-validation.md#p1--默认告警预算与-mpi-mcp-批量读取复验)
+2026-11-30，将默认告警预算与 MPI MCP 批量读取整合后的 Linux 复验固定到 `b4ca4e49d5c3c9bfe6730d129001a17cb36300f0`。该提交与 `f9bf389f` 之间只有文档变更。原 24 配置离线包在工作区 `temp/plan-0004/plan-0004-integration-b4ca4e49.tar.gz`，SHA-256 为 `2bfd0675b097f7cb3c416f49b12bc2bbc0743fb2d9729bc91a5cb15e73e13414`。本机已验证包内清单、固定 Git 树的离线还原、三份 MPI MCP 源码的摘要及失败回传路径。另用上轮回传件核对 24 组预期测试名和 16 组默认预算的历史回放。离线包对应固定提交，本轮新增的高多极与多文件能级用例另有本机记录。[整合源码范围](../plans/plan-0004-f2018-follow-up-validation.md#p1--默认告警预算与-mpi-mcp-批量读取复验)
 
 本轮使用增量包 `temp/plan-0004/plan-0004-mcp-audit-b4ca4e49.tar.gz`，SHA-256 为 `8f9cdaa645bf3124f66e43e9b8e5092687f093cab9ad6d0daf60764ee7b592d4`。目标机沿用 GNU Fortran 16.2.1、Open MPI 和 LP64 OpenBLAS。矩阵执行器只构建 `audit-s1-m1-c0-o0`，核对该配置的完整告警预算；CTest 只运行 `rmcdhf_mcp_paths` 和 `state_workflow_mpi`。包内 `test-scope.md` 逐项列明 148 个测试的保留或省略依据，上轮 Linux 次数已与 24 份 JUnit 核对。目标机回传报告记录 `targeted_checks_passed`，两项 JUnit 均已执行并通过。本轮范围为单配置定向验收，报告记录 `full_matrix_acceptance=false`。[本轮选择依据](../plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序) · [矩阵执行器](../../test/f2018/matrix.py)
 

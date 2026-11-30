@@ -14,7 +14,7 @@
 
 开发分支在 `f9bf389f` 采用已签收的 `2224205d` 快照作为默认告警预算，并纳入 MPI 自旋角系数批量读取改动。3 个受影响的源文件已在 macOS 完成定向复验，8 个严格配置的告警符合预算，12 个 MPI 配置共通过 96/96 项次 CTest。本轮 Linux 增量验收集中在一个 Audit 配置。[批量读取与整合复验](#p1--默认告警预算与-mpi-mcp-批量读取复验)
 
-2026-11-30，`b4ca4e49` 在 Linux x86_64 通过了一个 Audit 配置的默认告警预算和两项 MPI 自旋角系数回归。[整合版复验](../reviews/evidence-0038-candidate-matrix.md#b4ca4e49-整合版-linux-定向验收)
+2026-11-30，`b4ca4e49` 的生产程序在本机通过单电子 E3、M2 非零矩阵元和 `rlevels` 多文件能级对照。Check、Release 各通过 4 项定向 CTest。同一提交在 Linux x86_64 通过了一个 Audit 配置的默认告警预算和两项 MPI 自旋角系数回归。[高多极实测](../reviews/evidence-0028-radiative-transition-lines.md#单电子-e3-和-m2-非零谱线) · [多文件能级](#p2--rlevels-多文件能级与标签) · [整合版复验范围](../reviews/evidence-0038-candidate-matrix.md#b4ca4e49-整合版-linux-定向验收)
 
 ## 当前基线和优先级
 
@@ -304,7 +304,7 @@ Zn I AS1 的 14,551 个 CSF 分成四个偶宇称块，按统计权重优化七�
 | 全相互作用 | 15、3、6、1 | 2、10、12、5、0 | 0 |
 | 一阶限制，零阶 CSF 数 `[1, 2, 1, 1]` | 9、3、5、1 | 1、7、7、4、0 | 0 |
 
-一阶限制从全相互作用结果中只移除 7 个两侧均为一阶 CSF 的非对角位置及其贡献。独立解析对照覆盖 `2s 3s` 的 `J=0`、`J=1` 库仑交换系数 `+1`、`−1`，`2s² ↔ 3s²` 的 `+1`，以及 `2s² ↔ 2s 3s (J=0)` 的一体 `+√2` 和闭壳层交换 `−√2`。两种构建的解析最大绝对差为 `4.44e-16`。串行多块按通道续写和 MPI 索引分片均完整读回。中断后续算仍无可用入口。[生成和续写路径](../implemented/design-0017-rangular-flow-and-state.md)
+一阶限制从全相互作用结果中只移除 7 个两侧均为一阶 CSF 的非对角位置及其贡献。独立解析对照覆盖 `2s 3s` 的 `J=0`、`J=1` 库仑交换系数 `+1`、`−1`，`2s² ↔ 3s²` 的 `+1`，以及 `2s² ↔ 2s 3s (J=0)` 的一体 `+√2` 和闭壳层交换 `−√2`。两种构建的解析最大绝对差为 `4.44e-16`。串行多块按通道续写和 MPI 索引分片均完整读回。这项验收覆盖一次运行中连续写出多个对称块。作业中断时按[本计划的重跑约定](#剩余验收与执行顺序)处理。[生成和续写路径](../implemented/design-0017-rangular-flow-and-state.md)
 
 两种配置各通过 19 项相关 CTest，覆盖串行复用开关、MPI 描述符与空分片、自旋角系数通道及串行和 MPI RMCDHF 的合法读回。索引分片回归拒绝同尺寸异序基组、错误 rank、不同批次以及缺失或截断分片。本机的构建日志、`check-ctest.log` 和 `release-ctest.log` 在工作区 `temp/tests/angular-p1.9OOJw8/`。[串行复用回归](../../test/rangular/test_reuse.py) · [MPI 路径回归](../../test/test_rmcdhf_mcp_paths.py) · [状态工作流](../../test/test_state_workflow.py)
 
@@ -443,13 +443,17 @@ EOL 初始求解保存本轮根并跳过阻尼。从第二次求解起，先取�
 | `rmcdhf`、`rmcdhf_mpi` · P0 首轮夹具，P1 多根 | 分别冻结 EOL 根、权重、初始轨道、变化轨道、阻尼和停止参数。跟踪每块矩阵装配、每轮混合更新、轨道更新次序以及缓存或收缩失效条件。[SCF 状态及顺序](../implemented/design-0019-rmcdhf-flow-and-state.md) | 每个变体保存同输入下的固定轮次轨迹与独立收敛轨迹。逐轮核对能量、根与权重、系数、残差、P/Q 和停止原因。MPI 分别生成与本次 rank 布局匹配的自旋角系数，记录各 rank 峰值内存。 |
 | `rci`、`rci_mpi` · P0 续算通过，P1 生产规模验收完成 | 小稠密块、解析存储分支及 Ni I 六种算符设置已通过。Zn I AS6 `J=0` 块通过串行和 MPI 1 rank 默认磁盘冷启动与完整续算，以及 MPI 4 ranks 默认稀疏内存冷启动与完整续算。Zn I AS6 `J=1` 块通过目标布局的单节点 8-rank 默认磁盘运行，对照同机 4-rank 独立冷启动。Zn XXIX 的 4-rank 默认 Davidson 稠密内存和 Zn I AS1 的 4-rank 多块部分续算均通过。[生产规模实测](#p1--zn-i-as6-生产规模-rci) · [MPI 磁盘运行](#p1--zn-i-as6-8-rank-mpi-磁盘运行) · [MPI 稠密内存](#p1--zn-xxix-mpi-稠密内存) · [多块部分续算](#p1--zn-i-as1-mpi-多块部分续算) · [Breit 回归](../../test/rci_breit.py) | 已核对分支、读回或补算、逐根能量与系数、归一化残差及逐 rank 资源，保存了最大差异的块、根和元素位置。 |
 | `biorthtransform`、`biorthtransform_mpi` · P1 本机解析验收完成 | 正逆序、不等维、非法顺序、奇异重叠有生产入口回归。复用角缓存前校验来源基组、κ 分组、选定 J 和 rank 身份。[解析验收](../reviews/evidence-0027-biorthogonal-states-and-cache.md) | 已核对交叉重叠、补偿后波函数、单位算符矩阵元及混合流的来源摘要。单侧独有 κ 组已在单电子跃迁流水线补验。两套独立优化的多电子轨道已完成系数补偿、两电子态重建与 E1 端到端对照。[多电子实测](#p1--多电子双正交与跃迁端到端对照) |
-| `rtransition`、`rtransition_mpi`、`rtransition_phase` · P1 本机验收，P2 按需去重 | 单电子固定输入已覆盖允许、禁戒、弱线和相位约定。角缓存识别两套基组、多极、J 筛选及进程布局。[谱线验收](../reviews/evidence-0028-radiative-transition-lines.md) | 已复核 E1 两规范、M1、频率因子，Ni I 的 M1 和 E2，以及类氦 Ni XXVII 独立初末态的带符号 E1 矩阵元。更高多极的非零矩阵元和生产模型的物理收敛另行验证。 |
+| `rtransition`、`rtransition_mpi`、`rtransition_phase` · P1 本机验收，P2 按需去重 | 单电子固定输入已覆盖允许、禁戒、弱线和相位约定。角缓存识别两套基组、多极、J 筛选及进程布局。[谱线验收](../reviews/evidence-0028-radiative-transition-lines.md) | 已复核 E1 两规范、M1、频率因子，Ni I 的 M1 和 E2，以及类氦 Ni XXVII 独立初末态的带符号 E1 矩阵元。单电子非零 E3 两规范及 M2 已通过解析长波、能差和相位对照。生产模型的物理收敛按算例验证。 |
 | `gj`、`gj_mpi` · P1 本机验收完成 | 已验证三个单电子 LS 态、Ni I 的 MCDHF 与固定轨道 CI，并按对称块和向量重叠匹配九根。[Landé 因子实测](../reviews/evidence-0029-lande-g-factors.md) | 已核对七个 J>0 态的普通项、反常磁矩修正及总和。覆盖根重排、缺选根、整体相位和空 rank，已对照两个算符的局部矩阵元和归约。 |
 | `rhfs`、`rhfs_mpi` · P1 本机验收完成 | 已核对核矩缩放、零自旋、工作区释放和 Ni I 同对称块态匹配。[超精细结构实测](../reviews/evidence-0030-hyperfine-constants.md) | MCDHF、纯 Coulomb 及 Coulomb+Breit CI 已覆盖 ΔJ=0、1、2。翻转单态符号后复原带符号矩阵元，分别对照 MHz 常数、Hartree 矩阵元与各 rank 的五路张量贡献。 |
 | `ris4`、`ris4_mpi`、`fical` · P1 本机验收完成 | 已验证一体与二体缓存的基组身份、筛选阈值和有效复用。RIS4 核对混合流目录的维度、块边界、J 和宇称，FICAL 逐段检查记录与单位并按质量数识别点核。[同位素位移实测](../reviews/evidence-0031-isotope-shifts.md) | 已核对 NMS、SMS、接触密度和高阶场因子。两态差覆盖 MCDHF、CI、两种核半径输入及 GHz、MHz、meV 输出。 |
 | `rdensity`、`rdensity_mpi` · P1 本机验收完成 | 根进程直接归约二维矩阵，检查 MPI 元素计数和 DSYEV 工作区。校验混合流块身份。[密度实测](../reviews/evidence-0032-density-natural-orbitals.md) | 串行及 MPI 1/2/4 ranks 已核对对称性、迹、占据数、简并子空间、自然轨道正交及流文件读回。部署平台仍按整体验收。 |
 | `jj2lsj_omp` · P1 部署回归通过 | 分开核对控制器状态、只读表和线程私有缓存。关闭 OpenMP 时同一目标使用串行后端。[目标定义](../../src/apps/jj2lsj/CMakeLists.txt) · [已有 Gd I 回归](../reviews/evidence-0002-jj2lsj-gd-i-validation.md) | 串行与 OpenMP 1/2/4 线程对照完整系数、排序、标签和提前停止路径；在改动缓存生存期时加重复调用或线程组变化用例。 |
-| `rlevels` · P2 | 复用混合流 reader，核对多文件能级排序、可选 LSJ 标签匹配和高 J 输出。[能级入口](../../src/apps/rlevels/rlevels.f90) | 逐态核查绝对能量、激发能、相邻能级间隔与标签归属。覆盖同能不同对称性、缺标签和损坏记录，结构化输出继续通过现有文件回归。 |
+| `rlevels` · P2 本机验收通过 | 复用混合流 reader，核对多文件能级排序、可选 LSJ 标签匹配和高 J 输出。[能级入口](../../src/apps/rlevels/rlevels.f90) | 逐态核查绝对能量、激发能、相邻能级间隔与标签归属。Ni I 九根和两个混合流的同能异对称态、高 J、缺标签及损坏记录均已覆盖。[多文件实测](#p2--rlevels-多文件能级与标签) |
+
+### P2 · rlevels 多文件能级与标签
+
+在 `b4ca4e49` 的 Check 和 Release 构建中，`rlevels_file_output` 均通过。仓库 Ni I 五块九根的绝对能量、激发能、相邻间隔、标签与参考表逐行一致。另将 MCDHF 和 CI 两个混合流按两种文件顺序输入。四个能量同为 −2 Ha 的态按输入顺序稳定排列，25/2 的正负宇称及 23/2 的标签均与各自的对称块匹配，101/2 的无标签态正常显示。相对 −2.25 Ha 基态的激发能为 54,868.66 cm⁻¹，同能相邻态间隔为零。第二个文件的 LSJ 首分量记录截断时，程序报告文件名并在输出能级表前非零退出。日志在工作区 `temp/tests/hm4/rlevels-{check,release}.log`。[Ni I 参考表](../../data/test.level) · [多文件回归](../../test/rlevels/regression.py)
 
 ## 剩余验收与执行顺序
 
@@ -468,7 +472,7 @@ EOL 初始求解保存本轮根并跳过阻尼。从第二次求解起，先取�
 
 已从 Linux 回传包核对单配置的 884 份编译记录，重算默认告警预算，并确认两项 JUnit 均已执行通过。后续跨机器复测可通过 `SUITE_REPO` 复用目标机已有的 Rust 静态库。[回传范围与包名](../reviews/evidence-0038-candidate-matrix.md#b4ca4e49-整合版-linux-定向验收)
 
-更高多极的非零跃迁矩阵元和生产模型的物理收敛按相应算例继续验证。`rlevels` 的多文件能级与标签对照列为 P2。`rangular` 中断后续算目前仍缺可用入口。[应用退出条件](#应用程序实施与退出条件) · [角系数生成与读回](#p1--串行和-mpi-角系数及相位)
+**LBL 的角系数生成中断时，重跑当前活性空间层的角系数生成步骤。** 在逐层优化轨道的流程中，`rangular` 或 `rangular_mpi` 用该层输入从头生成自旋角系数。按 CSF 对或 MPI 分片保存、分析和恢复中间进度不列入 Plan 0004 的实施与验收。使用固定轨道的 ML 筛选流程继续用 `rci` 计算筛选后的 CSF。生产模型的物理收敛按相应算例验证。[应用退出条件](#应用程序实施与退出条件) · [角系数生成与读回](#p1--串行和-mpi-角系数及相位)
 
 ## 数值对照协议
 
@@ -534,6 +538,6 @@ ctest --test-dir "$suite_run/check" --no-tests=error --output-on-failure -R '^(f
 | --- | --- | --- |
 | 首批 · 基线与续算 | V3 实际首轮对照、串行/MPI 合法续算、基组身份、坏记录和单 rank 失败报告 | GNU Fortran 16.2.1/OpenBLAS/Check 下，两套独立构建的 `rmcdhf` 首轮科学输出一致。补齐轨道尾部并启用 `R92RS2` 身份校验后，Check 和 Release 的串行及 MPI 1/2/4-rank 续算回归均通过。 |
 | MPI、ABI 与共享库 | 绑定和计数用例、链接库身份、错误传播、所有权及共享核差异报告 | 本机已增加 32 位边界、CSF 基组及活动系数所有权、混合流故障、Davidson 近简并和 Breit 回归。候选版已在 Linux 目标机通过共享库定向回归，覆盖 MPI 1/2/4 ranks、OpenMP 1/2/4 线程和串行回退。[部署实测](#p1--候选版共享库与部署回归) |
-| 各程序的科学数值回归 | 串行和 MPI RMCDHF 各自的固定轮次/收敛记录、固定轨道 RCI、双正交及性质与跃迁分项对照 | 串行和 MPI RMCDHF 已完成小型多根、Zn I AS1 七根收敛及串行／2-rank 峰值内存对照。固定轨道 RCI 已覆盖小稠密块、解析存储分支及 Ni I 六种算符设置的双根对照。双正交已完成单电子解析、角缓存与类氦 Ni XXVII 独立优化轨道的两电子态重建及 E1 端到端验收。辐射跃迁已完成单电子 E1/M1 及 Ni I 的 M1/E2 对照；Landé 因子已完成 LS、Ni I 态匹配和 MPI 归约对照。RHFS 已完成 A、B 及非对角元的相位、单位与归约对照。RIS4 与 FICAL 已核对 NMS、SMS、场位移及谱线总位移。密度批次已完成单电子解析和 Ni I 九根的串行与 MPI 对照。 |
+| 各程序的科学数值回归 | 串行和 MPI RMCDHF 各自的固定轮次/收敛记录、固定轨道 RCI、双正交及性质与跃迁分项对照 | 串行和 MPI RMCDHF 已完成小型多根、Zn I AS1 七根收敛及串行／2-rank 峰值内存对照。固定轨道 RCI 已覆盖小稠密块、解析存储分支及 Ni I 六种算符设置的双根对照。双正交已完成单电子解析、角缓存与类氦 Ni XXVII 独立优化轨道的两电子态重建及 E1 端到端验收。辐射跃迁已完成单电子 E1/M1/E3/M2 及 Ni I 的 M1/E2 对照；Landé 因子已完成 LS、Ni I 态匹配和 MPI 归约对照。RHFS 已完成 A、B 及非对角元的相位、单位与归约对照。RIS4 与 FICAL 已核对 NMS、SMS、场位移及谱线总位移。密度批次已完成单电子解析和 Ni I 九根的串行与 MPI 对照。 |
 | P1 · 生产规模固定轨道 RCI | 默认存储分支、冷启动与续算数值对照、逐根残差和逐 rank 资源记录 | 验收完成。[Zn I AS6 `J=0`](#p1--zn-i-as6-生产规模-rci) 的串行及 MPI 1 rank 默认磁盘冷启动与完整续算、MPI 4 ranks 默认稀疏内存冷启动与完整续算均通过，1-rank 和 4-rank 矩阵逐元素一致。[Zn I AS6 `J=1` 的单节点 8-rank 默认磁盘](#p1--zn-i-as6-8-rank-mpi-磁盘运行)对照 4-rank 冷启动通过。[Zn XXIX 的 4-rank 默认稠密内存](#p1--zn-xxix-mpi-稠密内存)和 [Zn I AS1 的 4-rank 多块部分续算](#p1--zn-i-as1-mpi-多块部分续算)已通过。 |
 | 整体验收 | 候选提交的 24 配置结果、正确性告警逐项处理结论及目标部署环境报告 | Linux 候选 `2224205d` 的 24 个配置共通过 2,364/2,364 项次 CTest。28 个边界告警身份及 isodata 的 `path_length` 均为零。8 组 Release 通过原矩阵，16 组 Check/Audit 通过已审查预算的定向复验。原矩阵记录 `full_matrix_acceptance=false`。整合版 `b4ca4e49` 已通过一个 Linux Audit 配置的预算和两项 MPI 回归。[告警预算复验](../reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) |
