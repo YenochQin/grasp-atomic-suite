@@ -185,9 +185,9 @@ capture on an older build, use a fresh directory or rebuild with `--clean-first`
 The launcher adds only diagnostic-format flags, preserving numerical options.
 
 The [GNU 16.2 JSON baseline](../../docs/reference/f2018/gfortran16-warning-baseline.json)
-was collected for Suite `0f35673` with GNU Fortran 16.2.1 on Linux x86-64.
-It covers the indexed MPI MCP source and test targets. The earlier 16.2.0
-macOS arm64 observation remains in Git at `0ca7970e`.
+is the reviewed Suite `2224205d` snapshot from GNU Fortran 16.2.1 on Linux x86-64.
+All 16 strict configurations passed, covering 11,040 compilations.
+[Linux budget verification](../../docs/reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) ·
 [Current per-file index](../../docs/reference/f2018/evidence-0019-gnu16-warning-baseline.md)
 The biorthogonal transform entries use the current `biorthtransform` and
 `biorthtransform_mpi` paths and targets with their recorded warning counts and source hashes.
@@ -195,9 +195,12 @@ Diagnostic identity includes target, source, position, warning option and messag
 counts are separate for each configuration. A new diagnostic cannot be offset by
 removing another, or by removing it from another target. The default budget
 accepts 16.2 patch releases, including 16.2.1, and applies the same source,
-target, and warning checks on each. Platform-specific diagnostics can still
-differ and require review when they exceed the budget. The runner records the
-exact compiler version used.
+target, and warning checks on each. The checked-in snapshot is byte-identical
+to the reviewed Linux budget. When reading it at the default path, the checker
+applies the GNU 16.2 patch-series policy. External budgets specify a compatible
+series with `compiler_series` or require their recorded compiler version.
+The runner records the exact compiler version used. Platform-specific diagnostics
+that exceed the budget require review.
 `-w` and `-Wno-*` cannot hide warnings in strict acceptance.
 
 `correctness-review` flags potential uninitialized values, bounds, narrowing,

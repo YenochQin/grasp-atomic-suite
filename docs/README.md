@@ -60,13 +60,16 @@
 | --- | --- |
 | [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 诊断计划，D0 首版已实现；`rmcdhf_mpi` 在大规模 CSF 下反复进入 D 状态；记录单节点条件、SETLAG 冻结侧冗余和 Davidson 候选。普通 MPI 已有 MCP 阶段计时。服务器联合采样、扩展性与根因诊断待完成。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
-| [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。串行和 MPI RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存。P1 生产规模固定轨道 RCI 验收已完成，覆盖默认存储分支、完整与部分续算，以及单节点 8-rank 默认磁盘运行。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。[串行 MCP 基组身份校验](plans/plan-0004-f2018-follow-up-validation.md#p1--串行-mcp-基组身份)已通过。下一项为[多电子双正交与跃迁端到端对照](plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序)。 |
+| [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。串行和 MPI RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存。P1 生产规模固定轨道 RCI 验收已完成，覆盖默认存储分支、完整与部分续算，以及单节点 8-rank 默认磁盘运行。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。[串行 MCP 基组身份校验](plans/plan-0004-f2018-follow-up-validation.md#p1--串行-mcp-基组身份)已通过。[多电子双正交与 E1 跃迁对照](reviews/evidence-0036-multielectron-biorthogonal-e1.md)已通过。[候选版共享库与部署回归](reviews/evidence-0037-shared-library-deployment.md)在 Linux 目标机通过 72/72 项定向 CTest。Linux 候选 `2224205d` 的 24 组 CTest 共通过 2,364/2,364 项次，16 个严格配置中上轮 28 项边界告警和 isodata 的 `path_length` 均为零。16 组严格告警预算均已通过目标机定向复验。[预算复验记录](reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) |
 
 ## 分析与验证证据
 
 | 文档 | 范围与状态 |
 | --- | --- |
 | [Cd I 的 C 版完整 EOL 收敛与作业内存](reviews/evidence-0039-cd-rmcdhf-c-convergence.md) | 作业 46、47 用 48 ranks 生成并复用 C 分片，第 12 轮正常收敛。记录完整能量、最终输出、作业及 step 峰值和有效限额。 |
+| [候选版 Linux 24 配置与严格构建告警](reviews/evidence-0038-candidate-matrix.md) | 三轮 Linux 结果逐组对照。最新候选 `2224205d` 的 28 项边界告警全部消除，2,364 项次 CTest 通过。8 组 Release 通过原矩阵，8 组 Check 和 8 组 Audit 通过已审查预算的定向复验。 |
+| [候选版共享库与 Linux 部署回归](reviews/evidence-0037-shared-library-deployment.md) | MPI 1/2/4 ranks 的空分区、分块与计数故障验证，以及 jj2lsj 的 1/2/4 线程和串行回退。三组定向 CTest 共 72/72。 |
+| [类氦 Ni XXVII 的多电子双正交与 E1 跃迁](reviews/evidence-0036-multielectron-biorthogonal-e1.md) | 独立优化初末态的交叉重叠、两电子态重建和两规范带符号矩阵元；Check、Release 的串行与 2-rank MPI 对照。 |
 | [Cd I 的 rangular_mpi 分段耗时与资源峰值](reviews/evidence-0035-cd-rangular-mcp-generation-resources.md) | 作业 44、45 用 48 ranks 完成 C、A 生成。A/C 的目录空间峰值为 1.702 / 1.772 TiB，逐 rank RSS 最大值同为约 3.132 GiB，记录了 step 内核峰值和采样边界。 |
 | [Cd I 的 RMCDHF MCP 冷态反序复跑](reviews/evidence-0034-cd-rmcdhf-mcp-cold-repeat.md) | 48 ranks 重生成 A/C 分片，再跑冷态 C→A。势系数读盘减少 98.60%，全 SCF 最慢 rank 墙钟缩短 87.12%，一轮 EOL 数值输出一致。 |
 | [Suite 生成文件的命名、结构与读写关系](reviews/evidence-0033-output-file-formats.md) | 核对 25 个应用目标的输出，详列双正交轨道、混合系数、角缓存和重启文件，以及命名迁移建议。 |
@@ -100,7 +103,7 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [evidence-0019-gnu16-warning-baseline.md](reference/f2018/evidence-0019-gnu16-warning-baseline.md) | GNU Fortran 16.2.1 Linux x86-64 复采，覆盖 16 个普通 Check/Audit 配置及带目录 MCP 目标。逐条正确性复核仍在 F2018 后续验收范围内。 |
+| [evidence-0019-gnu16-warning-baseline.md](reference/f2018/evidence-0019-gnu16-warning-baseline.md) | 仓库默认预算来自 Linux x86-64、GNU Fortran 16.2.1 上已签收的 `2224205d`。索引涵盖 16 个 Check/Audit 配置的 774 个源文件。 |
 | [evidence-0018-gnu15-warning-baseline.md](reference/f2018/evidence-0018-gnu15-warning-baseline.md) | GNU Fortran 15.3.0 的历史告警记录，包含当时 24 个配置的编译覆盖与诊断。 |
 | [design-0032-lande-g-theory.md](reference/design-0032-lande-g-theory.md) | 理论参考；概念、ASF 与 LS 近似的参考草稿，不能划为功能实施计划。算符规范与系数尚未完整独立核对。 |
 

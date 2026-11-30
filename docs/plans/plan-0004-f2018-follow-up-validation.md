@@ -4,7 +4,15 @@
 
 范围覆盖 `src/apps` 中的构建目标及其 `src/lib` 依赖，含 Rust 描述符静态库及其 Fortran 调用端。OpenMP 的现行应用入口是 `jj2lsj_omp`。RMCDHF 的开发和验收只覆盖 `rmcdhf`、`rmcdhf_mpi`，分别与自身基线对照。历史运行记录按当时版本解读。目标范围以 [CMake 入口](../../CMakeLists.txt#L158)、[jj2lsj 构建定义](../../src/apps/jj2lsj/CMakeLists.txt)和[退役范围](../implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md)为准。
 
-2026-11-29，Suite `17ac3842` 的 P1 生产规模 RCI 验收完成。最后一项在单节点 8 ranks 验证了默认 Davidson 磁盘分支，并与 4-rank 独立冷启动对照矩阵、能量、系数和逐根残差。同日完成串行 MCP 基组身份验收，下一批为多电子双正交与跃迁端到端对照。[串行 MCP 实测](#p1--串行-mcp-基组身份) · [目标布局实测](#p1--zn-i-as6-8-rank-mpi-磁盘运行) · [剩余验收与执行顺序](#剩余验收与执行顺序)
+2026-11-29，Suite `17ac3842` 的 P1 生产规模 RCI 验收完成。最后一项在单节点 8 ranks 验证了默认 Davidson 磁盘分支，并与 4-rank 独立冷启动对照矩阵、能量、系数和逐根残差。同日完成串行 MCP 基组身份验收，并在 Suite `ec4e727fe79a` 上完成两套独立优化的多电子轨道从双正交到 E1 跃迁的端到端对照。[多电子 E1 实测](../reviews/evidence-0036-multielectron-biorthogonal-e1.md) · [串行 MCP 实测](#p1--串行-mcp-基组身份) · [目标布局实测](#p1--zn-i-as6-8-rank-mpi-磁盘运行) · [剩余验收与执行顺序](#剩余验收与执行顺序)
+
+2026-11-30，含 isodata 修复的候选 `db419139` 在 Linux 目标机完成 24 配置复验，CTest 通过 2,286/2,286 项次。逐组对照首轮 `ec4e727f`，16 个 Check/Audit 配置的生产读取例程各消除一条 `path_length` 告警，其余告警身份和次数一致。8 组 Release 通过原矩阵验证。16 组严格配置仍在历史告警基线的源文件覆盖检查退出，随后各自补跑完整 CTest 并通过。首轮候选的共享库与部署定向回归已通过 72/72 项。[Linux 逐组结果](../reviews/evidence-0038-candidate-matrix.md#db419139-linux-复验) · [isodata 修复验收](#p1--isodata-打开失败路径) · [部署验收记录](../reviews/evidence-0037-shared-library-deployment.md)
+
+2026-11-30，后续固定候选 `2224205d` 在同机通过 2,364/2,364 项次 CTest。16 个严格配置中，上轮 28 个边界告警身份合计 260 次，本轮为零，isodata 的 `path_length` 继续为零。同日在原构建目录按已审查预算定向复验，8 组 Check 和 8 组 Audit 全部通过。[Linux 复采逐组结果](../reviews/evidence-0038-candidate-matrix.md#2224205d-linux-复采) · [告警预算复验](../reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验)
+
+`3.4dev1` 已保留 Linux 验收使用的两笔原始提交。`32195a7f` 基于 `145d0a05` 汇总严格告警边界修复和回归，`2224205d` 随后修正了边界测试目标的 OpenMP 编译选项检查。上述 24 配置结果对应 `2224205d`。
+
+开发分支在 `f9bf389f` 采用已签收的 `2224205d` 快照作为默认告警预算，并纳入 MPI MCP 批量读取改动。3 个受影响的源文件已在 macOS 完成定向复验，8 个严格配置的告警符合预算，12 个 MPI 配置共通过 96/96 项次 CTest。整合版本的 Linux 24 配置结果待补。[批量读取与整合复验](#p1--默认告警预算与-mpi-mcp-批量读取复验)
 
 ## 当前基线和优先级
 
@@ -116,7 +124,7 @@ RCI 用两条合法的顺序记录验证累计位置跨过 `2^31-1`，MPI MCP �
 
 串行和 MPI RMCDHF 分别与各自的上一批构建对照，使用同一套 Ni 核参数、双对称块和初始轨道，每个布局共用一份 MCP 输入。偶块选根 1、2，奇块选根 1，等权并仅更新 `1s`。固定首轮均因迭代上限结束，独立运行中`rmcdhf` 在第 3 轮结束，2-rank `rmcdhf_mpi` 在第 2 轮结束。各自对照的能量轨迹、混合流和径向波函数一致。固定轨道 RCI 的小稠密块由实际 `.res` 重建矩阵，核对冷启动、完整续算和部分续算的两个根。串行及 MPI 1、2、4 ranks 的最大归一化残差为 `9.548e-17`，最大正交误差为 `3.331e-16`。[RCI 残差回归](../../test/test_rci_restart.py)
 
-GNU Fortran 16.2.1、LP64 OpenBLAS 和 Open MPI 5.0.11 的 `f2018-check` 构建通过串行 87 项及 MPI 135 项 CTest。用 16 个轨道和 8,193 个 CSF 另行核对 Fortran 读取边界，检查第 8,192 和 8,193 行的占据与次序，以及末行耦合码，读取进程峰值 RSS 为 143,276 KiB。构建及日志位于工作区 `temp/tests/suite-p1-follow-up/`。该批次之后，Zn I AS1 的生产多根轨迹与逐 rank 峰值见后文。候选版本的全配置矩阵仍待验收。
+GNU Fortran 16.2.1、LP64 OpenBLAS 和 Open MPI 5.0.11 的 `f2018-check` 构建通过串行 87 项及 MPI 135 项 CTest。用 16 个轨道和 8,193 个 CSF 另行核对 Fortran 读取边界，检查第 8,192 和 8,193 行的占据与次序，以及末行耦合码，读取进程峰值 RSS 为 143,276 KiB。构建及日志位于工作区 `temp/tests/suite-p1-follow-up/`。该批次之后，Zn I AS1 的生产多根轨迹与逐 rank 峰值见后文。该批次之后的候选版全配置运行及严格告警状态见[24 配置实测](../reviews/evidence-0038-candidate-matrix.md)。
 
 ### P1 · 固定轨道 RCI 的 Davidson 存储分支
 
@@ -255,6 +263,10 @@ Zn I AS1 的 14,551 个 CSF 分成四个偶宇称块，按统计权重优化七�
 
 以 Suite `5e2320a8` 为基准，`rbiotransform` 和 `rbiotransform_mpi` 在正序、共同逆序及两侧分别多一个轨道的单电子夹具上均保持了原态波函数。Check、Release 各自同输入、同布局的四份轨道与混合流逐字节一致。修复了非法顺序与奇异重叠的退出状态、同维度错误基组的角缓存误用、MPI 所选 J 的广播及共享径向流的并发写出。[数值、故障复现与回归范围](../reviews/evidence-0027-biorthogonal-states-and-cache.md)
 
+### P1 · 多电子双正交与跃迁端到端对照
+
+类氦 Ni XXVII 的偶、奇态分别经 SCF 优化。Check 和 Release 的串行及 2-rank MPI 均将共享 s 轨道的交叉重叠恢复至矩形单位阵，最大逐元误差为 `2.44e−12`。混合系数补偿后，两电子态重建误差最大为 `4.85e−16`。两种规范的 E1 约化矩阵元与共同轨道直接计算相差至多 `9.1e−14` a.u.（偶态先读）。MPI 换序对照将非零贡献移到 rank 1，复现同一谱线。两种构建各通过七项定向 CTest。[输入、实测值、精度与复验入口](../reviews/evidence-0036-multielectron-biorthogonal-e1.md)
+
 ### P1 · 辐射跃迁的选择定则、弱线与相位
 
 以 Suite `5a664b58` 为基准，三个跃迁入口均已核对单电子 E1 两规范、M1、宇称与角动量禁戒、相消弱线、相位反转和谱线对能差的依赖。Ni I 五个偶宇称块九根给出 14 条 M1 和 25 条 E2，两种构建中各入口的默认报告均与自身基准逐字节相同。修复了单侧 κ 组的双正交系数补偿、不同文件的零频率处理、错误角缓存复用，以及限制不同 J 时的报告筛选。[夹具、验收范围与复验入口](../reviews/evidence-0028-radiative-transition-lines.md)
@@ -308,13 +320,103 @@ Zn I AS1 的 14,551 个 CSF 分成四个偶宇称块，按统计权重优化七�
 
 Check 和 Release 各通过 11 项相关 CTest。输入、构建脚本与日志保存在工作区 `temp/tests/serial-mcp.8PHam0/`；每种配置的 `*-baseline.log`、`*-final.log`、`*-angular-comparison.json` 和 `*-ctest.log` 分别记录复现、修复后矩阵、角系数对照和回归结果。跨格式抽查中，Release 生成的串行通道与另一套夹具归档的双 rank Release 索引分片逐项相同。Check 对这份 Release 归档有一项角系数差 `1.11e-16`，旧 Check 写端复现了同一位置和差值。
 
+### P1 · 候选版共享库与部署回归
+
+单节点 Linux x86_64 上，启用 MPI/OpenMP 的 Check、Release 各通过 33/33 项 CTest，关闭两者的独立 Check 构建通过 6/6 项。MPI 1/2/4 ranks 均通过正常通信、空分区、描述符分块和计数边界核对。两个构建中的 24 次故障注入都由预期 rank 报错中止。共享库调用链以及 `jj2lsj_omp` 的 1/2/4 线程和串行回退已复验。目标机的 `mpi_f08` 支持此次使用的默认整数 collective，未提供宽计数广播重载。[环境、分项结果与回传摘要](../reviews/evidence-0037-shared-library-deployment.md)
+
+### P1 · isodata 打开失败路径
+
+2026-11-30，在 macOS arm64、GNU Fortran 16.2.0 上，以 `ec4e727fe79a` 的读取例程为基准，在修复前后分别构建 `f2018-check` 和 `f2018-release`。复用 Ni 的 `data/isodata`，将文件复制到含空格的完整路径，将子进程的文件描述符软上限设为 64，连续打开临时文件直至耗尽，再调用实际的 `read_isotope_data`。[原始告警与故障注入](../reviews/evidence-0038-candidate-matrix.md#已复现的-isodata-失败路径) · [回归驱动](../../test/f2018/check_isodata_input.py) · [Fortran 夹具](../../test/f2018/isodata_probe.f90)
+
+| 输入 | 修复前的 Check 和 Release | 修复后的 Check 和 Release |
+| --- | --- | --- |
+| 合法 Ni 文件 | 退出码 0，读出全部 8 个字段 | 退出码 0，四份输出逐字节一致 |
+| 文件存在，描述符耗尽 | 读取例程的诊断缺少路径，退出码 0 | 标准错误打印完整路径，退出码 1 |
+| 文件不存在 | 报告缺失文件的路径，退出码 0 | 报告完整缺失路径，退出码 1 |
+
+读取例程以只读模式打开既有文件，打开失败时直接输出实参路径并以非零状态终止。合法输入核对了核模型参数个数、核电荷、核质量、两个费米模型参数、核自旋、磁偶极矩和电四极矩。修复后，整数哨兵 1 和 4096 都得到相同的完整路径和退出码 1；用 Audit 的优化和告警选项单独编译该源文件时，原有的 `path_length` 未初始化告警已消除。[读取例程](../../src/lib/core/isotope_data_input.f90)
+
+Check 和 Release 的定向 CTest 各通过 7/7，含新增的 `f2018_isodata_input`、四项 `rwfnestimate` 回归、库源码检查和验收驱动检查。原始结果在工作区 `temp/tests/p4-isodata-open/`，各配置的 `valid.stdout`、`exhaust.stderr`、`missing.stderr` 和 `results.json` 记录修复前后对照，`after-check/suite-ctest.xml` 与 `after-release/suite-ctest.xml` 记录本轮验收。
+
+固定提交 `db419139c604231a1afd1cd96f446e3d1cf76420` 的 Linux 复验已完成。新增用例在 24 组中各通过一次，覆盖合法 Ni 输入、描述符耗尽和缺失文件。对照两轮的逐对象记录，8 个 Check 和 8 个 Audit 配置均从 `core` 的一次 `path_length` 未初始化告警降至零。该失败路径的修复已验收。[目标机逐组对照与回传摘要](../reviews/evidence-0038-candidate-matrix.md#db419139-linux-复验)
+
+### P1 · 跃迁混合流的未初始化告警
+
+2026-11-30，对照 Linux 候选 `db419139`，`rtransition`、`rtransition_phase` 的 `mixing_file.44` 和 `rtransition_mpi` 的 `mixing_file.58` 均为 `-Wuninitialized`。每个身份在启用相应目标的四个 Audit 配置中各出现一次，Check 未报。修改前在 macOS arm64、GNU Fortran 16.2.0 上用相同的 Audit 编译选项复现三项。前端和优化后的转储均指向初态局部读取器的默认初始化。编译器设定了全部标量并将可分配目录的数据指针置空，又复制了此时尚无有效值的维度描述符字段，包括第二维的步长和上界。[逐项审查表](../reference/f2018/ec4e727f-correctness-review.tsv) · [读取器定义与打开校验](../../src/lib/core/mixing_file_format.f90)
+
+| 生产入口的路径 | 实际访问与退出条件 |
+| --- | --- |
+| 同名初末态 | 直接使用原始 `.mix` 或 `.cimix`。旧代码在初态成功打开、分配并验证目录后才复制给末态。两侧分别推进块号，以显式位置读取同一文件，最后只关闭一次。 |
+| 异名初末态 | 先验证有序双正交文件对的清单及摘要。MPI 由 rank 0 验证后同步，各 rank 再分别读取。初末态各有自己的单元和目录，失效清单在进入计算前退出。 |
+| 空目录、截断或读取失败 | 打开初态失败、块数为零或目录与载荷尺寸不足时，`open_mixing_input` 终止进程。合法目录至少有一块。进入块读取后，非法根号由 `read_mixing_levels` 拒绝。分配前的清理只检查数据指针，深复制及索引所用的边界均取自成功打开后的目录。 |
+
+上述路径均未复现读取未初始化混合系数、错误释放或谱线错误。工作树把两侧读取器的初始化集中到 `open_transition_mixing_pair`。每种多极只打开一次所需的流，切换初态块时将末态游标归零。对三个控制器和共享读取模块分别按 Check、Audit 选项编译，三条告警均已消除，共享模块也没有出现同类告警。[成对打开与块读取](../../src/lib/transition_common/read_transition_mixing_coefficients.f90) · [串行控制器](../../src/apps/rtransition/calculate_oscillator_strengths.f90) · [MPI 控制器](../../src/apps/rtransition_mpi/calculate_oscillator_strengths.f90) · [相位控制器](../../src/apps/rtransition_phase/calculate_oscillator_strengths.f90)
+
+工作树基于 `db319818`，此次涉及的四个生产源文件在改动前与 `db419139` 相同。Check、Release 各通过 7/7 项定向 CTest。另用同一双块单电子夹具对照修改前后，逐一运行普通串行、串行相位和双 rank MPI。每种构建的 12 份正常报告（同态／异态 × MCDHF／CI × 三个入口）均与修改前逐字节一致，两个构建之间也一致。六种失败输入分别为初态文件缺失、零块、目录截断、系数截断、末态产物与清单摘要不符、末态根号为零。最后一项用与坏载荷相符的夹具清单单独到达块读取器。每种构建的 18 个负例在修改前后均打印预期诊断并以状态 1 退出。[回归夹具](../../test/test_radiative_transitions.py)
+
+原始对照在工作区 `temp/tests/mxf/`。`before/`、`core-dump/` 保存编译器转储，`paired-compile/` 保存两版逐文件编译命令、源码摘要及诊断，四份 `{before,after}-{check,release}/results.json` 保存报告摘要与失败退出码。`check.xml` 和 `release.xml` 保存 CTest 结果。一次额外运行在 OpenBLAS 初始化 libomp 时遭遇系统文件映射错误，同一输入独立重复 20 次及完整对照重跑均通过。本次三项诊断随后在 Linux 候选 `2224205d` 中消除。[Linux 复采逐组结果](../reviews/evidence-0038-candidate-matrix.md#2224205d-linux-复采)
+
+### P1 · RMCDHF 的 CI 零范数与主分量
+
+2026-11-30，以 Suite `145d0a05` 的工作树复核 Linux 严格告警清单中 6 个 `ia` 身份。串行和 MPI 各有一处出现在对角化后的相位选择，一处出现在阻尼及 Schmidt 正交化后。两套 CI 测试目标还各编译一次生产阻尼例程。旧代码只在找到绝对值严格大于零的分量时赋值给 `ia`。全零时可能读取未定义的下标，也可能沿用前一根的主分量。阻尼循环还先计算了范数的倒数。[逐项审查表](../reference/f2018/ec4e727f-correctness-review.tsv)
+
+EOL 初始求解保存本轮根并跳过阻尼。从第二次求解起，先取上轮根，再按请求根顺序混合新旧系数。逐根阻尼因子默认是 0，非默认输入可逐根指定实数，MPI 由 rank 0 读取后广播。因子为 0 的根保留新解，其余根混合后归一化，再依次减去沿前面各根的投影。[串行输入](../../src/apps/rmcdhf/read_scf_options.f90#L375) · [MPI 输入及广播](../../src/apps/rmcdhf_mpi/read_scf_options_mpi.f90#L395) · [串行矩阵求解](../../src/apps/rmcdhf/solve_hamiltonian_blocks.f90) · [MPI 矩阵求解](../../src/apps/rmcdhf_mpi/solve_hamiltonian_blocks_mpi.f90)
+
+| 路径 | 可达性与修复前实测 | 修复后 Check、Release 的串行和双 rank MPI |
+| --- | --- | --- |
+| 直接阻尼 | 使用同一 5-CSF 双块 SCF 输入，两块各选第一根。第二块只有 1 个 CSF，新旧系数均为 +1。输入接受 `d=2^54`，双精度下 `1-d` 舍入为 `-d`，混合恰为零。Check 触发浮点异常。Release 串行在轨道改进处失败，MPI 收到 SIGBUS。 | 四次均以状态 1 退出，报告 `Zero-norm CI vector after damping, block 2, root 1`。 |
+| Schmidt 投影 | 控制矩阵装配先后返回 `diag(-1,1)`、`diag(1,-1)`，由生产对角化器和实际 LAPACK 按能量排序。逐根取 `d=(0,1)`，第一根选新解，第二根保留旧解，两根重合。减去投影后第二根恰为零。Check 触发浮点异常，Release 从矩阵求解返回后才被夹具拦下。 | 四次均在第 1 块第 2 根的 `Schmidt projection` 阶段以状态 1 退出。 |
+| 对角化直接返回零根 | 单 CSF 根固定为 +1，成功求出的单位向量总有非零分量。小块的 `DSPEVX` 状态未用于阻止复制，大块 Davidson 的非零状态只作输出。另行注入 `DSPEVX INFO=1` 且第一根全零，旧 MPI Check 在对角化尾部复现下标越界。正常 Hamiltonian 上未观察到成功求解返回零根。 | 四次均在首次对角化、第 1 块第 1 根以状态 1 退出。 |
+
+两条程序现共用相位选择。零根在取主分量、除以范数及写出该轮坏块之前终止，MPI 调用 `MPI_Abort`。有限非零根保留「最大绝对值并列时取第一项，使其为正」的约定。极小或极大幅度在平方求和前先按最大分量缩放。回归覆盖并列主分量、平方会下溢的非零根和平方会上溢的非零根。[相位与归一化实现](../../src/lib/rmcdhf_common/ci_root_phase.f90) · [解析对照](../../test/f2018/ci_damping.F90) · [失败诊断断言](../../test/f2018/check_ci_zero_norm.py)
+
+正常双块输入取 `d=(0,0.5)`。Check 和 Release 的串行、双 rank MPI 均正常完成，每次的 `.mix` 和 `.wfn` 均与同程序、同构建的修复前输出逐字节相同。同程序跨构建时，两块的能级最大绝对差为 `1.03e-12` Hartree 以内，CI 系数最大绝对差为 `4.67e-16` 以内。每种构建通过 12/12 项定向 CTest，含串行及 1/2/4 ranks 的解析阻尼、故障诊断、源码检查、来源校验及两种程序的 Makefile 构建。
+
+本机 macOS arm64、GNU Fortran 16.2.0 按目标编译选项逐对象复采，Audit 的 6 条 `ia` 告警均从 1 次降至 0 次，Check 在两版均为 0。新增共用例程的 Check、Audit 单独编译也均无告警。工作区 `temp/tests/p4norm/` 下，`cli-comparison.json` 记录正常产物摘要和跨构建差值，`cli/`、`dense/`、`raw/` 分别保存生产入口、根交换和异常返回的前后日志，`strict/` 保存逐对象告警。此后 Linux 候选 `2224205d` 的完整矩阵确认 6 个 `ia` 身份均已消除。[Linux 复采逐组结果](../reviews/evidence-0038-candidate-matrix.md#2224205d-linux-复采)
+
+### P1 · 剩余 19 项严格告警边界
+
+2026-11-30，在 Suite `145d0a05` 的工作树完成最后 19 项边界审查。计数沿用 Linux 候选 `db419139` 的诊断身份，同一表达式涉及的不同变量、同一实现的不同目标各有独立记录。下表说明哪些输入能从程序入口到达，哪些需要在例程接口或求解过程中构造。[逐项审查表](../reference/f2018/ec4e727f-correctness-review.tsv)
+
+| 范围 | 项数 | 可达性、修复前后对照 |
+| --- | ---: | --- |
+| 同位素场位移的拟合网格 | 2 | 用 Ni 输入运行 `isotope` 及双 rank `isotope_mpi`。旧 Release 接受点核高阶拟合并写出 NaN，也接受不足 14 点的 Fermi 拟合窗口；旧 Check 均异常终止。现先检查核模型及有效网格能否夹住拟合半径，再读第 10、12、14 点。两种构建均对错误输入以状态 1 退出。正常 Ni 高阶拟合、点核非拟合报告在四种组合中各自与修复前逐字节一致。20 点网格的单独探针覆盖恰满 14 点、最后一个有效区间、等于及越过末点。 |
+| jj → LS 壳层伙伴占据 | 4 | 套件按 κ 分配伙伴。合法 s 壳层的双 j 编码为 (−1,1) 或 (1,1)，均走正序。直接传反序给公开的系数例程时，旧版读尚未赋值的占据数，两个构建可返回不同系数。现直接按实际占据数判断；两种合法编码及反序单伙伴用例在两种构建均得预期值。 |
+| 串行 MCP 稀疏列端点 | 1 | 生成器为每列保留对角元。在写端单独送入零条记录，带整数哨兵的旧 Check 使用 −73 作下标。现正常两列端点为 [1,2]，有所属列但总记录数不足时报错，无所属列的分区和零 CSF 的空块均可写回零计数。 |
+| 整数及半整数文本宽度 | 6 | 两个整数入口对最小默认整数 −2147483648 先取反，旧 Check 异常，旧 Release 格式化失败。半整数入口的最小偶数先除二，可正常表示。三个入口现按实际十进制文本取宽度；覆盖正负十的幂及相邻值、两个极值、奇数分子的 `/2` 和调用者缓冲区后缀。 |
+| RCI 自能的近核密度比 | 1 | 自能积分调用氢样轨道生成器后，在两个轨道的共同区间内寻找满足截止值的点。真实径向求积配合粗网格或短尾点，旧 Release 可收到 SIGBUS，仅有第 2 点可用时得到 NaN。现在分别诊断无合格点和参考积分不为正；正常同一轨道之比在修复前后均为 1。 |
+| RMCDHF 径向变分步长 | 2 | 方法 2、4 共用正判别式的双根选择。5-CSF 双块的正常方法 2 实际进入该分支；Check、Release 的串行和双 rank MPI 均完成，四组各自的 `.mix`、`.wfn` 与修复前逐字节一致。在此处分开注入全零窗口和试探幅度 (0,+2)，旧 Check 分别暴露未定义下标和未更新的步长。现全零窗口走已有求解失败路径，(0,+2) 选择步长 +1，含零且无正幅度时返回失败。正常算例未自然触发精确抵消；步长探针在读出所选值后停止。 |
+| 旧 CSF 文本对照解析器 | 3 | 仅测试校验器使用。孤立右括号、截断壳层、无分母分数和尾分隔符可使旧解析器越界、误收记录或多读一个零。现先识别完整字段再读值，合法空分壳行仍可读。校验器传播错误，缺半条记录、缺宇称或分数不全时，两种构建均非零退出；原始文本与 V3 描述符仍逐数组吻合。 |
+
+本机 macOS arm64、GNU Fortran 16.2.0 的逐目标编译在修复前复现 Audit 19 条、Check 10 条，本次对应诊断在修复后均为 0。Check、Release 各通过 14/14 项定向 CTest，覆盖同位素串行及 MPI、jj2lsj、QED、文本描述符、MCP、径向求积和来源校验。工作区 `temp/tests/p4-boundaries/` 的 `summary.json` 汇总逐项核验，`before/`、`after/`、`strict/` 和两份 JUnit XML 保留原始数据。117 项依赖输入或调用约束的条目仍保留原结论。Linux 候选 `2224205d` 的 24 配置复采已完成，这 19 个身份在各自适用的严格配置中均为零。[Linux 复采逐组结果](../reviews/evidence-0038-candidate-matrix.md#2224205d-linux-复采) · [边界回归](../../test/f2018/strict_warning_boundaries.f90) · [同位素回归](../../test/test_isotope_shifts.py) · [QED 截止与积分回归](../../test/f2018/check_qed_boundary.py) · [文本入口回归](../../test/test_csf_descriptors.py)
+
+### P1 · 默认告警预算与 MPI MCP 批量读取复验
+
+2026-11-30，Suite 将已审查的 `2224205d` Linux 快照原样设为默认告警预算，SHA-256 为 `adfc21d70e5036f52555313fd5c423b3a8cf87b655085a14dcc5399971c44a89`。用仓库默认入口加载预算后回放 Linux 的 16 份诊断清单，逐组复现原判定。向每份清单中的一条诊断增加一次计数，16 组都拒绝。默认入口沿用 GNU 16.2 补丁版本兼容规则。逐文件索引涵盖 774 个源文件。[默认预算](../reference/f2018/gfortran16-warning-baseline.json) · [逐文件索引](../reference/f2018/evidence-0019-gnu16-warning-baseline.md) · [Linux 签收记录](../reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验)
+
+本次对照 Suite `145d0a05` 的工作树与固定候选 `2224205d`。24 组编译清单中，启用 MPI 的 12 组都将 `assemble_hamiltonian_block.f90`、`mcp_density_contractions.f90`、`rmcdhf_mcp_io.f90` 编入 `rmcdhf_mpi`，后两份还编入 CI 测试目标 `test.f2018_ci_rmcdhf_mpi`。初次 Check 编译中，汇入批量读取参数的续行使 4 条原有实数相等比较诊断各后移一行。移除导入段的一行重复说明并同步来源摘要后，4 条诊断恢复原有位置。Audit 另有 CI 测试目标第 108 行 `column_ends.dim[0].ubound` 的已审查告警。[组装例程](../../src/apps/rmcdhf_mpi/assemble_hamiltonian_block.f90) · [密度收缩](../../src/apps/rmcdhf_mpi/mcp_density_contractions.f90) · [批量读取实现](../../src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90) · [来源摘要](../reference/rmcdhf_read_batch_snapshot.json)
+
+在 macOS arm64、GNU Fortran 16.2.0、Open MPI 5.0.11 和 LP64 OpenBLAS 下，将串行应用和 jj2lsj OpenMP 的开关全部交叉。每个配置重编 5 个受影响对象。严格配置逐对象核对编译命令、源码与目标文件摘要，再比较告警身份和次数。
+
+| 构建 | MPI 配置 | 严格编译记录 | 告警次数（实测 / 预算） | 定向 CTest |
+| --- | ---: | ---: | ---: | ---: |
+| Check | 4 | 20 | 16 / 16 | 32/32 |
+| Audit | 4 | 20 | 20 / 20 | 32/32 |
+| Release | 4 | 按生产配置构建 | 不采集 | 32/32 |
+
+每组均覆盖 CI 阻尼的 1/2/4 ranks、双 rank 零范数、来源及篡改检查和预算驱动。启用串行应用的 6 组另跑 MPI 状态工作流和双 rank MCP 端到端用例。默认 65,536 条、每批 1 条及 262,144 条的两轮 SCF 结果中，`.mix`、`.wfn` 和逐 rank 位模式文件分别逐字节一致。测试核对载荷读取次数，并验证 6 个非法批量参数都给出 MCP 诊断并非零退出。[MCP 回归](../../test/test_rmcdhf_mcp_paths.py)
+
+串行应用开启、OpenMP 关闭的 Check 配置首次运行 MCP 用例时，一个 rank 在 OpenBLAS 调用 libomp 的初始化阶段收到 SIGBUS。系统记录为文件映射换页错误。同一配置重新运行全部 9 项均通过。工作区 `temp/tests/p4wt/verified.json` 汇总 12 组结果，各配置目录保存编译命令、CTest 日志和 JUnit，8 个严格配置另有原始诊断及逐项预算对照。该 Check 目录的 `attempt1-ctest.log` 和 `attempt1-initializer.json` 保存首次失败。当前工作树的实测范围为这 3 个源文件及相关用例。Linux 的 24 配置记录对应固定候选 `2224205d`。
+
+整合到 `3.4dev1` 后，在 macOS arm64 上重新构建 `f9bf389f` 的 F2018 Check 配置，启用串行应用、MPI 和 jj2lsj OpenMP。首次完整 CTest 通过 147/148 项。`biorthogonal_states_mpi` 的一个 rank 在 OpenBLAS 初始化 libomp 时收到 SIGBUS，系统记录为文件映射换页错误。同一构建单独连续复跑该用例三次，全部通过。整合后的默认预算也逐组通过了 16 份 Linux 历史诊断清单的回放。工作区 `temp/tests/i4.qUkz/` 下的 `build.log`、`ctest.log` 和 `repeat.log` 保存本次本机构建、完整测试和复跑记录。
+
 ## 后续批次与共享库
 
 先用第一批夹具保护读写和失败语义，再迁移通信接口。改动共用矩阵、轨道或角系数之前，先取得相应消费者的固定输入数值基线。单个子项目可按自身依赖推进。以下路径以实现库为单位；描述符的 Rust 端和 Fortran 调用端共同验收。
 
 | 位置与优先级 | 实施范围和已有基础 | 验收证据 |
 | --- | --- | --- |
-| `mpi` · P1 | 本机迁移覆盖 communicator、datatype、status、常规元素计数和已有分块调用。部署库升级时重新验证可用绑定和重载。[本批验证](#p1-mpi-绑定计数及分块) | 按部署环境记录 1/2/4 ranks 正常与失败路径、空分区、分块结果和计数范围。 |
+| `mpi` · P1 | 本机迁移覆盖 communicator、datatype、status、常规元素计数和已有分块调用。部署库升级时重新验证可用绑定和重载。[本批验证](#p1-mpi-绑定计数及分块) | 候选版已在 Linux 目标机核对 1/2/4 ranks 的正常与失败路径、空分区、分块和计数范围。[部署实测](#p1--候选版共享库与部署回归) |
 | `grasp_shared` · P1 | LP64 配置、稀疏矩阵存储、活动 SCF 系数和基组数组所有权已进行本地验收。`alloc` 约定传入无活跃目标的指针，先 `nullify` 再 `associated` 无法检测误传的活目标。按调用方选择拥有数据的 `allocatable` 或有明确生存期的借用视图。[LP64 配置验收](#p1-blaslapack-lp64-接口与配置验收) · [稀疏矩阵验收](#p1--稀疏矩阵存储与数组所有权) · [分配接口](../../src/lib/grasp_shared/array_memory_management.f90#L11) | 对改动的分配路径测试零长度、非 1 下界、重分配保留重叠区、释放后再用。维度扩大须在算术前转换，并在转入默认整数前检查上界。 |
 | `core` · P1，写入器多实例 P2 | 混合系数写入器约定每进程一次写一个流，MPI 由 root 写。已核对打开、写块、刷新、完成标记及关闭路径，并覆盖短写和根进程失败。双正交代码在文件末尾关闭输入和输出。有交错输出的真实需求时再引入显式写入器对象。径向网格与稀疏矩阵乘则按已确认的共享写入依赖收紧接口。[混合流](../../src/lib/core/mixing_file_format.f90#L25) · [双正交消费者](../../src/apps/biorthtransform/read_biorthogonal_mcp.f90#L188) · [网格](../../src/lib/core/radial_grid_setup.f90) | 正常文件可由独立解析器读回。核对块目录、基组摘要、根顺序和完成标记，验证中断或截断文件及 root 写入失败。保留各程序活动网格、填充点与精度初始化时序，并用同输入核对径向数组与矩阵乘结果。 |
 | `csf_descriptor` 与 Fortran reader · P1 | 现行 V3 跨语言接口已有版本、容量及分块检查。`descriptor_source` 拥有 Rust 句柄，调用方须显式关闭并避免复制活句柄。已覆盖不同基组交替读取、句柄关闭及失败后的重开和替换。[Fortran 所有权](../../src/lib/core/csf_descriptor_reader.f90#L19) · [C 绑定](../../src/lib/core/csf_descriptor_c_bindings.f90) · [Rust FFI](../../src/lib/csf_descriptor/src/descriptor_ffi.rs) | 双基组交替读取、失败后重开、重复关闭及错误摘要均可诊断。每个所有者只释放一次。块顺序、占据与耦合码逐项一致，分块读取记录峰值内存。 |
@@ -334,20 +436,18 @@ Check 和 Release 各通过 11 项相关 CTest。输入、构建脚本与日志�
 | `rangular`、`rangular_mpi` · P1 本机数值与基组身份验收通过 | 已核对各块配对、计数、排序、通道续写及 MPI 空分片。串行按 MCP 通道读取，MPI 按 rank 使用索引分片。[逐 CSF 对实测](#p1--串行和-mpi-角系数及相位) | 全相互作用和一阶限制均逐 CSF 对核对了稀疏位置、积分标签、带符号系数及解析相位。串行复用开关和串行及 MPI RMCDHF 合法读回已通过。MPI 拒绝异序基组及身份不符分片。串行 `rmcdhf` 在求解前拒绝同尺寸异序基组及混入通道。[串行身份验收](#p1--串行-mcp-基组身份) |
 | `rmcdhf`、`rmcdhf_mpi` · P0 首轮夹具，P1 多根 | 分别冻结 EOL 根、权重、初始轨道、变化轨道、阻尼和停止参数。跟踪每块矩阵装配、每轮混合更新、轨道更新次序以及缓存或收缩失效条件。[SCF 状态及顺序](../implemented/design-0019-rmcdhf-flow-and-state.md) | 每个变体保存同输入下的固定轮次轨迹与独立收敛轨迹。逐轮核对能量、根与权重、系数、残差、P/Q 和停止原因。MPI 分别生成与本次 rank 布局匹配的 MCP，记录各 rank 峰值内存。 |
 | `rci`、`rci_mpi` · P0 续算通过，P1 生产规模验收完成 | 小稠密块、解析存储分支及 Ni I 六种算符设置已通过。Zn I AS6 `J=0` 块通过串行和 MPI 1 rank 默认磁盘冷启动与完整续算，以及 MPI 4 ranks 默认稀疏内存冷启动与完整续算。Zn I AS6 `J=1` 块通过目标布局的单节点 8-rank 默认磁盘运行，对照同机 4-rank 独立冷启动。Zn XXIX 的 4-rank 默认 Davidson 稠密内存和 Zn I AS1 的 4-rank 多块部分续算均通过。[生产规模实测](#p1--zn-i-as6-生产规模-rci) · [MPI 磁盘运行](#p1--zn-i-as6-8-rank-mpi-磁盘运行) · [MPI 稠密内存](#p1--zn-xxix-mpi-稠密内存) · [多块部分续算](#p1--zn-i-as1-mpi-多块部分续算) · [Breit 回归](../../test/rci_breit.py) | 已核对分支、读回或补算、逐根能量与系数、归一化残差及逐 rank 资源，保存了最大差异的块、根和元素位置。 |
-| `biorthtransform`、`biorthtransform_mpi` · P1 本机解析验收完成 | 正逆序、不等维、非法顺序、奇异重叠有生产入口回归。复用角缓存前校验来源基组、κ 分组、选定 J 和 rank 身份。[解析验收](../reviews/evidence-0027-biorthogonal-states-and-cache.md) | 已核对交叉重叠、补偿后波函数、单位算符矩阵元及混合流的来源摘要。单侧独有 κ 组已在单电子跃迁流水线补验。两套独立优化的多电子轨道仍需从双正交变换到跃迁矩阵元做端到端对照。 |
-| `rtransition`、`rtransition_mpi`、`rtransition_phase` · P1 本机验收，P2 按需去重 | 单电子固定输入已覆盖允许、禁戒、弱线和相位约定。角缓存识别两套基组、多极、J 筛选及进程布局。[谱线验收](../reviews/evidence-0028-radiative-transition-lines.md) | 已复核 E1 两规范、M1、频率因子，以及 Ni I 的 M1 和 E2。更高多极的非零矩阵元和生产模型的物理收敛另行验证。 |
+| `biorthtransform`、`biorthtransform_mpi` · P1 本机解析验收完成 | 正逆序、不等维、非法顺序、奇异重叠有生产入口回归。复用角缓存前校验来源基组、κ 分组、选定 J 和 rank 身份。[解析验收](../reviews/evidence-0027-biorthogonal-states-and-cache.md) | 已核对交叉重叠、补偿后波函数、单位算符矩阵元及混合流的来源摘要。单侧独有 κ 组已在单电子跃迁流水线补验。两套独立优化的多电子轨道已完成系数补偿、两电子态重建与 E1 端到端对照。[多电子实测](#p1--多电子双正交与跃迁端到端对照) |
+| `rtransition`、`rtransition_mpi`、`rtransition_phase` · P1 本机验收，P2 按需去重 | 单电子固定输入已覆盖允许、禁戒、弱线和相位约定。角缓存识别两套基组、多极、J 筛选及进程布局。[谱线验收](../reviews/evidence-0028-radiative-transition-lines.md) | 已复核 E1 两规范、M1、频率因子，Ni I 的 M1 和 E2，以及类氦 Ni XXVII 独立初末态的带符号 E1 矩阵元。更高多极的非零矩阵元和生产模型的物理收敛另行验证。 |
 | `gj`、`gj_mpi` · P1 本机验收完成 | 已验证三个单电子 LS 态、Ni I 的 MCDHF 与固定轨道 CI，并按对称块和向量重叠匹配九根。[Landé 因子实测](../reviews/evidence-0029-lande-g-factors.md) | 已核对七个 J>0 态的普通项、反常磁矩修正及总和。覆盖根重排、缺选根、整体相位和空 rank，已对照两个算符的局部矩阵元和归约。 |
 | `rhfs`、`rhfs_mpi` · P1 本机验收完成 | 已核对核矩缩放、零自旋、工作区释放和 Ni I 同对称块态匹配。[超精细结构实测](../reviews/evidence-0030-hyperfine-constants.md) | MCDHF、纯 Coulomb 及 Coulomb+Breit CI 已覆盖 ΔJ=0、1、2。翻转单态符号后复原带符号矩阵元，分别对照 MHz 常数、Hartree 矩阵元与各 rank 的五路张量贡献。 |
 | `ris4`、`ris4_mpi`、`fical` · P1 本机验收完成 | 已验证一体与二体缓存的基组身份、筛选阈值和有效复用。RIS4 核对混合流目录的维度、块边界、J 和宇称，FICAL 逐段检查记录与单位并按质量数识别点核。[同位素位移实测](../reviews/evidence-0031-isotope-shifts.md) | 已核对 NMS、SMS、接触密度和高阶场因子。两态差覆盖 MCDHF、CI、两种核半径输入及 GHz、MHz、meV 输出。 |
 | `rdensity`、`rdensity_mpi` · P1 本机验收完成 | 根进程直接归约二维矩阵，检查 MPI 元素计数和 DSYEV 工作区。校验混合流块身份。[密度实测](../reviews/evidence-0032-density-natural-orbitals.md) | 串行及 MPI 1/2/4 ranks 已核对对称性、迹、占据数、简并子空间、自然轨道正交及流文件读回。部署平台仍按整体验收。 |
-| `jj2lsj_omp` · P1 验收 | 分开核对控制器状态、只读表和线程私有缓存。关闭 OpenMP 时同一目标使用串行后端。[目标定义](../../src/apps/jj2lsj/CMakeLists.txt) · [已有 Gd I 回归](../reviews/evidence-0002-jj2lsj-gd-i-validation.md) | 串行与 OpenMP 1/2/4 线程对照完整系数、排序、标签和提前停止路径；在改动缓存生存期时加重复调用或线程组变化用例。 |
+| `jj2lsj_omp` · P1 部署回归通过 | 分开核对控制器状态、只读表和线程私有缓存。关闭 OpenMP 时同一目标使用串行后端。[目标定义](../../src/apps/jj2lsj/CMakeLists.txt) · [已有 Gd I 回归](../reviews/evidence-0002-jj2lsj-gd-i-validation.md) | 串行与 OpenMP 1/2/4 线程对照完整系数、排序、标签和提前停止路径；在改动缓存生存期时加重复调用或线程组变化用例。 |
 | `rlevels` · P2 | 复用混合流 reader，核对多文件能级排序、可选 LSJ 标签匹配和高 J 输出。[能级入口](../../src/apps/rlevels/rlevels.f90) | 逐态核查绝对能量、激发能、相邻能级间隔与标签归属。覆盖同能不同对称性、缺标签和损坏记录，结构化输出继续通过现有文件回归。 |
 
 ## 剩余验收与执行顺序
 
-1. **P1 · 多电子双正交与跃迁端到端对照。** 用两套独立优化的多电子轨道核对串行与 MPI 的交叉重叠、混合系数补偿及最终跃迁矩阵元。[已有解析与谱线对照](#p1--双正交轨道和混合系数补偿)
-2. **P1 · 候选版的共享库与部署回归。** 在目标环境复验 MPI 1/2/4 ranks 的正常与失败路径、空分区、分块和计数范围。按改动的调用链复核数组所有权、描述符与混合流、Davidson、角系数及 Breit。`jj2lsj_omp` 复跑已有 1/2/4 线程及串行回退用例。[共享库验收](#后续批次与共享库) · [OpenMP 回归](../../test/jj2lsj/README.md)
-3. **候选版整体验收。** 固定候选提交，在目标环境跑完整 24 配置，归档每组 CTest、严格配置的正确性告警审查及部署环境报告。[执行入口](#执行入口与验收记录)
+**候选版严格告警预算已签收。** Linux 候选 `2224205d` 的 16 个 Check/Audit 配置在原构建目录通过已审查预算。逐组核对了 11,040 份编译记录，告警身份及次数与预算一致。保留的 220 个正确性告警身份中，103 项已有路径解释，117 项依赖输入或调用约束。24 个配置的 2,364 项次 CTest 全部来自上轮。该轮有 8 组 Release 通过原矩阵，原报告使用历史预算，记录 `full_matrix_acceptance=false`。此次定向复验单独记录 `all_strict_gates_passed=true`。[定向复验记录](../reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) · [逐项审查表](../reference/f2018/ec4e727f-correctness-review.tsv)
 
 更高多极的非零跃迁矩阵元和生产模型的物理收敛按相应算例继续验证。`rlevels` 的多文件能级与标签对照列为 P2。`rangular` 中断后续算目前仍缺可用入口。[应用退出条件](#应用程序实施与退出条件) · [角系数生成与读回](#p1--串行和-mpi-角系数及相位)
 
@@ -385,7 +485,7 @@ cmake --build "$suite_run/check" --parallel 4
 ctest --test-dir "$suite_run/check" --no-tests=error --output-on-failure -R '^(f2018_linear_algebra_contracts|f2018_array_memory|f2018_davidson_contracts|state_workflow_(serial|mpi)|serial_mcp_identity|rci_restart_(serial|mpi_[124])|f2018_first_sweep_driver)$'
 ```
 
-跨共享接口、绑定或发布候选的完整配置验收使用同一环境和以下命令。矩阵覆盖三种 profile，各有 serial、MPI 和 jj2lsj OpenMP 的八种组合。保留 `matrix-validate.json`、每个配置的 CTest 结果和严格配置的逐文件告警比对。某个组合单独通过时，按该组合报告。历史告警基线缺少新加入的 core 源文件，直接验证会在 CTest 前中止。先用构建阶段采集 16 个严格配置的告警记录，逐项审查源文件变化和正确性诊断，再用审核后的基线验证。[矩阵执行器](../../test/f2018/matrix.py) · [警告预算与测试范围](../../test/f2018/README.md)
+跨共享接口、绑定或发布候选的完整配置验收使用同一环境和以下命令。矩阵覆盖三种 profile，各有 serial、MPI 和 jj2lsj OpenMP 的八种组合。保留 `matrix-validate.json`、每个配置的 CTest 结果和严格配置的逐文件告警比对。某个组合单独通过时，按该组合报告。现行默认预算来自已审查的 `2224205d`。需要更换预算时，先用构建阶段采集 16 个严格配置的告警记录，逐项审查源文件变化和正确性诊断，再用审核后的基线验证。[矩阵执行器](../../test/f2018/matrix.py) · [警告预算与测试范围](../../test/f2018/README.md)
 
 ```fish
 "$suite_python" test/f2018/matrix.py "$suite_run/matrix" \
@@ -407,7 +507,7 @@ ctest --test-dir "$suite_run/check" --no-tests=error --output-on-failure -R '^(f
 | 交付批次 | 完成时应能查到的结果 | 编制时状态 |
 | --- | --- | --- |
 | 首批 · 基线与续算 | V3 实际首轮对照、串行/MPI 合法续算、基组身份、坏记录和单 rank 失败报告 | GNU Fortran 16.2.1/OpenBLAS/Check 下，两套独立构建的 `rmcdhf` 首轮科学输出一致。补齐轨道尾部并启用 `R92RS2` 身份校验后，Check 和 Release 的串行及 MPI 1/2/4-rank 续算回归均通过。 |
-| MPI、ABI 与共享库 | 绑定和计数用例、链接库身份、错误传播、所有权及共享核差异报告 | 本机已增加 32 位边界、CSF 基组及活动系数所有权、混合流故障、Davidson 近简并和 Breit 回归。其余共享接口与部署环境继续按批核验。 |
-| 各程序的科学数值回归 | 串行和 MPI RMCDHF 各自的固定轮次/收敛记录、固定轨道 RCI、双正交及性质与跃迁分项对照 | 串行和 MPI RMCDHF 已完成小型多根、Zn I AS1 七根收敛及串行／2-rank 峰值内存对照。固定轨道 RCI 已覆盖小稠密块、解析存储分支及 Ni I 六种算符设置的双根对照。双正交已完成单电子解析和角缓存验收。辐射跃迁已完成单电子 E1/M1 及 Ni I 的 M1/E2 对照；Landé 因子已完成 LS、Ni I 态匹配和 MPI 归约对照。RHFS 已完成 A、B 及非对角元的相位、单位与归约对照。RIS4 与 FICAL 已核对 NMS、SMS、场位移及谱线总位移。密度批次已完成单电子解析和 Ni I 九根的串行与 MPI 对照。 |
+| MPI、ABI 与共享库 | 绑定和计数用例、链接库身份、错误传播、所有权及共享核差异报告 | 本机已增加 32 位边界、CSF 基组及活动系数所有权、混合流故障、Davidson 近简并和 Breit 回归。候选版已在 Linux 目标机通过共享库定向回归，覆盖 MPI 1/2/4 ranks、OpenMP 1/2/4 线程和串行回退。[部署实测](#p1--候选版共享库与部署回归) |
+| 各程序的科学数值回归 | 串行和 MPI RMCDHF 各自的固定轮次/收敛记录、固定轨道 RCI、双正交及性质与跃迁分项对照 | 串行和 MPI RMCDHF 已完成小型多根、Zn I AS1 七根收敛及串行／2-rank 峰值内存对照。固定轨道 RCI 已覆盖小稠密块、解析存储分支及 Ni I 六种算符设置的双根对照。双正交已完成单电子解析、角缓存与类氦 Ni XXVII 独立优化轨道的两电子态重建及 E1 端到端验收。辐射跃迁已完成单电子 E1/M1 及 Ni I 的 M1/E2 对照；Landé 因子已完成 LS、Ni I 态匹配和 MPI 归约对照。RHFS 已完成 A、B 及非对角元的相位、单位与归约对照。RIS4 与 FICAL 已核对 NMS、SMS、场位移及谱线总位移。密度批次已完成单电子解析和 Ni I 九根的串行与 MPI 对照。 |
 | P1 · 生产规模固定轨道 RCI | 默认存储分支、冷启动与续算数值对照、逐根残差和逐 rank 资源记录 | 验收完成。[Zn I AS6 `J=0`](#p1--zn-i-as6-生产规模-rci) 的串行及 MPI 1 rank 默认磁盘冷启动与完整续算、MPI 4 ranks 默认稀疏内存冷启动与完整续算均通过，1-rank 和 4-rank 矩阵逐元素一致。[Zn I AS6 `J=1` 的单节点 8-rank 默认磁盘](#p1--zn-i-as6-8-rank-mpi-磁盘运行)对照 4-rank 冷启动通过。[Zn XXIX 的 4-rank 默认稠密内存](#p1--zn-xxix-mpi-稠密内存)和 [Zn I AS1 的 4-rank 多块部分续算](#p1--zn-i-as1-mpi-多块部分续算)已通过。 |
-| 整体验收 | 候选提交的 24 配置结果、正确性告警逐项处理结论及目标部署环境报告 | 历史矩阵供追溯，候选版本另行签收 |
+| 整体验收 | 候选提交的 24 配置结果、正确性告警逐项处理结论及目标部署环境报告 | Linux 候选 `2224205d` 的 24 个配置共通过 2,364/2,364 项次 CTest。28 个边界告警身份及 isodata 的 `path_length` 均为零。8 组 Release 通过原矩阵，16 组 Check/Audit 通过已审查预算的定向复验。原矩阵记录 `full_matrix_acceptance=false`。[告警预算复验](../reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) |
