@@ -3,7 +3,7 @@ module rmcdhf_mcp_io
     use iso_fortran_env, only: int64, real64
     use mpi_indexed_mcp, only: mcp_group, read_indexed_sparse, read_indexed_directory, &
         read_indexed_contributions, close_indexed_mcp, contribution_bytes, mcp_group_directory_bytes, decode_mcp_label, &
-        validate_indexed_group, mcp_segment_size
+        validate_indexed_group
     use mpi_io_errors, only: fail_input_io_mpi
     use mpi_state, only: mpi_rank, mpi_process_count, mpi_wtime
     use mcp_file_metadata, only: max_mcp_file_multipole_rank
@@ -18,7 +18,8 @@ module rmcdhf_mcp_io
         profile_cache, log_bits, log_radial_grid, mcp_epoch, verification_enabled, logging_enabled, mcp_now, ensure_buffer
 
     logical :: logging_enabled = .false., verification_enabled = .false.
-    integer, protected, public :: read_batch_records = mcp_segment_size
+    integer, parameter :: max_read_batch_records = 524288  ! 8 MiB of contributions per rank
+    integer, protected, public :: read_batch_records = max_read_batch_records
     integer(int64) :: mcp_epoch = 0
     integer :: trace_unit = -1, bits_unit = -1
     character(len=*), parameter :: io_context = "spin-angular orbital potential"
@@ -44,6 +45,8 @@ contains
         integer :: i, status, batch
         character(len=64) :: argument
         character(:), allocatable :: value
+        character(len=80) :: batch_error
+        write(batch_error,'("spin-angular batch must contain 1 to ",I0," records")') max_read_batch_records
         i = 1
         do while (i <= command_argument_count())
             call get_command_argument(i,argument,status=status)
@@ -58,11 +61,10 @@ contains
                     call fail_input_io_mpi(0,-1,"spin-angular unknown option "//trim(argument))
                 value = trim(argument(index(argument,"=")+1:))
                 if (len(value) == 0 .or. verify(value,"0123456789") /= 0) &
-                    call fail_input_io_mpi(0,-1,"spin-angular batch must contain 1 to 262144 records")
+                    call fail_input_io_mpi(0,-1,trim(batch_error))
                 read(value,*,iostat=status) batch
                 if (status /= 0) call fail_input_io_mpi(status,-1,"spin-angular invalid read batch size")
-                if (batch < 1 .or. batch > 262144) &
-                    call fail_input_io_mpi(0,-1,"spin-angular batch must contain 1 to 262144 records")
+                if (batch < 1 .or. batch > max_read_batch_records) call fail_input_io_mpi(0,-1,trim(batch_error))
                 read_batch_records = batch
             end select
             i = i + 1

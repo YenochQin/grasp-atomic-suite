@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "previous_manifest_sha256": "4768c94546444ba34d3a959e68c8fbdabb2e7a2e4bdb5a626afc059488b298b2",
+  "note": "Use 524288 contributions as the default and maximum MPI spin-angular read batch.",
+  "files": {
+    "src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90": {
+      "before_suite_sha256": "f32144b82c198a37f3666974b1c229459cfd4ce26e090bdd61736c65c5f8e81f",
+      "after_suite_sha256": "36c4f49829c92ad774caeb2d2f764adff5eacbd8bf7c39e421143bcb08616681"
+    }
+  }
+}

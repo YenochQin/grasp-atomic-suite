@@ -22,6 +22,7 @@ HEADER = struct.Struct("=8s8i12q64s")
 BLOCK = struct.Struct("=8s5q")
 GROUP = struct.Struct("=4q")
 FOOTER = struct.Struct("=8s3q")
+DEFAULT_BATCH_RECORDS = 524_288
 ANSWERS = "case\ny\n1\n1\n1\n1s\n1s\n2\n"
 ISODATA = Path(__file__).resolve().parents[1] / "data" / "isodata"
 
@@ -100,6 +101,36 @@ def indexed_blocks(path: Path) -> list[tuple[bytes, list[list[tuple[int, int, by
             block_channels.append(groups)
         blocks.append((payload[position : position + 4 * (columns + rows)], block_channels))
     return blocks
+
+
+def pad_first_group(shard: Path, records: int) -> None:
+    """Insert zero contributions before the first group's original records."""
+    data = bytearray(shard.read_bytes())
+    header = list(HEADER.unpack_from(data))
+    directory = header[-3] - 1
+    position, size, label, count = GROUP.unpack_from(data, directory)
+    offset = position - 1
+    padding = (bytes(data[offset : offset + 8]) + bytes(8)) * records
+    header[-3] += len(padding)
+    HEADER.pack_into(data, 0, *header)
+
+    channels = header[13] + 2
+    first_total = HEADER.size + BLOCK.size + 16 * channels
+    total, = struct.unpack_from("=q", data, first_total)
+    struct.pack_into("=q", data, first_total, total + records)
+    for block in range(1, header[12]):
+        block_offset = HEADER.size + block * (BLOCK.size + 24 * channels)
+        fields = list(BLOCK.unpack_from(data, block_offset))
+        fields[3] += len(padding)
+        BLOCK.pack_into(data, block_offset, *fields)
+    GROUP.pack_into(data, directory, position, size + len(padding), label, count + records)
+    for entry in range(directory + GROUP.size, len(data) - FOOTER.size, GROUP.size):
+        start, size, label, count = GROUP.unpack_from(data, entry)
+        GROUP.pack_into(data, entry, start + len(padding), size, label, count)
+    tag, generation, _, groups = FOOTER.unpack_from(data, len(data) - FOOTER.size)
+    FOOTER.pack_into(data, len(data) - FOOTER.size, tag, generation, header[-3], groups)
+    data[offset:offset] = padding
+    shard.write_bytes(data)
 
 
 def make_basis(folder: Path, *, reversed_order: bool = False) -> None:
@@ -197,7 +228,7 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
                 if row["source"] == "matrix" and row["phase"] == "channel":
                     block, channel = int(row["block"]) - 1, int(row["channel"]) - 31
                     groups = raw[rank][block][1][channel]
-                    cap = batch or 65536
+                    cap = batch or DEFAULT_BATCH_RECORDS
                     reads = sum((count + cap - 1) // cap for _, count, _ in groups)
                     assert row["reason"] == f"batch_records={cap} payload_reads={reads}"
                     assert int(row["groups_read"]) == len(groups)
@@ -208,7 +239,27 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
     assert {b"group", b"DA", b"YA", b"XA", b"H", b"multiplier", b"radial"} <= stages
     print(f"Two MPI ranks, two iterations: potential record bytes = {total_reads}")
 
-    for index, bad in enumerate(("0", "262145", "-2", "2.5", "", "99999999999999999999")):
+    work = shutil.copytree(indexed, root / "eight-MiB-boundary")
+    shard = work / "mpi_001.spin-angular-index"
+    pad_first_group(shard, DEFAULT_BATCH_RECORDS)
+    log = execute([*launcher, solver, "--spin-angular-trace", "--spin-angular-verify",
+                   f"--mcp-read-batch={DEFAULT_BATCH_RECORDS}"], work, ANSWERS, name="scf")
+    check_root_energies(log, work)
+    for suffix, data in retained_outputs.items():
+        assert (work / ("case" + suffix)).read_bytes() == data
+    for rank, data in retained_bits.items():
+        assert (work / rank / "case.spin-angular.bits").read_bytes() == data
+    with (work / "001/case.spin-angular.io.csv").open(newline="") as stream:
+        boundary_reads = [
+            row for row in csv.DictReader(stream)
+            if row["phase"] == "channel" and int(row["max_group"]) > DEFAULT_BATCH_RECORDS
+        ]
+    assert {row["source"] for row in boundary_reads} == {"matrix", "contraction"}
+    for row in boundary_reads:
+        reads = int(row["groups_read"]) + 1
+        assert row["reason"] == f"batch_records={DEFAULT_BATCH_RECORDS} payload_reads={reads}"
+
+    for index, bad in enumerate(("0", str(DEFAULT_BATCH_RECORDS + 1), "-2", "2.5", "", "99999999999999999999")):
         execute([*launcher, solver, f"--spin-angular-read-batch={bad}"], indexed, name=f"bad-batch-{index}", failure="spin-angular ")
 
     reordered = root / "reordered"

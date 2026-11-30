@@ -41,6 +41,7 @@ MCP_COLUMN_BOUNDS_SNAPSHOT = Path("docs/reference/rmcdhf_mcp_column_bounds_snaps
 CI_ROOT_PHASE_SNAPSHOT = Path("docs/reference/rmcdhf_ci_root_phase_snapshot.json")
 READ_BATCH_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_snapshot.json")
 SPIN_ANGULAR_NAMES_SNAPSHOT = Path("docs/reference/rmcdhf_spin_angular_names_snapshot.json")
+BATCH_LIMIT_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_limit_snapshot.json")
 VARIATION_STEP_SNAPSHOT = Path("docs/reference/rmcdhf_variation_step_snapshot.json")
 
 
@@ -589,6 +590,14 @@ def main(root: Path) -> None:
     for name, record in angular_names["files"].items():
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= angular_names["files"]
+
+    batch_limit = read_snapshot(root / BATCH_LIMIT_SNAPSHOT)
+    assert batch_limit["schema_version"] == 1
+    assert batch_limit["previous_manifest_sha256"] == hashlib.sha256((root / SPIN_ANGULAR_NAMES_SNAPSHOT).read_bytes()).hexdigest()
+    assert set(batch_limit["files"]) == {"src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90"}
+    for name, record in batch_limit["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= batch_limit["files"]
 
     actual = {
         path
