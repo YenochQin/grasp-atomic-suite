@@ -39,6 +39,7 @@ SHARED_PROCEDURES_SNAPSHOT = Path("docs/reference/rmcdhf_shared_procedures_snaps
 SERIAL_MCP_IDENTITY_SNAPSHOT = Path("docs/reference/rmcdhf_serial_mcp_identity_snapshot.json")
 MCP_COLUMN_BOUNDS_SNAPSHOT = Path("docs/reference/rmcdhf_mcp_column_bounds_snapshot.json")
 CI_ROOT_PHASE_SNAPSHOT = Path("docs/reference/rmcdhf_ci_root_phase_snapshot.json")
+READ_BATCH_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_snapshot.json")
 VARIATION_STEP_SNAPSHOT = Path("docs/reference/rmcdhf_variation_step_snapshot.json")
 
 
@@ -569,6 +570,17 @@ def main(root: Path) -> None:
     for name, record in variation["files"].items():
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= variation["files"]
+
+    batching = read_snapshot(root / READ_BATCH_SNAPSHOT)
+    assert batching["schema_version"] == 1
+    assert batching["previous_manifest_sha256"] == hashlib.sha256((root / VARIATION_STEP_SNAPSHOT).read_bytes()).hexdigest()
+    assert set(batching["files"]) == {
+        "src/appl/rmcdhf_mpi/setham.f90", "src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90",
+        "src/apps/rmcdhf_mpi/mcp_density_contractions.f90",
+    }
+    for name, record in batching["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= batching["files"]
 
     actual = {
         path

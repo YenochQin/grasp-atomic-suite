@@ -7,12 +7,12 @@ module mcp_density_contractions
     use orbital_csf_basis, only: orbital_count
     use orbital_lagrange_multipliers, only: lagrange_multiplier_count, lagrange_orbital_pair_labels
     use fixed_orbital_flags, only: is_orbital_fixed
-    use mpi_indexed_mcp, only: decode_mcp_label, mcp_segment_size, contribution_bytes
+    use mpi_indexed_mcp, only: decode_mcp_label, contribution_bytes
     use mpi_io_errors, only: fail_input_io_mpi
     use csf_density_matrix_element_interface, only: csf_density_matrix_element
     use mpi_mcp_calculation_input, only: indexed_input
     use rmcdhf_mcp_io, only: mcp_epoch, mcp_cursor, mcp_buffer, read_sparse, start_channel, next_group, skip_group, read_segment, &
-        profile_channel, profile_cache, mcp_now, profile_stage, ensure_buffer, directory_buffer_bytes
+        profile_channel, profile_cache, mcp_now, profile_stage, ensure_buffer, directory_buffer_bytes, read_batch_records
     implicit none (type, external)
     private
 
@@ -70,8 +70,8 @@ contains
         real(real64) :: contribution
         block = cursor%block
         value = 0.0_real64
-        do first = 1, cursor%group%count, mcp_segment_size
-            length = int(min(int(mcp_segment_size,int64),cursor%group%count-first+1))
+        do first = 1, cursor%group%count, read_batch_records
+            length = int(min(int(read_batch_records,int64),cursor%group%count-first+1))
             call read_segment(cursor,buffer,first,length,column_ends)
             do i = 1, length
                 row = rows(buffer%positions(i))
@@ -99,7 +99,7 @@ contains
         started = mcp_now()
         row_capacity = maxval(indexed_input%row_counts)
         column_capacity = maxval(indexed_input%column_counts)
-        buffer_capacity = int(min(int(mcp_segment_size,int64),maxval(indexed_input%channel_counts)))
+        buffer_capacity = int(min(int(read_batch_records,int64),maxval(indexed_input%channel_counts)))
         allocate(sparse_rows(row_capacity),column_ends(0:column_capacity),contracted_labels(indexed_input%group_count), &
             contracted_values(indexed_input%group_count),group_bounds(2,31:32+max_mcp_file_multipole_rank,symmetry_block_count), &
             stat=status)

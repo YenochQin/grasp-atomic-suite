@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "previous_manifest_sha256": "3294b2fc268c3660f9b519a83d10c66ac0cad15ffa980ca82a5a2805ee17894a",
+  "note": "Opt-in record batching for matrix assembly and density contractions, preserving the indexed payload and arithmetic order.",
+  "files": {
+    "src/appl/rmcdhf_mpi/setham.f90": {
+      "before_suite_sha256": "4a9ac596fcff30d4d6f30ddc3633022a7464758670170dde58ef3bfc9f26207f",
+      "after_suite_sha256": "cef23a130607abae9c9d817aee835e4425df572be2dd0f2ebbc618bfae5eeaee"
+    },
+    "src/apps/rmcdhf_mpi/mcp_density_contractions.f90": {
+      "before_suite_sha256": "738c46b288972f1d0586a65663fe76367f75074bc721ab5eea80d31b09aeafca",
+      "after_suite_sha256": "9fa2188d5518f9044c4ed8fe90b007b5655124645d7c962c36d90a4822d2a540"
+    },
+    "src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90": {
+      "before_suite_sha256": "49ac4688742604bade86c16865bc2f35813e6992396f9ecc992e9f12705cb263",
+      "after_suite_sha256": "4ca0ce8b64da73d70e8a14d2260681a062fc93ec89e7ef2d99633015d3e2771f"
+    }
+  }
+}

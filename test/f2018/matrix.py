@@ -25,6 +25,7 @@ from warning_inventory import (
     compare,
     digest,
     inventory,
+    read_baseline,
     write_json,
 )
 
@@ -128,7 +129,7 @@ def main() -> int:
     if compiler is None:
         parser.error(f"Fortran compiler not found or executable: {args.compiler}")
     args.compiler = Path(compiler).absolute()
-    baseline = json.loads(args.baseline.read_text()) if args.stage == "validate" else None
+    baseline = read_baseline(args.baseline) if args.stage == "validate" else None
     selected = [case for case in cases() if not args.case or case["id"] in args.case]
     outcomes = {}
     summary = {"schema_version": 1, "stage": args.stage, "full_matrix_acceptance": False,

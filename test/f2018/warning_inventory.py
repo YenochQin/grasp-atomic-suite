@@ -22,6 +22,15 @@ BASELINE = Path(__file__).resolve().parents[2] / "docs/reference/f2018/gfortran1
 AXES = ("serial", "mpi", "csfg", "openmp")
 
 
+def read_baseline(path: Path) -> dict:
+    baseline = json.loads(path.read_text())
+    # The checked-in GNU 16.2 budget covers patch releases. External snapshots
+    # use their recorded compiler version unless they explicitly declare a series.
+    if path.resolve() == BASELINE and baseline["compiler_version"].rsplit(".", 1)[0] == "16.2":
+        baseline.setdefault("compiler_series", "16.2")
+    return baseline
+
+
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -356,7 +365,7 @@ def main() -> int:
             observation = inventory(args.build)
             write_json(args.build / "audit/warnings.json", observation)
             if not args.record_only:
-                print(json.dumps(compare(observation, json.loads(args.baseline.read_text()))))
+                print(json.dumps(compare(observation, read_baseline(args.baseline))))
         return 0
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
         print(str(error), file=sys.stderr)

@@ -162,9 +162,10 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
     total_reads = 0
     retained_bits = {}
     retained_outputs = {}
-    for name in ("scf-first", "scf-repeat"):
+    for name, batch in (("scf-first", None), ("scf-repeat", None), ("single-record", 1), ("four-MiB", 262144)):
         work = shutil.copytree(indexed, root / name)
-        log = execute([*launcher, solver, "--mcp-trace", "--mcp-verify"], work, ANSWERS, name="scf")
+        args = [] if batch is None else [f"--mcp-read-batch={batch}"]
+        log = execute([*launcher, solver, "--mcp-trace", "--mcp-verify", *args], work, ANSWERS, name="scf")
         assert re.findall(r"Iteration number\s+(\d+)", log) == ["1", "2"], log
         check_root_energies(log, work)
         for suffix in (".mix", ".wfn"):
@@ -196,6 +197,9 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
                 if row["source"] == "matrix" and row["phase"] == "channel":
                     block, channel = int(row["block"]) - 1, int(row["channel"]) - 31
                     groups = raw[rank][block][1][channel]
+                    cap = batch or 65536
+                    reads = sum((count + cap - 1) // cap for _, count, _ in groups)
+                    assert row["reason"] == f"batch_records={cap} payload_reads={reads}"
                     assert int(row["groups_read"]) == len(groups)
                     assert int(row["contributions"]) == sum(group[1] for group in groups)
                     assert int(row["bytes_read"]) == sum(32 + len(group[2]) for group in groups)
@@ -203,6 +207,9 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
         total_reads = run_reads
     assert {b"group", b"DA", b"YA", b"XA", b"H", b"multiplier", b"radial"} <= stages
     print(f"Two MPI ranks, two iterations: potential record bytes = {total_reads}")
+
+    for index, bad in enumerate(("0", "262145", "-2", "2.5", "", "99999999999999999999")):
+        execute([*launcher, solver, f"--mcp-read-batch={bad}"], indexed, name=f"bad-batch-{index}", failure="MCP ")
 
     reordered = root / "reordered"
     make_basis(reordered, reversed_order=True)
