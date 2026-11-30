@@ -37,6 +37,7 @@ NAMED_MCP_SNAPSHOT = Path("docs/reference/rmcdhf_named_mcp_snapshot.json")
 COULOMB_INITIALIZATION_SNAPSHOT = Path("docs/reference/rmcdhf_coulomb_initialization_snapshot.json")
 SHARED_PROCEDURES_SNAPSHOT = Path("docs/reference/rmcdhf_shared_procedures_snapshot.json")
 SERIAL_MCP_IDENTITY_SNAPSHOT = Path("docs/reference/rmcdhf_serial_mcp_identity_snapshot.json")
+MCP_COLUMN_BOUNDS_SNAPSHOT = Path("docs/reference/rmcdhf_mcp_column_bounds_snapshot.json")
 
 
 ACTIVE_SOLVERS = ("rmcdhf", "rmcdhf_mpi")
@@ -541,6 +542,14 @@ def main(root: Path) -> None:
     for name, record in serial_mcp["files"].items():
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= serial_mcp["files"]
+
+    bounds = read_snapshot(root / MCP_COLUMN_BOUNDS_SNAPSHOT)
+    assert bounds["schema_version"] == 1
+    assert bounds["previous_manifest_sha256"] == hashlib.sha256((root / SERIAL_MCP_IDENTITY_SNAPSHOT).read_bytes()).hexdigest()
+    for name, record in bounds["files"].items():
+        previous_digest = reviewed_migration[name]["after_suite_sha256"] if name in reviewed_migration else added[name]
+        assert record["before_suite_sha256"] == previous_digest, name
+    reviewed_migration |= bounds["files"]
 
     actual = {
         path

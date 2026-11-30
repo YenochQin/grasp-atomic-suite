@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "previous_manifest_sha256": "7a09e7c4ed4d03823180c6584d961fdebde3dc11cb273a401d6d816f886bfe4b",
+  "note": "Matrix assembly and density contractions validate each MCP contribution against its local sparse column bounds.",
+  "files": {
+    "src/appl/rmcdhf_mpi/matrixmpi.f90": {
+      "before_suite_sha256": "74663c9c11fc55d4b867fd44431aa88b8c01bf025333dddbbccbe30b8c462ed4",
+      "after_suite_sha256": "279e5f48fd4664bc5290883a19f7832842e0c041d573eadddb4aebc4bc684fa4"
+    },
+    "src/appl/rmcdhf_mpi/setham.f90": {
+      "before_suite_sha256": "ef27aec414e5efaf363180fdc34b8306003d537dfd97c563f4ebbfa07f1fecd2",
+      "after_suite_sha256": "4a9ac596fcff30d4d6f30ddc3633022a7464758670170dde58ef3bfc9f26207f"
+    },
+    "src/apps/rmcdhf_mpi/mcp_density_contractions.f90": {
+      "before_suite_sha256": "1fb5446e372deaa210e621fbc438a515df858bde2b30de53f13417805d75db14",
+      "after_suite_sha256": "738c46b288972f1d0586a65663fe76367f75074bc721ab5eea80d31b09aeafca"
+    },
+    "src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90": {
+      "before_suite_sha256": "85073e90ee1d881a3d4c10253298ad663a7a788fa9b706418101a6905c36a3fe",
+      "after_suite_sha256": "49ac4688742604bade86c16865bc2f35813e6992396f9ecc992e9f12705cb263"
+    }
+  }
+}

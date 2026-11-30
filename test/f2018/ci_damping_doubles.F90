@@ -61,11 +61,18 @@ module assemble_hamiltonian_block_interface
     private
     public :: assemble_hamiltonian_block
 contains
+#ifdef CI_MPI
+    subroutine assemble_hamiltonian_block(symmetry_block_index, mpi_rank, mpi_process_count, column_ends)
+#else
     subroutine assemble_hamiltonian_block(symmetry_block_index, mpi_rank, mpi_process_count)
+#endif
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use sparse_hamiltonian_storage, only: hamiltonian_values, matrix_partner_indices, stored_segment_end_offsets
         implicit none (type, external)
         integer, intent(in) :: symmetry_block_index, mpi_rank, mpi_process_count
+#ifdef CI_MPI
+        integer, intent(in) :: column_ends(0:)
+#endif
         integer :: i
         if (symmetry_block_index /= 1) error stop "Hamiltonian seam block"
         if (.not. allocated(hamiltonian_values) .or. .not. allocated(matrix_partner_indices)) &
@@ -74,6 +81,10 @@ contains
             size(matrix_partner_indices) /= size(hamiltonian_values)) error stop "wrong rank-local storage size"
         if (lbound(stored_segment_end_offsets,1) /= 0 .or. stored_segment_end_offsets(0) /= 0_int64) &
             error stop "missing zero-based offset sentinel"
+#ifdef CI_MPI
+        if (column_ends(0) /= 0 .or. any(column_ends(1:) /= stored_segment_end_offsets(mpi_rank+1::mpi_process_count))) &
+            error stop "invalid compact column ends"
+#endif
         hamiltonian_values = 0.0_real64
     end subroutine assemble_hamiltonian_block
 end module assemble_hamiltonian_block_interface

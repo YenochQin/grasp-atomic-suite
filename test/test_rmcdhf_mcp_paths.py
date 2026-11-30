@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import os
 import re
 import shutil
@@ -13,6 +14,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
+from mixing_stream import read_stream
 from native_fixture import descriptors
 from test_csf_descriptors import Record, Shell, text_record
 
@@ -22,6 +24,53 @@ GROUP = struct.Struct("=4q")
 FOOTER = struct.Struct("=8s3q")
 ANSWERS = "case\ny\n1\n1\n1\n1s\n1s\n2\n"
 ISODATA = Path(__file__).resolve().parents[1] / "data" / "isodata"
+
+# Two-rank legacy scan (c1377aa0), same CSFs and two equally weighted roots.
+# Energies are in Hartree, with blocks 0+ and 1- in each pair.
+REFERENCE_ENERGIES = (
+    (-774.6263102805, -488.6973378799),
+    (-774.6862294063, -488.6843167000),
+    (-774.6862304524001, -488.68431565416853),
+)
+# (rank, block, channel, label) -> sums before occupation normalization in epochs 1 and 2.
+REFERENCE_CONTRACTIONS = {
+    (0, 1, 31, 217): (1.9309769955310613e-5, 1.8887770059748085e-5),
+    (0, 1, 32, 10031042): (-0.0010940892386376172, -0.0010839691703154767),
+    (0, 1, 32, 10031257): (1.9309769955310607e-5, 1.8887770059748078e-5),
+    (0, 2, 33, 10077268): (-0.055555555555555566, -0.055555555555555566),
+    (1, 1, 31, 217): (-0.017646390941546287, -0.017421960100240264),
+    (1, 1, 32, 9984817): (-0.017646390941546283, -0.017421960100240264),
+    (1, 1, 32, 10031042): (7.786105044937689e-5, 7.589283564856227e-5),
+    (1, 1, 33, 10077268): (-0.00027816800855936624, -0.0002800647836122092),
+    (1, 1, 33, 10077483): (4.9094352311670344e-6, 4.880027384137663e-6),
+    (1, 1, 33, 20015858): (3.043886011593465e-7, 3.036282487311838e-7),
+}
+
+
+def check_root_energies(log: str, work: Path) -> None:
+    printed = re.findall(r"^Level +1 +Energy =\s*(\S+)", log, re.M)
+    for value, reference in zip(printed, (e for pair in REFERENCE_ENERGIES for e in pair), strict=True):
+        assert math.isclose(float(value.replace("D", "E")), reference, rel_tol=0, abs_tol=1e-9), (value, reference)
+    blocks = read_stream(work / "case.mix", work / "case_desc.parquet")
+    assert [(b.two_j, b.parity, b.roots) for b in blocks] == [(0, 1, [1]), (2, -1, [1])]
+    for block, reference in zip(blocks, REFERENCE_ENERGIES[-1], strict=True):
+        assert math.isclose(block.energies[0], reference, rel_tol=0, abs_tol=1e-9), (block.energies, reference)
+
+
+def check_group_sums(lines: list[bytes], rank: int, epoch: int) -> int:
+    expected = {key for key in REFERENCE_CONTRACTIONS if key[0] == rank}
+    observed = set()
+    for line in lines:
+        fields = line.split()
+        if fields[0] != b"group" or int(fields[1]) != epoch:
+            continue
+        key = (rank, int(fields[3]), int(fields[4]), int(fields[5]))
+        value, = struct.unpack(">d", bytes.fromhex(fields[6].decode("ascii")))
+        reference = REFERENCE_CONTRACTIONS[key][epoch - 1]
+        assert math.isclose(value, reference, rel_tol=1e-10), (epoch, key, value, reference)
+        observed.add(key)
+    assert observed == expected, (epoch, observed, expected)
+    return len(observed)
 
 
 def indexed_blocks(path: Path) -> list[tuple[bytes, list[list[tuple[int, int, bytes]]]]]:
@@ -117,7 +166,7 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
         work = shutil.copytree(indexed, root / name)
         log = execute([*launcher, solver, "--mcp-trace", "--mcp-verify"], work, ANSWERS, name="scf")
         assert re.findall(r"Iteration number\s+(\d+)", log) == ["1", "2"], log
-        assert len(re.findall(r"^Level +1 +Energy = ", log, re.M)) == 6, log
+        check_root_energies(log, work)
         for suffix in (".mix", ".wfn"):
             data = (work / ("case" + suffix)).read_bytes()
             assert retained_outputs.setdefault(suffix, data) == data
@@ -125,7 +174,8 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
         for rank in ("000", "001"):
             data = (work / rank / "case.mcp.bits").read_bytes()
             assert retained_bits.setdefault(rank, data) == data
-            stages.update(line.split()[0] for line in data.splitlines())
+            lines = data.splitlines()
+            stages.update(line.split()[0] for line in lines)
             with (work / rank / "case.mcp.io.csv").open(newline="") as stream:
                 trace = list(csv.DictReader(stream))
             calls = [row for row in trace if row["phase"] == "potential_coefficients"]
@@ -136,13 +186,9 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
             assert not any(row["source"] == "potential" for row in trace)
             assert max(Counter((row["epoch"], row["block"], row["channel"]) for row in scans).values()) == 1
             for epoch in ("1", "2"):
-                used = {
-                    (fields[3], fields[4], fields[5])
-                    for line in data.splitlines()
-                    if (fields := line.split())[0] == b"group" and fields[1] == epoch.encode()
-                }
+                used = check_group_sums(lines, int(rank), int(epoch))
                 hits = sum(int(row["groups_read"]) for row in scans if row["epoch"] == epoch)
-                assert hits == len(used), (rank, epoch, hits, used)
+                assert hits == used, (rank, epoch, hits, used)
             run_reads += sum(int(row["bytes_read"]) for row in scans)
             assert not any(row["source"] == "matrix_skip" for row in trace)
             assert {row["block"] for row in trace if row["source"] == "matrix"} == {"1", "2"}
@@ -153,7 +199,7 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
                     assert int(row["groups_read"]) == len(groups)
                     assert int(row["contributions"]) == sum(group[1] for group in groups)
                     assert int(row["bytes_read"]) == sum(32 + len(group[2]) for group in groups)
-        assert run_reads > 0
+        assert run_reads == 1088, (name, run_reads)
         total_reads = run_reads
     assert {b"group", b"DA", b"YA", b"XA", b"H", b"multiplier", b"radial"} <= stages
     print(f"Two MPI ranks, two iterations: potential record bytes = {total_reads}")
@@ -167,6 +213,8 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
         ("missing", "MCP indexed open"),
         ("generation", "shards generated by different runs"),
         ("group", "invalid group length"),
+        ("column-span-lower", "contribution position outside its sparse column"),
+        ("column-span-upper", "contribution position outside its sparse column"),
         ("sparse-32-limit", "invalid sparse block dimensions or offset"),
         ("sparse-32-overflow", "invalid sparse block dimensions or offset"),
     ]:
@@ -187,6 +235,20 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
                 header = HEADER.unpack(stream.read(HEADER.size))
                 stream.seek(header[-3] - 1 + 8)
                 stream.write(struct.pack("=q", 0))
+        elif name.startswith("column-span-"):
+            # Rank 1 owns columns 2 and 4. Both sides of their shared boundary are valid block positions.
+            with shard.open("r+b") as stream:
+                header = HEADER.unpack(stream.read(HEADER.size))
+                _, _, _, sparse, columns, _ = BLOCK.unpack(stream.read(BLOCK.size))
+                assert columns == 2
+                stream.seek(sparse - 1)
+                end2, end4 = struct.unpack("=2i", stream.read(8))
+                assert 0 < end2 < end4
+                stream.seek(header[-3] - 1)
+                offset, _, _, _ = GROUP.unpack(stream.read(GROUP.size))
+                stream.seek(offset - 1)
+                column, position = (4, end2) if name.endswith("lower") else (2, end2 + 1)
+                stream.write(struct.pack("=ii", column, position))
         elif name.startswith("sparse-32-"):
             count = 2**31 - (1 if name.endswith("limit") else 0)
             with shard.open("r+b") as stream:
