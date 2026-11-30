@@ -9,9 +9,8 @@
   [Rust 原生 CSF 输入](implemented/design-0001-native-csf-descriptors.md)、[脚本说明](../scripts/README.md)。
 - 容量与网格：[共同参数](implemented/design-0003-shared-grid-parameters.md)；参数容量与运行时网格点数分别核定。
 - 普通计算链：[rangular 流程](implemented/design-0017-rangular-flow-and-state.md) →
-  [rmcdhf 流程](implemented/design-0019-rmcdhf-flow-and-state.md)。
-- 后续验收：[径向网格](plans/plan-0001-radial-grid-validation.md)、[F2018 现代化实施计划](plans/plan-0004-f2018-follow-up-validation.md)、
-  [MPI MCP 生产对照](plans/plan-0005-rmcdhf-mcp-production-io.md)。
+  [rmcdhf 流程](implemented/design-0019-rmcdhf-flow-and-state.md)、[MPI MCP 生产验收](archive/plan-0005-rmcdhf-mcp-production-io.md)。
+- 后续验收：[径向网格](plans/plan-0001-radial-grid-validation.md)、[F2018 现代化实施计划](plans/plan-0004-f2018-follow-up-validation.md)。
 
 `implemented/` 保留功能契约，`plans/` 保留未完成工作，`reviews/` 保留独立分析和验证证据，
 `reference/` 保存理论及机器可读来源，`archive/` 保存仍有参考价值的历史背景。
@@ -59,7 +58,6 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [RMCDHF 的 MCP 读取优化实施计划](plans/plan-0005-rmcdhf-mcp-production-io.md) | 阶段 0–2 已通过本地回归。阶段 3 已完成 Zn I 矩阵分段和逐轮驻留诊断，Cd I 冷态 A→C 和 C→A 均确认一轮 EOL 的收益。生成期磁盘峰值、内存预算和 B 对照仍待验收。 |
 | [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 诊断计划，D0 首版已实现；`rmcdhf_mpi` 在大规模 CSF 下反复进入 D 状态；记录单节点条件、SETLAG 冻结侧冗余和 Davidson 候选。普通 MPI 已有 MCP 阶段计时。服务器联合采样、扩展性与根因诊断待完成。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
 | [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。串行和 MPI RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存。P1 生产规模固定轨道 RCI 验收已完成，覆盖默认存储分支、完整与部分续算，以及单节点 8-rank 默认磁盘运行。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。[串行 MCP 基组身份校验](plans/plan-0004-f2018-follow-up-validation.md#p1--串行-mcp-基组身份)已通过。下一项为[多电子双正交与跃迁端到端对照](plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序)。 |
@@ -72,6 +70,8 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
+| [Cd I 的 C 版完整 EOL 收敛与作业内存](reviews/evidence-0039-cd-rmcdhf-c-convergence.md) | 作业 46、47 用 48 ranks 生成并复用 C 分片，第 12 轮正常收敛。记录完整能量、最终输出、作业及 step 峰值和有效限额。 |
+| [Cd I 的 rangular_mpi 分段耗时与资源峰值](reviews/evidence-0035-cd-rangular-mcp-generation-resources.md) | 作业 44、45 用 48 ranks 完成 C、A 生成。A/C 的目录空间峰值为 1.702 / 1.772 TiB，逐 rank RSS 最大值同为约 3.132 GiB，记录了 step 内核峰值和采样边界。 |
 | [Cd I 的 RMCDHF MCP 冷态反序复跑](reviews/evidence-0034-cd-rmcdhf-mcp-cold-repeat.md) | 48 ranks 重生成 A/C 分片，再跑冷态 C→A。势系数读盘减少 98.60%，全 SCF 最慢 rank 墙钟缩短 87.12%，一轮 EOL 数值输出一致。 |
 | [Suite 生成文件的命名、结构与读写关系](reviews/evidence-0033-output-file-formats.md) | 核对 25 个应用目标的输出，详列双正交轨道、混合系数、角缓存和重启文件，以及命名迁移建议。 |
 | [辐射跃迁的选择定则、弱线与相位](reviews/evidence-0028-radiative-transition-lines.md) | 单电子 E1/M1、禁戒和相消弱线、能差与相位，以及 Ni I 九根的 M1/E2 谱线。 |
@@ -114,6 +114,7 @@
 | --- | --- |
 | [应用共用 Fortran 过程迁库计划](archive/plan-0007-shared-application-procedures.md) | 五步迁移已完成。覆盖 126 组应用副本，以及跨家族的径向网格、轨道重叠、混合块、调试输出与文件服务。第五步通过 25 项串行和 MPI 回归以及 Rust CTest。排除 `rmcdhf_mem` 和 `rmcdhf_mem_mpi`。 |
 | [CSF 描述符 V3 接入计划](archive/plan-0006-csf-descriptor-v3-integration.md) | 四步接入已完成，2026-11-28 归档。保留逐轨道累计耦合码设计及验收用例。 |
+| [Plan 0005 · RMCDHF MPI 的 MCP 生产验收](archive/plan-0005-rmcdhf-mcp-production-io.md) | 普通 MPI 的 EOL 路径已完成生产验收，2026-11-30 结项。Cd I 在 48 ranks 上完成 12 轮收敛，生成和求解均在实测 498.05 GiB 限额内。扩展对照、串行链和更低内存配额按需验证。 |
 | [普通 GRASP 导入](archive/2026-11-08-plan-0002-standard-grasp-integration.md) | 保存原始程序来源、接入范围及历史构建记录。 |
 | [GNU 15 迁移方案](archive/plan-0002-f2018-migration-gnu15.md) | 保留数值夹具与验收协议，旧构建和目标按原版本阅读。 |
 | [jj2lsj 后处理方案](archive/design-0030-jj2lsj-postprocessing-pipeline.md) | 稳定排序、计时和 ASF 排序已实施，跨块流水线经计时后暂缓。 |

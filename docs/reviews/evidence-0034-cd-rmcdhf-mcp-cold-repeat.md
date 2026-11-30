@@ -2,7 +2,7 @@
 
 2026-11-28，作业 40 重新生成两套 Cd I MCP，作业 41 按 C→A 完成冷态复跑。势系数实际读盘、
 势系数最慢 rank 墙钟和全 SCF 最慢 rank 墙钟均复现了作业 32 的下降。验收范围为普通
-`rmcdhf_mpi` 的一轮 EOL。[阶段 3 计划](../plans/plan-0005-rmcdhf-mcp-production-io.md)
+`rmcdhf_mpi` 的一轮 EOL。[阶段 3 结项记录](../archive/plan-0005-rmcdhf-mcp-production-io.md)
 
 ## 同条件核对
 

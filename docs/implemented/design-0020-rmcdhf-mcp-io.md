@@ -1,11 +1,13 @@
 # 普通 RMCDHF MPI 的 MCP 读取与每轮收缩
 
 2026-11-22，基准源码为 Suite `c1377aa0`。`3.4dev1` 的 `rangular_mpi` 和
-`rmcdhf_mpi` 使用相同的带目录格式。生产冷／热缓存、峰值 RSS 和
-最慢 rank 墙钟的验收步骤见[实施计划](../plans/plan-0005-rmcdhf-mcp-production-io.md)。
+`rmcdhf_mpi` 使用相同的带目录格式。普通 MPI 的 EOL 生产验收已完成，冷／热缓存、峰值 RSS 和
+最慢 rank 墙钟的结果见[Plan 0005 结项记录](../archive/plan-0005-rmcdhf-mcp-production-io.md)。
 Zn I AS2 已完成目标 XFS 的矩阵分段及逐轮页驻留诊断。Cd I 已完成 A→C 和 C→A 两组生产冷态
-一轮 EOL 对照，两组均复现势系数读盘和墙钟下降。生成期磁盘峰值、内存预算和 B 的独立归因仍待验收。
-[Zn I 实测](../reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md) · [Cd I 反序复跑](../reviews/evidence-0034-cd-rmcdhf-mcp-cold-repeat.md)
+一轮 EOL 对照，两组均复现势系数读盘和墙钟下降。C 版已用 48 ranks 完成 Cd I 的完整 EOL，
+并在当前节点的 498.05 GiB 有效限额下核对了生成与求解作业层的峰值。扩展对照、串行链和更低
+内存配额列为[按需验证](../archive/plan-0005-rmcdhf-mcp-production-io.md#后续按需验证)。
+[Zn I 实测](../reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md) · [Cd I 反序复跑](../reviews/evidence-0034-cd-rmcdhf-mcp-cold-repeat.md) · [Cd I 生成资源](../reviews/evidence-0035-cd-rangular-mcp-generation-resources.md) · [Cd I C 版完整收敛与作业内存](../reviews/evidence-0039-cd-rmcdhf-c-convergence.md)
 
 ## MPI 计算链
 

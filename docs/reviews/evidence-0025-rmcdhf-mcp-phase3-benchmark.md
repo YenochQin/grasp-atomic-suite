@@ -4,7 +4,7 @@
 XFS/NVMe 上完成了作业 14 的全 SCF 对照和作业 15 的势系数分段对照。两次均观察到
 全 SCF 加速，冷态全 SCF 实际读盘量增加 2.37%。本机用 8 ranks 在同一块 NVMe 上的 Btrfs 和 XFS
 分别复跑了矩阵分段对照。两种配置都复现了稳定的墙钟收益，冷态读盘差值在各次配对之间变动。
-[阶段 3 验收计划](../plans/plan-0005-rmcdhf-mcp-production-io.md) · [实施过程与证据索引](../plans/2026-11-23-plan-0005-rmcdhf-mcp-phase3.md)
+[阶段 3 结项记录](../archive/plan-0005-rmcdhf-mcp-production-io.md) · [实施过程与证据索引](../plans/2026-11-23-plan-0005-rmcdhf-mcp-phase3.md)
 
 ## 两套基准的代码边界
 
