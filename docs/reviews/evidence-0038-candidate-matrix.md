@@ -122,3 +122,15 @@
 | **合计** | **16/16** | **11,040** | **6,704** | **2,288** |
 
 回传件 `temp/plan-0004/gate-only-results-2224205d.tar.gz` 的 SHA-256 为 `0c3b5ed4b122f82af97de0d5b99875d4580cd51252f01b93c706bad0fc970fc7`。外部校验文件与包内 17 份 JSON 的摘要全部匹配。`report.json` 记录 `all_strict_gates_passed=true`、`ctest_executed=0`。24 组的 2,364 项次 CTest 和 8 组 Release 的矩阵判定来自上轮。该轮使用历史预算，记录 `full_matrix_acceptance=false`。[上轮逐组结果](#2224205d-linux-复采)
+
+## b4ca4e49 整合版 Linux 定向验收
+
+2026-11-30，将默认告警预算与 MPI MCP 批量读取整合后的 Linux 复验固定到 `b4ca4e49d5c3c9bfe6730d129001a17cb36300f0`。该提交与 `f9bf389f` 之间只有文档变更。原 24 配置离线包在工作区 `temp/plan-0004/plan-0004-integration-b4ca4e49.tar.gz`，SHA-256 为 `2bfd0675b097f7cb3c416f49b12bc2bbc0743fb2d9729bc91a5cb15e73e13414`。本机已验证包内清单、固定 Git 树的离线还原、三份 MPI MCP 源码的摘要及失败回传路径。另用上轮回传件核对 24 组预期测试名和 16 组默认预算的历史回放。离线包对应固定提交，[整合源码范围](../plans/plan-0004-f2018-follow-up-validation.md#p1--默认告警预算与-mpi-mcp-批量读取复验)
+
+本轮使用增量包 `temp/plan-0004/plan-0004-mcp-audit-b4ca4e49.tar.gz`，SHA-256 为 `8f9cdaa645bf3124f66e43e9b8e5092687f093cab9ad6d0daf60764ee7b592d4`。目标机沿用 GNU Fortran 16.2.1、Open MPI 和 LP64 OpenBLAS。矩阵执行器只构建 `audit-s1-m1-c0-o0`，核对该配置的完整告警预算；CTest 只运行 `rmcdhf_mcp_paths` 和 `state_workflow_mpi`。包内 `test-scope.md` 逐项列明 148 个测试的保留或省略依据，上轮 Linux 次数已与 24 份 JUnit 核对。目标机回传报告记录 `targeted_checks_passed`，两项 JUnit 均已执行并通过。本轮范围为单配置定向验收，报告记录 `full_matrix_acceptance=false`。[本轮选择依据](../plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序) · [矩阵执行器](../../test/f2018/matrix.py)
+
+本机从包内同一固定源码建立干净的 macOS arm64 Audit 构建，GNU Fortran 16.2.0 的 884 份编译记录符合默认预算，两个选定用例均通过。另验证了离线还原、压缩包及失败回传的校验清单，并用缺项、跳过、未执行和多出用例的 JUnit 检查签收条件。工作区 `temp/tests/p4-slim/qa/macos.json` 和 `package.log` 保存本机结果。
+
+Linux 回传件 `mcp-audit-results-b4ca4e49.tar.gz` 的 SHA-256 为 `938cc9a520b3847c87882945b68aec99e19ca104d4b724356f3ce7616643ad29`。已验证包内 909 份文件的摘要，并用固定提交核对了编译命令、774 个源文件及 884 份逐对象编译记录。从原始诊断重算的 623 次告警中，403 次为一般告警，220 次属正确性审查类。仓库默认预算通过。JUnit 记录 `rmcdhf_mcp_paths` 和 `state_workflow_mpi` 均已运行且通过。工作区 `temp/tests/p4-prebuilt/qa/linux-return.json` 保存复核摘要。
+
+以后在其他测试机复测时，可使用 `plan-0004-mcp-audit-prebuilt-b4ca4e49.tar.gz`，SHA-256 为 `c37e3782ae46fbbb8c64debf0232c4f1e69a1d2e192b51a87aac51a5187dc0b8`。运行时设置 `SUITE_REPO` 指向测试机的 Suite 仓库，脚本校验读取库的源码和构建清单，找到已有的 `libcsf_descriptor.a` 后按 SHA-256 复用。构建目录在仓库之外，或仓库中有内容不同的多个库时，可通过 `SUITE_RUST_ARCHIVE` 指定文件。`2224205d` 与 `b4ca4e49` 的整个 `src/lib/csf_descriptor` Git 子树一致。在 macOS arm64 上用已有静态库链接，GNU Fortran 16.2.0 的 884 份编译记录通过预算，两项 MPI 测试均通过，全程未调用 Cargo。Linux 签收使用上一段的原增量包；复用版的本机结果保存在工作区 `temp/tests/p4-prebuilt/qa/macos.json`。

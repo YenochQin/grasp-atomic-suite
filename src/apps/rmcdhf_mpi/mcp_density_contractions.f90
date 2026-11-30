@@ -77,7 +77,7 @@ contains
                 row = rows(buffer%positions(i))
                 column = buffer%columns(i)
                 if (row < 1 .or. row > column) &
-                    call fail_input_io_mpi(0,cursor%unit,"MCP contraction sparse row outside column")
+                    call fail_input_io_mpi(0,cursor%unit,"spin-angular contraction sparse row outside column")
                 contribution = csf_density_matrix_element(eol,row,column,block)*buffer%values(i)
                 if (row /= column) contribution = contribution + contribution
                 value = value + contribution
@@ -104,7 +104,7 @@ contains
             contracted_values(indexed_input%group_count),group_bounds(2,31:32+max_mcp_file_multipole_rank,symmetry_block_count), &
             stat=status)
         if (status == 0) call ensure_buffer(buffer,buffer_capacity,status)
-        if (status /= 0) call fail_input_io_mpi(status,indexed_input%unit,"MCP allocate density contraction workspace")
+        if (status /= 0) call fail_input_io_mpi(status,indexed_input%unit,"spin-angular allocate density contraction workspace")
         column_ends(0) = 0
         structure_bytes = 4*(row_capacity+column_capacity+1)
         table_bytes = 12*indexed_input%group_count + 16_int64*(max_mcp_file_multipole_rank+2)*symmetry_block_count

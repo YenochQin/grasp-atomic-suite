@@ -1,34 +1,33 @@
-# MCP 二进制解析与 rangular 回归对比
+# 自旋角系数二进制解析与 rangular 回归对比
 
 日期：2026-11-10。格式依据：源码基准 `e229657` 中普通串行/MPI 的
 `SETMCP`、`SETMCP2/SETMCPmpi`、`SETSDA`、`SORT/SORTMEM`，以及 RMCDHF 的读入路径。
 
-状态：已实现独立工具 [mcp_compare.py](../../scripts/mcp_compare.py)，
+状态：已实现独立工具 [spin_angular_compare.py](../../scripts/spin_angular_compare.py)，
 不修改 `rangular` 或 RMCDHF。需要 Python >= 3.11、NumPy >= 1.24；
 工作区使用既有 `graspkit-tools/.venv`。不需要编译解析器，也不运行原子计算。
 
 ## 使用
 
 下列命令从本仓库根目录执行。`reference` 和 `candidate` 是分别保存原版和修改版输出的目录，
-各自保留完整的串行 `S.mcp.NN` 或 MPI rank 分片 `RRR/S.mpi.mcpidx`。
-同一目录有多个状态时，用 `--state` 选择参考状态，并用 `--candidate-state` 选择候选状态。
-旧归档可放在独立目录直接读取。
-归档时保留生成 MCP 的 CSF 输入和行序信息。
+各自保留完整的串行 `spin-angular.NN` 或临时根目录中的 MPI 分片 `mpi_RRR.spin-angular-index`。
+比较带状态名前缀的旧归档时，可用 `--state` 选择参考状态，并用 `--candidate-state` 选择候选状态。
+归档时保留生成自旋角系数的 CSF 输入和行序信息。
 
 ```fish
 # 完整解析、检查结构，并统计各 T / V(k) 通道。
-../graspkit-tools/.venv/bin/python scripts/mcp_compare.py inspect /path/to/reference
+../graspkit-tools/.venv/bin/python scripts/spin_angular_compare.py inspect /path/to/reference
 
 # 默认零容差，逐项比较每个 CSF 对的角系数贡献。
-../graspkit-tools/.venv/bin/python scripts/mcp_compare.py compare \
+../graspkit-tools/.venv/bin/python scripts/spin_angular_compare.py compare \
   /path/to/reference /path/to/candidate --json /path/to/comparison.json
 
 # 明确允许浮点差异；这里的阈值只是命令示例，不是物理精度验收标准。
-../graspkit-tools/.venv/bin/python scripts/mcp_compare.py compare \
+../graspkit-tools/.venv/bin/python scripts/spin_angular_compare.py compare \
   /path/to/reference /path/to/candidate --atol 1e-12 --rtol 1e-10
 
 # 导出 V(k=1) 的前 20 项为 JSON Lines，显示 block、CSF 对、轨道索引和数值。
-../graspkit-tools/.venv/bin/python scripts/mcp_compare.py dump \
+../graspkit-tools/.venv/bin/python scripts/spin_angular_compare.py dump \
   /path/to/reference --unit 33 --limit 20
 ```
 
@@ -69,10 +68,10 @@ CSF 与轨道行序，再用 `--assume-same-csfs` 记录并继续比较。已检
 
 ## 格式及边界
 
-- 带目录的 `S.mpi.mcpidx` 为每 rank 一个流文件。目录按对称块和积分组定位稀疏数据与系数。
+- 带目录的 `mpi_RRR.spin-angular-index` 为每 rank 一个流文件。目录按对称块和积分组定位稀疏数据与系数。
   [格式契约](design-0020-rmcdhf-mcp-io.md#带目录格式第-1-版)
-- `S.mcp.30` 保存全局结构头、三个公共头记录、各 block 的 MCP 头、NNONZ、IENDC/IROW。
-- `S.mcp.31` 保存 T 系数，`S.mcp.(32+k)` 保存 V(k)，包括空通道。
+- `spin-angular.30` 保存全局结构头、三个公共头记录、各 block 的自旋角系数头、NNONZ、IENDC/IROW。
+- `spin-angular.31` 保存 T 系数，`spin-angular.(32+k)` 保存 V(k)，包括空通道。
 - 串行各通道的第一条公共记录为 `MC2, NBlock, rank, nprocs`。第二条依次保存电子数、CSF 数、轨道数、文件通道号和 64 个小写十六进制字符的描述符 SHA-256。读入时核对文件后缀和整套通道的摘要。历史 `MCP` 公共头继续用于归档比较。[串行格式实现](../../src/lib/core/serial_mcp_header.f90)
 - 系数 block 包含 `MCP, block, NCF, NCOEFF`；其后重复 `LABEL, NCONTR`
   和交错的 `(ICLMN, INDEX, REAL*8 coefficient)` 数组，以 `(0,0)` 结束。
@@ -114,4 +113,4 @@ ctest --test-dir build -R '^mcp_compare$' --output-on-failure
 
 这些证据验证解析和对比工具，不代表修改后的 `rangular` 已完成验收。
 实际回归仍需用相同的 CSF/轨道顺序和交互设置分别运行原版与候选程序，再比较其完整输出。
-MCP 一致说明所检查的角系数与稀疏结构一致，不建立完整 SCF/RCI 结果、活性空间收敛或物理精度。
+自旋角系数一致说明所检查的角系数与稀疏结构一致，不建立完整 SCF/RCI 结果、活性空间收敛或物理精度。

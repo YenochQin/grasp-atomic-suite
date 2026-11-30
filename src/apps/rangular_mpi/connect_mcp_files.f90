@@ -10,7 +10,7 @@ contains
     subroutine configure_mcp_channels()
         max_coulomb_multipole_rank = maxval(orbital_two_j(:orbital_count))
         if (max_coulomb_multipole_rank > 67) &
-            call fail_input_io_mpi(0,-1,"MCP temporary channel exceeds two-digit suffix")
+            call fail_input_io_mpi(0,-1,"spin-angular temporary channel exceeds two-digit suffix")
         allocate(mcp_temporary_units(30:32+max_coulomb_multipole_rank))
     end subroutine configure_mcp_channels
 end module connect_mcp_files_interface

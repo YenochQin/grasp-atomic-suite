@@ -1,4 +1,4 @@
-! Open the MCP channels and handle the symmetry-block metadata used by the calculation.
+! Open the spin-angular channels and handle the symmetry-block metadata used by the calculation.
 module connect_mcp_files_interface
     implicit none (type, external)
 
@@ -23,7 +23,6 @@ contains
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
         use standard_io_units, only: stderr_unit
         use integer_format, only: format_integer
-        use file_open, only: open_calculation_file
         use serial_mcp_header, only: write_serial_mcp_header
         implicit none (type, external)
 
@@ -37,32 +36,30 @@ contains
         ! Local declarations
         integer :: k, lng, text_length, open_status, i
         character :: number_text*2
-        ! Determine KMAX; this is the number of  .mcp  files for the
-        ! two-electron integrals
+        ! The maximum multipole rank determines the number of two-electron channels.
 
         max_coulomb_multipole_rank = 0
         do k = 1, orbital_count
             max_coulomb_multipole_rank = max(max_coulomb_multipole_rank,orbital_two_j(k))
         end do
 
-        ! All files  mcp.xx  are UNFORMATTED;
+        ! Replace the active sequential coefficient channels.
 
         allocate(mcp_output_units(30:32 + max_coulomb_multipole_rank))
         allocate(mcp_temporary_units(30:32 + max_coulomb_multipole_rank))
         lng = len_trim(filehead)
         do k = 30, 32 + max_coulomb_multipole_rank
             call format_integer (k, number_text, text_length)
-            call open_calculation_file (mcp_output_units(k), filehead(1:lng)//"."//number_text(1:2), "UNFORMATTED", &
-                "UNKNOWN", open_status)
+            open(newunit=mcp_output_units(k), file=filehead(1:lng)//"."//number_text(1:2), form="unformatted", &
+                status="replace", iostat=open_status)
             if (open_status == 0) cycle
             do i = 30, k - 1
                 close(mcp_output_units(i))
             end do
-            write (stderr_unit, *) "Error when opening the mcp files"
-            stop
+            write (stderr_unit, *) "Cannot write ", filehead(1:lng)//"."//number_text(1:2), ", iostat=", open_status
+            error stop 1
         end do
-        ! We want to know kmax before openning other mcp files (not mcp.30)
-        ! in rscf
+        ! The structure channel tells the solver which coefficient channels to open.
         write (mcp_output_units(30)) core_subshell_count, symmetry_block_count, max_coulomb_multipole_rank
         write (mcp_output_units(30)) (csf_counts_by_block(i),i=1,symmetry_block_count)
         write (mcp_output_units(30)) (block_labels(i),i=1,symmetry_block_count)

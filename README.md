@@ -174,17 +174,18 @@ enter the same name at each `Name of state:` prompt. For example, the state
 | Step | State files read | State files written |
 | --- | --- | --- |
 | `rwfnestimate` | `name_header.toml` | `name.initial.wfn` (initial radial orbitals) |
-| `rangular` | `name_desc.parquet` and its header | `name.mcp.NN`, `name.rangular.log` |
-| `rmcdhf` | Same descriptor pair, `name.initial.wfn`, `name.mcp.NN` | `name.wfn` (optimized orbitals), `name.mix` (OL/EOL mixing), `name.rmcdhf.summary`, `name.rmcdhf.log` |
+| `rangular` | `name_desc.parquet` and its header | `spin-angular.NN`, `name.rangular.log` |
+| `rmcdhf` | Same descriptor pair, `name.initial.wfn`, `spin-angular.NN` | `name.wfn` (optimized orbitals), `name.mix` (OL/EOL mixing), `name.rmcdhf.summary`, `name.rmcdhf.log` |
 | `rci` | Same descriptor pair and `name.wfn` | `name.cimix` (CI mixing), `name.cisum`, `name.cilog`, `name.rci.restart` |
 
-MPI uses the same state name. Each `rangular_mpi` rank writes `name.mpi.mcpidx` in
-its scratch directory. Run `rmcdhf_mpi` with the same basis
-and rank layout. For existing caches, restart files and MCP data, see
+MPI uses the same state name for the inputs. Each `rangular_mpi` rank writes
+`mpi_RRR.spin-angular-index` directly in its configured scratch root, such as
+`mpi_tmp/mpi_000.spin-angular-index` for rank 0. Run `rmcdhf_mpi` with the same
+basis and rank layout. For existing caches, restart files and spin-angular coefficient data, see
 [file naming and migration](docs/implemented/design-0034-cache-restart-mcp-names.md).
 The descriptor and radial files live in the permanent I/O directory, and the
 angular and SCF logs live in the launch directory. `isodata` supplies the nuclear
-and isotope data for the calculation directory. See [MPI MCP formats and validation](docs/implemented/design-0020-rmcdhf-mcp-io.md).
+and isotope data for the calculation directory. See [MPI spin-angular file formats and validation](docs/implemented/design-0020-rmcdhf-mcp-io.md).
 RCI keeps its settings-first prompt order. Property programs such as `gj` use
 up to 23 characters for the state name.
 
@@ -196,10 +197,10 @@ root for every `J/parity` block in the CSF basis. Enter one line of root indices
 per block. A blank line, a zero, or another invalid selection stops the run and
 identifies the affected block. RMCDHF includes each selected root in the shared
 orbital optimization and reads the EOL weight option when multiple roots are
-selected. For legacy diagonal-only (E)AL MCP data, regenerate the angular
+selected. For legacy diagonal-only (E)AL spin-angular coefficient data, regenerate the angular
 coefficients with the corresponding Suite `rangular` program.
 
-MCP data belongs to the working directory. Finish the SCF run for a basis
+Spin-angular coefficient data belongs to the working directory. Finish the SCF run for a basis
 before generating another basis there, or use separate work and MPI scratch
 directories. State readers use `.wfn` for orbitals, `.mix` for
 RMCDHF coefficients, and `.cimix` for RCI coefficients.

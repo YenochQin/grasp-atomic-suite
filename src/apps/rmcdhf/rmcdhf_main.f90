@@ -17,7 +17,7 @@ program rmcdhf_main
     use calculation_input_defaults, only: nondefault_options_flag
     use closed_core_subshells, only: closed_core_subshell_count
     use serial_mpi_context, only: mpi_process_count, mpi_rank
-    use calculation_state_files, only: check_orbital_output
+    use calculation_state_files, only: check_orbital_output, spin_angular_input_prefix
     use calculation_state_files, only: state_files, state_name_length, files_for_state, read_state_name, read_state_settings
     use run_timer, only: begin_run_timer, finish_run_timer
 
@@ -90,7 +90,8 @@ program rmcdhf_main
 
     call open_summary_file (files%scf_summary)
 
-    call connect_mcp_files (closed_core_subshell_count, maximum_input_symmetry_blocks, block_labels, files%mcp)
+    call connect_mcp_files (closed_core_subshell_count, maximum_input_symmetry_blocks, block_labels, &
+        spin_angular_input_prefix(state))
     call load_csf_basis_data (files%descriptors, core_subshell_count, block_labels)
     if (closed_core_subshell_count /= core_subshell_count) error stop "RMCDHF: closed-core subshell count mismatch"
 

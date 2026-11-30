@@ -40,6 +40,7 @@ SERIAL_MCP_IDENTITY_SNAPSHOT = Path("docs/reference/rmcdhf_serial_mcp_identity_s
 MCP_COLUMN_BOUNDS_SNAPSHOT = Path("docs/reference/rmcdhf_mcp_column_bounds_snapshot.json")
 CI_ROOT_PHASE_SNAPSHOT = Path("docs/reference/rmcdhf_ci_root_phase_snapshot.json")
 READ_BATCH_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_snapshot.json")
+SPIN_ANGULAR_NAMES_SNAPSHOT = Path("docs/reference/rmcdhf_spin_angular_names_snapshot.json")
 VARIATION_STEP_SNAPSHOT = Path("docs/reference/rmcdhf_variation_step_snapshot.json")
 
 
@@ -581,6 +582,13 @@ def main(root: Path) -> None:
     for name, record in batching["files"].items():
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= batching["files"]
+
+    angular_names = read_snapshot(root / SPIN_ANGULAR_NAMES_SNAPSHOT)
+    assert angular_names["schema_version"] == 1
+    assert angular_names["previous_manifest_sha256"] == hashlib.sha256((root / READ_BATCH_SNAPSHOT).read_bytes()).hexdigest()
+    for name, record in angular_names["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= angular_names["files"]
 
     actual = {
         path

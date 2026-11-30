@@ -1,4 +1,4 @@
-! Generate rank-local MCP channels for the MPI MCDHF solvers.
+! Generate rank-local spin-angular channels for the MPI MCDHF solvers.
 ! Program for generating the energy expression for H(DC). This
 ! program is a derivative of GRASP2 (F. A. Parpia, I. P. Grant,
 ! and C. F. Fischer, 1990).
@@ -15,7 +15,7 @@ program rangular_mpi_main
     use, intrinsic :: iso_fortran_env, only: output_unit
     use calculation_file_units, only: angular_log_unit, summary_output_unit
     use debug_output_settings, only: angular_debug_unit
-    use mpi_indexed_mcp, only: indexed_mcp, finish_indexed_mcp
+    use mpi_indexed_mcp, only: indexed_mcp, finish_indexed_mcp, mpi_spin_angular_prefix
     use mpi_csf_collectives, only: allocate_descriptor_arrays
     use iso_fortran_env, only: int64
     use rangular_mpi_input, only: mpi_angular_input_options, parse_mpi_angular_options, &
@@ -54,7 +54,7 @@ program rangular_mpi_main
     ! Procedure interfaces
     use configure_debug_output_mpi_interface, only: configure_debug_output_mpi
     use open_mcp_outputs_mpi_interface, only: open_mcp_outputs_mpi
-    use compute_mcp_angular_coefficients_mpi_interface, only: compute_mcp_angular_coefficients_mpi
+    use compute_mcp_angular_coefficients_mpi_interface, only: compute_spin_angular_coefficients_mpi
     implicit none (type, external)
     integer, parameter :: maximum_input_symmetry_blocks = 50   !-----------------------------------------------
     integer :: core_subshell_count, symmetry_block_index
@@ -104,11 +104,12 @@ program rangular_mpi_main
     stage_start_count = stage_clock()
     is_restart = .false.
 
-    call open_mcp_outputs_mpi (core_subshell_count, block_labels, files%indexed_mcp_prefix, &
+    call open_mcp_outputs_mpi (core_subshell_count, block_labels, &
+        mpi_spin_angular_prefix(startup_directory, scratch_directory), &
         input_options%descriptors, indexed_output)
     if (nondefault_options_flag/=0 .and. mpi_rank==0) call write_input_summary
     call initialize_log_factorial_table
-    call record_stage("mcp_setup_including_interaction_input",0,stage_start_count)
+    call record_stage("spin_angular_setup_including_interaction_input",0,stage_start_count)
 
     ! Generate and sort the angular contributions one symmetry block at a time.
 
@@ -127,10 +128,10 @@ program rangular_mpi_main
         call load_mpi_angular_block(input_options,core_subshell_count,symmetry_block_index)
         call record_stage("csf_load_and_broadcast",symmetry_block_index,stage_start_count,int(csf_count,int64), &
             & storage=input_format_name)
-        ! Open the temporary MCP channels for this symmetry block.
+        ! Open the temporary spin-angular channels for this symmetry block.
         call open_temporary_mcp_channels (symmetry_block_index, max_coulomb_multipole_rank, files%temporary//block_label_text)
-        ! Generate this symmetry block’s MCP data.
-        call compute_mcp_angular_coefficients_mpi (symmetry_block_index, is_restart, indexed_output)
+        ! Generate this symmetry block’s spin-angular data.
+        call compute_spin_angular_coefficients_mpi (symmetry_block_index, is_restart, indexed_output)
     end do
     call finish_indexed_mcp(indexed_output)
     call close_mpi_angular_input(input_options)

@@ -7,7 +7,7 @@ module read_calculation_options_interface
     public :: read_calculation_options
 contains
 
-    ! Interactively determines data governing the generation of MCP co-
+    ! Interactively determines data governing the generation of spin-angular co-
     ! efficients.
     !
     ! Written by Farid A. Parpia. Last revision: 19 Dec 1992

@@ -15,13 +15,13 @@
   `--descriptors` 与 `--header` 配套提供。历史参考程序可显式选择 `--reference-text-oracle`；
   两个历史程序的离线文本对照使用 `--legacy-text-oracle`。
 - [compare_rangular_mpi_inputs.py](compare_rangular_mpi_inputs.py) 对照同一 MPI 程序的默认/显式原生输入，
-  要求 `--descriptors`、`--header`；保留逐 rank 计时和 MCP 哈希。
+  要求 `--descriptors`、`--header`；保留逐 rank 计时和自旋角系数哈希。
 - [verify_csf_descriptors.py](verify_csf_descriptors.py) 调用不安装的测试 oracle，核对原文本与原生数组。
 - [旧 GCSDESC1 转换器](archive/prepare_csf_descriptors.py) 已归档，仅服务历史格式夹具；当前程序拒绝其输出。
 
 角系数文件的解析、统计和原版/候选程序对比见
-[MCP 解析与比较工具](../docs/implemented/design-0024-mcp-compare.md)，入口为
-[mcp_compare.py](mcp_compare.py)。支持普通串行与 MPI 输出，不运行原子计算。
+[自旋角系数解析与比较工具](../docs/implemented/design-0024-mcp-compare.md)，入口为
+[spin_angular_compare.py](spin_angular_compare.py)。支持普通串行与 MPI 输出，不运行原子计算。
 
 ## 批量修改 grasp-atomic-suite 径向网格
 

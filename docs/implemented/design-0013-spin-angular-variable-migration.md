@@ -54,7 +54,7 @@
 - GNU Fortran 15.3.0 构建通过。启用 MPI 和 jj2lsj OpenMP 的 Release 配置通过 110 项 CTest。
   关闭 MPI 和 OpenMP 的 Check 配置通过 70 项 CTest，Rust reader 测试在 Release 配置中执行。
 - 使用同配置的迁移前后 Release 二进制对照相同输入夹具。
-  串行、2 rank 和 4 rank 的 `rangular` 分别有 6、12、24 个 MCP 文件逐字节一致。
+  串行、2 rank 和 4 rank 的 `rangular` 分别有 6、12、24 个自旋角系数文件逐字节一致。
   `rci_mpi` 的 2 rank Ni I 七 CSF 夹具分别在 Coulomb 和 Breit 路径运行，
   两条路径各自的 `case.cm` 均与迁移前逐字节一致。
 

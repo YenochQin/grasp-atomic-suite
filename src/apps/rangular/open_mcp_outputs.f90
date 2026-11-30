@@ -1,4 +1,4 @@
-! Open the MCP output channels and write their block and orbital metadata.
+! Open the spin-angular output channels and write their block and orbital metadata.
 module open_mcp_outputs_interface
     implicit none (type, external)
 

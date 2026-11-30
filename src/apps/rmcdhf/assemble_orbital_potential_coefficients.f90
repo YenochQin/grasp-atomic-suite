@@ -204,22 +204,22 @@ contains
         do nfile = 30, 32 + max_mcp_file_multipole_rank
             rewind (mcp_input_units(nfile), iostat=io_status)
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
-                "MCP assemble_orbital_potential_coefficients rewind")
+                "spin-angular orbital potential rewind")
             if (nfile /= 30) then
                 do i = 1, 3
                     read (mcp_input_units(nfile), iostat=io_status)
                     if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
-                        "MCP assemble_orbital_potential_coefficients skip header or payload")
+                        "spin-angular orbital potential skip header or payload")
                     cycle
                 end do
             else
                 do i = 1, 3
                     read (mcp_input_units(nfile), iostat=io_status)
                     if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
-                        "MCP assemble_orbital_potential_coefficients skip header or payload")
+                        "spin-angular orbital potential skip header or payload")
                     read (mcp_input_units(nfile), iostat=io_status)
                     if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
-                        "MCP assemble_orbital_potential_coefficients skip header or payload")
+                        "spin-angular orbital potential skip header or payload")
                 end do
             end if
         end do
@@ -232,29 +232,29 @@ contains
             ! Read in IROW from file mcp.30 ***
             read (mcp_input_units(30), iostat=io_status) mcp_channel_label, jblockt, csf_count
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
-                "MCP assemble_orbital_potential_coefficients block or channel header")
+                "spin-angular orbital potential block or channel header")
             if (jblockt /= jblock) then
                 write (stderr_unit, *) routine_name, " branch 1: block index mismatch"
-                call fail_input_io(0, mcp_input_units(30), "MCP assemble_orbital_potential_coefficients inconsistent block header")
+                call fail_input_io(0, mcp_input_units(30), "spin-angular orbital potential inconsistent block header")
             end if
             read (mcp_input_units(30), iostat=io_status) channel_record_count
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
-                "MCP assemble_orbital_potential_coefficients sparse element count")
+                "spin-angular orbital potential sparse element count")
             stored_matrix_element_count = int(channel_record_count,kind=int64)
             allocate(matrix_partner_indices(stored_matrix_element_count))
             read (mcp_input_units(30), iostat=io_status) (iendcdum,i=mpi_rank + 1,csf_count,mpi_process_count), &
                 (matrix_partner_indices(i),i=1, &
                 & stored_matrix_element_count)
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
-                "MCP assemble_orbital_potential_coefficients sparse indices")
+                "spin-angular orbital potential sparse indices")
 
             ! Block info file mcp.31 ***
             read (mcp_input_units(31), iostat=io_status) mcp_channel_label, jblockt, csf_count, coefficient_count
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(31), &
-                "MCP assemble_orbital_potential_coefficients block or channel header")
+                "spin-angular orbital potential block or channel header")
             if (jblockt /= jblock) then
                 write (stderr_unit, *) routine_name, " branch 2: block index mismatch"
-                call fail_input_io(0, mcp_input_units(31), "MCP assemble_orbital_potential_coefficients inconsistent block header")
+                call fail_input_io(0, mcp_input_units(31), "spin-angular orbital potential inconsistent block header")
             end if
 
             ! Loop over labels having non-zero coefficients
@@ -263,7 +263,7 @@ contains
             do
                 read (mcp_input_units(31), iostat=io_status) lab, contribution_count
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(31), &
-                    "MCP assemble_orbital_potential_coefficients label/count")
+                    "spin-angular orbital potential label/count")
 
                 ! 0, 0 marks the end of a block. This is the normal exit
 
@@ -282,7 +282,7 @@ contains
                 if (ia/=orbital_index .and. partner_orbital_index/=orbital_index) then
                     read (mcp_input_units(31), iostat=io_status)                         ! No contributions from this integral; skip
                     if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(31), &
-                        "MCP assemble_orbital_potential_coefficients skip header or payload")
+                        "spin-angular orbital potential skip header or payload")
                     cycle                             ! to next label
                 end if
 
@@ -304,7 +304,7 @@ contains
                 read (mcp_input_units(31), iostat=io_status) (channel_csf_columns(i),channel_matrix_positions(i), &
                     & channel_coefficients(i),i=1,contribution_count)
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(31), &
-                    "MCP assemble_orbital_potential_coefficients coefficient payload")
+                    "spin-angular orbital potential coefficient payload")
 
                 ! Add up all the contributions from this integral;
                 ! off-diagonal contributions have double the weight
@@ -377,11 +377,11 @@ contains
 
             rewind (mcp_input_units(30), iostat=io_status)
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
-                "MCP assemble_orbital_potential_coefficients rewind")
+                "spin-angular orbital potential rewind")
             do i = 1, 6
                 read (mcp_input_units(30), iostat=io_status)
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
-                    "MCP assemble_orbital_potential_coefficients skip header or payload")
+                    "spin-angular orbital potential skip header or payload")
             end do
 
             ! Loop over blocks again, this time, for V-coefficients
@@ -390,30 +390,30 @@ contains
                 ! ...Read in IROW from file mcp.30
                 read (mcp_input_units(30), iostat=io_status) mcp_channel_label, jblockt, csf_count
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
-                    "MCP assemble_orbital_potential_coefficients block or channel header")
+                    "spin-angular orbital potential block or channel header")
                 if (jblockt /= jblock) then
                     write (stderr_unit, *) routine_name, " branch 3: block index mismatch"
                     call fail_input_io(0, mcp_input_units(30), &
-                        "MCP assemble_orbital_potential_coefficients inconsistent block header")
+                        "spin-angular orbital potential inconsistent block header")
                 end if
                 read (mcp_input_units(30), iostat=io_status) channel_record_count
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
-                    "MCP assemble_orbital_potential_coefficients sparse element count")
+                    "spin-angular orbital potential sparse element count")
                 stored_matrix_element_count = int(channel_record_count,kind=int64)
                 allocate(matrix_partner_indices(stored_matrix_element_count))
                 read (mcp_input_units(30), iostat=io_status) (iendcdum,i=mpi_rank + 1,csf_count,mpi_process_count), &
                     (matrix_partner_indices(i),i=1, &
                     & stored_matrix_element_count)
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
-                    "MCP assemble_orbital_potential_coefficients sparse indices")
+                    "spin-angular orbital potential sparse indices")
 
                 read (mcp_input_units(nfile), iostat=io_status) mcp_channel_label, jblockt, csf_count, coefficient_count
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
-                    "MCP assemble_orbital_potential_coefficients block or channel header")
+                    "spin-angular orbital potential block or channel header")
                 if (jblockt /= jblock) then
                     write (stderr_unit, *) routine_name, " branch 4: block index mismatch"
                     call fail_input_io(0, mcp_input_units(nfile), &
-                        "MCP assemble_orbital_potential_coefficients inconsistent block header")
+                        "spin-angular orbital potential inconsistent block header")
                 end if
 
                 multipole_rank = nfile - 32                       ! multipolarity of the integral
@@ -422,7 +422,7 @@ contains
                 do
                     read (mcp_input_units(nfile), iostat=io_status) lab, contribution_count
                     if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
-                        "MCP assemble_orbital_potential_coefficients label/count")
+                        "spin-angular orbital potential label/count")
                     if (lab==0 .and. contribution_count==0) then
                         deallocate(matrix_partner_indices)
                         exit
@@ -443,7 +443,7 @@ contains
                     if (irank == 0) then
                         read (mcp_input_units(nfile), iostat=io_status)
                         if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
-                            & "MCP assemble_orbital_potential_coefficients skip header or payload")
+                            & "spin-angular orbital potential skip header or payload")
                         cycle
                     end if
 
@@ -467,7 +467,7 @@ contains
                     read (mcp_input_units(nfile), iostat=io_status) (channel_csf_columns(i),channel_matrix_positions(i), &
                         & channel_coefficients(i),i=1,contribution_count)
                     if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
-                        "MCP assemble_orbital_potential_coefficients coefficient payload")
+                        "spin-angular orbital potential coefficient payload")
 
                     ! Add up all the contributions from this integral;
                     ! off-diagonal contributions have double the weight

@@ -1,4 +1,4 @@
-! Open this rank's MCP output channels and record the MPI layout in their headers.
+! Open this rank's spin-angular output channels and record the MPI layout in their headers.
 module open_mcp_outputs_mpi_interface
     implicit none (type, external)
 
@@ -7,7 +7,7 @@ module open_mcp_outputs_mpi_interface
     public :: open_mcp_outputs_mpi
 contains
 
-    !  Set interaction options and write the MPI MCP file headers.
+    !  Set interaction options and write the MPI spin-angular file headers.
     !
     ! Written by Xinghong He. Last revision: 30 Jun 1998
     !

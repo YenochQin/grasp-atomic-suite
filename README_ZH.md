@@ -168,17 +168,17 @@ CMake 会自动查找 BLAS/LAPACK，并要求 GNU Fortran 15 或更新版本。
 | 步骤 | 按状态名读取 | 按状态名写出 |
 | --- | --- | --- |
 | `rwfnestimate` | `name_header.toml` | 初猜轨道 `name.initial.wfn` |
-| `rangular` | `name_desc.parquet` 和配套头文件 | 角系数 `name.mcp.NN`、`name.rangular.log` |
-| `rmcdhf` | 同一描述符文件对、初猜轨道和 MCP | 优化轨道 `name.wfn`、OL/EOL 混合系数 `name.mix`、`name.rmcdhf.summary`、`name.rmcdhf.log` |
+| `rangular` | `name_desc.parquet` 和配套头文件 | 角系数 `spin-angular.NN`、`name.rangular.log` |
+| `rmcdhf` | 同一描述符文件对、初猜轨道和自旋角系数 | 优化轨道 `name.wfn`、OL/EOL 混合系数 `name.mix`、`name.rmcdhf.summary`、`name.rmcdhf.log` |
 | `rci` | 同一描述符文件对和 `name.wfn` | CI 混合系数 `name.cimix`、`name.cisum`、`name.cilog`、`name.rci.restart` |
 
-MPI 版本由 rank 0 询问状态名。`rangular_mpi` 在每个 rank 的临时目录写入 `name.mpi.mcpidx`，随后用相同基组和 rank 布局运行 `rmcdhf_mpi`。旧文件的复用和恢复方式见[命名迁移](docs/implemented/design-0034-cache-restart-mcp-names.md)。描述符和轨道位于永久 I/O 目录，角系数程序和 SCF 的日志位于启动目录。`isodata` 提供计算目录共用的核与同位素数据。`rci` 沿用先询问默认设置、再询问状态名的顺序。供 `gj` 等性质程序使用的状态名应控制在 23 个字符以内。[MPI MCP 格式和验收](docs/implemented/design-0020-rmcdhf-mcp-io.md)
+MPI 版本由 rank 0 询问状态名。`rangular_mpi` 直接在对应 rank 的临时根目录写入 `mpi_RRR.spin-angular-index`，例如 `mpi_tmp/mpi_000.spin-angular-index`。随后用相同基组和 rank 布局运行 `rmcdhf_mpi`。旧文件的复用和恢复方式见[命名迁移](docs/implemented/design-0034-cache-restart-mcp-names.md)。描述符和轨道位于永久 I/O 目录，角系数程序和 SCF 的日志位于启动目录。`isodata` 提供计算目录共用的核与同位素数据。`rci` 沿用先询问默认设置、再询问状态名的顺序。供 `gj` 等性质程序使用的状态名应控制在 23 个字符以内。[MPI 自旋角系数格式和验收](docs/implemented/design-0020-rmcdhf-mcp-io.md)
 
 Suite 的 RMCDHF 通过 `isodata` 初始化核库仑势。旧的 `npol.inp` 对计算已无影响。
 
-RMCDHF 和 RCI 的串行与 MPI 版本都要求为 CSF 基组中的每个 `J/Parity` 块选择至少一个有效 ASF 根。每块输入一行根编号。空行、`0` 或其他无效选择会终止运行并指出对应的块。RMCDHF 将选中的各根纳入共同的轨道优化。选择多个根时，还需输入 EOL 权重选项。旧的仅对角 (E)AL MCP 数据需要用 Suite 对应的 `rangular` 程序重新生成角系数。
+RMCDHF 和 RCI 的串行与 MPI 版本都要求为 CSF 基组中的每个 `J/Parity` 块选择至少一个有效 ASF 根。每块输入一行根编号。空行、`0` 或其他无效选择会终止运行并指出对应的块。RMCDHF 将选中的各根纳入共同的轨道优化。选择多个根时，还需输入 EOL 权重选项。旧的仅对角 (E)AL 自旋角系数数据需要用 Suite 对应的 `rangular` 程序重新生成角系数。
 
-每个工作目录共用一套 MCP。应先完成本基组的 RMCDHF，再在同一目录为下一基组生成角系数。并行计算不同基组时，分别使用独立的工作目录和 MPI scratch 目录。下游程序读取 `.wfn` 轨道文件、`.mix` 的 RMCDHF 系数或 `.cimix` 的 RCI 系数。
+每个工作目录共用一套自旋角系数。应先完成本基组的 RMCDHF，再在同一目录为下一基组生成角系数。并行计算不同基组时，分别使用独立的工作目录和 MPI scratch 目录。下游程序读取 `.wfn` 轨道文件、`.mix` 的 RMCDHF 系数或 `.cimix` 的 RCI 系数。
 
 在每个 `Name of state:` 提示处输入计算目录中的非空文件名前缀。状态名允许 `-` 和 `_`，禁止点号、目录分隔符、空白和控制字符。
 `Y`、`N` 等单字母也是普通状态名。双态计算按提示顺序给出两个前缀，公共读取模块会在应用使用前校验两者。

@@ -41,7 +41,7 @@ def read_rank_timings(directory: Path, ranks: int) -> list[dict[str, float]]:
 
 
 def mcp_fingerprints(path: Path) -> tuple[str, str]:
-    if path.suffix != ".mcpidx":
+    if path.suffix not in (".spin-angular-index", ".mcpidx"):
         digest = file_identity(path)["sha256"]
         return digest, digest
 
@@ -120,10 +120,15 @@ def run_mode(arguments: argparse.Namespace, inputs: Path, mode: str, repetition:
     root_stages = execution["rank_stages"][0]
     execution["root_input_seconds"] = root_stages["input_header_and_broadcast"] + root_stages["csf_load_and_broadcast"]
     fingerprints = {}
+    flat_shards = any(directory.glob("mpi_*.spin-angular-index"))
     for rank_index in range(arguments.ranks):
         rank = f"{rank_index:03d}"
+        if flat_shards:
+            shard = directory / f"mpi_{rank}.spin-angular-index"
+            fingerprints[shard.name] = mcp_fingerprints(shard)
+            continue
         rank_dir = directory / rank
-        indexed = [path for name in ("csfs.mpi.mcpidx", "mcp.mcpidx") if (path := rank_dir / name).is_file()]
+        indexed = [path for name in ("csfs.mpi.spin-angular-index", "csfs.mpi.mcpidx", "mcp.mcpidx") if (path := rank_dir / name).is_file()]
         if indexed:
             if len(indexed) != 1:
                 raise ValueError(f"Multiple indexed MCP files for rank {rank_index}")

@@ -21,7 +21,7 @@ module rmcdhf_mcp_io
     integer, protected, public :: read_batch_records = mcp_segment_size
     integer(int64) :: mcp_epoch = 0
     integer :: trace_unit = -1, bits_unit = -1
-    character(len=*), parameter :: io_context = "MCP assemble_orbital_potential_coefficients"
+    character(len=*), parameter :: io_context = "spin-angular orbital potential"
 
     integer, parameter :: directory_batch_size = 256
     integer(int64), parameter, public :: directory_buffer_bytes = directory_batch_size*mcp_group_directory_bytes
@@ -40,27 +40,29 @@ module rmcdhf_mcp_io
 contains
 
     subroutine read_mcp_options()
-        character(len=*), parameter :: option = "--mcp-read-batch="
+        character(len=*), parameter :: option = "--spin-angular-read-batch=", legacy_option = "--mcp-read-batch="
         integer :: i, status, batch
         character(len=64) :: argument
         character(:), allocatable :: value
         i = 1
         do while (i <= command_argument_count())
             call get_command_argument(i,argument,status=status)
-            if (status /= 0) call fail_input_io_mpi(status,-1,"MCP command-line option")
+            if (status /= 0) call fail_input_io_mpi(status,-1,"spin-angular command-line option")
             select case (argument)
-            case ("--mcp-trace")
+            case ("--spin-angular-trace", "--mcp-trace")
                 logging_enabled = .true.
-            case ("--mcp-verify")
+            case ("--spin-angular-verify", "--mcp-verify")
                 verification_enabled = .true.
             case default
-                if (index(argument,option) /= 1) call fail_input_io_mpi(0,-1,"MCP unknown option "//trim(argument))
-                value = trim(argument(len(option)+1:))
+                if (index(argument,option) /= 1 .and. index(argument,legacy_option) /= 1) &
+                    call fail_input_io_mpi(0,-1,"spin-angular unknown option "//trim(argument))
+                value = trim(argument(index(argument,"=")+1:))
                 if (len(value) == 0 .or. verify(value,"0123456789") /= 0) &
-                    call fail_input_io_mpi(0,-1,"MCP read batch requires 1 to 262144 records")
+                    call fail_input_io_mpi(0,-1,"spin-angular batch must contain 1 to 262144 records")
                 read(value,*,iostat=status) batch
-                if (status /= 0) call fail_input_io_mpi(status,-1,"MCP invalid read batch size")
-                if (batch < 1 .or. batch > 262144) call fail_input_io_mpi(0,-1,"MCP read batch requires 1 to 262144 records")
+                if (status /= 0) call fail_input_io_mpi(status,-1,"spin-angular invalid read batch size")
+                if (batch < 1 .or. batch > 262144) &
+                    call fail_input_io_mpi(0,-1,"spin-angular batch must contain 1 to 262144 records")
                 read_batch_records = batch
             end select
             i = i + 1
@@ -72,14 +74,14 @@ contains
         integer :: status
         if (logging_enabled) then
             open(newunit=trace_unit,file=trim(prefix)//".io.csv",status="replace",action="write",iostat=status)
-            if (status /= 0) call fail_input_io_mpi(status,trace_unit,"MCP open I/O log")
+            if (status /= 0) call fail_input_io_mpi(status,trace_unit,"spin-angular open I/O log")
             write(trace_unit,"(A)") "phase,source,epoch,rank,orbital,block,channel,sparse_blocks,groups_read,groups_skipped,"// &
                 "contributions,skipped_contributions,bytes_read,bytes_skipped,max_group,wall_seconds,structure_bytes,"// &
                 "table_bytes,solver_bytes,peak_estimate_bytes,reason"
         end if
         if (verification_enabled) then
             open(newunit=bits_unit,file=trim(prefix)//".bits",status="replace",action="write",iostat=status)
-            if (status /= 0) call fail_input_io_mpi(status,bits_unit,"MCP open numerical comparison log")
+            if (status /= 0) call fail_input_io_mpi(status,bits_unit,"spin-angular open numerical comparison log")
         end if
     end subroutine start_mcp_logs
 

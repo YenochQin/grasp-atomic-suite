@@ -467,7 +467,7 @@ class DescriptorTests(unittest.TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("spin-angular term table", result.stderr)
-        self.assertFalse(list(self.root.glob("case.mcp.*")))
+        self.assertFalse(list(self.root.glob("spin-angular.*")))
 
     def test_corrupt_parquet_rejected(self) -> None:
         original = self.parquet_path.read_bytes()
@@ -522,7 +522,7 @@ class DescriptorTests(unittest.TestCase):
                     shutil.copyfile(self.text_path, run_directory / "rcsf.inp")
                     outputs = {
                         path.name: path.read_bytes()
-                        for path in run_directory.glob("case.mcp.*")
+                        for path in run_directory.glob("spin-angular.*")
                     }
                     self.assertEqual(len(outputs), 6)
                     if generated_directories:
@@ -547,7 +547,7 @@ class DescriptorTests(unittest.TestCase):
                         )
             # Independent MCP parser checks structure and nonzero coefficient coverage.
             compare_script = (
-                Path(__file__).resolve().parents[1] / "scripts" / "mcp_compare.py"
+                Path(__file__).resolve().parents[1] / "scripts" / "spin_angular_compare.py"
             )
             comparison = subprocess.run(
                 [

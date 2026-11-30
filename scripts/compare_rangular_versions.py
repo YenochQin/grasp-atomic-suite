@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-import mcp_compare
+import spin_angular_compare
 from verify_csf_descriptors import SUCCESS_MARKER
 
 THREAD_ENVIRONMENT = {
@@ -204,12 +204,12 @@ def stage_timings(path: Path) -> dict[str, float]:
 def compare_outputs(
     reference: Path, candidate: Path, arguments: argparse.Namespace
 ) -> dict[str, Any]:
-    identity = mcp_compare.input_identity(reference, candidate, explicit=False)
-    reference_data = mcp_compare.Dataset(reference)
-    candidate_data = mcp_compare.Dataset(candidate)
+    identity = spin_angular_compare.input_identity(reference, candidate, explicit=False)
+    reference_data = spin_angular_compare.Dataset(reference)
+    candidate_data = spin_angular_compare.Dataset(candidate)
     if max(reference_data.header.nw, candidate_data.header.nw) >= arguments.keyorb:
         raise ValueError("orbital count must be smaller than --keyorb")
-    comparison = mcp_compare.compare(
+    comparison = spin_angular_compare.compare(
         reference_data,
         candidate_data,
         atol=arguments.atol,
@@ -388,16 +388,16 @@ def execute_comparison(arguments: argparse.Namespace) -> int:
                     != identities["csf"]["sha256"]
                 ):
                     raise ValueError("a run modified its CSF input")
-                dataset = mcp_compare.Dataset(directory)
+                dataset = spin_angular_compare.Dataset(directory)
                 if dataset.header.nprocs != 1 or any(
                     path.name.startswith("mcp0") for path in dataset.paths
                 ):
                     raise ValueError(
-                        "this runner requires ordinary unsharded mcp.* output (no MPI/CSFG)"
+                        "this runner requires serial spin-angular coefficient channels (no MPI/CSFG)"
                     )
                 if dataset.header.nw >= arguments.keyorb:
                     raise ValueError("orbital count must be smaller than --keyorb")
-                execution["mcp_inspection"] = mcp_compare.inspect(
+                execution["mcp_inspection"] = spin_angular_compare.inspect(
                     dataset, arguments.keyorb
                 )
                 if mode not in ("reference_text", "reference_default") or arguments.reference_timings:
@@ -505,7 +505,7 @@ def positive_integer(value: str) -> int:
 
 
 def positive_seconds(value: str) -> float:
-    number = mcp_compare.nonnegative(value)
+    number = spin_angular_compare.nonnegative(value)
     if number == 0:
         raise argparse.ArgumentTypeError("must be positive")
     return number
@@ -567,8 +567,8 @@ def main() -> int:
         type=positive_seconds,
         help="seconds per child process; default: unlimited",
     )
-    parser.add_argument("--atol", type=mcp_compare.nonnegative, default=0.0)
-    parser.add_argument("--rtol", type=mcp_compare.nonnegative, default=0.0)
+    parser.add_argument("--atol", type=spin_angular_compare.nonnegative, default=0.0)
+    parser.add_argument("--rtol", type=spin_angular_compare.nonnegative, default=0.0)
     parser.add_argument(
         "--keyorb",
         type=int,

@@ -101,10 +101,13 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         for extension in (".rangular.log", ".rmcdhf.log"):
             assert (launch / (name + extension)).read_text().splitlines()[0] == name
         for rank in range(2 if launcher else 1):
+            if launcher:
+                shard = scratch / f"mpi_{rank:03d}.spin-angular-index"
+                assert shard.stat().st_size > 0
+            else:
+                channels = list(permanent.glob("spin-angular.[0-9][0-9]"))
+                assert len(channels) == 4, channels
             channel_dir = scratch / f"{rank:03d}" if launcher else permanent
-            channels = list(channel_dir.glob(f"{name}.mpi.mcpidx" if launcher else f"{name}.mcp.[0-9][0-9]"))
-            assert len(channels) == (1 if launcher else 4), channels
-            previous_files.update({path: path.read_bytes() for path in channels})
             restart_name = f"{name}.rci.rank{rank:03d}.restart" if launcher else f"{name}.rci.restart"
             restart = channel_dir / restart_name
             assert restart.stat().st_size > 0
@@ -257,19 +260,19 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
 
     # Mark the disposable MCP headers as diagonal-only to exercise the legacy EAL rejection.
     if launcher:
-        for shard in scratch.glob("*/blocks.mpi.mcpidx"):
+        for shard in scratch.glob("mpi_*.spin-angular-index"):
             data = bytearray(shard.read_bytes())
             flags_offset = struct.calcsize("=8s8i8q")
             struct.pack_into("=q", data, flags_offset, 1)
             shard.write_bytes(data)
     else:
-        for channel in permanent.glob("blocks.mcp.[0-9][0-9]"):
+        for channel in permanent.glob("spin-angular.[0-9][0-9]"):
             data = records(channel)
-            flags_index = 5 if channel.name == "blocks.mcp.30" else 2
+            flags_index = 5 if channel.name == "spin-angular.30" else 2
             data[flags_index] = struct.pack("=i", 1) + data[flags_index][4:]
             write_records(channel, data)
     run(solver, "blocks\ny\n1\n1\n1\n1s\n\n1\n",
-        failure="Regenerate diagonal-only MCP")
+        failure="Regenerate diagonal-only spin-angular data")
 
 
 if __name__ == "__main__":

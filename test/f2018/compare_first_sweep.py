@@ -76,8 +76,10 @@ def normalize(text: str) -> str:
             result.append(f"{timestamp[1]} <date/time metadata>\n")
         elif any(re.fullmatch(pattern, line) for pattern in METADATA):
             result.append("<date/time metadata>\n")
-        elif line.strip() == "Output files: sweep.mcp.30, sweep.mcp.31, ...":
-            result.append(line.replace("sweep.mcp.", "mcp."))
+        elif line.strip() in ("Output files: sweep.mcp.30, sweep.mcp.31, ...",
+                              "Output files: sweep.spin-angular.30, sweep.spin-angular.31, ...",
+                              "Output files: spin-angular.30, spin-angular.31, ..."):
+            result.append(line.replace("sweep.", "").replace("spin-angular.", "mcp."))
         else:
             result.append(line)
         wall_time = line.strip() == "Wall time:"
@@ -119,12 +121,15 @@ def run(binary: Path, stdin: str, work: Path) -> dict[str, object]:
 
 
 def check_binary_files(work: Path) -> dict[str, Path]:
-    actual = {p.name for pattern in ("mcp.*", "sweep.mcp.*") for p in work.glob(pattern)}
-    legacy = set(MCP_RECORD_SIZES)
-    named = {f"sweep.{name}" for name in legacy}
-    if actual not in (legacy, named):
-        raise ValueError(f"Incomplete/unexpected MCP file set: {sorted(actual)}")
-    paths = {name: work / (f"sweep.{name}" if actual == named and name in legacy else name) for name in BINARY_FILES}
+    patterns = ("mcp.*", "sweep.mcp.*", "sweep.spin-angular.*", "spin-angular.*")
+    actual = {p.name for pattern in patterns for p in work.glob(pattern)}
+    for prefix in ("spin-angular", "sweep.spin-angular", "sweep.mcp", "mcp"):
+        channel_paths = {name: work / (prefix + name[3:]) for name in MCP_RECORD_SIZES}
+        if actual == {p.name for p in channel_paths.values()}:
+            break
+    else:
+        raise ValueError(f"Incomplete/unexpected spin-angular file set: {sorted(actual)}")
+    paths = {name: channel_paths.get(name, work / name) for name in BINARY_FILES}
     for name in BINARY_FILES:
         path = paths[name]
         if not path.is_file() or not path.stat().st_size:

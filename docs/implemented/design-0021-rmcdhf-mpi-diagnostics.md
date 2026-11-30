@@ -21,7 +21,7 @@
 EOL 主路径仍为：
 
 ```text
-MPI 启动、MCP/CSF/核与网格/初猜输入
+MPI 启动、自旋角系数/CSF/核与网格/初猜输入
   → 初始 MATRIXmpi → NEWCOmpi
   → 每轮 SETLAGmpi
   → 按 IORDER 顺序 IMPROVmpi（跳过冻结轨道）
@@ -35,7 +35,7 @@ MPI 启动、MCP/CSF/核与网格/初猜输入
 [IMPROVmpi](../../src/apps/rmcdhf_mpi/improve_orbital_mpi.f90)、
 [SETLAGmpi](../../src/apps/rmcdhf_mpi/calculate_lagrange_multipliers_mpi.f90)、SETHAM、NEWCOmpi 源文件与原版一致。
 普通 MPI 的停止条件包括自洽量及相对加权能量变化，不能套用串行说明或退役变体的判据。
-SETCOF 仍扫描 MCP 文件；Davidson 的 SPICMVmpi 仍按 rank 分配列并归约完整结果向量。
+SETCOF 仍扫描自旋角系数文件；Davidson 的 SPICMVmpi 仍按 rank 分配列并归约完整结果向量。
 共享库相关路径的显式接口修改没有把它改成 OpenMP 或另一种并行算法。
 
 必须区分以下差异：
@@ -52,7 +52,7 @@ SETCOF 仍扫描 MCP 文件；Davidson 的 SPICMVmpi 仍按 rank 分配列并归
 当前两个已安装二进制的编译器/MPI 链接记录也不同；源码对照不能证明它们使用同一构建配置。
 若后续比较耗时，先统一 GNU Fortran 15、MPI、实际 BLAS 后端、优化选项、线程数和绑定；
 记录二进制 hash、科学输入、各 block 大小、根选择、冻结轨道、网格和停止状态。
-更改 rank 数必须重新生成或验证重分片后的 MCP；SETMCP 会检查 MYID/NPROCS。
+更改 rank 数必须重新生成或验证重分片后的自旋角系数；SETMCP 会检查 MYID/NPROCS。
 
 ## 2. 采样现有单节点 Linux 作业
 
@@ -118,7 +118,7 @@ PSI 的 total 单位为微秒；磁盘字段和读写等待时间按内核定义
 ## 4. 如何用证据决定下一步
 
 目标是回答停顿出现时哪些 rank 在计算、哪些在等待，以及等待是否与存储或内存压力同步。
-待检验的假设包括 MCP 复读/回写等待、页回收或缺页、rank 工作量不均和数学库线程争用；
+待检验的假设包括自旋角系数复读/回写等待、页回收或缺页、rank 工作量不均和数学库线程争用；
 当前没有证据选定其中任何一个为根因。
 
 1. 先验证 rank 覆盖和缺失字段；在可重复输入上比较开关采样的运行，评估扰动。

@@ -36,18 +36,18 @@ def run(root: Path, binaries: Path) -> None:
         shutil.copyfile(reordered / f"case{suffix}", work / f"case{suffix}")
     reject(work, "basis identifier does not match", "case_desc.parquet")
 
-    channels = sorted(original.glob("case.mcp.*"))
+    channels = sorted(original.glob("spin-angular.*"))
     assert [p.suffix for p in channels] == [".30", ".31", ".32", ".33"]
     for channel in channels:
         work = shutil.copytree(original, root / f"foreign-{channel.name}")
         shutil.copyfile(reordered / channel.name, work / channel.name)
         # A foreign structure header disagrees with the first coefficient channel.
-        conflict = "case.mcp.31" if channel.suffix == ".30" else channel.name
+        conflict = "spin-angular.31" if channel.suffix == ".30" else channel.name
         reject(work, "basis identifier differs from .30", f"Input file: {conflict}")
 
     work = shutil.copytree(original, root / "misnamed")
-    shutil.copyfile(original / "case.mcp.32", work / "case.mcp.33")
-    reject(work, "incorrect channel number", "Input file: case.mcp.33")
+    shutil.copyfile(original / "spin-angular.32", work / "spin-angular.33")
+    reject(work, "incorrect channel number", "Input file: spin-angular.33")
 
 
 if __name__ == "__main__":

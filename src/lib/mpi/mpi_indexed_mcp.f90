@@ -5,7 +5,7 @@ module mpi_indexed_mcp
     use ieee_arithmetic, only: ieee_support_datatype
     use grasp_parameters, only: orbital_index_radix
     use mpi_state, only: mpi_rank, mpi_process_count, mpi_bcast, mpi_comm_world, mpi_integer8, mpi_error_code, &
-        mpi_barrier, mpi_character
+        mpi_barrier, mpi_character, mpi_allreduce, mpi_lor, mpi_logical
     use mpi_io_errors, only: fail_input_io_mpi
     implicit none (type, external)
     private
@@ -15,8 +15,10 @@ module mpi_indexed_mcp
     public :: read_indexed_group, read_indexed_contributions, indexed_column_count, decode_mcp_label
     public :: mcp_segment_size, mcp_group, contribution_bytes, mcp_group_directory_bytes
     public :: read_indexed_directory, validate_indexed_group, check_sparse_structure
+    public :: mpi_spin_angular_prefix
 
     character(len=8), parameter :: magic = "GMCPIDX1", complete_magic = "MCPDONE1"
+    character(*), parameter :: index_suffix = ".spin-angular-index"
     integer(int32), parameter :: layout(8) = [1_int32, int(z'01020304',int32), 4_int32, 8_int32, 8_int32, &
         int(orbital_index_radix,int32), 1_int32, 1_int32]
     integer(int64), parameter :: header_bytes = 8 + 4*size(layout) + 8*12 + 64
@@ -52,10 +54,21 @@ module mpi_indexed_mcp
 
 contains
 
+    ! Resolve relative scratch roots against the directory from before the rank chdir.
+    function mpi_spin_angular_prefix(startup_directory, scratch_root) result(prefix)
+        character(*), intent(in) :: startup_directory, scratch_root
+        character(:), allocatable :: prefix
+        character(16) :: rank_text
+
+        write(rank_text,"(I0.3)") mpi_rank
+        prefix = trim(scratch_root)//"/mpi_"//trim(rank_text)
+        if (index(prefix, "/") /= 1) prefix = trim(startup_directory)//"/"//prefix
+    end function mpi_spin_angular_prefix
+
     subroutine check_format(unit)
         integer, intent(in) :: unit
         if (file_storage_size /= 8 .or. storage_size(0) /= 32 .or. .not. ieee_support_datatype(0.0_real64)) &
-            call fail_input_io_mpi(0, unit, "MCP indexed unsupported integer, real, or file storage representation")
+            call fail_input_io_mpi(0, unit, "spin-angular index unsupported integer, real, or file storage representation")
     end subroutine check_format
 
     subroutine verify(condition, file, context, status)
@@ -64,8 +77,8 @@ contains
         character(*), intent(in) :: context
         integer, intent(in), optional :: status
         if (condition) return
-        if (present(status)) call fail_input_io_mpi(status, file%unit, "MCP indexed "//context)
-        call fail_input_io_mpi(0, file%unit, "MCP indexed "//context)
+        if (present(status)) call fail_input_io_mpi(status, file%unit, "spin-angular index "//context)
+        call fail_input_io_mpi(0, file%unit, "spin-angular index "//context)
     end subroutine verify
 
     pure integer(int64) function table_end(file) result(position)
@@ -115,7 +128,7 @@ contains
         if (mpi_rank == 0) call system_clock(file%generation)
         call mpi_bcast(file%generation, 1, mpi_integer8, 0, mpi_comm_world, mpi_error_code)
         write(suffix,"(I0)") file%generation
-        file%output_path = trim(prefix)//".mcpidx"
+        file%output_path = trim(prefix)//index_suffix
         file%staging_path = file%output_path//".part-"//trim(suffix)
         open(newunit=file%unit, file=file%staging_path, form="unformatted", access="stream", &
             status="new", action="readwrite", iostat=status)
@@ -160,7 +173,7 @@ contains
         call verify(size(ends) == indexed_column_count(int(file%block_sizes(block)),mpi_rank,mpi_process_count), &
             file, "invalid compact column count")
         call verify(size(rows,kind=int64) < huge(0), file, "sparse positions exceed 32-bit capacity")
-        call check_sparse_structure(ends,rows,file%unit,"MCP indexed write")
+        call check_sparse_structure(ends,rows,file%unit,"spin-angular index write")
         file%block = block
         file%channel = 0
         file%sparse_positions(block) = file%next_position
@@ -248,10 +261,11 @@ contains
         file%unit = -1
     end subroutine close_indexed_mcp
 
-    subroutine open_indexed_mcp_reader(file, prefix, maximum_blocks)
+    subroutine open_indexed_mcp_reader(file, prefix, maximum_blocks, legacy_prefix)
         type(indexed_mcp), intent(out) :: file
         character(*), intent(in) :: prefix
         integer, intent(in) :: maximum_blocks
+        character(*), optional, intent(in) :: legacy_prefix
         character(len=8) :: tag
         integer(int32) :: file_layout(size(layout))
         integer(int64) :: fields(9), file_size, footer(3), identity(8), expected_group, expected_position, remaining
@@ -259,10 +273,29 @@ contains
         character(len=64) :: root_basis_id
         character(len=8), allocatable :: root_labels(:)
         integer :: status, block, channel
+        logical :: exists, flat_shards_exist
+        character(:), allocatable :: selected_prefix
         call check_format(-1)
-        open(newunit=file%unit, file=trim(prefix)//".mcpidx", form="unformatted", access="stream", &
+        selected_prefix = trim(prefix)
+        flat_shards_exist = .false.
+        if (present(legacy_prefix)) then
+            inquire(file=selected_prefix//index_suffix, exist=exists)
+            call mpi_allreduce(exists, flat_shards_exist, 1, mpi_logical, mpi_lor, mpi_comm_world, status)
+            call verify(status == 0, file, "check shard paths", status)
+            ! Select the layout collectively so a missing shard cannot be replaced by an older one.
+            if (.not. flat_shards_exist) selected_prefix = trim(legacy_prefix)
+        end if
+        file%output_path = selected_prefix//index_suffix
+        if (.not. flat_shards_exist) then
+            inquire(file=file%output_path, exist=exists)
+            if (.not. exists) then
+                inquire(file=selected_prefix//".mcpidx", exist=exists)
+                if (exists) file%output_path = selected_prefix//".mcpidx"
+            end if
+        end if
+        open(newunit=file%unit, file=file%output_path, form="unformatted", access="stream", &
             status="old", action="read", iostat=status)
-        call verify(status == 0, file, "open "//trim(prefix)//".mcpidx", status)
+        call verify(status == 0, file, "open "//file%output_path, status)
         read(file%unit, iostat=status) tag, file_layout, fields, file%generation, file%directory, file%group_count, file%basis_id
         call verify(status == 0, file, "read header", status)
         call verify(tag == magic .and. all(file_layout == layout), file, "incompatible format, endianness, or label radix")
@@ -345,7 +378,7 @@ contains
             file, "invalid sparse destination dimensions")
         read(file%unit, pos=file%sparse_positions(block), iostat=status) ends, rows
         call verify(status == 0, file, "read sparse structure", status)
-        call check_sparse_structure(ends,rows,file%unit,"MCP indexed")
+        call check_sparse_structure(ends,rows,file%unit,"spin-angular index")
     end subroutine read_indexed_sparse
 
     subroutine check_sparse_structure(ends, rows, unit, context)

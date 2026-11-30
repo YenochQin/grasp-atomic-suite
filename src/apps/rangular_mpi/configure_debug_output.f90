@@ -50,7 +50,7 @@ contains
             form = "FORMATTED"
             status = "NEW"
             write (stderr_unit,*) "File ", file_path," will be created as the"    &
-                &,                 " GENMCP DeBuG Printout File; "
+                &,                 " rangular debug File; "
             write (stderr_unit,*) " enter another file name if this is not "     &
                 &,                 "acceptable; null otherwise:"
             read (*,"(A)") output_file_path
@@ -59,7 +59,7 @@ contains
                 call open_calculation_file (angular_debug_unit, output_file_path, form, status, open_status)
                 if (open_status == 0) exit
                 do
-                    write (stderr_unit,*) "Enter a name for the GENMCP DeBuG Printout"&
+                    write (stderr_unit,*) "Enter a name for the rangular debug"&
                         &,                    " file that is to be created:"
                     read (*,"(A)") output_file_path
                     if (len_trim(output_file_path) /= 0) exit

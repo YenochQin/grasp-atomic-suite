@@ -23,7 +23,7 @@ contains
         integer :: status, file_blocks, file_rank, file_ranks, file_channel, dimensions(3)
         character(3) :: tag
         character(len(serial_mcp_basis_id)) :: basis_id
-        character(*), parameter :: context = "MCP connect_mcp_files "
+        character(*), parameter :: context = "spin-angular input "
 
         read(unit, iostat=status) tag, file_blocks, file_rank, file_ranks
         if (status /= 0) call fail_input_io(status, unit, context//"channel header")

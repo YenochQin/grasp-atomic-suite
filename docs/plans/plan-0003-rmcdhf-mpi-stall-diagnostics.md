@@ -1,11 +1,11 @@
 # RMCDHF 单节点 MPI：全程 D 状态诊断与优化候选
 
 截至 Suite `0f35673`，D0 外部采样已实现并通过模拟 `/proc` 回归。
-普通 MPI 的 `--mcp-trace` 已提供部分 D1 数据，包括矩阵、MCP 读取和收缩、径向势及归约时间。
+普通 MPI 的 `--mcp-trace` 已提供部分 D1 数据，包括矩阵、自旋角系数读取和收缩、径向势及归约时间。
 仍需在服务器上关联进程等待栈与应用阶段，核对采样开销，并完成 D2 扩展性和 D3 根因诊断。
-[外部采样用法](../implemented/design-0021-rmcdhf-mpi-diagnostics.md) · [MCP 内部计时](../implemented/design-0020-rmcdhf-mcp-io.md#计数与诊断)
+[外部采样用法](../implemented/design-0021-rmcdhf-mpi-diagnostics.md) · [自旋角系数内部计时](../implemented/design-0020-rmcdhf-mcp-io.md#计数与诊断)
 
-以下源码分析以 2026-11-09 的版本为基准。其旧 MCP 扫描路径保留作对照。
+以下源码分析以 2026-11-09 的版本为基准。其旧自旋角系数扫描路径保留作对照。
 
 日期：2026-11-09。源码核查基线：`b8d6faf9c7097a50eb61096fa5934c27dfeec607`。
 范围：`rmcdhf_mpi` 的单服务器大规模 CSF 计算。
@@ -45,7 +45,7 @@ Linux 的 D 表示不可中断等待，常见于 I/O 路径；仅看此状态不
 [SCFmpi](../../src/apps/rmcdhf_mpi/run_scf_iterations_mpi.f90) 在 EOL 路径先执行 MATRIX/NEWCO，
 每轮再执行 SETLAG、按顺序更新未冻结轨道、输出轨道，随后重新构造矩阵和更新 CI。
 [IMPROVmpi](../../src/apps/rmcdhf_mpi/improve_orbital_mpi.f90) 包含系数/势构造、系数收集及径向求解。
-因此应覆盖加载 MCP、矩阵构造、初猜/对角化、SETLAG、轨道更新和输出，
+因此应覆盖加载自旋角系数、矩阵构造、初猜/对角化、SETLAG、轨道更新和输出，
 不能把最后一行 stdout 当作所有 rank 的当前执行位置，也不能仅围绕一次观察加计时。
 
 ### 2.2 SETLAG 的冻结侧势构造是独立优化候选
@@ -67,9 +67,11 @@ Linux 的 D 表示不可中断等待，常见于 I/O 路径；仅看此状态不
 因此该行只证明 rank 0 已返回这次归约，不等于所有进程已经离开调用，也不定位下一次等待。
 **上述冗余有源码依据，但尚未测量耗时，更未证明是全程 D 状态的原因。**
 
-### 2.3 MCP 扫描与系数收缩
+<a id="23-mcp-扫描与系数收缩"></a>
 
-在上述源码基线，SETCOF 反复扫描 MCP 记录，按轨道筛选贡献并收缩。在当前
+### 2.3 自旋角系数扫描与系数收缩
+
+在上述源码基线，SETCOF 反复扫描自旋角系数记录，按轨道筛选贡献并收缩。在当前
 [`rmcdhf_mpi`](../../src/apps/rmcdhf_mpi/assemble_orbital_potential_coefficients.f90) 中，
 应分别记录索引分片读取、收缩表重建及复用阶段的耗时，并与出现 D 状态的时间对齐。
 
@@ -85,7 +87,7 @@ Linux 的 D 表示不可中断等待，常见于 I/O 路径；仅看此状态不
 
 量级示例：若**单个 block** 恰为 200 万 CSF、NVECT=1、double 为 8 字节，
 上述 WORK 约为每 rank 2.44 GiB；假设启动 48 ranks，仅此项约 117.3 GiB。
-这是分配公式估算，未包含 MCP、矩阵及其他数组，也不是实测驻留内存或内存不足结论。
+这是分配公式估算，未包含自旋角系数、矩阵及其他数组，也不是实测驻留内存或内存不足结论。
 
 ## 3. MPI 优化与 OpenMP 的判断
 
@@ -151,7 +153,7 @@ collective 内的时间包含等待慢 rank 的可能性，不能全记成通信
 每 block CSF 数、目标根、冻结集合、轨道顺序、迭代设置及科学开关。
 在核实实际线程控制后，可比较 12/24/48 ranks 或先做 24/48 ranks；该矩阵尚未执行。
 
-**每个 rank 配置须重新生成或使用经验证的工具重新分片 MCP，并核对内容。**
+**每个 rank 配置须重新生成或使用经验证的工具重新分片自旋角系数，并核对内容。**
 [SETMCP](../../src/apps/rmcdhf_mpi/connect_mcp_files.f90) 检查文件头的 MYID/NPROCS，
 不能直接复用 48-rank 文件测试 24 ranks。
 固定输入与初始轨道，记录初次读取和缓存已热的运行条件，分别报告，避免靠清系统缓存制造对照。

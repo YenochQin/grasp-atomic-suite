@@ -27,6 +27,7 @@ program rangular_main
     use orbital_csf_basis, only: csf_count, csf_subshell_occupations, max_orbitals
     use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes, csf_angular_code_count
     use calculation_state_files, only: state_files, state_name_length, files_for_state, read_state_name, read_state_settings
+    use calculation_state_files, only: spin_angular_prefix
     use run_timer, only: begin_run_timer, finish_run_timer
 
     ! Procedure interfaces
@@ -48,7 +49,7 @@ program rangular_main
     use open_temporary_mcp_channels_interface, only: open_temporary_mcp_channels
 
     ! Procedure interfaces
-    use compute_mcp_angular_coefficients_interface, only: compute_mcp_angular_coefficients
+    use compute_mcp_angular_coefficients_interface, only: compute_spin_angular_coefficients
     implicit none (type, external)
     integer, parameter :: maximum_input_symmetry_blocks = 50   !-----------------------------------------------
     integer(int64) :: start_clock_count
@@ -72,7 +73,7 @@ program rangular_main
     program_start_count = stage_clock()
     write(*,*) "This program performs angular integration "
     write(*,*) "Input file: ", input_options%input_filename
-    write(*,*) "Output files: ", files%mcp, ".30, ", files%mcp, ".31, ..."
+    write(*,*) "Output files: ", spin_angular_prefix, ".30, ", spin_angular_prefix, ".31, ..."
     write(*,*) files%angular_log
     write(*,*)
     open(newunit=angular_log_unit,file=files%angular_log,status="UNKNOWN")
@@ -98,7 +99,7 @@ program rangular_main
     call record_stage("input_header", 0, stage_start_count, int(csf_count,int64), storage=input_format_name)
     is_restart = .false.
     stage_start_count = stage_clock()
-    call open_mcp_outputs (mpi_rank, mpi_process_count, core_subshell_count, block_labels, files%mcp)
+    call open_mcp_outputs (mpi_rank, mpi_process_count, core_subshell_count, block_labels, spin_angular_prefix)
     if (nondefault_options_flag/=0 .and. mpi_rank==0) call write_input_summary
     call initialize_log_factorial_table
     call record_stage("setup_including_interaction_input", 0, stage_start_count)
@@ -118,10 +119,11 @@ program rangular_main
         stage_start_count = stage_clock()
         call load_angular_block(input_options, core_subshell_count, symmetry_block_index)
         call record_stage("csf_load", symmetry_block_index, stage_start_count, int(csf_count,int64), storage=input_format_name)
-        ! Open the temporary MCP channels for this symmetry block.
+        ! Open the temporary spin-angular channels for this symmetry block.
         call open_temporary_mcp_channels (symmetry_block_index, 30, files%temporary)
-        ! Generate this symmetry block’s MCP data.
-        call compute_mcp_angular_coefficients (symmetry_block_index, is_restart, mpi_rank, mpi_process_count, files%mcp, &
+        ! Generate this symmetry block’s spin-angular data.
+        call compute_spin_angular_coefficients (symmetry_block_index, is_restart, mpi_rank, mpi_process_count, &
+            spin_angular_prefix, &
             & files%temporary)
     end do
     call close_angular_input(input_options)

@@ -34,18 +34,18 @@ def main() -> None:
             if case in {"valid", "empty"}:
                 assert result.returncode == 0 and "PASS MCP reader input" in output, (case, output)
             else:
-                assert result.returncode != 0 and "Input I/O failure: MCP" in output, (case, output)
+                assert result.returncode != 0 and "Input I/O failure: spin-angular" in output, (case, output)
                 sparse_cases = {"missing", "global-header", "short-global-header", "block-sizes",
                                 "block-labels", "sparse-block-id"}
                 suffix = 30 if case in sparse_cases else 31
                 assert any(
-                    f"Input I/O failure: MCP {routine} " in output
-                    for routine in ("connect_mcp_files", "assemble_orbital_potential_coefficients")
+                    f"Input I/O failure: spin-angular {routine} " in output
+                    for routine in ("input", "orbital potential")
                 ), (case, output)
                 unit = re.search(r"unit=(-?\d+);", output)
                 assert unit and int(unit[1]) < 0, (case, output)
                 if case == "missing":
-                    assert re.search(r"MCP connect_mcp_files open mcp-rank-\d+\.30", output), (case, output)
+                    assert re.search(r"spin-angular input open mcp-rank-\d+\.30", output), (case, output)
                 else:
                     assert int(unit[1]) < -1, (case, output)
                     assert re.search(rf"Input file: mcp-rank-\d+\.{suffix}\b", output), (case, output)
