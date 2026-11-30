@@ -19,6 +19,7 @@ from check_upstream import (
     MPI_MCP_IO_SNAPSHOT,
     MPI_RUN_LOGGING_SNAPSHOT,
     MIXING_STREAM_SNAPSHOT,
+    MCP_COLUMN_BOUNDS_SNAPSHOT,
     NAMED_MCP_SNAPSHOT,
     RADIAL_STREAM_SNAPSHOT,
     REQUIRED_ASF_ROOTS_SNAPSHOT,
@@ -92,7 +93,7 @@ def main() -> None:
                          BASIS_OWNERSHIP_SNAPSHOT,
                          STATE_INPUT_SNAPSHOT,
                          NAMED_MCP_SNAPSHOT,
-                         SHARED_PROCEDURES_SNAPSHOT,
+                         SHARED_PROCEDURES_SNAPSHOT, MCP_COLUMN_BOUNDS_SNAPSHOT,
                          "src/apps/rmcdhf_mpi/mcp_density_contractions.f90",
                          "docs/reference/rmcdhf_grasp_mpi_naming_snapshot.json",
                          "docs/reference/rmcdhf_grasp_shared_naming_snapshot.json",
@@ -127,7 +128,7 @@ def main() -> None:
                             MPI_MCP_IO_SNAPSHOT, RUN_TIMER_SNAPSHOT, REQUIRED_ASF_ROOTS_SNAPSHOT,
                             RADIAL_STREAM_SNAPSHOT, MIXING_STREAM_SNAPSHOT, SPARSE_STORAGE_SNAPSHOT,
                             BASIS_OWNERSHIP_SNAPSHOT, STATE_INPUT_SNAPSHOT, NAMED_MCP_SNAPSHOT,
-                            SHARED_PROCEDURES_SNAPSHOT):
+                            SHARED_PROCEDURES_SNAPSHOT, MCP_COLUMN_BOUNDS_SNAPSHOT):
                 snapshot = json.loads(original)
                 next(iter(snapshot["files"].values()))["after_suite_sha256"] = "0" * 64
                 target.write_text(json.dumps(snapshot))

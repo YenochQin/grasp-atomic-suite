@@ -111,4 +111,4 @@ env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ctest --test-dir "$build_dir" --par
 ```
 
 本机日志位于工作区的 `temp/tests/p6/build.log` 和 `temp/tests/p6/ctest-final.log`。
-本次范围为本机专项回归。生产规模 MCP I/O 和资源预算继续按 [plan-0005](../plans/plan-0005-rmcdhf-mcp-production-io.md) 验收。
+本次范围为本机专项回归。普通 MPI 的生产规模 MCP I/O 和资源配额结果见 [Plan 0005 结项记录](../archive/plan-0005-rmcdhf-mcp-production-io.md)。

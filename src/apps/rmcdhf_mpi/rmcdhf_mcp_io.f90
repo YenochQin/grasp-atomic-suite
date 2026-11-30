@@ -250,22 +250,28 @@ contains
         allocate(buffer%columns(length),buffer%positions(length),buffer%values(length),stat=status)
     end subroutine ensure_buffer
 
-    subroutine read_segment(cursor, buffer, first, length, row_count)
+    subroutine read_segment(cursor, buffer, first, length, column_ends)
         type(mcp_cursor), intent(inout) :: cursor
         type(mcp_buffer), intent(inout) :: buffer
-        integer(int64), intent(in) :: first, row_count
-        integer, intent(in) :: length
-        integer :: status, n
+        integer(int64), intent(in) :: first
+        integer, intent(in) :: length, column_ends(0:)
+        integer :: status, n, i, column, local_column, position
         call ensure_buffer(buffer,length,status)
         if (status /= 0) call fail_input_io_mpi(status,cursor%unit,io_context//" allocate contribution buffer")
         call read_indexed_contributions(indexed_input,cursor%group,first,buffer%columns(:length), &
             buffer%positions(:length),buffer%values(:length))
         n = csf_counts_by_block(cursor%block)
-        if (any(buffer%columns(:length) <= mpi_rank) .or. any(buffer%columns(:length) > n) .or. &
-            any(buffer%positions(:length) < 1) .or. any(buffer%positions(:length) > row_count)) &
-            call fail_input_io_mpi(0,cursor%unit,io_context//" contribution index outside rank block")
-        if (any(mod(buffer%columns(:length)-1,mpi_process_count) /= mpi_rank)) &
-            call fail_input_io_mpi(0,cursor%unit,io_context//" contribution column owned by another rank")
+        do i = 1, length
+            column = buffer%columns(i)
+            position = buffer%positions(i)
+            if (column <= mpi_rank .or. column > n) &
+                call fail_input_io_mpi(0,cursor%unit,io_context//" contribution index outside rank block")
+            if (mod(column-1,mpi_process_count) /= mpi_rank) &
+                call fail_input_io_mpi(0,cursor%unit,io_context//" contribution column owned by another rank")
+            local_column = (column-1)/mpi_process_count + 1
+            if (position <= column_ends(local_column-1) .or. position > column_ends(local_column)) &
+                call fail_input_io_mpi(0,cursor%unit,io_context//" contribution position outside its sparse column")
+        end do
         if (first == 1) cursor%groups_read = cursor%groups_read + 1
         cursor%contributions = cursor%contributions + length
         cursor%bytes_read = cursor%bytes_read + contribution_bytes*length

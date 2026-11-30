@@ -1,10 +1,13 @@
 # 普通 RMCDHF MPI 的 MCP 读取与每轮收缩
 
-2026-11-22，基准源码为 Suite `c1377aa0`。`3.4dev1` 的 `rangular_mpi`、
-`rmcdhf_mpi` 和 `rmcdhf_mem_mpi` 使用相同的带目录格式。生产冷／热缓存、峰值 RSS 和
-最慢 rank 墙钟的验收步骤见[实施计划](../plans/plan-0005-rmcdhf-mcp-production-io.md)。
-Zn I AS2 已完成目标 XFS 的 A/C 全 SCF 和势系数分段对照，并在本机做了矩阵分段及逐轮页驻留诊断。
-目标服务器的矩阵分段与实际读盘验收仍在计划中。[阶段 3 实测记录](../reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md) · [实施过程](../plans/2026-11-23-plan-0005-rmcdhf-mcp-phase3.md)
+2026-11-22，基准源码为 Suite `c1377aa0`。`3.4dev1` 的 `rangular_mpi` 和
+`rmcdhf_mpi` 使用相同的带目录格式。普通 MPI 的 EOL 生产验收已完成，冷／热缓存、峰值 RSS 和
+最慢 rank 墙钟的结果见[Plan 0005 结项记录](../archive/plan-0005-rmcdhf-mcp-production-io.md)。
+Zn I AS2 已完成目标 XFS 的矩阵分段及逐轮页驻留诊断。Cd I 已完成 A→C 和 C→A 两组生产冷态
+一轮 EOL 对照，两组均复现势系数读盘和墙钟下降。C 版已用 48 ranks 完成 Cd I 的完整 EOL，
+并在当前节点的 498.05 GiB 有效限额下核对了生成与求解作业层的峰值。扩展对照、串行链和更低
+内存配额列为[按需验证](../archive/plan-0005-rmcdhf-mcp-production-io.md#后续按需验证)。
+[Zn I 实测](../reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md) · [Cd I 反序复跑](../reviews/evidence-0034-cd-rmcdhf-mcp-cold-repeat.md) · [Cd I 生成资源](../reviews/evidence-0035-cd-rangular-mcp-generation-resources.md) · [Cd I C 版完整收敛与作业内存](../reviews/evidence-0039-cd-rmcdhf-c-convergence.md)
 
 ## MPI 计算链
 
@@ -12,8 +15,8 @@ Zn I AS2 已完成目标 XFS 的 A/C 全 SCF 和势系数分段对照，并在�
 进程布局和描述符基组运行 `rmcdhf_mpi` 或 `rmcdhf_mem_mpi`。同一工作目录连续生成时，各 rank 完成写入后才发布新分片。已有旧 MCP 的计算可用新版本 `rangular_mpi` 重新生成。读取遇到缺失、截断或身份不符的分片时
 通过 MPI 报错。
 
-普通 MPI 求解器在首次调用势系数构造时收缩所需积分组。EOL 在每次混合系数、能级权重和广义占据数更新后
-重建收缩表。EAL 在其固定权重下首次构造后复用表。普通和追加更新覆盖所有可变轨道，Lagrange 乘子选中的
+现行普通 MPI 入口使用 EOL，每个对称块至少选择一个 ASF 根。求解器在首次构造势系数时收缩所需积分组，
+每次混合系数、能级权重和广义占据数更新后重建收缩表。普通和追加更新覆盖所有可变轨道，Lagrange 乘子选中的
 冻结侧也纳入积分组并集。每个相关组按原贡献顺序求和，DA、YA、XA 保持原标签及累加顺序。径向势和矩阵
 使用各调用时的径向函数。收缩阶段按各 rank 的最大稀疏块和目录组数分配工作区，EOL 在下次矩阵装配前释放。
 任一 rank 的工作区分配失败时，MPI 作业报告相关分片和错误。
@@ -47,15 +50,18 @@ MPI 内存版读取同一目录，将结构和系数装入原有求解数组。�
 依次为字节位置、字节长度、标签和贡献数。偏移和磁盘计数均为 64 位。每条 16 字节贡献含 32 位本地
 稀疏位置、32 位 CSF 列和原始 IEEE binary64 系数，磁盘次序为列、位置、系数。稀疏列终点与行号也使用
 32 位字段。组负载按最多 65,536 条贡献分段传输，段在磁盘上连续。写完数据与目录后，所有 rank 到达
-同步点才写完成尾标 `MCPDONE1`。读取验证文件长度、块及组目录边界、位宽、标签、列和位置等字段。
+同步点才写完成尾标 `MCPDONE1`。读取验证文件长度、块及组目录边界、位宽和标签。矩阵装配和密度收缩
+使用同一项位置校验。贡献记录的列须归当前 rank 所有，稀疏位置须大于上一局部列的终点并小于或等于本列终点，
+首列的前一终点为零。
 
-矩阵组件直接定位到有选根的块。收缩组件在块内首次命中积分组时装载该块的结构。组目录分批读取，标签筛选后按原排列读取
+矩阵组件按目录装配每个块。收缩组件在块内首次命中积分组时装载该块的结构。组目录分批读取，标签筛选后按原排列读取
 命中的负载。每次缓存建立只消费一次命中的积分组。
 
 ## 本地验收
 
-GNU Fortran 16.2.0 的 Debug 构建用双 rank、两个对称块及两轮 EOL 对照所保存的旧路径结果。
-选取第一块的一个根、冻结两个轨道，并覆盖冻结侧乘子和追加轨道改善。
+历史版本 `0f356733` 的双 rank 算例只选第一块的一个根，冻结两个轨道，第二块的矩阵读取为零。
+当时保存的 A/B/C 输出中，各组收缩、DA/YA/XA、矩阵、乘子、径向势及最终 `.mix`、`.wfn` 逐位相同。
+历史版本还保留了固定权重的 EAL 收缩复用分支。自 `e7a6f7a9` 起，普通 MPI 入口要求每块选根。
 
 | 路径 | 两轮势系数路径消费的逻辑字节，两 rank 合计 |
 | --- | ---: |
@@ -63,13 +69,18 @@ GNU Fortran 16.2.0 的 Debug 构建用双 rank、两个对称块及两轮 EOL �
 | B · 旧 MCP、收缩缓存 | 2,176 |
 | C · 带目录 MCP、收缩缓存 | 1,088 |
 
-A、B 为上轮保留的历史测量。现行单路径重复测得 C 的 1,088 字节。各组收缩、DA/YA/XA、矩阵、乘子、
-径向势及最终 `.mix`、`.wfn` 与旧路径逐位相同。目录格式跳过了未选根块的矩阵数据。
-回归覆盖空 rank、空通道、跨段组、超过 32 位的文件位置、64 位稀疏统计、基组和分片身份不匹配、
-截断及两种 MPI 求解器的正常入口。
+现行回归使用 5 个 CSF，`0+`、`1−` 两块各取第一个根，等权运行两轮 EOL。两个块均装配矩阵。
+独立参考值来自 `c1377aa0` 的旧 MPI 扫描路径在相同输入和两个 rank 下的求解。逐根核对初始与两轮末的能量，
+再核对最终 `.mix` 的两根能量，绝对容差为 `1e-9` Hartree。对两个密度更新周期的 10 个 rank 局部积分组，
+逐次核对占据数归一化前的收缩和，相对容差为 `1e-10`。同构建重复运行另作逐位核对。
+两轮、两 rank 的收缩逻辑读量须合计 1,088 字节，包含 128 字节稀疏结构与 960 字节通道目录和负载。
+回归还覆盖空 rank、空通道、跨段组、超过 32 位的文件位置、64 位稀疏统计、基组和分片身份不匹配、
+截断，以及同一 rank 内贡献位置落入相邻列时的拒绝行为。
 
-在配置了 V3 `RCSFS_TEST_CLI` 的构建中可重跑。[回归入口](../../test/test_rmcdhf_mcp_paths.py)
+复跑需要启用 MPI 和 `GRASP_BUILD_SERIAL_APPS=ON`（夹具用 `rwfnestimate` 生成初始轨道），并提供支持 V3 的
+`RCSFS_TEST_CLI`。在已配置的构建中运行以下命令。[回归入口](../../test/test_rmcdhf_mcp_paths.py)
 
 ```fish
-ctest --test-dir ../temp/tests/suite-gf16-debug -R rmcdhf_mcp_paths --output-on-failure
+cmake --build ../temp/tests/suite-gf16-debug --target rwfnestimate rangular_mpi rmcdhf_mpi test.indexed_mcp
+ctest --test-dir ../temp/tests/suite-gf16-debug -R '^rmcdhf_mcp_paths$' --output-on-failure --no-tests=error
 ```

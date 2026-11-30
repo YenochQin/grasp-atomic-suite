@@ -35,6 +35,7 @@ HOST_MEMORY_SNAPSHOT = Path("docs/reference/rmcdhf_optional_host_memory_snapshot
 STATE_INPUT_SNAPSHOT = Path("docs/reference/rmcdhf_required_state_input_snapshot.json")
 NAMED_MCP_SNAPSHOT = Path("docs/reference/rmcdhf_named_mcp_snapshot.json")
 SHARED_PROCEDURES_SNAPSHOT = Path("docs/reference/rmcdhf_shared_procedures_snapshot.json")
+MCP_COLUMN_BOUNDS_SNAPSHOT = Path("docs/reference/rmcdhf_mcp_column_bounds_snapshot.json")
 
 
 def suite_source_path(root: Path, upstream_path: str, renamed_paths: dict[str, str]) -> Path:
@@ -556,6 +557,14 @@ def main(root: Path) -> None:
             renamed_paths[name] = record["suite_path"]
             shared_paths.add(updated)
     reviewed_migration |= shared["files"]
+
+    bounds = json.loads((root / MCP_COLUMN_BOUNDS_SNAPSHOT).read_text())
+    assert bounds["schema_version"] == 1
+    assert bounds["previous_manifest_sha256"] == hashlib.sha256((root / SHARED_PROCEDURES_SNAPSHOT).read_bytes()).hexdigest()
+    for name, record in bounds["files"].items():
+        previous_digest = reviewed_migration[name]["after_suite_sha256"] if name in reviewed_migration else added[name]
+        assert record["before_suite_sha256"] == previous_digest, name
+    reviewed_migration |= bounds["files"]
 
     actual = {
         path

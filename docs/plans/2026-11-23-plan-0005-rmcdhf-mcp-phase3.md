@@ -1,8 +1,8 @@
 # RMCDHF MCP 阶段 3 实施过程
 
 记录日期为 2026-11-23。A 的源码基准是 Suite `c1377aa0`，C 的源码基准是 `0f356733`。本次交付包含独立 A/C
-测试包、矩阵读盘分段及逐轮页驻留诊断。已经完成服务器和本机的数值与墙钟对照，目标盘上的矩阵分段、实际读盘
-减量、B 路径和资源预算仍待验收。[对应计划](plan-0005-rmcdhf-mcp-production-io.md) · [实测记录](../reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md)
+测试包、矩阵读盘分段及逐轮页驻留诊断。当时已完成服务器和本机的数值与墙钟对照，并列出了后续待测项。
+[Plan 0005 结项记录](../archive/plan-0005-rmcdhf-mcp-production-io.md) · [当次实测](../reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md)
 
 ## 实施顺序
 
@@ -49,9 +49,10 @@
 | 本机首次页驻留诊断 | `temp/suite-dev-test/rmcdhf-mcp-local/mcp-cache-20261123-221704-377174/summary.json` |
 | 本机逐轮页驻留诊断 | `temp/suite-dev-test/rmcdhf-mcp-local/mcp-cache-epoch-20261123-223449-392471/summary.json` |
 
-## 下一次交接
+## 11 月 23 日交接建议
 
 先在目标 XFS 以 48 ranks 执行矩阵分段基准，确认作业 15 的额外读量出现在哪个窗口。再用逐轮诊断包和已有 MPI
 外部采样器同时记录进程 I/O、设备读量、页缓存回收和内存压力，优先核对最后一个初始矩阵块到首次势系数构造返回的
 时间窗。目标盘上若仍缺少 A 的势系数读盘，按计划选择实际发生读盘的生产算例。B 构建和目标作业的单 rank 内存预算
-仍需补齐。[计划中的验收判据](plan-0005-rmcdhf-mcp-production-io.md#待实施与验收)
+为当时的待测项。后续已完成目标 XFS 的矩阵与读盘对照、C 版 Cd I 完整收敛和当前节点配额验收。
+B 的归因与更低内存配额按需验证。[后续验收结果](../archive/plan-0005-rmcdhf-mcp-production-io.md#阶段-3-验收结果)

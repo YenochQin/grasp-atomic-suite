@@ -55,6 +55,7 @@ contains
             block_csf_offset, block_eigenvalue_offset, block_mixing_offset, csf_index, level_index, iofset, &
             jother, ia, jofset
         integer(int64) :: matrix_entry
+        integer, allocatable :: mcp_column_ends(:)
         real(real64), pointer :: cmvl(:)
         real(real64) :: amax, cdampj, dnfac, evecij, sum, tmp, omcdaj, ovrlap, wa, started
         logical :: first
@@ -93,13 +94,10 @@ contains
             allocate(matrix_partner_indices(stored_matrix_element_count))
             allocate(stored_segment_end_offsets(0:csf_count))
             stored_segment_end_offsets = 0_int64
-            block
-                ! Indexed MCP ends are stored as 32-bit integers in the rank's file.
-                integer, allocatable :: mcp_column_ends(:)
-                allocate(mcp_column_ends(indexed_input%column_counts(symmetry_block_index)))
-                call read_sparse(symmetry_block_index, mcp_column_ends, matrix_partner_indices, "matrix")
-                stored_segment_end_offsets(mpi_rank+1:csf_count:mpi_process_count) = int(mcp_column_ends, int64)
-            end block
+            allocate(mcp_column_ends(0:indexed_input%column_counts(symmetry_block_index)))
+            mcp_column_ends(0) = 0
+            call read_sparse(symmetry_block_index, mcp_column_ends(1:), matrix_partner_indices, "matrix")
+            stored_segment_end_offsets(mpi_rank+1:csf_count:mpi_process_count) = int(mcp_column_ends(1:), int64)
 
             block_csf_offset = csf_offsets_by_block(symmetry_block_index)
             block_eigenvalue_offset = eigenvalue_offsets_by_block(symmetry_block_index)
@@ -109,7 +107,8 @@ contains
             hamiltonian_values = 0.0_real64
             call record_solver_workspace(csf_count,stored_matrix_element_count, &
                 highest_selected_level_by_block(symmetry_block_index),mixing_coefficient_storage_size)
-            call assemble_hamiltonian_block (symmetry_block_index, mpi_rank, mpi_process_count)
+            call assemble_hamiltonian_block (symmetry_block_index, mpi_rank, mpi_process_count, mcp_column_ends)
+            deallocate(mcp_column_ends)
             if (verification_enabled) then
                 do matrix_entry = 1, stored_matrix_element_count
                     call log_bits("H",0,symmetry_block_index,0,matrix_entry,hamiltonian_values(matrix_entry))

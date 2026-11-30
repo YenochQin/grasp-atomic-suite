@@ -60,10 +60,10 @@ contains
         last = group_bounds(2,channel,block)
     end subroutine contraction_bounds
 
-    real(real64) function contract_group(cursor, buffer, rows, eol) result(value)
+    real(real64) function contract_group(cursor, buffer, column_ends, rows, eol) result(value)
         type(mcp_cursor), intent(inout) :: cursor
         type(mcp_buffer), intent(inout) :: buffer
-        integer, intent(in) :: rows(:)
+        integer, intent(in) :: column_ends(0:), rows(:)
         logical, intent(in) :: eol
         integer :: length, i, row, column, block
         integer(int64) :: first
@@ -72,7 +72,7 @@ contains
         value = 0.0_real64
         do first = 1, cursor%group%count, mcp_segment_size
             length = int(min(int(mcp_segment_size,int64),cursor%group%count-first+1))
-            call read_segment(cursor,buffer,first,length,size(rows,kind=int64))
+            call read_segment(cursor,buffer,first,length,column_ends)
             do i = 1, length
                 row = rows(buffer%positions(i))
                 column = buffer%columns(i)
@@ -100,12 +100,13 @@ contains
         row_capacity = maxval(indexed_input%row_counts)
         column_capacity = maxval(indexed_input%column_counts)
         buffer_capacity = int(min(int(mcp_segment_size,int64),maxval(indexed_input%channel_counts)))
-        allocate(sparse_rows(row_capacity),column_ends(column_capacity),contracted_labels(indexed_input%group_count), &
+        allocate(sparse_rows(row_capacity),column_ends(0:column_capacity),contracted_labels(indexed_input%group_count), &
             contracted_values(indexed_input%group_count),group_bounds(2,31:32+max_mcp_file_multipole_rank,symmetry_block_count), &
             stat=status)
         if (status == 0) call ensure_buffer(buffer,buffer_capacity,status)
         if (status /= 0) call fail_input_io_mpi(status,indexed_input%unit,"MCP allocate density contraction workspace")
-        structure_bytes = 4*(row_capacity+column_capacity)
+        column_ends(0) = 0
+        structure_bytes = 4*(row_capacity+column_capacity+1)
         table_bytes = 12*indexed_input%group_count + 16_int64*(max_mcp_file_multipole_rank+2)*symmetry_block_count
         peak = max(solver_reserve,structure_bytes + table_bytes + contribution_bytes*buffer_capacity + directory_buffer_bytes)
 
@@ -134,14 +135,14 @@ contains
                         cycle
                     end if
                     if (.not. sparse_loaded) then
-                        call read_sparse(block,column_ends(:columns),sparse_rows(:rows),"contraction")
-                        bytes_used = max(bytes_used,4_int64*(int(rows,int64)+columns))
+                        call read_sparse(block,column_ends(1:columns),sparse_rows(:rows),"contraction")
+                        bytes_used = max(bytes_used,4_int64*(int(rows,int64)+columns+1))
                         sparse_loaded = .true.
                     end if
                     total = total+1
                     contracted_labels(total) = label
                     ! The sum for an unselected block is still evaluated. This preserves signed zeros and IEEE behavior.
-                    contracted_values(total) = contract_group(cursor,buffer,sparse_rows(:rows),eol)
+                    contracted_values(total) = contract_group(cursor,buffer,column_ends(:columns),sparse_rows(:rows),eol)
                 end do
                 group_bounds(2,channel,block) = total
                 call profile_channel("contraction",0,cursor)
