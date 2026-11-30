@@ -141,6 +141,8 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_sample_rmcdhf_mpi.py")
     set_tests_properties(rmcdhf_mpi_sampler PROPERTIES TIMEOUT 30)
+    add_test(NAME rmcdhf_mpi_io_correlation COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/test_correlate_rmcdhf_io.py")
     if(TARGET rwfnestimate AND TARGET rangular AND TARGET rci AND TARGET gj)
         add_test(NAME descriptor_v3_calculations_serial COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_v3_calculation_boundaries.py" $<TARGET_FILE_DIR:rangular>)

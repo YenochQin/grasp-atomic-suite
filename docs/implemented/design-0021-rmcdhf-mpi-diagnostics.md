@@ -4,7 +4,7 @@
 工作区 grasp `488e875d1a7ec631baf4ad33682798bc795b7435`。
 采样器为此次工作树新增代码；随后按用户要求移除普通 `rmcdhf_mpi` 的核极化入口。
 
-状态：Linux 外部采样器已实现，模拟 `/proc` 回归通过；未取得服务器作业，
+首版状态（2026-11-15）：Linux 外部采样器已实现，模拟 `/proc` 回归通过；未取得服务器作业，
 未在真实 Linux 作业上验证采样开销、rank 覆盖或停顿根因。Fortran 改动仅移除普通 MPI
 的 NP 入口及配套参数，没有修改 SCF 主循环或启动原子计算。本工具落实[诊断计划](../plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md)
 的 D0 首版；D1 内部阶段计时和 D2/D3 对照、优化仍待实施。
@@ -129,7 +129,7 @@ PSI 的 total 单位为微秒；磁盘字段和读写等待时间按内核定义
 4. 证据确定主导阶段后，固定初始轨道、输入与迭代控制，再比较不同 rank 数或针对性修改。
    比较能量、轨道、迭代轨迹和停止状态；普通版/memory 版各自使用自身基线。
 
-本次没有性能测量、原子数值结果或加速结论。预期首轮服务器采样能缩小等待类型和涉及文件范围；
+首版没有性能测量、原子数值结果或加速结论。预期首轮服务器采样能缩小等待类型和涉及文件范围；
 它可能因权限、命名空间或短时事件而不足以定位，届时需补充证据，不能直接改算法归因。
 
 ## 5. 本地验证与参考
@@ -149,3 +149,13 @@ CTest 当时全部通过，其中包括本采样器。未运行科学计算。
 [内核 PSI](https://www.kernel.org/doc/html/latest/accounting/psi.html)、
 [cgroup v2](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html)、
 [磁盘统计](https://www.kernel.org/doc/html/latest/admin-guide/iostats.html)。
+
+## 已有采样的离线分析
+
+[关联脚本](../../scripts/correlate_rmcdhf_io.py) 接受带 `report.json`、逐次 `D-events.jsonl` 的诊断目录；完整回放还需各组的 `samples/metadata.json` 和 `samples/samples.jsonl`。仅有事件时输出 `events_only` 和按阶段、等待位置的计数。完整回放核对原始字节偏移、UTC、PID/TID 和进程启动 tick，按相邻单调时间点计算增量。[Cd I 实测](../reviews/evidence-0040-cd-rmcdhf-d-state.md)
+
+```fish
+python3 scripts/correlate_rmcdhf_io.py "$result_dir" --device "$major_minor" > io-correlation.json
+```
+
+设备号取采样时自旋角系数所在文件系统的 major:minor，可在同一节点和挂载上用 `findmnt -n -o MAJ:MIN -T "$mcp_root"` 查询。新版对照包在求解前保存设备号。脚本按区间终点是否观测到 D 分组；两端均匹配全部 rank 的区间才纳入组均值。进程读盘统计覆盖该进程的全部文件，diskstats 与 I/O PSI 分别覆盖所选设备和整机。缺读数或计数回退时跳过相应指标并保留有效区间数。时间加权队列深度来自 weighted I/O milliseconds，PSI 百分比来自 total 微秒的增量。关联窗口只能说明同期变化。

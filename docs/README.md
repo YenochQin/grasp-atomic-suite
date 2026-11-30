@@ -58,7 +58,7 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 诊断计划，D0 首版已实现；`rmcdhf_mpi` 在大规模 CSF 下反复进入 D 状态；记录单节点条件、SETLAG 冻结侧冗余和 Davidson 候选。普通 MPI 已有自旋角系数阶段计时。服务器联合采样、扩展性与根因诊断待完成。 |
+| [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | Cd I 的 48-rank D 状态已与矩阵组装、势系数计算对齐。1/4 MiB 读取批量对照与设备归因待实测。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
 | [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。串行和 MPI RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存。P1 生产规模固定轨道 RCI 验收已完成，覆盖默认存储分支、完整与部分续算，以及单节点 8-rank 默认磁盘运行。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。[串行自旋角系数基组身份校验](plans/plan-0004-f2018-follow-up-validation.md#p1--串行-mcp-基组身份)已通过。[多电子双正交与 E1 跃迁对照](reviews/evidence-0036-multielectron-biorthogonal-e1.md)已通过。[候选版共享库与部署回归](reviews/evidence-0037-shared-library-deployment.md)在 Linux 目标机通过 72/72 项定向 CTest。Linux 候选 `2224205d` 的 24 组 CTest 共通过 2,364/2,364 项次，16 个严格配置中上轮 28 项边界告警和 isodata 的 `path_length` 均为零。16 组严格告警预算均已通过目标机定向复验。整合版 `b4ca4e49` 在 Linux 通过一组 Audit 默认告警预算和两项 MPI 回归。[整合版 Linux 结果](reviews/evidence-0038-candidate-matrix.md#b4ca4e49-整合版-linux-定向验收) · [预算复验记录](reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) |
 
@@ -66,6 +66,7 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
+| [Cd I 的 48-rank D 状态和采样开销](reviews/evidence-0040-cd-rmcdhf-d-state.md) | 作业 49 的四组数值一致，两次开采样均覆盖所有 rank。 |
 | [Cd I 的 C 版完整 EOL 收敛与作业内存](reviews/evidence-0039-cd-rmcdhf-c-convergence.md) | 作业 46、47 用 48 ranks 生成并复用 C 分片，第 12 轮正常收敛。记录完整能量、最终输出、作业及 step 峰值和有效限额。 |
 | [候选版 Linux 24 配置与严格构建告警](reviews/evidence-0038-candidate-matrix.md) | 三轮 Linux 结果逐组对照。最新候选 `2224205d` 的 28 项边界告警全部消除，2,364 项次 CTest 通过。8 组 Release 通过原矩阵，8 组 Check 和 8 组 Audit 通过已审查预算的定向复验。 |
 | [候选版共享库与 Linux 部署回归](reviews/evidence-0037-shared-library-deployment.md) | MPI 1/2/4 ranks 的空分区、分块与计数故障验证，以及 jj2lsj 的 1/2/4 线程和串行回退。三组定向 CTest 共 72/72。 |
