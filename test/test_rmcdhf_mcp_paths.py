@@ -22,7 +22,8 @@ HEADER = struct.Struct("=8s8i12q64s")
 BLOCK = struct.Struct("=8s5q")
 GROUP = struct.Struct("=4q")
 FOOTER = struct.Struct("=8s3q")
-DEFAULT_BATCH_RECORDS = 524_288
+DEFAULT_BATCH_RECORDS = 65_536
+MAX_BATCH_RECORDS = 262_144
 ANSWERS = "case\ny\n1\n1\n1\n1s\n1s\n2\n"
 ISODATA = Path(__file__).resolve().parents[1] / "data" / "isodata"
 
@@ -193,7 +194,7 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
     total_reads = 0
     retained_bits = {}
     retained_outputs = {}
-    for name, batch in (("scf-first", None), ("scf-repeat", None), ("single-record", 1), ("four-MiB", 262144)):
+    for name, batch in (("scf-first", None), ("scf-repeat", None), ("single-record", 1), ("four-MiB", MAX_BATCH_RECORDS)):
         work = shutil.copytree(indexed, root / name)
         args = [] if batch is None else [f"--spin-angular-read-batch={batch}"]
         log = execute([*launcher, solver, "--spin-angular-trace", "--spin-angular-verify", *args], work, ANSWERS, name="scf")
@@ -239,11 +240,11 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
     assert {b"group", b"DA", b"YA", b"XA", b"H", b"multiplier", b"radial"} <= stages
     print(f"Two MPI ranks, two iterations: potential record bytes = {total_reads}")
 
-    work = shutil.copytree(indexed, root / "eight-MiB-boundary")
+    work = shutil.copytree(indexed, root / "four-MiB-boundary")
     shard = work / "mpi_001.spin-angular-index"
-    pad_first_group(shard, DEFAULT_BATCH_RECORDS)
+    pad_first_group(shard, MAX_BATCH_RECORDS)
     log = execute([*launcher, solver, "--spin-angular-trace", "--spin-angular-verify",
-                   f"--mcp-read-batch={DEFAULT_BATCH_RECORDS}"], work, ANSWERS, name="scf")
+                   f"--mcp-read-batch={MAX_BATCH_RECORDS}"], work, ANSWERS, name="scf")
     check_root_energies(log, work)
     for suffix, data in retained_outputs.items():
         assert (work / ("case" + suffix)).read_bytes() == data
@@ -252,15 +253,17 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
     with (work / "001/case.spin-angular.io.csv").open(newline="") as stream:
         boundary_reads = [
             row for row in csv.DictReader(stream)
-            if row["phase"] == "channel" and int(row["max_group"]) > DEFAULT_BATCH_RECORDS
+            if row["phase"] == "channel" and int(row["max_group"]) > MAX_BATCH_RECORDS
         ]
     assert {row["source"] for row in boundary_reads} == {"matrix", "contraction"}
     for row in boundary_reads:
         reads = int(row["groups_read"]) + 1
-        assert row["reason"] == f"batch_records={DEFAULT_BATCH_RECORDS} payload_reads={reads}"
+        assert row["reason"] == f"batch_records={MAX_BATCH_RECORDS} payload_reads={reads}"
 
-    for index, bad in enumerate(("0", str(DEFAULT_BATCH_RECORDS + 1), "-2", "2.5", "", "99999999999999999999")):
+    for index, bad in enumerate(("0", str(MAX_BATCH_RECORDS + 1), "-2", "2.5", "", "99999999999999999999")):
         execute([*launcher, solver, f"--spin-angular-read-batch={bad}"], indexed, name=f"bad-batch-{index}", failure="spin-angular ")
+    execute([*launcher, solver, "--mcp-read-batch=524288"], indexed, name="eight-MiB-rejected",
+            failure=f"spin-angular batch must contain 1 to {MAX_BATCH_RECORDS} records")
 
     reordered = root / "reordered"
     make_basis(reordered, reversed_order=True)

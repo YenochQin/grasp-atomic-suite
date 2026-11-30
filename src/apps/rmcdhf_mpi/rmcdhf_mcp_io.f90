@@ -3,7 +3,7 @@ module rmcdhf_mcp_io
     use iso_fortran_env, only: int64, real64
     use mpi_indexed_mcp, only: mcp_group, read_indexed_sparse, read_indexed_directory, &
         read_indexed_contributions, close_indexed_mcp, contribution_bytes, mcp_group_directory_bytes, decode_mcp_label, &
-        validate_indexed_group
+        validate_indexed_group, mcp_segment_size
     use mpi_io_errors, only: fail_input_io_mpi
     use mpi_state, only: mpi_rank, mpi_process_count, mpi_wtime
     use mcp_file_metadata, only: max_mcp_file_multipole_rank
@@ -18,8 +18,8 @@ module rmcdhf_mcp_io
         profile_cache, log_bits, log_radial_grid, mcp_epoch, verification_enabled, logging_enabled, mcp_now, ensure_buffer
 
     logical :: logging_enabled = .false., verification_enabled = .false.
-    integer, parameter :: max_read_batch_records = 524288  ! 8 MiB of contributions per rank
-    integer, protected, public :: read_batch_records = max_read_batch_records
+    integer, parameter :: max_read_batch_records = 262144  ! 4 MiB of contributions per rank
+    integer, protected, public :: read_batch_records = mcp_segment_size  ! Default to 1 MiB per rank
     integer(int64) :: mcp_epoch = 0
     integer :: trace_unit = -1, bits_unit = -1
     character(len=*), parameter :: io_context = "spin-angular orbital potential"
