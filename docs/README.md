@@ -62,10 +62,6 @@
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
 | [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。串行和 MPI RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存。P1 生产规模固定轨道 RCI 验收已完成，覆盖默认存储分支、完整与部分续算，以及单节点 8-rank 默认磁盘运行。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。[串行 MCP 基组身份校验](plans/plan-0004-f2018-follow-up-validation.md#p1--串行-mcp-基组身份)已通过。下一项为[多电子双正交与跃迁端到端对照](plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序)。 |
 
-## 实施过程记录
-
-- [2026-11-23 RMCDHF MCP 阶段 3 实施过程](plans/2026-11-23-plan-0005-rmcdhf-mcp-phase3.md)记录基准来源、采样包演进、复跑入口和证据位置。
-
 ## 分析与验证证据
 
 | 文档 | 范围与状态 |
@@ -81,7 +77,7 @@
 | [超精细常数与非对角元相位](reviews/evidence-0030-hyperfine-constants.md) | 单电子 A、B 与 F 分辨能移的解析对照，Ni I 九根 MCDHF 与 CI 的态匹配、符号翻转及五路张量归约。 |
 | [双正交轨道、态向量和角缓存](reviews/evidence-0027-biorthogonal-states-and-cache.md) | 串行与 2-rank MPI 的正逆序及不等维解析对照，错误基组缓存的波函数偏差和重算验证。 |
 | [Zn I 多根 RMCDHF 收敛与逐 rank 内存](reviews/evidence-0026-rmcdhf-zn-multiroot.md) | 四种程序的七根能量、混合系数、径向轨迹及串行／2-rank 峰值 RSS 对照。 |
-| [RMCDHF MCP 阶段 3 实测与续跑](reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md) | Zn I AS2 在服务器 XFS 和本机同盘 Btrfs、XFS 的 A/C 实测，以及页驻留诊断与外部 Rust 静态库复用。 |
+| [RMCDHF MCP 阶段 3 实测与续跑](reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md) | Zn I AS2 在服务器 XFS 和本机同盘 Btrfs、XFS 的 A/C 实测，以及页驻留诊断与外部 Rust 静态库复用。[复跑入口与归档位置](reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md#换机与继续测量) |
 | [多 J 块 MCP 容量与读写成本](reviews/evidence-0017-rangular-mcp-io.md) | 串行与双进程文件字节对照，48-rank 历史作业的容量和读写核算，以及面向 RMCDHF 的分块积分目录、每次密度更新后的流式收缩和验收方法。 |
 | [evidence-0016-fortran-source-and-readme-review.md](reviews/evidence-0016-fortran-source-and-readme-review.md) | 已修复审查列出的 Fortran 命名、注释及 README 问题，记录串行和 MPI 回归及 macOS 内存探测限制。 |
 | [evidence-0015-fortran-alias-audit.md](reviews/evidence-0015-fortran-alias-audit.md) | Fortran 导入重命名与旧命名兼容入口已清除，含迁移对照、旧接口拒绝验证及运行结果比较。 |
