@@ -63,7 +63,7 @@ RCI 的 Coulomb 和 Breit 路径各自生成的混合系数文件也逐字节一
 | `mrgcsl` | `merge_transition_csf_bases` |
 
 Fortran 源码调用方需更新 `USE`、过程调用和回调绑定，再重新编译。CMake 的程序目标和
-命令行入口沿用下表名称。RCI 在链接时选择应用自己的 [Breit 系数收集过程 `collect_breit_angular_coefficient`](../../src/apps/rci/collect_breit_angular_coefficient.f90)。
+命令行入口沿用下表名称。RCI 在链接时选择应用自己的 [Breit 系数收集过程 `collect_breit_angular_coefficient`](../../src/lib/rci_common/collect_breit_angular_coefficient.f90)。
 串行和 MPI 的 Breit 径向积分系数由共享模块过程
 [`calculate_breit_radial_integral_coefficients`](../../src/lib/breit_angular_support/breit_radial_integral_coefficients.f90) 计算。
 [RMCDHF 来源清单](../reference/rmcdhf_app_symbols_snapshot.json)记录当前路径与历史源码键的对应关系。
@@ -80,9 +80,9 @@ Breit 混合系数文件也分别逐字节一致。
 以 `e8a15a9` 为基线，将 647 个应用过程放入原显式接口模块的 `contains` 下。
 过程定义提供显式接口，原 `use …, only: …` 调用保留。模块使用实现文件名，
 例如 `invert_banded_matrix_interface` 定义在
-[invert_banded_matrix.f90](../../src/apps/biorthtransform/invert_banded_matrix.f90)。
+[invert_banded_matrix.f90](../../src/lib/biorthogonal_common/invert_banded_matrix.f90)。
 RCI 的径向密度比和稀疏矩阵乘积规约分别移到自己的实现文件，MPI 版使用自身的规约实现。
-完整的过程、实现文件和原接口对应关系见[迁移清单](../reference/application_procedure_modules.json)。
+保留下来的过程在迁移时对应的实现文件和原接口见[迁移清单](../reference/application_procedure_modules.json)。
 
 CMake 目标继续编译实现文件。MCP、CI 和权重测试以同名测试模块提供替身，
 并为各测试目标隔离模块输出目录。径向网格容量测试在 790／800／149 的配置下编译

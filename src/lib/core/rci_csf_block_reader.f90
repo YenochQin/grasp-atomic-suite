@@ -3,7 +3,7 @@ module rci_csf_block_reader
     ! Module dependencies
     use csf_descriptor_reader, only: descriptor_source, open_descriptor_source, close_descriptor_source, &
         install_descriptor_header, read_descriptor_block, read_descriptor_zero_order_counts
-    use rmcdhf_csf_input, only: descriptor_path
+    use calculation_state_files, only: descriptor_path
     use hamiltonian_symmetry_blocks, only: csf_counts_by_block
     use orbital_csf_basis, only: csf_subshell_occupations
     use csf_coupling_data, only: csf_subshell_quantum_codes, csf_angular_codes

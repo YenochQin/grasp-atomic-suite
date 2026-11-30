@@ -44,11 +44,11 @@
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`connect_mcp_files.f90`](connect_mcp_files.f90) | 从轨道的最大 `2j` 确定 V 通道数并分配临时通道单元。 |
-| [`locate_mcp_restart_position.f90`](locate_mcp_restart_position.f90) | 扫描 MCP 记录以定位已完成的 CSF 对，根据已保留记录恢复矩阵位置和各积分通道计数。正常的 `rangular` 和 `rangular_mpi` 主程序把续算标志初始化为假。 |
+| [`locate_mcp_restart_position.f90`](../../lib/rangular_support/locate_mcp_restart_position.f90) | 扫描 MCP 记录以定位已完成的 CSF 对，根据已保留记录恢复矩阵位置和各积分通道计数。正常的 `rangular` 和 `rangular_mpi` 主程序把续算标志初始化为假。 |
 | [`open_mcp_outputs_mpi.f90`](open_mcp_outputs_mpi.f90) | rank 0 读入零阶分区并集体确认成功，向所有 rank 广播限制标志及各块截止位置，再初始化本 rank 的目录分片。 |
-| [`open_summary_file.f90`](open_summary_file.f90) | 把路径关联到摘要输出单元，检查打开状态。摘要内容由输入汇总例程写入。 |
+| [`rangular_summary_file.f90`](../../lib/rangular_support/rangular_summary_file.f90) | 把路径关联到摘要输出单元，检查打开状态。摘要内容由输入汇总例程写入。 |
 | [`open_temporary_mcp_channels.f90`](open_temporary_mcp_channels.f90) | 按块号和通道编号拼接临时文件路径，在计算前连接存放稀疏结构及未排序系数的单元。 |
 | [`sort_mcp_coefficients.f90`](sort_mcp_coefficients.f90) | 从临时文件读取轨道标签、系数、CSF 列和矩阵位置，对标签执行堆排序且同步移动关联字段。将相同积分标签归组后写出贡献数与记录。 |
-| [`write_input_summary.f90`](write_input_summary.f90) | 用日期时间和块、CSF、轨道计数生成摘要，记录角积分的相互作用限制与相关设置。 |
+| [`rangular_input_summary.f90`](../../lib/rangular_support/rangular_input_summary.f90) | 用日期时间和块、CSF、轨道计数生成摘要，记录角积分的相互作用限制与相关设置。 |
 | [`write_mcp_sparsity.f90`](write_mcp_sparsity.f90) | 从本块列号及稀疏位置重建每列的结束偏移，将紧凑列界和行索引写入分片，并调用稀疏统计。 |
 | [`write_mcp_sparsity_summary_mpi.f90`](write_mcp_sparsity_summary_mpi.f90) | 将各 rank 的非零项计数求和到 rank 0，由其报告总计数和下三角容量。详细模式额外写调试计数及未完成提示。 |

@@ -1,4 +1,4 @@
-"""Check both BNDINV module procedures for explicit bounds and the public calling contract."""
+"""Check BNDINV for explicit bounds and the public calling contract."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -37,23 +37,21 @@ end program bndinv_contract
 
 def main() -> None:
     root = Path(__file__).resolve().parents[2]
-    for variant in ("biorthtransform", "biorthtransform_mpi"):
-        app = root / "src/apps" / variant
-        implementation = app / "invert_banded_matrix.f90"
-        source = implementation.read_text()
-        # GNU's procedure association check does not compare explicit bounds.
-        # Check these separately instead of treating compilation as proof.
-        for name in ("matrix", "inverse_workspace"):
-            pattern = rf"(?:^|::|,)\s*{name}\s*\(([^)]+)\)"
-            actual = re.search(pattern, source, re.I | re.M)
-            assert actual is not None and re.sub(r"\s+", "", actual.group(1)).lower() == "leading_dimension,leading_dimension", (variant, name)
-        with tempfile.TemporaryDirectory(prefix="bndinv-interface-") as temporary:
-            work = Path(temporary)
-            (work / "probe.f90").write_text(PROBE)
-            subprocess.run([sys.argv[1], "-std=f2018", "-pedantic-errors", "-fimplicit-none",
-                            "-fsyntax-only", str(implementation), "probe.f90"],
-                           cwd=work, check=True, capture_output=True, text=True)
-        print(f"{variant}: BNDINV bounds, procedure association and keyword arguments passed")
+    implementation = root / "src/lib/biorthogonal_common/invert_banded_matrix.f90"
+    source = implementation.read_text()
+    # GNU's procedure association check does not compare explicit bounds.
+    for name in ("matrix", "inverse_workspace"):
+        pattern = rf"(?:^|::|,)\s*{name}\s*\(([^)]+)\)"
+        actual = re.search(pattern, source, re.I | re.M)
+        assert actual is not None, name
+        assert re.sub(r"\s+", "", actual.group(1)).lower() == "leading_dimension,leading_dimension", name
+    with tempfile.TemporaryDirectory(prefix="bndinv-interface-") as temporary:
+        work = Path(temporary)
+        (work / "probe.f90").write_text(PROBE)
+        subprocess.run([sys.argv[1], "-std=f2018", "-pedantic-errors", "-fimplicit-none",
+                        "-fsyntax-only", str(implementation), "probe.f90"],
+                       cwd=work, check=True, capture_output=True, text=True)
+    print("BNDINV bounds, procedure association and keyword arguments passed")
 
 
 if __name__ == "__main__":

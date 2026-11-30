@@ -37,9 +37,9 @@ program rangular_mpi_main
     use machine_constants, only: initialize_machine_constants
 
     ! Procedure interfaces
-    use open_summary_file_interface, only: open_summary_file
+    use rangular_summary_file, only: open_summary_file
 
-    use write_input_summary_interface, only: write_input_summary
+    use rangular_input_summary, only: write_input_summary
 
     ! Module dependencies
     use log_factorial_table, only: initialize_log_factorial_table

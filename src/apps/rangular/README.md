@@ -11,6 +11,8 @@ MCDHF 在优化轨道时将这些系数与径向积分结合，组装哈密顿�
 
 [角系数计算流程](../../../docs/implemented/design-0017-rangular-flow-and-state.md) · [原生 CSF 输入](../../../docs/implemented/design-0001-native-csf-descriptors.md)
 
+串行和 MPI 版的 Makefile 从 `GRASP` 指定的 Suite 构建目录或安装前缀读取模块和归档。用 `FC` 或 `FC_MPI` 指定编译器，用 `LAPACK_LIBS` 指定 LP64 BLAS/LAPACK 链接参数。[Make 构建规则](../../lib/rangular_support/legacy-rangular.mk)
+
 ## 计算流程
 
 1. 读 V3 描述符头和交互设置，保留原对称性块及块内 CSF 顺序。按块安装占据、单壳层态与累计耦合编码。[程序入口](rangular_main.f90) · [描述符与选项](rangular_input.f90)
@@ -44,15 +46,15 @@ MCDHF 在优化轨道时将这些系数与径向积分结合，组装哈密顿�
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`connect_mcp_files.f90`](connect_mcp_files.f90) | 从轨道的最大 `2j` 确定 V 通道数。创建 `name.mcp.30` 起的二进制文件，把闭核数、块大小与标签写入结构文件，并写各通道的 MCP 标记和 rank 布局。 |
-| [`locate_mcp_restart_position.f90`](locate_mcp_restart_position.f90) | 扫描 MCP 记录以定位已完成的 CSF 对，根据已保留记录恢复矩阵位置和各积分通道计数。正常的 `rangular` 和 `rangular_mpi` 主程序把续算标志初始化为假。 |
+| [`locate_mcp_restart_position.f90`](../../lib/rangular_support/locate_mcp_restart_position.f90) | 扫描 MCP 记录以定位已完成的 CSF 对，根据已保留记录恢复矩阵位置和各积分通道计数。正常的 `rangular` 和 `rangular_mpi` 主程序把续算标志初始化为假。 |
 | [`open_mcp_outputs.f90`](open_mcp_outputs.f90) | 调用 `connect_mcp_files` 打开通道，读取相互作用选项，并将电子数、轨道数、CSF 数和对角／一阶设置写入 MCP 记录。 |
-| [`open_summary_file.f90`](open_summary_file.f90) | 把路径关联到摘要输出单元，检查打开状态。摘要内容由输入汇总例程写入。 |
+| [`rangular_summary_file.f90`](../../lib/rangular_support/rangular_summary_file.f90) | 把路径关联到摘要输出单元，检查打开状态。摘要内容由输入汇总例程写入。 |
 | [`open_temporary_mcp_channels.f90`](open_temporary_mcp_channels.f90) | 按块号和通道编号拼接临时文件路径，在计算前连接存放稀疏结构及未排序系数的单元。 |
-| [`rangular_profile.f90`](rangular_profile.f90) | 用 `system_clock` 对输入、内存分配、内核、排序等阶段计时，在启用时写阶段、块号、通道、记录数和存储路径类型。 |
+| [`rangular_profile.f90`](../../lib/rangular_support/rangular_profile.f90) | 用 `system_clock` 对输入、内存分配、内核、排序等阶段计时，在启用时写阶段、块号、通道、记录数和存储路径类型。 |
 | [`sort_mcp_coefficients.f90`](sort_mcp_coefficients.f90) | 从临时文件读取轨道标签、系数、CSF 列和矩阵位置，对标签执行堆排序且同步移动关联字段。将相同积分标签归组后写出贡献数与记录。 |
 | [`sort_mcp_coefficients_in_memory.f90`](sort_mcp_coefficients_in_memory.f90) | 在已有通道数组中按打包积分标签堆排序，保持列号、稀疏位置与系数的对应关系，随后按组写出 MCP 贡献。 |
 | [`try_allocate_sort_buffers.f90`](try_allocate_sort_buffers.f90) | 尝试同时分配标签、列号、矩阵位置及系数的排序缓冲。分配失败时释放部分已分配的数组，并通过状态让上层采用磁盘路径。 |
-| [`write_input_summary.f90`](write_input_summary.f90) | 用日期时间和块、CSF、轨道计数生成摘要，记录角积分的相互作用限制与相关设置。 |
+| [`rangular_input_summary.f90`](../../lib/rangular_support/rangular_input_summary.f90) | 用日期时间和块、CSF、轨道计数生成摘要，记录角积分的相互作用限制与相关设置。 |
 | [`write_mcp_sparsity.f90`](write_mcp_sparsity.f90) | 从本块列号及稀疏位置重建每列的结束偏移，经回调写出对应系数记录，将列界与行索引写入结构通道。 |
 | [`write_mcp_sparsity_summary.f90`](write_mcp_sparsity_summary.f90) | 读取本块已有的非零项计数，输出相对下三角容量 $N(N+1)/2$ 的比例信息。打开详细调试时额外重复计数并输出未完成详细诊断的提示。 |
 

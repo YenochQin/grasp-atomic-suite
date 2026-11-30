@@ -55,6 +55,22 @@ else()
     find_package(Python3 COMPONENTS Interpreter)
 endif()
 if(Python3_Interpreter_FOUND)
+    add_test(NAME transition_library_upgrade COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/test_transition_install.py" "${CMAKE_COMMAND}" "${CMAKE_AR}"
+        "${PROJECT_BINARY_DIR}" "$<TARGET_FILE:transition_common>" "$<BOOL:${GRASP_BUILD_SERIAL_APPS}>")
+    find_program(GRASP_TEST_MAKE NAMES gmake make)
+    if(GRASP_TEST_MAKE)
+        string(JOIN " " make_lapack ${LAPACK_LINKER_FLAGS} ${LAPACK_LIBRARIES} ${BLAS_LINKER_FLAGS} ${BLAS_LIBRARIES})
+        foreach(app rangular rangular_mpi rmcdhf rmcdhf_mpi biorthtransform_mpi rtransition_mpi)
+            if(TARGET ${app})
+                add_test(NAME legacy_make_${app} COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/test_legacy_make.py" ${app} "${GRASP_TEST_MAKE}"
+                    "${Fortran_MODULE_DIRECTORY_root}" "$<TARGET_FILE_DIR:grasp_shared>"
+                    "${CMAKE_Fortran_COMPILER}" "${MPI_Fortran_COMPILER}" "${make_lapack}")
+                set_tests_properties(legacy_make_${app} PROPERTIES PROCESSORS 4 TIMEOUT 90 SKIP_RETURN_CODE 77)
+            endif()
+        endforeach()
+    endif()
     add_test(NAME rlevels_file_output
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rlevels/regression.py"
             $<TARGET_FILE:rlevels> "${PROJECT_SOURCE_DIR}/data")
@@ -229,11 +245,15 @@ add_subdirectory(f2018)
 foreach(variant rmcdhf rmcdhf_mem rmcdhf_mpi rmcdhf_mem_mpi)
     if(TARGET ${variant})
         set(app "${PROJECT_SOURCE_DIR}/src/apps/${variant}")
-        add_executable(test.descriptor_weights_${variant} descriptor_weights.f90
-            "${app}/read_al_level_weights.f90"
-            "${app}/basis_csf_two_j_plus_one.f90")
+        add_executable(test.descriptor_weights_${variant} descriptor_weights.f90)
         setup_fortran_modules(test.descriptor_weights_${variant})
         target_link_libraries_Fortran(test.descriptor_weights_${variant} PRIVATE core grasp_shared)
+        if(variant MATCHES "_mem")
+            target_sources(test.descriptor_weights_${variant} PRIVATE
+                "${app}/read_al_level_weights.f90" "${app}/basis_csf_two_j_plus_one.f90")
+        else()
+            target_link_libraries_Fortran(test.descriptor_weights_${variant} PRIVATE rmcdhf_common)
+        endif()
         add_test(NAME descriptor_weights_${variant} COMMAND test.descriptor_weights_${variant})
     endif()
 endforeach()
@@ -380,20 +400,23 @@ endif()
 
 foreach(variant rtransition rtransition_phase rtransition_mpi)
     if(TARGET ${variant})
-        set(app "${PROJECT_SOURCE_DIR}/src/apps/${variant}")
         set(target test.descriptor_merge_${variant})
-        add_executable(${target} descriptor_merge.F90
-            "${app}/merge_transition_csf_bases.f90"
-            "${app}/load_initial_transition_basis.f90"
-            "${app}/load_final_transition_basis.f90"
-            "${app}/merge_transition_basis_records.f90")
+        add_executable(${target} descriptor_merge.F90)
         setup_fortran_modules(${target})
         target_link_libraries_Fortran(${target} PRIVATE core grasp_shared)
         set(mpi_arguments)
         if(variant MATCHES "_mpi$")
+            set(app "${PROJECT_SOURCE_DIR}/src/apps/${variant}")
+            target_sources(${target} PRIVATE
+                "${app}/merge_transition_csf_bases.f90"
+                "${app}/load_initial_transition_basis.f90"
+                "${app}/load_final_transition_basis.f90"
+                "${app}/merge_transition_basis_records.f90")
             target_compile_definitions(${target} PRIVATE DESCRIPTOR_MPI)
             target_link_libraries_Fortran(${target} PRIVATE grasp_mpi)
             set(mpi_arguments --mpiexec "${MPIEXEC_EXECUTABLE}")
+        else()
+            target_link_libraries_Fortran(${target} PRIVATE transition_serial)
         endif()
         add_test(NAME descriptor_merge_${variant} COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/test_descriptor_merge.py $<TARGET_FILE:${target}> ${mpi_arguments})

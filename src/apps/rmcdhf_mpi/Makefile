@@ -1,126 +1,35 @@
-EXE=${GRASP}/bin/rmcdhf_mpi
-LIBS=-L ${GRASP}/lib/ -ldavidson_eigensolver -lgrasp_mpi -l9290 -lgrasp_shared
-FC_MODULES= -I ${GRASP}/src/lib/davidson_eigensolver -I ${GRASP}/src/lib/mpi -I ${GRASP}/src/lib/core -I ${GRASP}/src/lib/grasp_shared
+APP_NAME = rmcdhf_mpi
+EXE = $(GRASP)/bin/$(APP_NAME)
+APP_LIBRARIES = rmcdhf_common davidson_eigensolver grasp_mpi core grasp_shared
+APP_FC = $(FC_MPI)
+APP_FFLAGS = $(FC_MPIFLAGS)
+APP_LDFLAGS = $(FC_MPILD)
 
-OBJS= \
-	csf_density_matrix_element.o \
+OBJS = \
 	rmcdhf_mcp_io.o \
 	mcp_density_contractions.o \
-	 \
-	direct_angular_coefficient.o \
-	 \
-	exchange_angular_coefficient.o \
-	 \
 	assemble_orbital_potential_coefficients.o \
-	 \
 	build_exchange_radial_potential.o \
-	 \
 	build_direct_radial_potential.o \
-	 \
-	apply_lagrange_constraints.o \
-	 \
-	apply_off_diagonal_integrals.o \
-	 \
 	build_orbital_potential_mpi.o \
-	 \
-	evaluate_radial_self_consistency.o \
-	 \
-	write_csf_weights.o \
-	 \
 	check_orbital_damping.o \
-	 \
-	damp_orbital_update.o \
-	 \
-	calculate_deferred_corrections.o \
-	 \
-	solve_radial_eigenvalue.o \
-	 \
-	write_scf_energies.o \
-	 \
-	finish_summary.o \
-	 \
-	estimate_orbital_energy.o \
-	 \
-	read_al_level_weights.o \
-	 \
 	read_al_average_options_mpi.o \
-	 \
-	print_scf_results.o \
-	 \
 	read_eol_level_weights.o \
-	 \
 	read_eol_average_options_mpi.o \
-	 \
 	read_scf_options_mpi.o \
-	 \
 	write_hamiltonian_records_mpi.o \
-	 \
-	build_radial_inhomogeneous_terms.o \
-	 \
-	build_variation_source_term.o \
-	 \
-	clear_radial_inhomogeneous_terms.o \
-	 \
-	integrate_radial_outward.o \
-	 \
-	integrate_radial_inward.o \
-	 \
-	print_radial_wavefunction.o \
-	 \
-	energy_outside_bounds.o \
-	 \
-	update_trial_orbital_energy.o \
-	 \
-	solve_radial_orbital.o \
-	 \
 	calculate_lagrange_multipliers_mpi.o \
-	 \
-	orthogonalize_to_more_consistent_orbitals.o \
-	 \
-	orthogonalize_same_kappa_orbitals.o \
-	 \
 	improve_orbital_mpi.o \
-	 \
-	basis_csf_parity.o \
-	 \
-	basis_csf_two_j_plus_one.o \
-	 \
-	find_least_consistent_orbital.o \
-	 \
 	update_scf_mixing_mpi.o \
-	 \
-	write_scf_radial_wavefunctions.o \
-	 \
 	load_csf_basis_data_mpi.o \
-	 \
 	configure_debug_output.o \
-	 \
 	configure_debug_output_mpi.o \
-	 \
 	assemble_hamiltonian_block.o \
-	 \
 	connect_mcp_files.o \
-	 \
 	open_mixing_output.o \
-	 \
-	open_summary_file.o \
-	 \
-	write_input_summary.o \
-	 \
 	diagonalize_hamiltonian_block_mpi.o \
-	 \
 	solve_hamiltonian_blocks_mpi.o \
-	 \
 	run_scf_iterations_mpi.o \
-	 \
 	rmcdhf_mpi_main.o
 
-$(EXE): $(OBJS)
-	$(FC_MPI) -o $@ $? $(FC_MPILD) $(LIBS) $(LAPACK_LIBS)
-
-%.o: %.f90
-	$(FC_MPI) -c $(FC_MPIFLAGS) $(FC_MODULES) -o $@ $<
-
-clean:
-	-@rm $(EXE)
-	-@rm *.o *.mod
+include ../../lib/rmcdhf_common/legacy-rmcdhf.mk

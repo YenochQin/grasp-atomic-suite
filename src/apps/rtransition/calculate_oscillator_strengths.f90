@@ -50,10 +50,10 @@ contains
         use build_transition_bessel_functions_interface, only: build_transition_bessel_functions
         use write_transition_csf_weights_interface, only: write_transition_csf_weights
         use write_transition_probability_interface, only: write_transition_probability
-        use write_lsj_transition_probability_interface, only: write_lsj_transition_probability
+        use transition_lsj_probability, only: write_lsj_transition_probability
         use load_initial_lsj_labels_interface, only: load_initial_lsj_labels
         use load_final_lsj_labels_interface, only: load_final_lsj_labels
-        use write_input_summary_interface, only: write_input_summary
+        use transition_input_summary, only: write_input_summary
         implicit none (type, external)
 
         ! Arguments
@@ -289,7 +289,8 @@ contains
                                 if(iopen_status1==0 .and. iopen_status2 ==0) then
                                     call write_lsj_transition_probability (inum_ii, &
                                 & inum_ff,coulomb_or_magnetic_amplitude,babushkin_amplitude,initial_level_index,final_level_index,&
-                                        transition_angular_frequency,factor)
+                                        transition_angular_frequency, factor, &
+                                        rerun_hint=" Then rerun rtransition.                                   ")
                                 end if
 
                             end do

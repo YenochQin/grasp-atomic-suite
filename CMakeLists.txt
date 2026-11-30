@@ -79,10 +79,13 @@ include(cmake/BlasLapackLP64.cmake)
 set(Fortran_MODULE_DIRECTORY_root ${CMAKE_CURRENT_BINARY_DIR}/modules)
 # Retire the former interfaces when upgrading an existing build or installation.
 foreach(obsolete_module IN ITEMS core/csf_byte_packing_impl.mod core/radial_node_count_impl.mod
-        core/run_timer_start.mod core/run_timer_finish.mod breit_angular_support/breit_angular_coefficient_dispatch.mod)
+        core/run_timer_start.mod core/run_timer_finish.mod breit_angular_support/breit_angular_coefficient_dispatch.mod
+        isotope/vinti_radial_integral_interface.mod isotope_mpi/vinti_radial_integral_interface.mod
+        rci/vinti_radial_integral_interface.mod rci_mpi/vinti_radial_integral_interface.mod)
     file(REMOVE "${Fortran_MODULE_DIRECTORY_root}/${obsolete_module}")
     install(CODE "file(REMOVE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/${obsolete_module}\")")
 endforeach()
+include(cmake/RetiredFortranModules.cmake)
 file(REMOVE
     "${Fortran_MODULE_DIRECTORY_root}/core/csf_byte_packing.smod"
     "${Fortran_MODULE_DIRECTORY_root}/core/csf_byte_packing@csf_byte_packing_compatibility.smod"
@@ -183,6 +186,12 @@ else()
 endif()
 
 message("* GRASP_BUILD_SERIAL_APPS:        ${GRASP_BUILD_SERIAL_APPS}")
+
+add_subdirectory("src/lib/biorthogonal_common")
+add_subdirectory("src/lib/rangular_support")
+add_subdirectory("src/lib/rci_common")
+add_subdirectory("src/lib/rmcdhf_common")
+add_subdirectory("src/lib/transition_common")
 
 # GRASP application programs
 add_subdirectory("src/apps/gj")

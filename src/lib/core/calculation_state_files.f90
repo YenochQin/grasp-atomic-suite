@@ -13,7 +13,7 @@ module calculation_state_files
     public :: orbital_input_path, mixing_input_path, ci_mixing_suffix
     public :: natural_orbital_path, isotope_shift_report_path, isotope_shift_input_path
     public :: lsj_output_stem, lsj_label_path, lsj_label_input_path, transition_report_path
-    public :: descriptor_input_path
+    public :: descriptor_input_path, descriptor_path
     public :: rci_restart_path
     public :: check_orbital_output
 
@@ -229,6 +229,26 @@ contains
 
         path = trim(name)//descriptor_suffix
     end function
+
+    ! Accept an explicit Parquet path or derive one from the state name.
+    function descriptor_path(state_name) result(path)
+        ! Arguments
+        character(len=*), intent(in) :: state_name
+        character(len=:), allocatable :: path
+
+        ! Local declarations
+        character(len=:), allocatable :: trimmed_name
+        integer :: name_length
+        trimmed_name = trim(state_name)
+        name_length = len(trimmed_name)
+        if (name_length >= 8) then
+            if (trimmed_name(name_length-7:) == ".parquet") then
+                path=trimmed_name
+                return
+            end if
+        end if
+        path = descriptor_input_path(trimmed_name)
+    end function descriptor_path
 
     function orbital_input_path(name) result(path)
         ! Arguments

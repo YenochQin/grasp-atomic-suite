@@ -4,7 +4,7 @@ module weighted_radial_overlap
 
     ! Module interface
     private
-    public :: integrate_weighted_radial_overlap
+    public :: integrate_weighted_radial_overlap, calculate_biorthogonal_radial_overlap
 contains
     real(real64) function integrate_weighted_radial_overlap (first_orbital, second_orbital, radial_power)
         ! Module dependencies
@@ -36,4 +36,31 @@ contains
         integrate_weighted_radial_overlap = overlap_integral
         return
     end function integrate_weighted_radial_overlap
+
+    ! Integrate a pair from distinct initial and final orbital sets.
+    subroutine calculate_biorthogonal_radial_overlap(initial_index, final_index, overlap)
+        use, intrinsic :: iso_fortran_env, only: real64
+        use radial_grid_state, only: radial_grid_derivative
+        use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
+        use radial_wavefunctions, only: initial_orbital_last_grid_index, initial_radial_large_components, &
+            initial_radial_small_components, final_orbital_last_grid_index, final_radial_large_components, &
+            final_radial_small_components
+        use radial_quadrature, only: integrate_radial_grid
+        implicit none (type, external)
+
+        integer, intent(in) :: initial_index, final_index
+        real(real64), intent(out) :: overlap
+        integer :: radial_index
+
+        integration_last_index = min(initial_orbital_last_grid_index(initial_index), final_orbital_last_grid_index(final_index))
+        radial_workspace_a(1) = 0.0_real64
+        do radial_index = 2, integration_last_index
+            radial_workspace_a(radial_index) = &
+                (initial_radial_large_components(radial_index,initial_index)* &
+                    final_radial_large_components(radial_index,final_index) + &
+                initial_radial_small_components(radial_index,initial_index)* &
+                    final_radial_small_components(radial_index,final_index))*radial_grid_derivative(radial_index)
+        end do
+        call integrate_radial_grid(overlap)
+    end subroutine calculate_biorthogonal_radial_overlap
 end module weighted_radial_overlap

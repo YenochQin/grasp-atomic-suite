@@ -1,46 +1,15 @@
 EXE=rtransition
-LIBRARIES="davidson_eigensolver spin_angular breit_angular_support core grasp_shared"
+LIBRARIES="transition_serial transition_common davidson_eigensolver spin_angular breit_angular_support core grasp_shared"
 LAPACK=true
+ISMPI=false
 FILES="
-resize_transition_label_arrays.f90
-resize_transition_coefficient_arrays.f90
-resize_transition_matrix_arrays.f90
-resize_transition_integral_arrays.f90
-open_transition_angular_cache.f90
-build_transition_bessel_functions.f90
-calculate_biorthogonal_overlap.f90
-map_merged_orbitals.f90
-single_particle_transition_element.f90
-write_transition_csf_weights.f90
-write_transition_level_energies.f90
-read_final_radial_wavefunctions.f90
-read_initial_radial_wavefunctions.f90
-read_multipole_options.f90
-read_transition_options.f90
-right_csf_subshell_occupation.f90
-right_csf_parity.f90
-right_csf_two_j_plus_one.f90
-right_csf_intermediate_coupling.f90
-right_csf_subshell_quantum_number.f90
-load_initial_transition_basis.f90
-load_final_transition_basis.f90
-load_initial_lsj_labels.f90
-load_final_lsj_labels.f90
-read_transition_angular_coefficients.f90
-sort_transition_angular_coefficients.f90
-write_transition_angular_coefficients.f90
-merge_transition_basis_records.f90
-merge_transition_csf_bases.f90
-read_transition_mixing_coefficients.f90
-write_lsj_transition_probability.f90
 write_transition_probability.f90
 calculate_oscillator_strengths.f90
-write_input_summary.f90
-check_transition_mixing_coefficients.f90
 rtransition_main.f90
 
 # Implementation not compiled in the original makefile
 #load_csf_basis_data.f90 load_csf_basis_data_interface.f90
 "
-generate-makefile > ${MAKEFILE}
-generate-cmakelists > ${CMAKELISTSTXT}
+LEGACY_MAKE_RULES=../../lib/transition_common/legacy-transition.mk
+. ../../lib/generate_legacy_makefile.sh || return
+generate-cmakelists > "$CMAKELISTSTXT"

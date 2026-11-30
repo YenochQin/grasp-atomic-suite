@@ -23,6 +23,7 @@ from check_upstream import (
     RADIAL_STREAM_SNAPSHOT,
     REQUIRED_ASF_ROOTS_SNAPSHOT,
     RUN_TIMER_SNAPSHOT,
+    SHARED_PROCEDURES_SNAPSHOT,
     STATE_INPUT_SNAPSHOT,
     SPARSE_STORAGE_SNAPSHOT,
     V3_J_LABELS_SNAPSHOT,
@@ -45,6 +46,10 @@ def main() -> None:
         renamed_paths.update({
             name: record["suite_path"] for name, record in audited_names["files"].items() if "suite_path" in record
         })
+        shared = json.loads((root / SHARED_PROCEDURES_SNAPSHOT).read_text())
+        renamed_paths.update({
+            name: record["suite_path"] for name, record in shared["files"].items() if "suite_path" in record
+        })
         paths = [
             suite_source_path(root, name, renamed_paths)
             for name in manifest["files"] if name not in removed
@@ -57,8 +62,8 @@ def main() -> None:
             shutil.copyfile(source, target)
         with contextlib.redirect_stdout(io.StringIO()):
             verify(work)
-        for relative in ("src/apps/rmcdhf/basis_csf_two_j_plus_one.f90", "src/apps/rmcdhf/load_csf_basis_data.f90", "src/apps/rmcdhf/run_scf_iterations.f90", "src/apps/rmcdhf/solve_radial_orbital.f90",
-                         "src/apps/rmcdhf/direct_angular_coefficient.f90",
+        for relative in ("src/lib/rmcdhf_common/basis_csf_two_j_plus_one.f90", "src/apps/rmcdhf/load_csf_basis_data.f90", "src/apps/rmcdhf/run_scf_iterations.f90", "src/lib/rmcdhf_common/solve_radial_orbital.f90",
+                         "src/lib/rmcdhf_common/direct_angular_coefficient.f90",
                          "src/apps/rmcdhf/serial_mpi_context.f90",
                          "src/apps/rmcdhf/rmcdhf_main.f90",
                          "src/apps/rmcdhf_mem_mpi/rmcdhf_mem_mpi_main.f90",
@@ -66,7 +71,7 @@ def main() -> None:
                          "src/apps/rmcdhf/CMakeLists.txt",
                          "src/apps/rmcdhf_mpi/Makefile",
                          "src/apps/rmcdhf_mpi/read_al_average_options_mpi.f90",
-                         "src/apps/rmcdhf/write_input_summary.f90",
+                         "src/lib/rmcdhf_common/rmcdhf_input_summary.f90",
                          "docs/reference/rmcdhf_io_units_snapshot.json",
                          "docs/reference/rmcdhf_app_variable_names_snapshot.json",
                          "docs/reference/rmcdhf_app_symbols_snapshot.json",
@@ -87,6 +92,7 @@ def main() -> None:
                          BASIS_OWNERSHIP_SNAPSHOT,
                          STATE_INPUT_SNAPSHOT,
                          NAMED_MCP_SNAPSHOT,
+                         SHARED_PROCEDURES_SNAPSHOT,
                          "src/apps/rmcdhf_mpi/mcp_density_contractions.f90",
                          "docs/reference/rmcdhf_grasp_mpi_naming_snapshot.json",
                          "docs/reference/rmcdhf_grasp_shared_naming_snapshot.json",
@@ -120,7 +126,8 @@ def main() -> None:
             if relative in (V3_J_LABELS_SNAPSHOT, APP_COMMENTS_SNAPSHOT, MPI_RUN_LOGGING_SNAPSHOT,
                             MPI_MCP_IO_SNAPSHOT, RUN_TIMER_SNAPSHOT, REQUIRED_ASF_ROOTS_SNAPSHOT,
                             RADIAL_STREAM_SNAPSHOT, MIXING_STREAM_SNAPSHOT, SPARSE_STORAGE_SNAPSHOT,
-                            BASIS_OWNERSHIP_SNAPSHOT, STATE_INPUT_SNAPSHOT, NAMED_MCP_SNAPSHOT):
+                            BASIS_OWNERSHIP_SNAPSHOT, STATE_INPUT_SNAPSHOT, NAMED_MCP_SNAPSHOT,
+                            SHARED_PROCEDURES_SNAPSHOT):
                 snapshot = json.loads(original)
                 next(iter(snapshot["files"].values()))["after_suite_sha256"] = "0" * 64
                 target.write_text(json.dumps(snapshot))

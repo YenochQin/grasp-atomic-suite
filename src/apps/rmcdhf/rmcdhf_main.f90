@@ -29,11 +29,11 @@ program rmcdhf_main
     use physical_constants, only: initialize_physical_constants
 
     ! Procedure interfaces
-    use open_summary_file_interface, only: open_summary_file
+    use rmcdhf_summary_file, only: open_summary_file
     use connect_mcp_files_interface, only: connect_mcp_files
     use load_csf_basis_data_interface, only: load_csf_basis_data
     use read_scf_options_interface, only: read_scf_options
-    use write_input_summary_interface, only: write_input_summary
+    use rmcdhf_input_summary, only: write_input_summary
     use open_mixing_output_interface, only: open_mixing_output
 
     ! Module dependencies

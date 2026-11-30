@@ -1,45 +1,20 @@
 add_executable(biorthtransform
     open_biorthogonal_angular_cache.f90
-    invert_banded_matrix.f90
     calculate_orbital_overlap_matrix.f90
-    write_matrix.f90
-    scale_vector.f90
-    copy_vector.f90
     select_biorthogonal_symmetries.f90
     read_state_mixing_coefficients.f90
     calculate_subshell_overlap.f90
-    sum_integer_vector.f90
-    find_integer_extremum.f90
-    final_state_radial_integral.f90
-    initial_state_radial_integral.f90
-    vector_inner_product.f90
-    interpolate_final_orbital.f90
-    interpolate_initial_orbital.f90
-    invert_dense_submatrix.f90
     prepare_biorthogonal_subshells.f90
-    read_final_radial_wavefunctions.f90
-    read_initial_radial_wavefunctions.f90
-    print_matrix_symmetry.f90
-    factor_lower_upper.f90
-    fill_vector.f90
-    multiply_submatrices.f90
-    sort_biorthogonal_mcp.f90
     read_biorthogonal_mcp.f90
     write_biorthogonal_mcp.f90
-    build_subshell_transformation_matrix.f90
-    write_transformed_radial_wavefunctions.f90
     configure_radial_grid.f90
     load_merged_csf_basis.f90
-    copy_state_csf_data.f90
     apply_subshell_transfer.f90
     apply_occupation_factor.f90
-    transpose_matrix.f90
-    combine_upper_lower_factors.f90
-    combine_vectors.f90
     prepare_biorthogonal_mcp.f90
     transform_ci_coefficients.f90
     transform_orbital_sets.f90
     biorthtransform_main.f90
 )
-target_link_libraries_Fortran(biorthtransform PUBLIC spin_angular core grasp_shared)
+target_link_libraries_Fortran(biorthtransform PUBLIC biorthogonal_common spin_angular breit_angular_support core grasp_shared)
 install(TARGETS biorthtransform DESTINATION bin/)

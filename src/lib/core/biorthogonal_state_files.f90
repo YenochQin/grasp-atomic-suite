@@ -1,10 +1,11 @@
 ! File handoff between the biorthogonal transform and radiative transitions.
 module biorthogonal_state_files
-    use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char
+    use, intrinsic :: iso_c_binding, only: c_int, c_null_char
     use, intrinsic :: iso_fortran_env, only: iostat_end, output_unit
     use calculation_state_files, only: state_files, mixing_input_path, orbital_input_path
     use input_error_handling, only: abort_input, fail_input_io
     use posix_services, only: make_directory
+    use state_file_services, only: file_sha256, lock_state_files, unlock_state_files
     implicit none (type, external)
     private
 
@@ -21,22 +22,6 @@ module biorthogonal_state_files
         integer(c_int), private :: lock = -1
     end type
 
-    interface
-        integer(c_int) function file_sha256(path, digest) bind(c, name="grasp_file_sha256")
-            import :: c_char, c_int
-            character(kind=c_char), intent(in) :: path(*)
-            character(kind=c_char), intent(out) :: digest(64)
-        end function
-        integer(c_int) function lock_state_files(path, writing) bind(c, name="grasp_lock_state_files")
-            import :: c_char, c_int
-            character(kind=c_char), intent(in) :: path(*)
-            integer(c_int), value :: writing
-        end function
-        subroutine unlock_state_files(lock) bind(c, name="grasp_unlock_state_files")
-            import :: c_int
-            integer(c_int), value :: lock
-        end subroutine
-    end interface
 contains
     function files_for_biorthogonal_pair(names, from_ci, startup_directory) result(pair)
         character(*), intent(in) :: names(2), startup_directory

@@ -1,86 +1,14 @@
-EXE=${GRASP}/bin/rtransition_phase
-LIBS=-L ${GRASP}/lib/ -ldavidson_eigensolver -lrang90 -lbreit_angular_support -l9290 -lgrasp_shared
-FC_MODULES= -I ${GRASP}/src/lib/davidson_eigensolver -I ${GRASP}/src/lib/spin_angular -I ${GRASP}/src/lib/breit_angular_support -I ${GRASP}/src/lib/core -I ${GRASP}/src/lib/grasp_shared
+APP_NAME = rtransition_phase
+EXE = $(GRASP)/bin/$(APP_NAME)
+APP_LIBRARIES = transition_serial transition_common davidson_eigensolver spin_angular breit_angular_support core grasp_shared
+APP_FC = $(FC)
+APP_FFLAGS = $(FC_FLAGS)
+APP_LDFLAGS = $(FC_LD)
 
-OBJS= \
-	resize_transition_label_arrays.o \
-	 \
-	resize_transition_coefficient_arrays.o \
-	 \
-	resize_transition_matrix_arrays.o \
-	 \
-	resize_transition_integral_arrays.o \
-	 \
-	open_transition_angular_cache.o \
-	 \
-	build_transition_bessel_functions.o \
-	 \
-	calculate_biorthogonal_overlap.o \
-	 \
-	map_merged_orbitals.o \
-	 \
-	 \
-	single_particle_transition_element.o \
-	 \
-	write_transition_csf_weights.o \
-	 \
-	write_transition_level_energies.o \
-	 \
-	read_final_radial_wavefunctions.o \
-	 \
-	read_initial_radial_wavefunctions.o \
-	 \
-	read_multipole_options.o \
-	 \
-	read_transition_options.o \
-	 \
-	right_csf_subshell_occupation.o \
-	 \
-	right_csf_parity.o \
-	 \
-	right_csf_two_j_plus_one.o \
-	 \
-	right_csf_intermediate_coupling.o \
-	 \
-	right_csf_subshell_quantum_number.o \
-	 \
-	load_initial_transition_basis.o \
-	 \
-	load_final_transition_basis.o \
-	 \
-	load_initial_lsj_labels.o \
-	load_final_lsj_labels.o \
-	 \
-	read_transition_angular_coefficients.o \
-	 \
-	sort_transition_angular_coefficients.o \
-	 \
-	write_transition_angular_coefficients.o \
-	 \
-	merge_transition_basis_records.o \
-	 \
-	merge_transition_csf_bases.o \
-	 \
-	read_transition_mixing_coefficients.o \
-	 \
-	write_lsj_transition_probability.o \
-	 \
+OBJS = \
 	write_transition_probability.o \
-	 \
 	calculate_oscillator_strengths.o \
-	 \
 	write_input_summary.o \
-	 \
-	check_transition_mixing_coefficients.o \
-	 \
 	rtransition_phase_main.o
 
-$(EXE): $(OBJS)
-	$(FC) -o $@ $? $(FC_LD) $(LIBS) $(LAPACK_LIBS)
-
-%.o: %.f90
-	$(FC) -c $(FC_FLAGS) $(FC_MODULES) -o $@ $<
-
-clean:
-	-@rm $(EXE)
-	-@rm *.o *.mod
+include ../../lib/transition_common/legacy-transition.mk

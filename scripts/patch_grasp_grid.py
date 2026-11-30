@@ -34,18 +34,15 @@ SUITE_GRID_FILES = (
     "src/apps/rci_mpi/read_ci_options.f90",
     "src/apps/biorthtransform/configure_radial_grid.f90",
     "src/apps/biorthtransform_mpi/configure_radial_grid.f90",
-    "src/apps/rtransition/read_transition_options.f90",
-    "src/apps/rtransition_phase/read_transition_options.f90",
+    "src/lib/transition_serial/read_transition_options.f90",  # rtransition and rtransition_phase
     "src/apps/rtransition_mpi/read_transition_options.f90",
     "src/apps/rmcdhf/read_scf_options.f90",
     "src/apps/rmcdhf_mpi/read_scf_options_mpi.f90",
     "src/apps/rmcdhf_mem/read_scf_options.f90",
     "src/apps/rmcdhf_mem_mpi/read_scf_options_mpi.f90",
-    "src/apps/hyperfine/read_hyperfine_options.f90",  # also compiled into gj and gj_mpi
-    "src/apps/isotope/prepare_isotope_calculation.f90",
-    "src/apps/rdensity/read_radial_density_input.f90",
+    "src/lib/core/property_radial_grid.f90",  # hyperfine, gj, isotope and rdensity (serial and MPI)
 )
-SUITE_RESTART_FILES = ("src/lib/core/rci_restart_records.f90",)  # shared by rci and rci_mpi
+SUITE_RESTART_FILES = ("src/lib/rci_common/rci_restart_records.f90",)  # shared by rci and rci_mpi
 SUITE_CONFIG_FILE = "src/lib/grasp_shared/cal_constants.f90"
 SUITE_EXPORT_FILE = "src/lib/grasp_shared/grasp_parameters.f90"
 PATCHABLE_FILES = (SUITE_CONFIG_FILE, *SUITE_GRID_FILES, *SUITE_RESTART_FILES)

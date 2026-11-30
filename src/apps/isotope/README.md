@@ -84,7 +84,7 @@ cmake --build build-gf16 --target fical
 | [`normal_mass_shift_radial_integral.f90`](normal_mass_shift_radial_integral.f90) | 差分求 $P,Q$ 的径向导数，积分导数乘积和由 $l,\kappa$ 决定的径向项，再按相对论核电场项增加修正，返回领先项与完整 NMS 积分。 |
 | [`specific_mass_shift_radial_integral_2.f90`](specific_mass_shift_radial_integral_2.f90) | 调用两个自旋角因子，按其权重组合 $P_aQ_b,Q_aP_b$ 与核反冲径向因子，再求积得到第二项。 |
 | [`specific_mass_shift_radial_integral_3.f90`](specific_mass_shift_radial_integral_3.f90) | 构造小分量乘积与径向核因子的被积函数，在共同有效区间积分得到第三项。 |
-| [`vinti_radial_integral.f90`](vinti_radial_integral.f90) | 对径向分量求导，用两轨道 $\kappa$ 推导的角因子构造 ${1}/{r}$ 项，在共同有效网格上积分出 Vinti 因子。 |
+| [`vinti_radial_integral.f90`](../../lib/core/vinti_radial_integral.f90) | 由 `core` 提供。对径向分量求导，用两轨道 $\kappa$ 推导的角因子构造 ${1}/{r}$ 项，在共同有效网格上积分出 Vinti 因子。 |
 
 #### 性质与后处理
 

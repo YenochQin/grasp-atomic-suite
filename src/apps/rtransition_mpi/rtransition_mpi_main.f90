@@ -18,7 +18,7 @@ program rtransition_mpi_main
     use merge_transition_csf_bases_interface, only: merge_transition_csf_bases
 
     use read_transition_options_interface, only: read_transition_options
-    use write_input_summary_interface, only: write_input_summary
+    use transition_input_summary, only: write_input_summary
 
     ! Module dependencies
     use log_factorial_table, only: initialize_log_factorial_table

@@ -58,17 +58,17 @@ if(value/=1.0_real64) error stop 'RATDEN controlled ratio'
 enddo
 end program
 """
-    for variant in ("rci", "rci_mpi"):
-        source = root / "src/apps" / variant / "radial_density_ratio.f90"
-        with tempfile.TemporaryDirectory(prefix="qed-boundary-") as temporary:
-            work = Path(temporary)
-            (work / "support.f90").write_text(support)
-            (work / "driver.f90").write_text(driver)
-            subprocess.run([compiler, "-std=f2018", "-fcheck=all", "-ffpe-trap=invalid,zero,overflow",
-                            "-I" + modules, "support.f90", str(source), "driver.f90", library, "-o", "probe"],
-                           cwd=work, check=True, capture_output=True, text=True)
-            subprocess.run([work / "probe"], cwd=work, check=True)
-        print(f"{variant}: RATDEN exact, adjacent, midpoint and normal grid cutoff passed")
+    rci_sources = root / "src/lib/rci_common"
+    with tempfile.TemporaryDirectory(prefix="qed-boundary-") as temporary:
+        work = Path(temporary)
+        (work / "support.f90").write_text(support)
+        (work / "driver.f90").write_text(driver)
+        subprocess.run([compiler, "-std=f2018", "-fcheck=all", "-ffpe-trap=invalid,zero,overflow",
+                        "-I" + modules, "support.f90", str(rci_sources / "hydrogenic_radial_components.f90"),
+                        str(rci_sources / "radial_density_ratio.f90"), "driver.f90", library, "-o", "probe"],
+                       cwd=work, check=True)
+        subprocess.run([work / "probe"], cwd=work, check=True)
+    print("RATDEN exact, adjacent, midpoint and normal grid cutoff passed")
 
 
 if __name__ == "__main__":

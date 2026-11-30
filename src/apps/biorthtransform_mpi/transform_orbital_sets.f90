@@ -71,6 +71,7 @@ contains
         use copy_vector_interface, only: copy_vector
         use calculate_subshell_overlap_interface, only: calculate_subshell_overlap
         use invert_dense_submatrix_interface, only: invert_dense_submatrix
+        use mpi_io_errors, only: abort_input_mpi
         use multiply_submatrices_interface, only: multiply_submatrices
         use build_subshell_transformation_matrix_interface, only: build_subshell_transformation_matrix
         use scale_vector_interface, only: scale_vector
@@ -248,7 +249,7 @@ contains
             ! . Invert S
             call copy_vector (workspace(overlap_block_start), workspace(inverse_overlap_start), paired_orbital_count**2)
             call invert_dense_submatrix (workspace(inverse_overlap_start), workspace(initial_rotation_start), &
-                & paired_orbital_count, paired_orbital_count)
+                & paired_orbital_count, paired_orbital_count, abort_input_mpi)
 
             ! . UL decompose
             call copy_vector (workspace(inverse_overlap_start), workspace(overlap_block_start), paired_orbital_count**2)
@@ -408,7 +409,7 @@ contains
             ! . Matrix for counterrotation of CI coefficients, initial state
             initial_ci_rotation_start = overlap_block_start
             call build_subshell_transformation_matrix (workspace(initial_rotation_start), workspace(initial_ci_rotation_start), &
-                & workspace(auxiliary_workspace_start), initial_orbital_count)
+                & workspace(auxiliary_workspace_start), initial_orbital_count, abort_input_mpi)
             do orbital_index = 1, initial_orbital_count
                 diagonal_element = workspace(initial_ci_rotation_start-1+(orbital_index-1)*initial_orbital_count+orbital_index)
                 inverse_diagonal_element = 1.0_real64/diagonal_element
@@ -420,7 +421,7 @@ contains
             ! . Matrix for counterrotation of CI coefficients, Final state
             final_ci_rotation_start = overlap_block_start
             call build_subshell_transformation_matrix (workspace(final_rotation_start), workspace(final_ci_rotation_start), &
-                & workspace(auxiliary_workspace_start), final_orbital_count)
+                & workspace(auxiliary_workspace_start), final_orbital_count, abort_input_mpi)
             do orbital_index = 1, final_orbital_count
                 diagonal_element = workspace(final_ci_rotation_start-1+(orbital_index-1)*final_orbital_count+orbital_index)
                 inverse_diagonal_element = 1.0_real64/diagonal_element

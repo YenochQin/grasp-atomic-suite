@@ -2,7 +2,7 @@
 module rmcdhf_csf_input
     ! Module dependencies
     use iso_fortran_env, only: int8, int64
-    use calculation_state_files, only: descriptor_input_path
+    use calculation_state_files, only: descriptor_path
     use csf_descriptor_reader, only: loaded_csf_basis_id
     use csf_descriptor_reader, only: descriptor_source, open_descriptor_source, close_descriptor_source, &
         descriptor_block_label, read_descriptor_block
@@ -39,26 +39,6 @@ contains
         end do
         error stop "CSF index exceeds basis"
     end function rmcdhf_csf_symmetry
-
-    ! Accept an explicit Parquet path or derive one from the state name.
-    function descriptor_path(state_name) result(path)
-        ! Arguments
-        character(len=*), intent(in) :: state_name
-        character(len=:), allocatable :: path
-
-        ! Local declarations
-        character(len=:), allocatable :: trimmed_name
-        integer :: name_length
-        trimmed_name = trim(state_name)
-        name_length = len(trimmed_name)
-        if (name_length >= 8) then
-            if (trimmed_name(name_length-7:) == ".parquet") then
-                path=trimmed_name
-                return
-            end if
-        end if
-        path = descriptor_input_path(trimmed_name)
-    end function descriptor_path
 
     subroutine load_rmcdhf_descriptors(state_name, core_subshell_count, block_labels, status, expected_basis_id)
         ! Arguments

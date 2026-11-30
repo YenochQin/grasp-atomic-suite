@@ -4,7 +4,7 @@ module csf_full_basis_reader
     use iso_fortran_env, only: int8, int64
     use csf_descriptor_reader, only: loaded_csf_basis_id
     use csf_descriptor_reader, only: descriptor_source, open_descriptor_source, close_descriptor_source, read_descriptor_block
-    use rmcdhf_csf_input, only: descriptor_path
+    use calculation_state_files, only: descriptor_path
     use orbital_csf_basis, only: csf_count, orbital_count, csf_subshell_occupations, orbital_principal_n, orbital_kappa, &
         orbital_l, orbital_two_j, orbital_symmetry_labels
     use csf_coupling_data, only: csf_subshell_quantum_codes, csf_angular_codes, csf_angular_code_count

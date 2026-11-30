@@ -60,14 +60,14 @@ contains
         use tabulate_self_energy_integrals_interface, only: tabulate_self_energy_integrals
         use assemble_ci_matrix_interface, only: assemble_ci_matrix
         use assemble_ci_matrix_from_restart_interface, only: assemble_ci_matrix_from_restart
-        use write_hamiltonian_records_interface, only: write_hamiltonian_records
+        use rci_hamiltonian_records, only: write_hamiltonian_records
 
         ! Module dependencies
         use csf_quantum_queries, only: csf_occupation
 
         ! Procedure interfaces
         use diagonalize_hamiltonian_block_interface, only: diagonalize_hamiltonian_block
-        use write_level_energies_interface, only: write_level_energies
+        use rci_level_energies, only: write_level_energies
         use read_ci_level_selection_interface, only: read_ci_level_selection
         use build_qed_self_energy_interface, only: build_qed_self_energy
 

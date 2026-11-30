@@ -169,13 +169,13 @@ IMPROV
 会改为方法 2，执行 `ORTHSC/SETLAG` 后重试；方法 2 仍失败则 `ERROR STOP`。
 方法切换与重试不是只影响局部数组：约束、轨道状态及控制量也可能变化。
 
-[SOLVE](../../src/apps/rmcdhf/solve_radial_orbital.f90) 从 `ESTIM/EIGEN` 得到能量估计，
+[SOLVE](../../src/lib/rmcdhf_common/solve_radial_orbital.f90) 从 `ESTIM/EIGEN` 得到能量估计，
 设置势与方程系数，经 `START/OUT/IN` 作起始、向外和向内积分，
 按方法处理齐次/非齐次解及变分项，再匹配、求范数、数节点并由 `NEWE` 更新能量，直至成功或报告失败。
 `OUT/IN` 和积分核中的网格递推有前后点依赖，不能把所有网格点当作独立任务。
 
-[DAMPOR](../../src/apps/rmcdhf/damp_orbital_update.f90) 将结果写回 `PF/QF/PZ/MF`；
-[ORTHY](../../src/apps/rmcdhf/orthogonalize_same_kappa_orbitals.f90) 还可能改写同 kappa 的其他轨道。
+[DAMPOR](../../src/lib/rmcdhf_common/damp_orbital_update.f90) 将结果写回 `PF/QF/PZ/MF`；
+[ORTHY](../../src/lib/rmcdhf_common/orthogonalize_same_kappa_orbitals.f90) 还可能改写同 kappa 的其他轨道。
 因此按 `IORDER` 后处理的轨道会读取此前已经更新的轨道。
 若改为所有轨道使用同一轮旧快照并同时求解，就改变了迭代算法，需要另外验证收敛行为。
 
@@ -189,9 +189,9 @@ IMPROV
 | [SETCOF](../../src/apps/rmcdhf/assemble_orbital_potential_coefficients.f90) | 当前混合系数、占据和角系数 → 当前轨道的 `DA/XA/YA` 及索引列表。 | `FCO/GCO/DSUBRS`、MCP 读取和动态缓冲。 |
 | [COFPOT](../../src/apps/rmcdhf/build_orbital_potential.f90) | 汇总当前轨道方程所需势与附加项。 | `SETCOF → YPOT → XPOT → LAGCON → DACON`。 |
 | [YPOT](../../src/apps/rmcdhf/build_direct_radial_potential.f90)、[XPOT](../../src/apps/rmcdhf/build_exchange_radial_potential.f90) | 系数与径向积分核 → 直接势 `YP`、交换项 `XP/XQ`。 | `YZK`、当前径向轨道；调试分支还有输出。 |
-| [LAGCON](../../src/apps/rmcdhf/apply_lagrange_constraints.f90)、[DACON](../../src/apps/rmcdhf/apply_off_diagonal_integrals.f90)、[DEFCOR](../../src/apps/rmcdhf/calculate_deferred_corrections.f90) | 约束项、导数项与延迟修正。 | `orbital_lagrange_multipliers`、`scf_radial_potentials`、`atomic_calculation_state` 的工作数组。 |
-| [IMPROV](../../src/apps/rmcdhf/improve_orbital.f90)、[CONSIS](../../src/apps/rmcdhf/evaluate_radial_self_consistency.f90) | 求候选轨道、计算自洽差异、阻尼与更新。 | 普通版 `CONSIS` 在归一化前执行。 |
-| [SOLVE](../../src/apps/rmcdhf/solve_radial_orbital.f90)、[OUT](../../src/apps/rmcdhf/integrate_radial_outward.f90)、[IN](../../src/apps/rmcdhf/integrate_radial_inward.f90)、[NEWE](../../src/apps/rmcdhf/update_trial_orbital_energy.f90) | 径向方程积分、边界匹配、节点控制和能量迭代。 | `radial_dirac_workspace/scf_radial_potentials/atomic_calculation_state/scf_iteration_state`；当前轨道能量 `E(J)`。 |
+| [LAGCON](../../src/lib/rmcdhf_common/apply_lagrange_constraints.f90)、[DACON](../../src/lib/rmcdhf_common/apply_off_diagonal_integrals.f90)、[DEFCOR](../../src/lib/rmcdhf_common/calculate_deferred_corrections.f90) | 约束项、导数项与延迟修正。 | `orbital_lagrange_multipliers`、`scf_radial_potentials`、`atomic_calculation_state` 的工作数组。 |
+| [IMPROV](../../src/apps/rmcdhf/improve_orbital.f90)、[CONSIS](../../src/lib/rmcdhf_common/evaluate_radial_self_consistency.f90) | 求候选轨道、计算自洽差异、阻尼与更新。 | 普通版 `CONSIS` 在归一化前执行。 |
+| [SOLVE](../../src/lib/rmcdhf_common/solve_radial_orbital.f90)、[OUT](../../src/lib/rmcdhf_common/integrate_radial_outward.f90)、[IN](../../src/lib/rmcdhf_common/integrate_radial_inward.f90)、[NEWE](../../src/lib/rmcdhf_common/update_trial_orbital_energy.f90) | 径向方程积分、边界匹配、节点控制和能量迭代。 | `radial_dirac_workspace/scf_radial_potentials/atomic_calculation_state/scf_iteration_state`；当前轨道能量 `E(J)`。 |
 
 ## 5. 共享状态及生命周期
 

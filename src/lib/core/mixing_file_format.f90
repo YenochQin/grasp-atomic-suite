@@ -6,7 +6,7 @@ module mixing_file_format
     implicit none (type, external)
     private
     public :: mixing_file, open_mixing_input, next_mixing_block, read_mixing_levels, read_mixing_vectors
-    public :: validate_mixing_basis
+    public :: validate_mixing_basis, assemble_mixing_block
     public :: open_mixing_stream, open_transformed_mixing_stream, write_mixing_block, close_mixing_stream
 
     character(8), parameter :: stream_signature = "CSF--MIX"
@@ -349,6 +349,24 @@ contains
         if (.not. ieee_is_finite(shift) .or. .not. all(ieee_is_finite(energies))) &
             call fail_input_io(0,file%unit,"Nonfinite ASF energy")
     end subroutine
+
+    ! Assemble the active block after the caller has validated its level metadata.
+    subroutine assemble_mixing_block(file, energies, level_j_codes, level_parities, coefficients, stride, &
+        block_j_code, block_parity, block_shift, weighted_shift, contributing_csfs)
+        type(mixing_file), intent(in) :: file
+        real(real64), intent(inout) :: energies(:), coefficients(:), weighted_shift
+        integer, intent(out) :: level_j_codes(:), level_parities(:)
+        integer, intent(in) :: stride, block_j_code, block_parity
+        real(real64), intent(in) :: block_shift
+        integer, intent(inout) :: contributing_csfs
+
+        level_j_codes = block_j_code
+        level_parities = block_parity
+        energies = energies + block_shift
+        weighted_shift = weighted_shift + block_shift*file%active_csfs
+        contributing_csfs = contributing_csfs + file%active_csfs
+        call read_mixing_vectors(file, coefficients, stride)
+    end subroutine assemble_mixing_block
 
     ! stride permits a block to be read into an existing global-CSF matrix.
     subroutine read_mixing_vectors(file, coefficients, stride)
