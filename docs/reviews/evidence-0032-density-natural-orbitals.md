@@ -1,6 +1,6 @@
 # 密度矩阵、自然轨道与性质输入身份
 
-2026-11-27，以 Suite `bd4dcaa2cae8578ff315c3f8c76cdd098e1396f4` 为基准，在 Linux x86-64、GNU Fortran 16.2.1、LP64 OpenBLAS 0.3.34 和 Open MPI 5.0.11 上验证本批工作树。源码及测试补丁的 SHA-256 为 `e7a36089c326a906c38c70e058bf528bd8e1ca47652157639c41ecf10a943feb`。基准和候选均启用串行与 MPI、关闭 OpenMP，使用 `f2018-check` 和单线程 BLAS。候选另做相同布局的 Release 定向回归。[实施计划](../plans/plan-0004-f2018-follow-up-validation.md)
+2026-11-27，以 Suite `bd4dcaa2cae8578ff315c3f8c76cdd098e1396f4` 为基准，在 Linux x86-64、GNU Fortran 16.2.1、LP64 OpenBLAS 0.3.34 和 Open MPI 5.0.11 上验证本批工作树。源码及测试补丁的 SHA-256 为 `e7a36089c326a906c38c70e058bf528bd8e1ca47652157639c41ecf10a943feb`。基准和候选均启用串行与 MPI、关闭 OpenMP，使用 `f2018-check` 和单线程 BLAS。候选另做相同布局的 Release 定向回归。[实施计划](../archive/plan-0004-f2018-follow-up-validation.md)
 
 ## 密度与自然轨道
 

@@ -3,7 +3,7 @@
 更新：2026-11-20，移除旧 kind 接口。文档整理核对基准为 `80f6e76`。本页汇总已实施约束；
 逐批审查、编译探查和修改报告由 Git 历史保存。当前构建以
 [构建策略](design-0002-fortran-build-profiles.md)及 [Rust 原生输入构建说明](design-0001-native-csf-descriptors.md)为准。
-未完成的数值、状态与平台验收见 [F2018 后续计划](../plans/plan-0004-f2018-follow-up-validation.md)。
+数值、状态与平台验收记录见 [Plan 0004 归档](../archive/plan-0004-f2018-follow-up-validation.md)。
 
 ## 标准、存储与平台接口
 
@@ -44,7 +44,7 @@
 `0cb432b`、`5806884` 已完成分批显式导入。`mpi_state` 现转发 `mpi_f08` 的类型化接口。
 外部 MPI 消费者应使用对应的 `MPI_Comm`、`MPI_Datatype` 与 `MPI_Status` 声明，并重新编译。
 后续调整 ONLY 列表仍须检查重命名、重导出、泛型、回调和条件编译分支。
-[MPI 状态模块](../../src/lib/mpi/mpi_state.f90) · [MPI 绑定验收](../plans/plan-0004-f2018-follow-up-validation.md#p1-mpi-绑定计数及分块)
+[MPI 状态模块](../../src/lib/mpi/mpi_state.f90) · [MPI 绑定验收](../archive/plan-0004-f2018-follow-up-validation.md#p1-mpi-绑定计数及分块)
 
 现行过程名见[共享库过程对照](design-0007-shared-library-procedure-names.md)。
 
@@ -93,7 +93,7 @@ Ni/Zn 初始轨道有浮点末位变化，不能据此宣称所有输出逐字�
 其中 `numerical-comparison.json` 汇总结果；这些本地产物不是仓库可移植依赖。
 
 历史告警预算覆盖缺口仍单列，不能以 CTest 通过代替告警门禁或物理验收。
-后续事项见[静态诊断清单](../plans/plan-0004-f2018-follow-up-validation.md)。
+逐项复核结果见[归档的静态诊断记录](../archive/plan-0004-f2018-follow-up-validation.md)。
 [警告基线](../reference/f2018/evidence-0019-gnu16-warning-baseline.md)登记风险，不将已有诊断视为安全豁免。
 
 ## 来源校验

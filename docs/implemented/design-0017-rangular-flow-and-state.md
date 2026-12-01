@@ -153,5 +153,5 @@ graph TD
 - [rmcdhf 计算流程与共享状态](design-0019-rmcdhf-flow-and-state.md)：自旋角系数文件的消费端、径向积分和 SCF 反馈。
 - [普通 GRASP 导入记录](../archive/2026-11-08-plan-0002-standard-grasp-integration.md)：接入时的源码来源与目标。
 - [公共参数](design-0003-shared-grid-parameters.md)：统一容量定义和网格设置约束。
-- [F2018 迁移计划](../plans/plan-0004-f2018-follow-up-validation.md)：串行标准符合性与持久状态审计；通过编译不等于可重入。
+- [F2018 迁移计划](../archive/plan-0004-f2018-follow-up-validation.md)：串行标准符合性与持久状态审计；通过编译不等于可重入。
 - [jj2lsj OpenMP 实现](design-0028-jj2lsj-openmp.md)：可参考其工作区和有序输出处理，但不能把其验收结果用于证明本调用链线程安全。

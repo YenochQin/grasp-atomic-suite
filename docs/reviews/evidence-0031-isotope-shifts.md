@@ -29,7 +29,7 @@ Ni I 固定 28 个电子、16 个轨道和 1,042 个 CSF，J=0、1、2、3、4 �
 
 每种构建各以串行及 MPI 1/2/4 ranks 运行四个固定输入（单电子、Ni I MCDHF 接触密度、Ni I MCDHF 拟合、Ni I CI 拟合）。32 份 RIS4 态报告均与各自基准逐字节相同。在相同构建内跨布局比较，全部 NMS、SMS 和接触密度在报告精度内一致。MCDHF 的 F₄ 最大绝对差为 1.0e−12 GHz/fm⁶，CI 的 F₆ 为 1.0e−14 GHz/fm⁸。对这 32 份输入的 FICAL 报告，按逐态因子独立重算并比较了 888 条谱线记录，即每种构建和布局各有 3 + 36 + 36 + 36 条。常规回归另覆盖交换同位素、两份态文件、球形 Fermi 核及 GHz、MHz、meV 三种输出单位。部署集群与形变核参数不在本次实测范围内。
 
-Check 和 Release 各通过 14 项定向 CTest，另通过 5 项 F2018 数值、输入精度与验收驱动检查。从 Suite 根目录可复跑。工作区 `temp/tests/ris-p1/` 下的 `base/`、`candidate/` 保存输入、应答、日志和态及谱线报告，`faults/` 保存基准故障，`fixed/` 保存交换同位素后的复验，`comparison.json` 保存跨布局差值与表中算例。[P1 计划](../plans/plan-0004-f2018-follow-up-validation.md)
+Check 和 Release 各通过 14 项定向 CTest，另通过 5 项 F2018 数值、输入精度与验收驱动检查。从 Suite 根目录可复跑。工作区 `temp/tests/ris-p1/` 下的 `base/`、`candidate/` 保存输入、应答、日志和态及谱线报告，`faults/` 保存基准故障，`fixed/` 保存交换同位素后的复验，`comparison.json` 保存跨布局差值与表中算例。[P1 计划](../archive/plan-0004-f2018-follow-up-validation.md)
 
 ```fish
 set -gx TMPDIR (realpath ../temp/tests)

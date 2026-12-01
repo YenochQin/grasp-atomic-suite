@@ -70,4 +70,4 @@ Check 和 Release 各通过 12 项定向测试。2026-11-27 批次验证了默�
 
 全能差时最差线强相对偏差为 9.31e−5（E3 Coulomb）。另在轨道固定时将能差减半，逐规范检验 A/S 与 |ω|²ᴸ⁺¹、gf/S 与 |ω|²ᴸ⁻¹ 的关系，并核对上能级统计权重及磁单位因子。此时 E3 Coulomb 约化矩阵元因固定轨道速度积分与外加频率的比值增至 +5.09312，Babushkin 为 +2.54657。单独翻转 1s 的 CI 相位后，三行矩阵元均反号，线强、A 和 gf 在报告精度下相同。
 
-macOS arm64、GNU Fortran 16.2.0 下，Check、Release 的串行、phase 和双 rank MPI 均通过。三种输入共 54 行规范数据，六套运行的输入摘要相同，各入口共有数值在报告精度下逐项相等。工作区 `temp/tests/hm4/comparison.json` 保存输入、可执行文件摘要和逐行对照，各运行目录保留三个混合流及对应报告。CTest 结果在 `final-check.xml` 和 `final-release.xml`。本批验收范围为固定单电子轨道上的 E3、M2。多电子生产模型的轨道和活性空间收敛仍需按算例验证。[计划状态](../plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序)
+macOS arm64、GNU Fortran 16.2.0 下，Check、Release 的串行、phase 和双 rank MPI 均通过。三种输入共 54 行规范数据，六套运行的输入摘要相同，各入口共有数值在报告精度下逐项相等。工作区 `temp/tests/hm4/comparison.json` 保存输入、可执行文件摘要和逐行对照，各运行目录保留三个混合流及对应报告。CTest 结果在 `final-check.xml` 和 `final-release.xml`。本批验收范围为固定单电子轨道上的 E3、M2。多电子生产模型的轨道和活性空间收敛仍需按算例验证。[计划状态](../archive/plan-0004-f2018-follow-up-validation.md#验收记录与复验条件)

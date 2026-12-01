@@ -1,6 +1,6 @@
 # 候选版共享库与 Linux 部署回归
 
-2026-11-30，Suite 候选提交 `ec4e727fe79a91affb03bc6da5dd54fc6765f0f9` 在单节点 Linux x86_64 上通过全部 72 项定向 CTest，失败和跳过均为零。GNU Fortran 和 `mpifort` 的编译器均为 16.2.1，Open MPI 为 5.0.11，三组配置均通过 OpenBLAS 的 BLAS/LAPACK LP64 运行探针。[实施计划](../plans/plan-0004-f2018-follow-up-validation.md)
+2026-11-30，Suite 候选提交 `ec4e727fe79a91affb03bc6da5dd54fc6765f0f9` 在单节点 Linux x86_64 上通过全部 72 项定向 CTest，失败和跳过均为零。GNU Fortran 和 `mpifort` 的编译器均为 16.2.1，Open MPI 为 5.0.11，三组配置均通过 OpenBLAS 的 BLAS/LAPACK LP64 运行探针。[实施计划](../archive/plan-0004-f2018-follow-up-validation.md)
 
 | 构建 | MPI 与 jj2lsj 后端 | CTest | 额外 MPI 计数观测 |
 | --- | --- | ---: | --- |

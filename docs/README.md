@@ -10,7 +10,7 @@
 - 容量与网格：[共同参数](implemented/design-0003-shared-grid-parameters.md)；参数容量与运行时网格点数分别核定。
 - 普通计算链：[rangular 流程](implemented/design-0017-rangular-flow-and-state.md) →
   [rmcdhf 流程](implemented/design-0019-rmcdhf-flow-and-state.md)、[MPI 自旋角系数生产验收](archive/plan-0005-rmcdhf-mcp-production-io.md)。
-- 后续验收：[径向网格](plans/plan-0001-radial-grid-validation.md)、[F2018 现代化实施计划](plans/plan-0004-f2018-follow-up-validation.md)。
+- 后续验收：[径向网格](plans/plan-0001-radial-grid-validation.md)。
 
 `implemented/` 保留功能契约，`plans/` 保留未完成工作，`reviews/` 保留独立分析和验证证据，
 `reference/` 保存理论及机器可读来源，`archive/` 保存仍有参考价值的历史背景。
@@ -59,15 +59,14 @@
 | 文档 | 范围与状态 |
 | --- | --- |
 | [Plan 0008 · LBL 角系数与 ML 筛选 RCI 矩阵元复用](plans/plan-0008-cross-basis-csf-pair-reuse.md) | rCSFs 已实现 LBL 显式块前缀和共用匹配，Tools 可校验两轮 ML 的子集行号。Suite 角系数和固定轨道矩阵元复用待实施。 |
-| [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | Cd I 的 48-rank D 状态已与矩阵组装、势系数计算对齐。1/4 MiB 读取批量对照与设备归因待实测。 |
+| [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | Cd I 作业 49–52 的结果支持保留 48 个 rank 各读自己的 MCP 分片。下一项验证跳过冻结侧势构造能否减少密度收缩读盘并缩短 SCF。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
-| [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | `rangular_omp` 已退役。后续验收按变更和发布需求触发，暂无实际需求的 P2 暂缓。[剩余验收](plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序) · [暂缓的 P2](plans/plan-0004-f2018-follow-up-validation.md#暂缓的-p2-工作)。P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。串行和 MPI RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存。P1 生产规模固定轨道 RCI 验收已完成，覆盖默认存储分支、完整与部分续算，以及单节点 8-rank 默认磁盘运行。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。[三个跃迁入口的计算与输出](plans/plan-0004-f2018-follow-up-validation.md#p2--三个跃迁入口的计算与输出)已合并并通过本机回归。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。[串行自旋角系数基组身份校验](plans/plan-0004-f2018-follow-up-validation.md#p1--串行-mcp-基组身份)已通过。[多电子双正交与 E1 跃迁对照](reviews/evidence-0036-multielectron-biorthogonal-e1.md)已通过。[候选版共享库与部署回归](reviews/evidence-0037-shared-library-deployment.md)在 Linux 目标机通过 72/72 项定向 CTest。Linux 候选 `2224205d` 的 24 组 CTest 共通过 2,364/2,364 项次，16 个严格配置中上轮 28 项边界告警和 isodata 的 `path_length` 均为零。16 组严格告警预算均已通过目标机定向复验。整合版 `b4ca4e49` 在 Linux 通过一组 Audit 默认告警预算和两项 MPI 回归。本机已通过单电子 E3/M2 和 `rlevels` 多文件回归。[整合版 Linux 结果](reviews/evidence-0038-candidate-matrix.md#b4ca4e49-整合版-linux-定向验收) · [预算复验记录](reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) |
 
 ## 分析与验证证据
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [Cd I 的 48-rank D 状态和采样开销](reviews/evidence-0040-cd-rmcdhf-d-state.md) | 作业 49 的四组数值一致，两次开采样均覆盖所有 rank。 |
+| [Cd I 的 48-rank D 状态与 SCF 耗时](reviews/evidence-0040-cd-rmcdhf-d-state.md) | 作业 49–52 的采样开销、整盘读取、专核预读与轨道索引对照，以及冻结侧势的实测耗时与可跳过的积分组数下界。 |
 | [Cd I 的 C 版完整 EOL 收敛与作业内存](reviews/evidence-0039-cd-rmcdhf-c-convergence.md) | 作业 46、47 用 48 ranks 生成并复用 C 分片，第 12 轮正常收敛。记录完整能量、最终输出、作业及 step 峰值和有效限额。 |
 | [候选版 Linux 24 配置与严格构建告警](reviews/evidence-0038-candidate-matrix.md) | 三轮 Linux 结果逐组对照。最新候选 `2224205d` 的 28 项边界告警全部消除，2,364 项次 CTest 通过。8 组 Release 通过原矩阵，8 组 Check 和 8 组 Audit 通过已审查预算的定向复验。 |
 | [候选版共享库与 Linux 部署回归](reviews/evidence-0037-shared-library-deployment.md) | MPI 1/2/4 ranks 的空分区、分块与计数故障验证，以及 jj2lsj 的 1/2/4 线程和串行回退。三组定向 CTest 共 72/72。 |
@@ -116,6 +115,7 @@
 | [应用共用 Fortran 过程迁库计划](archive/plan-0007-shared-application-procedures.md) | 五步迁移已完成。覆盖 126 组应用副本，以及跨家族的径向网格、轨道重叠、混合块、调试输出与文件服务。第五步通过 25 项串行和 MPI 回归以及 Rust CTest。排除 `rmcdhf_mem` 和 `rmcdhf_mem_mpi`。 |
 | [CSF 描述符 V3 接入计划](archive/plan-0006-csf-descriptor-v3-integration.md) | 四步接入已完成，2026-11-28 归档。保留逐轨道累计耦合码设计及验收用例。 |
 | [Plan 0005 · RMCDHF MPI 的自旋角系数生产验收](archive/plan-0005-rmcdhf-mcp-production-io.md) | 普通 MPI 的 EOL 路径已完成生产验收，2026-11-30 结项。Cd I 在 48 ranks 上完成 12 轮收敛，生成和求解均在实测 498.05 GiB 限额内。扩展对照、串行链和更低内存配额按需验证。 |
+| [Plan 0004 · F2018 现代化实施与验收](archive/plan-0004-f2018-follow-up-validation.md) | 2026-12-01 结项。P0、P1 及保留的 P2 项已完成，双正交变换采用顺序写入。各候选版的 Linux 验收范围和后续发布条件见[验收记录](archive/plan-0004-f2018-follow-up-validation.md#验收记录与复验条件)。 |
 | [普通 GRASP 导入](archive/2026-11-08-plan-0002-standard-grasp-integration.md) | 保存原始程序来源、接入范围及历史构建记录。 |
 | [GNU 15 迁移方案](archive/plan-0002-f2018-migration-gnu15.md) | 保留数值夹具与验收协议，旧构建和目标按原版本阅读。 |
 | [jj2lsj 后处理方案](archive/design-0030-jj2lsj-postprocessing-pipeline.md) | 稳定排序、计时和 ASF 排序已实施，跨块流水线经计时后暂缓。 |

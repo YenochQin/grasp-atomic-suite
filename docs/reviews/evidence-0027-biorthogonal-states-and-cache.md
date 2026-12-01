@@ -44,4 +44,4 @@ for profile in check release
 end
 ```
 
-Check 和 Release 各通过上述 9 项测试，包括既有的串行与 MPI 双基组跃迁流水线。单位算符检验覆盖双正交变换及混合系数补偿。辐射允许线、禁戒线与弱线的矩阵元、电多极两规范及相位符号仍列在下一批。[后续验收计划](../plans/plan-0004-f2018-follow-up-validation.md)
+Check 和 Release 各通过上述 9 项测试，包括既有的串行与 MPI 双基组跃迁流水线。单位算符检验覆盖双正交变换及混合系数补偿。辐射允许线、禁戒线与弱线的矩阵元、电多极两规范及相位符号已在后续批次核对。[跃迁验收记录](../archive/plan-0004-f2018-follow-up-validation.md)
