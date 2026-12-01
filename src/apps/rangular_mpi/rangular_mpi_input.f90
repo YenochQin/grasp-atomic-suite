@@ -53,9 +53,8 @@ contains
         integer :: separator_position
         separator_position = scan(filename, "/\", back=.true.)
         basename = filename(separator_position+1:)
-        if (named_angular_output(basename) .or. basename == "genmcp.dbg" .or. &
-            index(basename,"mcp") == 1 .or. index(basename,"tmp") == 1) &
-            error stop "Input/timings filename uses a reserved rangular_mpi output name"
+        if (named_angular_output(basename)) &
+            error stop "Input/timings filename uses a reserved spin-angular_mpi output name"
     end subroutine reject_reserved_filename
 
     subroutine parse_mpi_angular_options(options)

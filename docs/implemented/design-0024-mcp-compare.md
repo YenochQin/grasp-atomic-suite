@@ -11,7 +11,6 @@
 
 下列命令从本仓库根目录执行。`reference` 和 `candidate` 是分别保存原版和修改版输出的目录，
 各自保留完整的串行 `spin-angular.NN` 或临时根目录中的 MPI 分片 `mpi_RRR.spin-angular-index`。
-比较带状态名前缀的旧归档时，可用 `--state` 选择参考状态，并用 `--candidate-state` 选择候选状态。
 归档时保留生成自旋角系数的 CSF 输入和行序信息。
 
 ```fish
@@ -39,17 +38,15 @@
 `compare` 和 `inspect` 在标准输出给出 JSON；`--json` 同时保存报告，错误写入标准错误。
 `--max-diffs 20` 控制报告中的差异示例数量，不截断扫描和差异计数。
 
-两侧均记录基组身份时，比较前会核对 V3 Parquet SHA-256，支持串行 `MC2` 和 MPI 带目录格式之间的比较。
-一侧使用无摘要的旧顺序格式时，通过两侧同名的 `rcsf.inp` 核对文本 SHA-256。缺少文本时先独立核对
-CSF 与轨道行序，再用 `--assume-same-csfs` 记录并继续比较。已检测出的基组不一致会报错。
-带目录格式记录轨道标签基数。旧格式默认按源码值 215 解码；
+比较前会核对 V3 Parquet SHA-256，支持串行 `MC2` 和 MPI 带目录格式之间的比较。
+带目录格式记录轨道标签基数。串行通道默认按源码值 215 解码；
 两侧必须使用相同的标签基数，改过该常量时显式传入 `--keyorb`。
 
 ## 比较语义
 
 1. 比较电子数、轨道数、core、block 数量/标识/CSF 数量、KMAX、DIAG、ICCUT、LFORDR 等已存元数据。
    原文件的全局 ICCUT 只保存第一个 block 的值，不能据此恢复所有交互输入。
-2. 解析带目录分片或旧 `mcp.30` 中的列界和行号，将每个局部存储位置还原成 `(column CSF, row CSF)`。
+2. 解析带目录分片或 `spin-angular.30` 中的列界和行号，将每个局部存储位置还原成 `(column CSF, row CSF)`。
    比较完整稀疏结构，包括没有显式角系数的对角元素。
 3. 按 `(通道, block, 积分 LABEL, CSF 对)` 对齐贡献。同一对有多个贡献时，默认按值排序后逐项比较，
    保留贡献数量。输出排序和 MPI 进程数变化不会单独造成数值差异。
@@ -72,14 +69,14 @@ CSF 与轨道行序，再用 `--assume-same-csfs` 记录并继续比较。已检
   [格式契约](design-0020-rmcdhf-mcp-io.md#带目录格式第-1-版)
 - `spin-angular.30` 保存全局结构头、三个公共头记录、各 block 的自旋角系数头、NNONZ、IENDC/IROW。
 - `spin-angular.31` 保存 T 系数，`spin-angular.(32+k)` 保存 V(k)，包括空通道。
-- 串行各通道的第一条公共记录为 `MC2, NBlock, rank, nprocs`。第二条依次保存电子数、CSF 数、轨道数、文件通道号和 64 个小写十六进制字符的描述符 SHA-256。读入时核对文件后缀和整套通道的摘要。历史 `MCP` 公共头继续用于归档比较。[串行格式实现](../../src/lib/core/serial_mcp_header.f90)
+- 串行各通道的第一条公共记录为 `MC2, NBlock, rank, nprocs`。第二条依次保存电子数、CSF 数、轨道数、文件通道号和 64 个小写十六进制字符的描述符 SHA-256。读入时核对文件后缀和整套通道的摘要。[串行格式实现](../../src/lib/core/serial_mcp_header.f90)
 - 系数 block 包含 `MCP, block, NCF, NCOEFF`；其后重复 `LABEL, NCONTR`
   和交错的 `(ICLMN, INDEX, REAL*8 coefficient)` 数组，以 `(0,0)` 结束。
 - 自动识别大小端、4/8 字节记录标记和 4/8 字节 INTEGER/LOGICAL。
   支持 GNU Fortran 对大数组记录采用的连续子记录，包括在数值内部切分。
   小型头记录须未被切分；REAL 必须是 IEEE float64。
-- 输入须覆盖所有 ranks 和通道。可读取旧归档 `000/mcp.mcpidx`、`mcp.30…`、`000/mcp.30…` 或 `mcp000.30…`。
-  混放串行与 MPI 文件、遗留额外通道、缺 rank/文件、截断、尾随数据、计数不符、
+- 输入须覆盖所有 ranks 和通道。按结构头指定的多极阶数与进程数读取当前通道或分片。
+  混放串行与 MPI 文件、缺 rank/文件、截断、尾随数据、计数不符、
   非法索引、重复稀疏位置、缺对角元素、无序积分标签和 NaN/Inf 都会拒绝。
 - 保留标准的 MPI 循环列分配、每列对角项位于末尾的格式约定。
   不解析 `tmp.*` 未排序数据、RCI 其他角系数文件、REAL*16 或混合宽度 INTEGER。

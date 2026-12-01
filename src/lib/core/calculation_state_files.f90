@@ -9,10 +9,10 @@ module calculation_state_files
     private
     public :: state_files, state_name_length, read_state_name, read_state_settings, files_for_state
     public :: read_state_entry, read_state_pair, property_state_arguments, resolve_mixing_file
-    public :: named_angular_output, spin_angular_input_prefix
+    public :: named_angular_output
     public :: orbital_input_path, mixing_input_path, ci_mixing_suffix
-    public :: natural_orbital_path, isotope_shift_report_path, isotope_shift_input_path
-    public :: lsj_output_stem, lsj_label_path, lsj_label_input_path, transition_csv_path
+    public :: natural_orbital_path, isotope_shift_report_path
+    public :: lsj_output_stem, lsj_label_path, transition_csv_path
     public :: descriptor_input_path, descriptor_path
     public :: rci_restart_path
     public :: check_orbital_output
@@ -52,24 +52,6 @@ contains
         files%scf_debug        = trim(name)//".rmcdhf.dbg"
     end function
 
-    ! Select a complete naming convention from its structure channel; never mix channels.
-    function spin_angular_input_prefix(name) result(prefix)
-        character(*), intent(in) :: name
-        character(:), allocatable :: prefix
-        logical :: exists
-
-        prefix = spin_angular_prefix
-        inquire(file=prefix//".30", exist=exists)
-        if (exists) return
-        inquire(file=trim(name)//".spin-angular.30", exist=exists)
-        if (exists) then
-            prefix = trim(name)//".spin-angular"
-            return
-        end if
-        inquire(file=trim(name)//".mcp.30", exist=exists)
-        if (exists) prefix = trim(name)//".mcp"
-    end function spin_angular_input_prefix
-
     function rci_restart_path(name, rank) result(path)
         character(*), intent(in) :: name
         integer, optional, intent(in) :: rank
@@ -100,15 +82,6 @@ contains
         path = source_report_stem(name, from_ci)//".isotope-shift"
     end function isotope_shift_report_path
 
-    function isotope_shift_input_path(name, from_ci) result(path)
-        character(*), intent(in) :: name
-        logical, intent(in) :: from_ci
-        character(:), allocatable :: path
-
-        path = isotope_shift_report_path(name, from_ci)
-        call use_legacy_path_if_missing(path, trim(name)//trim(merge(".ci", ".i ", from_ci)), ".factors")
-    end function isotope_shift_input_path
-
     function lsj_output_stem(name, from_ci) result(stem)
         character(*), intent(in) :: name
         logical, intent(in) :: from_ci
@@ -124,15 +97,6 @@ contains
 
         path = lsj_output_stem(name, from_ci)//".labels"
     end function lsj_label_path
-
-    function lsj_label_input_path(name, from_ci) result(path)
-        character(*), intent(in) :: name
-        logical, intent(in) :: from_ci
-        character(:), allocatable :: path
-
-        path = lsj_label_path(name, from_ci)
-        call use_legacy_path_if_missing(path, trim(name)//".lsj.lbl")
-    end function lsj_label_input_path
 
     function transition_csv_path(initial_state, final_state, from_ci, with_phase) result(path)
         character(*), intent(in) :: initial_state, final_state
@@ -151,33 +115,6 @@ contains
 
         stem = trim(name)//trim(merge(".ci   ", ".mcdhf", from_ci))
     end function source_report_stem
-
-    subroutine use_legacy_path_if_missing(path, legacy_path, archive_suffix)
-        character(:), allocatable, intent(inout) :: path
-        character(*), intent(in) :: legacy_path
-        character(*), optional, intent(in) :: archive_suffix
-        character(:), allocatable :: previous_path
-        logical :: exists
-
-        inquire(file=path, exist=exists)
-        if (exists) return
-
-        if (present(archive_suffix)) then
-            previous_path = path//archive_suffix
-            inquire(file=previous_path, exist=exists)
-            if (exists) then
-                path = previous_path
-                return
-            end if
-        end if
-        previous_path = path//".txt"
-        inquire(file=previous_path, exist=exists)
-        if (exists) then
-            path = previous_path
-        else
-            path = legacy_path
-        end if
-    end subroutine use_legacy_path_if_missing
 
     ! Accept an explicit mixing file or resolve a state to one of its existing mixing files.
     function resolve_mixing_file(entry, interactive) result(path)
@@ -300,12 +237,12 @@ contains
         stem = basename(:dot-1)
         channel = stem(index(stem, ".", back=.true.)+1:)
         select case (basename(dot+1:))
-        case ("spin-angular-index", "mcpidx")
+        case ("spin-angular-index")
             named_angular_output = .true.
         case ("log", "dbg")
             named_angular_output = channel == "rangular"
         case default
-            if ((channel == "spin-angular-index" .or. channel == "mcpidx") .and. index(basename(dot+1:), "part-") == 1) then
+            if (channel == "spin-angular-index" .and. index(basename(dot+1:), "part-") == 1) then
                 named_angular_output = .true.
                 return
             end if
@@ -313,7 +250,7 @@ contains
             if (len(channel) == 6) then
                 if (verify(channel(4:), "0123456789") == 0) channel = channel(:3)
             end if
-            named_angular_output = channel == "tmp" .or. channel == "spin-angular" .or. channel == "mcp"
+            named_angular_output = channel == "tmp" .or. stem == spin_angular_prefix
         end select
     end function
 

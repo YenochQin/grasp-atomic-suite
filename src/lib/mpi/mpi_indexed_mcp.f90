@@ -5,7 +5,7 @@ module mpi_indexed_mcp
     use ieee_arithmetic, only: ieee_support_datatype
     use grasp_parameters, only: orbital_index_radix
     use mpi_state, only: mpi_rank, mpi_process_count, mpi_bcast, mpi_comm_world, mpi_integer8, mpi_error_code, &
-        mpi_barrier, mpi_character, mpi_allreduce, mpi_lor, mpi_logical
+        mpi_barrier, mpi_character
     use mpi_io_errors, only: fail_input_io_mpi
     implicit none (type, external)
     private
@@ -261,11 +261,10 @@ contains
         file%unit = -1
     end subroutine close_indexed_mcp
 
-    subroutine open_indexed_mcp_reader(file, prefix, maximum_blocks, legacy_prefix)
+    subroutine open_indexed_mcp_reader(file, prefix, maximum_blocks)
         type(indexed_mcp), intent(out) :: file
         character(*), intent(in) :: prefix
         integer, intent(in) :: maximum_blocks
-        character(*), optional, intent(in) :: legacy_prefix
         character(len=8) :: tag
         integer(int32) :: file_layout(size(layout))
         integer(int64) :: fields(9), file_size, footer(3), identity(8), expected_group, expected_position, remaining
@@ -273,26 +272,8 @@ contains
         character(len=64) :: root_basis_id
         character(len=8), allocatable :: root_labels(:)
         integer :: status, block, channel
-        logical :: exists, flat_shards_exist
-        character(:), allocatable :: selected_prefix
         call check_format(-1)
-        selected_prefix = trim(prefix)
-        flat_shards_exist = .false.
-        if (present(legacy_prefix)) then
-            inquire(file=selected_prefix//index_suffix, exist=exists)
-            call mpi_allreduce(exists, flat_shards_exist, 1, mpi_logical, mpi_lor, mpi_comm_world, status)
-            call verify(status == 0, file, "check shard paths", status)
-            ! Select the layout collectively so a missing shard cannot be replaced by an older one.
-            if (.not. flat_shards_exist) selected_prefix = trim(legacy_prefix)
-        end if
-        file%output_path = selected_prefix//index_suffix
-        if (.not. flat_shards_exist) then
-            inquire(file=file%output_path, exist=exists)
-            if (.not. exists) then
-                inquire(file=selected_prefix//".mcpidx", exist=exists)
-                if (exists) file%output_path = selected_prefix//".mcpidx"
-            end if
-        end if
+        file%output_path = trim(prefix)//index_suffix
         open(newunit=file%unit, file=file%output_path, form="unformatted", access="stream", &
             status="old", action="read", iostat=status)
         call verify(status == 0, file, "open "//file%output_path, status)

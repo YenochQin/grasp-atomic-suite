@@ -232,7 +232,7 @@ Zstd 为无损算法；等级是压缩速度/体积的取舍，并非保留浮�
 给定 `INDEX`，从同一 rank、同一 block 且通过结构检查的合法 `.30` 的累计端点找到所属列，
 即可恢复 `JA=ICLMN`；`IROW(INDEX)` 恢复 JB。
 `SETHAM` 本来把列号读入 dummy 后丢弃，但 `SETCOF` 会使用列号，因此必须提供恢复逻辑。
-现有 [MCP 解析器](../../scripts/mcp_compare.py) 已用端点查找还原列号并核对该字段。
+现有 [MCP 解析器](../../scripts/spin_angular_compare.py) 已用端点查找还原列号并核对该字段。
 
 保持整数默认宽度，`(int32,int32,float64)` 可变为 `(int32,float64)`：
 本样本理论节省 `4×38,461,197=153,844,788` 字节，整套从 635.79 降至约 489.07 MiB。

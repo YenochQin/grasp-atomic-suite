@@ -29,11 +29,11 @@ Suite 的 Rust reader，运行时直接读取 Parquet 和 TOML。[构建依赖](
 ## 使用
 
 `./configure.sh` 默认配置普通串行目标（包括
-`rwfnestimate`）、MPI 目标及 jj2lsj OpenMP 目标。随后执行
+`wfn-estimate`）、MPI 目标及 jj2lsj OpenMP 目标。随后执行
 `cmake --build build --parallel 4`，可执行文件统一输出到 `build/bin`。
 同一源码与编译器的已有 `build` 会更新配置，因此旧缓存中的串行关闭状态也会被纠正。
 若需要精简范围，显式传入 `--no-serial`、`--no-mpi` 或 `--no-openmp`，每次重配均需保留
-这些选项。`--serial` 继续兼容；直接调用 CMake 时仍需设置
+这些选项。直接调用 CMake 时仍需设置
 `-DGRASP_BUILD_SERIAL_APPS=ON`。
 
 在新目录构建串行 `spin-angular`：
@@ -41,7 +41,7 @@ Suite 的 Rust reader，运行时直接读取 Parquet 和 TOML。[构建依赖](
 ```fish
 set -gx FC (command -v gfortran)
 $FC -dumpfullversion
-./configure.sh --serial --no-mpi \
+./configure.sh --no-mpi \
     --profile f2018-release --build-dir build-rangular-production \
     -DGRASP_JJ2LSJ_OPENMP=OFF
 cmake --build build-rangular-production \

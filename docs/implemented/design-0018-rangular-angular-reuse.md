@@ -76,7 +76,7 @@ Linux/macOS 使用针对当前子进程的 `wait4.ru_maxrss` 测量进程峰值 
 
 ```fish
 ../graspkit-tools/.venv/bin/python scripts/compare_rangular_versions.py \
-  --reference /path/to/baseline/rangular --candidate /path/to/candidate/spin-angular \
+  --reference /path/to/baseline/spin-angular --candidate /path/to/candidate/spin-angular \
   --csf /path/to/rcsf.inp --descriptors /path/to/name_desc.parquet \
   --header /path/to/name_header.toml \
   --verifier /path/to/csf_descriptor_verify \
@@ -86,7 +86,6 @@ Linux/macOS 使用针对当前子进程的 `wait4.ru_maxrss` 测量进程峰值 
 
 默认零容差，另外检查文件是否字节一致。为隔离复用开关，也可把 reference 和
 candidate 指向同一个二进制。对照脚本用 `--csf` 和 verifier 核对原始基组，计算程序读取 V3 文件对。
-如以早期文本程序为基准，传入 `--reference-text-oracle`，并省略它不支持的 `--reference-timings`。
 
 [专项回归](../../test/rangular/test_reuse.py) 覆盖同 κ 不同轨道、共享轨道/无共享轨道、
 不同耦合链与子壳层项、交错轨道顺序、不完整轨道族、相同 J/宇称的相邻块、

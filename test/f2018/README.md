@@ -23,7 +23,7 @@ descriptors and write the current radial and mixing streams. It prepares a
 synthetic finite-nucleus Z=10 `1s^2` descriptor and header with the V3
 `RCSFS_TEST_CLI`, copies the same input bytes to each run directory, runs
 preparation followed by **one SCF iteration**, and compares binary
-wavefunction/mixing/MCP outputs for the serial `rmcdhf` solver. Match compiler,
+wavefunction/mixing/spin-angular outputs for the serial `mcdhf` solver. Match compiler,
 math library, options and thread counts; the script does not certify the supplied
 binary directories' provenance automatically.
 

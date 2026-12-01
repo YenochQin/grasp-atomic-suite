@@ -217,8 +217,6 @@ if(TARGET grasp_mpi)
 endif()
 
 # Reject stale opt-in requests after the CSFG source and targets were removed.
-# OFF remains accepted by existing build scripts and historical matrix metadata.
-option(GRASP_BUILD_CSFG "Removed CSFG extension (ON is unsupported)" OFF)
 if(GRASP_BUILD_CSFG)
     message(FATAL_ERROR "CSFG support has been removed; build the ordinary suite instead.")
 endif()

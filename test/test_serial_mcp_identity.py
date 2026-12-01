@@ -38,6 +38,12 @@ def run(root: Path, binaries: Path) -> None:
 
     channels = sorted(original.glob("spin-angular.*"))
     assert [p.suffix for p in channels] == [".30", ".31", ".32", ".33"]
+    for prefix in ("case.spin-angular", "case.mcp"):
+        work = shutil.copytree(original, root / prefix)
+        for channel in channels:
+            (work / channel.name).rename(work / (prefix + channel.suffix))
+        reject(work, "spin-angular input open", "spin-angular.30")
+
     for channel in channels:
         work = shutil.copytree(original, root / f"foreign-{channel.name}")
         shutil.copyfile(reordered / channel.name, work / channel.name)

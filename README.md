@@ -108,7 +108,7 @@ install or overwrite source `bin/`. Use `f2018-check` or `f2018-audit` to run
 The resulting executables are in `<build>/bin`, including `wfn-estimate`, `mcdhf`, `mcdhf_mpi`, MPI property programs, `spin-angular`, `spin-angular_mpi` and `jj2lsj_omp`.
 For the previous command names and the corresponding CMake targets, see the [program naming guide](docs/implemented/design-0005-program-naming.md).
 Explicit `--no-serial`, `--no-mpi` or `--no-openmp`
-options select a smaller build; `--serial` remains accepted for compatibility.
+options select a smaller build.
 
 To build serial and MPI RMCDHF alongside the property programs, run
 
@@ -182,7 +182,8 @@ enter the same name at each `Name of state:` prompt. For example, the state
 MPI uses the same state name for the inputs. Each `spin-angular_mpi` rank writes
 `mpi_RRR.spin-angular-index` directly in its configured scratch root, such as
 `mpi_tmp/mpi_000.spin-angular-index` for rank 0. Run `mcdhf_mpi` with the same
-basis and rank layout. For existing caches, restart files and spin-angular coefficient data, see
+basis and rank layout. If the required channels or shards are missing, regenerate them with
+`spin-angular` or `spin-angular_mpi`. For cache and restart paths, see
 [file naming and migration](docs/implemented/design-0034-cache-restart-mcp-names.md).
 The descriptor and radial files live in the permanent I/O directory, and the
 angular and SCF logs live in the launch directory. `isodata` supplies the nuclear

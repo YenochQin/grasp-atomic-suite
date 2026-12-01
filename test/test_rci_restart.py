@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 from hashlib import sha256
+from importlib.util import find_spec
 import math
 import os
 from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 
 from mixing_stream import read_stream
@@ -128,6 +130,17 @@ def exercise(root: Path, estimator: Path, rci: Path, launcher: list[str], ranks:
         assert any(run_id) == bool(launcher)
         run_ids.add(run_id)
     assert len(run_ids) == 1
+    # The offline verifier reads GNU little-endian records and uses NumPy for matrix rows.
+    if sys.byteorder == "little" and find_spec("numpy") is not None:
+        from verify_rci_restart_matrix import Restart, read_mixing
+
+        basis = read_mixing(cold / "case.cimix").basis
+        for path in files:
+            with (cold / path).open("rb") as stream:
+                reader = Restart(cold / path, stream, basis, ranks, mpi=bool(launcher))
+                for row in range(reader.rank + 1, basis.csfs + 1, ranks):
+                    reader.read_row(row)
+                assert not stream.read(1)
     restart_answers = "n\ncase\ny\nn\n1-2\n"
     warm = root / "warm"
     shutil.copytree(cold, warm)

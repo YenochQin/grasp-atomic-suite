@@ -30,14 +30,14 @@ ISODATA = (
     "Nuclear spin:\n0\nNuclear dipole moment:\n0\nNuclear quadrupole moment:\n0\n"
 )
 CSF = "Core subshells:\n\nPeel subshells:\n  1s\nCSF(s):\n  1s ( 2)\n\n         0+\n"
-BINARY_FILES = {"sweep.initial.wfn", "sweep.wfn", "sweep.mix", "mcp.30", "mcp.31", "mcp.32", "mcp.33"}
+BINARY_FILES = {"sweep.initial.wfn", "sweep.wfn", "sweep.mix", "spin-angular.30", "spin-angular.31", "spin-angular.32", "spin-angular.33"}
 NATIVE_TEXT_FILES = {"sweep.rangular.log", "sweep.rmcdhf.log", "sweep.rmcdhf.summary"}
 INPUT_FILES = ("isodata", "sweep_header.toml", "sweep_desc.parquet")
 MCP_RECORD_SIZES = {
-    "mcp.30": [12, 4, 8, 15, 12, 12, 11, 4, 8],
-    "mcp.31": [15, 12, 12, 15, 8],
-    "mcp.32": [15, 12, 12, 15, 8],
-    "mcp.33": [15, 12, 12, 15, 8],
+    "spin-angular.30": [12, 4, 8, 15, 80, 12, 11, 4, 8],
+    "spin-angular.31": [15, 80, 12, 15, 8],
+    "spin-angular.32": [15, 80, 12, 15, 8],
+    "spin-angular.33": [15, 80, 12, 15, 8],
 }
 THREADS = {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_DYNAMIC": "FALSE"}
 # Only these anchored, complete metadata records may differ. Scientific lines,
@@ -76,10 +76,6 @@ def normalize(text: str) -> str:
             result.append(f"{timestamp[1]} <date/time metadata>\n")
         elif any(re.fullmatch(pattern, line) for pattern in METADATA):
             result.append("<date/time metadata>\n")
-        elif line.strip() in ("Output files: sweep.mcp.30, sweep.mcp.31, ...",
-                              "Output files: sweep.spin-angular.30, sweep.spin-angular.31, ...",
-                              "Output files: spin-angular.30, spin-angular.31, ..."):
-            result.append(line.replace("sweep.", "").replace("spin-angular.", "mcp."))
         else:
             result.append(line)
         wall_time = line.strip() == "Wall time:"
@@ -91,12 +87,6 @@ def check_diagnostics(text: str) -> None:
         raise ValueError("Nonfinite diagnostic")
     if re.search(r"Fortran runtime error|ERROR STOP|IEEE_(?:INVALID|ZERO|OVERFLOW)_FLAG", text, re.I):
         raise ValueError("Runtime failure diagnostic")
-
-
-def executable_path(bindir: Path, program: str) -> Path:
-    current_name = {"rwfnestimate": "wfn-estimate", "rangular": "spin-angular", "rmcdhf": "mcdhf"}[program]
-    current = bindir / current_name
-    return current if current.is_file() else bindir / program
 
 
 def run(binary: Path, program: str, stdin: str, work: Path) -> dict[str, object]:
@@ -115,9 +105,10 @@ def run(binary: Path, program: str, stdin: str, work: Path) -> dict[str, object]
     if result.returncode:
         raise RuntimeError(f"{binary.name} exited {result.returncode}: {work}")
     combined = result.stdout + result.stderr
-    if f"{program.upper()}: Execution complete." not in combined:
+    marker = {"wfn-estimate": "RWFNESTIMATE", "spin-angular": "RANGULAR", "mcdhf": "RMCDHF"}[program]
+    if f"{marker}: Execution complete." not in combined:
         raise ValueError(f"{binary.name}: missing completion marker")
-    if program == "rmcdhf":
+    if program == "mcdhf":
         if re.findall(r"Iteration number\s+(\d+)", combined) != ["1"]:
             raise ValueError("Expected exactly one SCF iteration")
         if combined.count("Maximum iterations in SCF Exceeded.") != 1:
@@ -126,21 +117,13 @@ def run(binary: Path, program: str, stdin: str, work: Path) -> dict[str, object]
 
 
 def check_binary_files(work: Path) -> dict[str, Path]:
-    patterns = ("mcp.*", "sweep.mcp.*", "sweep.spin-angular.*", "spin-angular.*")
-    actual = {p.name for pattern in patterns for p in work.glob(pattern)}
-    for prefix in ("spin-angular", "sweep.spin-angular", "sweep.mcp", "mcp"):
-        channel_paths = {name: work / (prefix + name[3:]) for name in MCP_RECORD_SIZES}
-        if actual == {p.name for p in channel_paths.values()}:
-            break
-    else:
-        raise ValueError(f"Incomplete/unexpected spin-angular file set: {sorted(actual)}")
-    paths = {name: channel_paths.get(name, work / name) for name in BINARY_FILES}
+    paths = {name: work / name for name in BINARY_FILES}
     for name in BINARY_FILES:
         path = paths[name]
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"Missing/empty required output: {name}")
         records = []
-        if name.startswith("mcp."):
+        if name.startswith("spin-angular."):
             endian = "<"
             with path.open("rb") as stream:
                 while (record := read_record(stream, endian)) is not None:
@@ -178,8 +161,8 @@ def exercise(bindir: Path, solver: str, work: Path, inputs: Path, input_hashes: 
     for name in INPUT_FILES:
         shutil.copyfile(inputs / name, work / name)
     runs = {}
-    for binary, stdin in (("rwfnestimate", "sweep\ny\n2\n*\n"), ("rangular", "sweep\ny\n"), (solver, solver_inputs(1))):
-        runs[binary] = run(executable_path(bindir, binary), binary, stdin, work)
+    for binary, stdin in (("wfn-estimate", "sweep\ny\n2\n*\n"), ("spin-angular", "sweep\ny\n"), (solver, solver_inputs(1))):
+        runs[binary] = run(bindir / binary, binary, stdin, work)
     binaries = check_binary_files(work)
     texts = {}
     for name in sorted(NATIVE_TEXT_FILES):
@@ -206,15 +189,15 @@ def main() -> int:
     parser.add_argument("--reference-bindir", type=Path, required=True)
     parser.add_argument("--candidate-bindir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--solvers", nargs="+", choices=("rmcdhf",), default=["rmcdhf"],
-                        help="Compare the serial rmcdhf solver")
+    parser.add_argument("--solvers", nargs="+", choices=("mcdhf",), default=["mcdhf"],
+                        help="Compare the serial mcdhf solver")
     args = parser.parse_args()
     output = args.output.resolve()
     reference, candidate = args.reference_bindir.resolve(), args.candidate_bindir.resolve()
     if reference == candidate:
         parser.error("Reference and candidate must be independent build directories")
     output.mkdir(parents=True, exist_ok=False)
-    report: dict = {"status": "running", "solvers": args.solvers, "full_serial_scope": "rmcdhf" in args.solvers,
+    report: dict = {"status": "running", "solvers": args.solvers, "full_serial_scope": "mcdhf" in args.solvers,
                     "threads": THREADS, "results": {}}
     try:
         inputs = output / "inputs"
@@ -223,7 +206,7 @@ def main() -> int:
             "sweep.c": sha256(CSF.encode()), "scf_stdin": sha256(solver_inputs(1).encode())
         }
         report["executables"] = {
-            side: {name: sha256(executable_path(bindir, name).read_bytes()) for name in ["rwfnestimate", "rangular", *args.solvers]}
+            side: {name: sha256((bindir / name).read_bytes()) for name in ["wfn-estimate", "spin-angular", *args.solvers]}
             for side, bindir in (("reference", reference), ("candidate", candidate))}
         for solver in args.solvers:
             old = exercise(reference, solver, output / solver / "reference", inputs, input_hashes)

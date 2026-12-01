@@ -27,7 +27,7 @@ contains
 
         read(unit, iostat=status) tag, file_blocks, file_rank, file_ranks
         if (status /= 0) call fail_input_io(status, unit, context//"channel header")
-        if (tag /= signature) call fail_input_io(0, unit, context//"unsupported channel header; regenerate with rangular")
+        if (tag /= signature) call fail_input_io(0, unit, context//"unsupported channel header; regenerate with spin-angular")
         if (file_rank /= rank .or. file_ranks /= ranks) call fail_input_io(0, unit, context//"incompatible rank layout")
         if (file_blocks /= blocks) call fail_input_io(0, unit, context//"channel block count differs from .30")
 

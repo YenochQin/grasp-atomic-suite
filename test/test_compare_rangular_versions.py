@@ -39,10 +39,10 @@ class ComparisonRunnerTests(unittest.TestCase):
         *additional: str,
         reference: Path | None = None,
         candidate: Path | None = None,
-        csf_path: Path | None = None,
     ) -> subprocess.CompletedProcess[str]:
-        if "--descriptors" not in additional and "--binary" not in additional:
-            additional = (*additional, "--legacy-text-oracle")
+        if "--descriptors" not in additional:
+            additional = (*additional, "--descriptors", str(self.parquet_path), "--header", str(self.header_path),
+                          "--verifier", str(ARGUMENTS.verifier))
         return subprocess.run(
             [
                 sys.executable,
@@ -52,7 +52,7 @@ class ComparisonRunnerTests(unittest.TestCase):
                 "--candidate",
                 str(candidate or ARGUMENTS.rangular),
                 "--csf",
-                str(csf_path or self.csf_path),
+                str(self.csf_path),
                 "--output",
                 str(self.output),
                 *additional,
@@ -79,7 +79,7 @@ class ComparisonRunnerTests(unittest.TestCase):
             f"""from pathlib import Path
 import shutil
 import sys
-for source in Path({str(data)!r}).glob('mcp.*'):
+for source in Path({str(data)!r}).glob('spin-angular.*'):
     shutil.copyfile(source, Path.cwd() / source.name)
 if '--timings' in sys.argv:
     Path(sys.argv[sys.argv.index('--timings')+1]).write_text(
@@ -117,8 +117,7 @@ if '--timings' in sys.argv:
         self.assertEqual(report["runs"][3]["mode"], "candidate_default")
         for run in report["runs"]:
             self.assertTrue((Path(run["directory"]) / "stdout.log").exists())
-            if run["mode"] == "candidate_descriptors":
-                self.assertTrue(run["text_provenance_added_after_execution"])
+            self.assertFalse((Path(run["directory"]) / "rcsf.inp").exists())
         previous_report = (self.output / "summary.json").read_bytes()
         repeated = self.run_runner()
         self.assertEqual(repeated.returncode, 2)
@@ -129,18 +128,18 @@ if '--timings' in sys.argv:
         binary_path.write_bytes(b"GCSDESC1")
         result = self.run_runner("--binary", str(binary_path))
         self.assertEqual(result.returncode, 2)
-        self.assertIn("retired", result.stderr)
+        self.assertIn("--binary", result.stderr)
 
     def test_coefficient_difference_is_failure_and_has_no_speed_ratio(self) -> None:
         reference_data = self.root / "reference_data"
         candidate_data = self.root / "candidate_data"
-        mcp_fixture(reference_data)
+        basis_id = hashlib.sha256(self.parquet_path.read_bytes()).hexdigest().encode("ascii")
+        mcp_fixture(reference_data, basis_id=basis_id)
         altered_terms = [(*TERMS[0][:-1], 0.75), *TERMS[1:]]
-        mcp_fixture(candidate_data, terms=altered_terms)
+        mcp_fixture(candidate_data, terms=altered_terms, basis_id=basis_id)
         result = self.run_runner(
             reference=self.producer("reference", reference_data),
             candidate=self.producer("candidate", candidate_data),
-            csf_path=reference_data / "rcsf.inp",
         )
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         report = self.report()
@@ -156,7 +155,7 @@ if '--timings' in sys.argv:
         self.assertEqual(result.returncode, 2)
         self.assertEqual(self.report()["status"], "error")
         self.assertIn("no spin-angular structure files", self.report()["error"])
-        self.assertTrue((self.output / "trial_001_reference_text/stdout.log").exists())
+        self.assertTrue((self.output / "trial_001_reference_default/stdout.log").exists())
 
     def test_timeout_preserves_failure_report(self) -> None:
         result = self.run_runner(
@@ -167,7 +166,7 @@ if '--timings' in sys.argv:
         self.assertEqual(result.returncode, 2)
         self.assertEqual(self.report()["error_type"], "TimeoutExpired")
         execution = json.loads(
-            (self.output / "trial_001_reference_text/execution.json").read_text()
+            (self.output / "trial_001_reference_default/execution.json").read_text()
         )
         self.assertEqual(execution["status"], "timeout")
 

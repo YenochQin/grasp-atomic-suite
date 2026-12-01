@@ -19,7 +19,6 @@ from pathlib import Path
 
 from check import run_logged
 from warning_inventory import (
-    AXES,
     BASELINE,
     case_id,
     compare,
@@ -31,7 +30,7 @@ from warning_inventory import (
 
 SOURCE = Path(__file__).resolve().parents[2]
 OPTIONS = {"serial": "GRASP_BUILD_SERIAL_APPS", "mpi": "GRASP_ENABLE_MPI",
-           "csfg": "GRASP_BUILD_CSFG", "openmp": "GRASP_JJ2LSJ_OPENMP"}
+           "openmp": "GRASP_JJ2LSJ_OPENMP"}
 # The permanently false csfg axis keeps historical warning-budget IDs stable.
 
 
@@ -48,7 +47,7 @@ def configure_command(case: dict, build: Path, compiler: Path, mpi_compiler: Pat
             f"-DGRASP_FORTRAN_PROFILE={case['profile']}",
             "-DGRASP_CAPTURE_WARNINGS=" + ("OFF" if case["profile"] == "f2018-release" else "ON"),
             "-DCMAKE_BUILD_TYPE=" + ("Debug" if case["profile"] == "f2018-check" else "Release")]
-    args += [f"-D{OPTIONS[axis]}={'ON' if case['features'][axis] else 'OFF'}" for axis in AXES]
+    args += [f"-D{option}={'ON' if case['features'][axis] else 'OFF'}" for axis, option in OPTIONS.items()]
     if case["features"]["mpi"]:
         args += [f"-DMPI_Fortran_COMPILER={mpi_compiler}", f"-DMPIEXEC_EXECUTABLE={mpiexec}"]
     return args

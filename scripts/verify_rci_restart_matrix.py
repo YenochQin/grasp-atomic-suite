@@ -25,8 +25,7 @@ from numpy.typing import NDArray
 MIX_HEADER = struct.Struct("<8s5q64s")
 MIX_BLOCK = struct.Struct("<6q")
 MIX_LEVEL = struct.Struct("<qd")
-RESTART_BASIS = struct.Struct("<4i64s")
-RESTART_BASIS_V3 = struct.Struct("<5i16s64s")
+RESTART_BASIS = struct.Struct("<5i16s64s")
 HAMILTONIAN_OPTIONS = struct.Struct("<diiidiii")
 BLOCK_HEADER = struct.Struct("<4i")
 ROW_HEADER = struct.Struct("<id")
@@ -76,26 +75,23 @@ def read_mixing(path: Path) -> Mixing:
 
 
 class Restart:
-    def __init__(self, path: Path, stream: BinaryIO, basis: Basis, expected_ranks: int):
+    def __init__(self, path: Path, stream: BinaryIO, basis: Basis, expected_ranks: int, *, mpi: bool):
         self.path = path
         self.stream = stream
         self.rows = 0
         self.entries = 0
-        version = self.record(6)
-        self.run_id: bytes | None = None
-        if version == b"R92RS3":
-            payload = self.record(RESTART_BASIS_V3.size)
-            if len(payload) != RESTART_BASIS_V3.size:
-                self.fail("invalid R92RS3 basis identity size")
-            electrons, csfs, orbitals, blocks, self_energy_cutoff, self.run_id, digest = RESTART_BASIS_V3.unpack(payload)
-            if self_energy_cutoff != -1 or not any(self.run_id):
-                self.fail("expected an MPI run identity and no self-energy correction")
-            identity = RESTART_BASIS.pack(electrons, csfs, orbitals, blocks, digest)
-        elif version == b"R92RS2":
-            identity = self.record(RESTART_BASIS.size)
-        else:
-            self.fail("expected an R92RS2 or R92RS3 signature")
-        if identity != RESTART_BASIS.pack(basis.electrons, basis.csfs, basis.orbitals, 1, basis.sha256.encode("ascii")):
+        if self.record(6) != b"R92RS3":
+            self.fail("expected an R92RS3 signature")
+        payload = self.record(RESTART_BASIS.size)
+        if len(payload) != RESTART_BASIS.size:
+            self.fail("invalid R92RS3 basis identity size")
+        electrons, csfs, orbitals, blocks, cutoff, self.run_id, digest = RESTART_BASIS.unpack(payload)
+        if cutoff != -1:
+            self.fail("expected no self-energy correction")
+        if any(self.run_id) != mpi:
+            self.fail("run identity does not match the requested serial or MPI layout")
+        expected_basis = (basis.electrons, basis.csfs, basis.orbitals, 1, basis.sha256.encode("ascii"))
+        if (electrons, csfs, orbitals, blocks, digest) != expected_basis:
             self.fail("restart basis identity differs from the mixing stream")
 
         settings = hashlib.sha256()
@@ -258,16 +254,16 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
     residual1, residual4 = (Residuals(mix) for mix in mixes)
     with ExitStack() as stack:
         stream = stack.enter_context(args.mpi1_restart.open("rb", buffering=1 << 20))
-        mpi1 = Restart(args.mpi1_restart, stream, basis, 1)
+        mpi1 = Restart(args.mpi1_restart, stream, basis, 1, mpi=True)
         mpi4 = []
         for path in args.mpi4_restart:
             stream = stack.enter_context(path.open("rb", buffering=1 << 20))
-            mpi4.append(Restart(path, stream, basis, 4))
+            mpi4.append(Restart(path, stream, basis, 4, mpi=True))
         mpi4.sort(key=lambda shard: shard.rank)
         if [shard.rank for shard in mpi4] != list(range(4)):
             raise ValueError("expected MPI 4-rank restart shards for ranks 0, 1, 2 and 3 exactly once")
         if len({shard.run_id for shard in mpi4}) != 1:
-            raise ValueError("MPI 4-rank restart shards belong to different runs or restart formats")
+            raise ValueError("MPI 4-rank restart shards belong to different runs")
         for shard in mpi4:
             if shard.settings_sha256 != mpi1.settings_sha256:
                 raise ValueError(

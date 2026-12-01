@@ -615,6 +615,18 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= executable_names["files"]
 
+    current_names = read_snapshot(root / "docs/reference/rmcdhf_current_names_snapshot.json")
+    assert current_names["schema_version"] == 1
+    assert current_names["previous_manifest_sha256"] == hashlib.sha256(
+        (root / "docs/reference/rmcdhf_executable_names_snapshot.json").read_bytes()
+    ).hexdigest()
+    assert set(current_names["files"]) == {
+        "src/appl/rmcdhf/rscfvu.f90", "src/appl/rmcdhf_mpi/rscfmpivu.f90", "src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90"
+    }
+    for name, record in current_names["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= current_names["files"]
+
     actual = {
         path
         for name in ACTIVE_SOLVERS

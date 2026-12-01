@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare state-named and explicit descriptor input in the same rangular_mpi executable."""
+"""Compare state-named and explicit descriptor input in the same spin-angular_mpi executable."""
 from __future__ import annotations
 
 import argparse
@@ -41,10 +41,6 @@ def read_rank_timings(directory: Path, ranks: int) -> list[dict[str, float]]:
 
 
 def mcp_fingerprints(path: Path) -> tuple[str, str]:
-    if path.suffix not in (".spin-angular-index", ".mcpidx"):
-        digest = file_identity(path)["sha256"]
-        return digest, digest
-
     raw = hashlib.sha256()
     normalized = hashlib.sha256()
     file_size = path.stat().st_size
@@ -120,24 +116,9 @@ def run_mode(arguments: argparse.Namespace, inputs: Path, mode: str, repetition:
     root_stages = execution["rank_stages"][0]
     execution["root_input_seconds"] = root_stages["input_header_and_broadcast"] + root_stages["csf_load_and_broadcast"]
     fingerprints = {}
-    flat_shards = any(directory.glob("mpi_*.spin-angular-index"))
-    for rank_index in range(arguments.ranks):
-        rank = f"{rank_index:03d}"
-        if flat_shards:
-            shard = directory / f"mpi_{rank}.spin-angular-index"
-            fingerprints[shard.name] = mcp_fingerprints(shard)
-            continue
-        rank_dir = directory / rank
-        indexed = [path for name in ("csfs.mpi.spin-angular-index", "csfs.mpi.mcpidx", "mcp.mcpidx") if (path := rank_dir / name).is_file()]
-        if indexed:
-            if len(indexed) != 1:
-                raise ValueError(f"Multiple indexed MCP files for rank {rank_index}")
-            fingerprints[f"{rank}/{indexed[0].name}"] = mcp_fingerprints(indexed[0])
-        elif (rank_dir / "mcp.30").is_file():
-            for path in sorted(rank_dir.glob("mcp.[0-9][0-9]")):
-                fingerprints[f"{rank}/{path.name}"] = mcp_fingerprints(path)
-        else:
-            raise ValueError(f"Missing MCP sparse structure for rank {rank_index}")
+    for rank in range(arguments.ranks):
+        shard = directory / f"mpi_{rank:03d}.spin-angular-index"
+        fingerprints[shard.name] = mcp_fingerprints(shard)
     execution["output_sha256"] = {path: raw for path, (raw, _) in fingerprints.items()}
     execution["normalized_mcp_sha256"] = {path: normalized for path, (_, normalized) in fingerprints.items()}
     save_json(directory / "execution.json", execution)

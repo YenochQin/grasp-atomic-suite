@@ -33,7 +33,7 @@ MPI 按列号循环分工。每个 rank 写 `Kmax+3` 个最终文件，`Kmax` �
 
 ## 当前版本的文件实测
 
-用仓库 `basic_blocks()` 夹具构造同一对带索引的 V3 文件，三个块为 5、2、3 个 CSF。串行 `rangular` 选择全相互作用，双进程 `rangular_mpi` 关闭零阶／一阶限制。预期两套文件按 CSF 对还原后贡献一致，各个文件的实际长度等于上式。[输入夹具](../../test/test_csf_descriptors.py#L197) · [MCP 对照工具](../../scripts/mcp_compare.py)
+用仓库 `basic_blocks()` 夹具构造同一对带索引的 V3 文件，三个块为 5、2、3 个 CSF。串行 `rangular` 选择全相互作用，双进程 `rangular_mpi` 关闭零阶／一阶限制。预期两套文件按 CSF 对还原后贡献一致，各个文件的实际长度等于上式。[输入夹具](../../test/test_csf_descriptors.py#L197) · [MCP 对照工具](../../scripts/spin_angular_compare.py)
 
 | 本轮实测 | 文件数 | 稀疏位置 | 贡献条数 | 分 rank 计的非空积分组 | 结构文件合计（字节） | 全部文件（字节） |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

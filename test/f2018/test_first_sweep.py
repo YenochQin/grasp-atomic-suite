@@ -21,11 +21,11 @@ def wave():
 if name=='rwfnestimate':
     Path('sweep.initial.wfn').write_bytes(wave())
 elif name=='rangular':
-    prefix='sweep.mcp' if mode=='named_mcp' else 'mcp'
+    prefix='sweep.mcp' if mode=='named_mcp' else 'spin-angular'
     print(f' Output files: {prefix}.30, {prefix}.31, ...')
     for n in (30,31,32,33):
         if mode=='missing' and n==33: continue
-        sizes=[12,4,8,15,12,12,11,4,8] if n==30 else [15,12,12,15,8]
+        sizes=[12,4,8,15,80,12,11,4,8] if n==30 else [15,80,12,15,8]
         if mode=='missing_record': sizes=sizes[:-1]
         Path(f'{prefix}.{n}').write_bytes(b''.join(record(b'x'*size) for size in sizes))
     Path('sweep.rangular.log').write_text('angle 1.0\n')
@@ -43,8 +43,8 @@ else:
     if mode=='nan': print('diagnostic NaN')
     if mode=='warning': print('WARNING: changed diagnostic')
     if mode=='truncated': Path('sweep.mix').write_bytes(b'bad')
-    if mode=='empty': Path('mcp.33').write_bytes(b'')
-    if mode=='extra': Path('mcp.34').write_bytes(record(b'fixture'))
+    if mode=='empty': Path('spin-angular.33').write_bytes(b'')
+    if mode=='extra': Path('spin-angular.34').write_bytes(record(b'fixture'))
 print('Wall time:')
 print('123 seconds' if mode=='time' else '0 seconds')
 print('  Time (Hr/Min/Sec): '+('23/59/59.999' if mode=='time' else '00/00/00.000'))
@@ -68,8 +68,10 @@ class FirstSweepTests(unittest.TestCase):
             converter.write_text("#!" + sys.executable + "\n" + CONVERTER)
             converter.chmod(0o700)
             dirs = [root / 'reference' / (mode if both else 'good'), root / 'candidate' / mode]
-            for directory, names in zip(dirs, (('rwfnestimate', 'rangular', 'rmcdhf'),
-                                                ('wfn-estimate', 'spin-angular', 'mcdhf'))):
+            for directory in dirs:
+                names = ('wfn-estimate', 'spin-angular', 'mcdhf')
+                if mode == 'retired_programs':
+                    names = ('rwfnestimate', 'rangular', 'rmcdhf')
                 directory.mkdir(parents=True)
                 for name in names:
                     binary = directory / name
@@ -83,7 +85,7 @@ class FirstSweepTests(unittest.TestCase):
             return result
 
     def test_only_documented_metadata_can_differ(self) -> None:
-        for mode in ('good', 'time', 'named_mcp'):
+        for mode in ('good', 'time'):
             result = self.compare(mode)
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotEqual(normalize('time step 1\n'), normalize('time step 2\n'))
@@ -102,7 +104,7 @@ class FirstSweepTests(unittest.TestCase):
                 self.assertNotEqual(self.compare(mode).returncode, 0)
 
     def test_matching_invalid_or_incomplete_outputs_fail(self) -> None:
-        for mode in ('nan', 'missing', 'empty', 'extra', 'truncated', 'unfinished', 'missing_record', 'digest', 'signature'):
+        for mode in ('named_mcp', 'retired_programs', 'nan', 'missing', 'empty', 'extra', 'truncated', 'unfinished', 'missing_record', 'digest', 'signature'):
             with self.subTest(mode=mode):
                 self.assertNotEqual(self.compare(mode, both=True, optimized=True).returncode, 0)
 

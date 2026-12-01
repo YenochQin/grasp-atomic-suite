@@ -21,9 +21,7 @@ The reader checks previous `.ris4.*.angular.cache` files when the corresponding 
 
 `fical` reads the two states' ISOTOPE reports and an `isodata` file in the working
 directory. Optional LSJ labels use `name.mcdhf.lsj.labels` or `name.ci.lsj.labels`.
-FICAL reads electronic factors from `.isotope-shift`, then falls back to
-`.isotope-shift.factors`, `.isotope-shift.txt`, and finally `.i` or `.ci`. For LSJ labels
-it also accepts archived `.txt` and `.lsj.lbl` files. It writes
+FICAL reads electronic factors from `name.mcdhf.isotope-shift` or `name.ci.isotope-shift`. It writes
 `<state1>.<state2>.fi` or `<state1>.<state2>.cifi`. It uses the unit on each
 converted NMS and SMS row and reports differences in the requested GHz, MHz,
 or meV units. A missing or unsupported mass-shift unit is an input error.

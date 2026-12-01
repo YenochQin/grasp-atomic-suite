@@ -41,7 +41,7 @@ module rmcdhf_mcp_io
 contains
 
     subroutine read_mcp_options()
-        character(len=*), parameter :: option = "--spin-angular-read-batch=", legacy_option = "--mcp-read-batch="
+        character(len=*), parameter :: option = "--spin-angular-read-batch="
         integer :: i, status, batch
         character(len=64) :: argument
         character(:), allocatable :: value
@@ -52,14 +52,14 @@ contains
             call get_command_argument(i,argument,status=status)
             if (status /= 0) call fail_input_io_mpi(status,-1,"spin-angular command-line option")
             select case (argument)
-            case ("--spin-angular-trace", "--mcp-trace")
+            case ("--spin-angular-trace")
                 logging_enabled = .true.
-            case ("--spin-angular-verify", "--mcp-verify")
+            case ("--spin-angular-verify")
                 verification_enabled = .true.
             case default
-                if (index(argument,option) /= 1 .and. index(argument,legacy_option) /= 1) &
+                if (index(argument,option) /= 1) &
                     call fail_input_io_mpi(0,-1,"spin-angular unknown option "//trim(argument))
-                value = trim(argument(index(argument,"=")+1:))
+                value = trim(argument(len(option)+1:))
                 if (len(value) == 0 .or. verify(value,"0123456789") /= 0) &
                     call fail_input_io_mpi(0,-1,trim(batch_error))
                 read(value,*,iostat=status) batch

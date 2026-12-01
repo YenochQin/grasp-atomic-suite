@@ -202,7 +202,7 @@ def verify(work: Path, state: str, case_digest: str, mpi: dict[str, Mixing], aud
     residuals = {stage: Residuals(mixing) for stage, mixing in serial.items()}
     print(f"Streaming serial matrix for both stages: {matrix}", flush=True)
     with matrix.open("rb", buffering=1 << 20) as stream:
-        reader = Restart(matrix, stream, basis, 1)
+        reader = Restart(matrix, stream, basis, 1, mpi=False)
         for row in range(1, basis.csfs + 1):
             columns, values = reader.read_row(row)
             for residual in residuals.values():

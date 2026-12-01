@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "description": "Require the current angular channel, MPI shard, and diagnostic option names.",
+  "previous_manifest_sha256": "b90fe6b65fe3ba1a1d9e8b70ea4376d47256790ca50b7607940b7c4bfb250215",
+  "files": {
+    "src/appl/rmcdhf/rscfvu.f90": {
+      "before_suite_sha256": "dc90957f834c92bc364613089eaa1eac6096775233bdc90e70de923a2fcb7833",
+      "after_suite_sha256": "83f758f093b733e1c8e1adfd6847310b487e3fc99833458a114645bc48987ae0"
+    },
+    "src/appl/rmcdhf_mpi/rscfmpivu.f90": {
+      "before_suite_sha256": "942f32357702bc7a5f7334289376d30fd6550895b61678cb94d5b33fbd01a845",
+      "after_suite_sha256": "8ec53d14c3dcdaf5a2190a98d9ab2734a7bf7a73a24509aa4045c5282b8cbb56"
+    },
+    "src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90": {
+      "before_suite_sha256": "5395c93755d2fd32505cb7e8f19984fc297da33a0b174cb24df60ede319c327a",
+      "after_suite_sha256": "e260ebcbc3c12990f060abe18a2dcc1ae05ebba5c9de395fae03a96ce66af4f9"
+    }
+  }
+}

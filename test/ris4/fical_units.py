@@ -54,11 +54,11 @@ def ris4_report(path: Path, levels: tuple[Level, ...], *, fitted: bool) -> None:
         lines.extend(("", "", " Electron density in atomic units", "", " Level  J Parity        DENS (a.u.)", ""))
     lines.extend(prefix(level) + fields(0.3) for level in levels)
     if fitted:
-        lines.extend(("", "", " Field shift electronic factors", "", " F0 (GHz/fm^2)"))
+        lines.extend(("", "", " Field shift electronic factors", "", " F0 (GHz/fm^2) F2 (GHz/fm^4) F4 (GHz/fm^6) F6 (GHz/fm^8)"))
         for level in levels:
             f0 = level.nms[0]
             lines.append(prefix(level) + fields(f0, 2*f0, 3*f0, 4*f0) + f"{0.0:10.4f}")
-        lines.extend(("", "", " Corrected field shift electronic factors", "", " F0VED0 (GHz/fm^2)"))
+        lines.extend(("", "", " Corrected field shift electronic factors", "", " F0VED0 (GHz/fm^2) F0VED1 (GHz/fm^4)"))
         lines.extend(prefix(level) + fields(level.nms[0], 2*level.nms[0]) for level in levels)
     path.write_text("\n".join(lines) + "\n")
 
@@ -66,29 +66,18 @@ def ris4_report(path: Path, levels: tuple[Level, ...], *, fitted: bool) -> None:
 def run_fical(binary: Path, directory: Path, unit: str, *, ci: bool = False, relativistic: bool = False,
               fitted: bool = False, upper: tuple[Level, ...] = UPPER,
               nuclear_mass_number: int = 20,
-              source_report_suffix: str | None = None) -> tuple[subprocess.CompletedProcess[str], Path]:
-    extension = "ci" if ci else "i"
+              old_suffix: str | None = None, labels_enabled: bool = False) -> tuple[subprocess.CompletedProcess[str], Path]:
     source = "ci" if ci else "mcdhf"
     for name, levels in (("upper", upper), ("lower", LOWER)):
-        legacy = directory / f"{name}.{extension}"
-        if source_report_suffix is None:
-            ris4_report(legacy, levels, fitted=fitted)
-        else:
-            report = directory / f"{name}.{source}.isotope-shift{source_report_suffix}"
-            ris4_report(report, levels, fitted=fitted)
-            legacy.write_text("stale electronic factors\n")
-            (directory / f"{name}.lsj.lbl").write_text("stale labels\n")
-            labels = [" Pos   J   Parity      Energy Total      Comp. of ASF"]
-            for level in levels:
-                labels.append(f"{level.number:3d} {'0':>4}     +        {level.energy:16.9f}     100.000%")
-                labels.append(" " * 36 + f"{source}_{name}_{level.number}")
-            label_suffix = ".txt" if source_report_suffix == ".txt" else ""
-            (directory / f"{name}.{source}.lsj.labels{label_suffix}").write_text("\n".join(labels) + "\n")
-            if not label_suffix:
-                (directory / f"{name}.{source}.isotope-shift.txt").write_text("stale electronic factors\n")
-                (directory / f"{name}.{source}.lsj.labels.txt").write_text("stale labels\n")
-            if not source_report_suffix:
-                (directory / f"{name}.{source}.isotope-shift.factors").write_text("stale electronic factors\n")
+        suffix = old_suffix if old_suffix is not None else f".{source}.isotope-shift"
+        ris4_report(directory / (name + suffix), levels, fitted=fitted)
+        if not labels_enabled:
+            continue
+        labels = [" Pos   J   Parity      Energy Total      Comp. of ASF"]
+        for level in levels:
+            labels.append(f"{level.number:3d} {'0':>4}     +        {level.energy:16.9f}     100.000%")
+            labels.append(" " * 36 + f"{source}_{name}_{level.number}")
+        (directory / f"{name}.{source}.lsj.labels").write_text("\n".join(labels) + "\n")
     (directory / "isodata").write_text(f"Z\n10.0\nMass number\n{nuclear_mass_number}\nFermi a\n0.52\nFermi c\n3.00\n")
     answers = ["n", "upper", "lower", "y" if ci else "n", "y" if fitted else "n", "para", unit,
                "y" if relativistic else "n"]
@@ -141,18 +130,21 @@ def check_invalid_units(binary: Path) -> None:
             first = UPPER[0]._replace(sms_unit=label)
             result, report = run_fical(binary, Path(work), "GHz", upper=(first, UPPER[1]))
             assert result.returncode != 0, result.stdout
-            assert "unsupported SMS unit in upper.i" in result.stderr, result.stderr
+            assert "unsupported SMS unit in upper.mcdhf.isotope-shift" in result.stderr, result.stderr
             assert not report.exists(), report
 
 
 def check_source_reports(binary: Path) -> None:
-    for suffix in ("", ".factors", ".txt"):
+    for ci, source in ((False, "mcdhf"), (True, "ci")):
         with tempfile.TemporaryDirectory(prefix="fical-sources-") as work:
-            for ci, source in ((False, "mcdhf"), (True, "ci")):
-                result, report = run_fical(binary, Path(work), "GHz", ci=ci, source_report_suffix=suffix)
-                assert result.returncode == 0, result.stderr
-                contents = report.read_text()
-                assert f"{source}_upper_101" in contents and f"{source}_lower_201" in contents
+            result, report = run_fical(binary, Path(work), "GHz", ci=ci, labels_enabled=True)
+            assert result.returncode == 0, result.stderr
+            contents = report.read_text()
+            assert f"{source}_upper_101" in contents and f"{source}_lower_201" in contents
+        for suffix in (f".{source}.isotope-shift.factors", f".{source}.isotope-shift.txt", ".ci" if ci else ".i"):
+            with tempfile.TemporaryDirectory(prefix="fical-retired-") as work:
+                result, _ = run_fical(binary, Path(work), "GHz", ci=ci, old_suffix=suffix)
+                assert result.returncode != 0 and f"upper.{source}.isotope-shift" in result.stderr, result
 
 
 def check_point_nucleus(binary: Path) -> None:

@@ -41,7 +41,7 @@ def rows(result: subprocess.CompletedProcess[str]) -> list[list[str]]:
 def check_real_fixture(binary: Path, data: Path, work: Path) -> None:
     mixing = work / "test.mix"
     shutil.copyfile(data / "test.mix", mixing)
-    shutil.copyfile(data / "test.lsj.lbl", mixing.with_suffix(".lsj.lbl"))
+    shutil.copyfile(data / "test.lsj.lbl", mixing.with_suffix(".mcdhf.lsj.labels"))
     result = run(binary, mixing)
     real = rows(result)
     timestamps = r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{4}"
@@ -55,6 +55,8 @@ def check_real_fixture(binary: Path, data: Path, work: Path) -> None:
     assert real == expected
     unlabelled = work / "unlabelled.mix"
     shutil.copyfile(mixing, unlabelled)
+    shutil.copyfile(data / "test.lsj.lbl", unlabelled.with_suffix(".lsj.lbl"))
+    shutil.copyfile(data / "test.lsj.lbl", unlabelled.with_suffix(".mcdhf.lsj.labels.txt"))
     result = run(binary, stdin=f"{unlabelled}\n\n")
     assert "Configuration" not in result.stdout and "Name of state:" in result.stderr
     assert rows(result) == [row[:7] for row in real]

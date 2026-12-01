@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare native rangular inputs, with explicit offline support for historical binaries."""
+"""Compare serial spin-angular builds with named and explicit V3 descriptor inputs."""
 
 from __future__ import annotations
 
@@ -84,12 +84,9 @@ def run_logged(
     stdin_path: Path | None,
     timeout_seconds: float | None,
     *,
-    input_csf: Path | None = None,
     input_descriptors: Path | None = None,
 ) -> dict[str, Any]:
     directory.mkdir()
-    if input_csf is not None:
-        shutil.copyfile(input_csf, directory / "rcsf.inp")
     if input_descriptors is not None:
         shutil.copyfile(input_descriptors, directory / "csfs_desc.parquet")
         shutil.copyfile(input_descriptors.with_name("csfs_header.toml"), directory / "csfs_header.toml")
@@ -204,7 +201,6 @@ def stage_timings(path: Path) -> dict[str, float]:
 def compare_outputs(
     reference: Path, candidate: Path, arguments: argparse.Namespace
 ) -> dict[str, Any]:
-    identity = spin_angular_compare.input_identity(reference, candidate, explicit=False)
     reference_data = spin_angular_compare.Dataset(reference)
     candidate_data = spin_angular_compare.Dataset(candidate)
     if max(reference_data.header.nw, candidate_data.header.nw) >= arguments.keyorb:
@@ -216,18 +212,14 @@ def compare_outputs(
         rtol=arguments.rtol,
         keyorb=arguments.keyorb,
     )
-    comparison["csf_identity"] = identity
+    comparison["csf_identity"] = {"status": "basis_sha256_identical", "sha256": reference_data.header.basis_id}
     reference_files = {
         path.name: file_identity(path)["sha256"] for path in reference_data.paths
     }
     candidate_files = {
         path.name: file_identity(path)["sha256"] for path in candidate_data.paths
     }
-    # A Suite state prefix changes the channel filename, not its binary schema.
-    comparison["byte_identical"] = (
-        {Path(name).suffix: digest for name, digest in reference_files.items()}
-        == {Path(name).suffix: digest for name, digest in candidate_files.items()}
-    )
+    comparison["byte_identical"] = reference_files == candidate_files
     comparison["reference_mcp_sha256"] = reference_files
     comparison["candidate_mcp_sha256"] = candidate_files
     return comparison
@@ -244,17 +236,13 @@ def execute_comparison(arguments: argparse.Namespace) -> int:
         "candidate": arguments.candidate.resolve(),
         "csf": arguments.csf.resolve(),
     }
-    for option in ("stdin_file", "binary", "descriptors", "header"):
+    for option in ("stdin_file", "descriptors", "header"):
         value = getattr(arguments, option)
         if value is not None:
             paths[option] = value.resolve()
-    if arguments.binary is not None:
-        raise ValueError("GCSDESC1 is retired; supply --descriptors and --header")
-    descriptor_mode = arguments.descriptors is not None
-    if descriptor_mode:
-        paths["verifier"] = (
-            arguments.verifier or paths["candidate"].with_name("csf_descriptor_verify")
-        ).resolve()
+    paths["verifier"] = (
+        arguments.verifier or paths["candidate"].with_name("csf_descriptor_verify")
+    ).resolve()
     for name, path in paths.items():
         if not path.is_file():
             raise ValueError(f"{name} is not a file: {path}")
@@ -288,7 +276,7 @@ def execute_comparison(arguments: argparse.Namespace) -> int:
     summary_path = output / "summary.json"
     save_json(summary_path, summary)
     try:
-        for name in ("csf", "stdin_file", "binary", "descriptors", "header"):
+        for name in ("csf", "stdin_file", "descriptors", "header"):
             if name not in paths:
                 continue
             snapshot = (
@@ -296,7 +284,6 @@ def execute_comparison(arguments: argparse.Namespace) -> int:
                 / {
                     "csf": "rcsf.inp",
                     "stdin_file": "rangular.stdin",
-                    "binary": "csfs.bin",
                     "descriptors": "csfs_desc.parquet",
                     "header": "csfs_header.toml",
                 }[name]
@@ -308,32 +295,28 @@ def execute_comparison(arguments: argparse.Namespace) -> int:
         if "stdin_file" not in paths:
             stdin_path.write_bytes(b"y\n")
         summary["effective_stdin"] = file_identity(stdin_path)
-        if descriptor_mode:
-            named_stdin = snapshots / "rangular.named.stdin"
-            named_stdin.write_bytes(b"csfs\n" + stdin_path.read_bytes())
-            summary["effective_named_stdin"] = file_identity(named_stdin)
-            summary["effective_binary"] = file_identity(snapshots / "csfs_desc.parquet")
-            verification_directory = output / "array_verification"
-            summary["array_verification"] = run_logged(
-                [
-                    str(paths["verifier"]),
-                    str(snapshots / "csfs_desc.parquet"),
-                    str(snapshots / "rcsf.inp"),
-                ],
-                verification_directory,
-                None,
-                arguments.timeout,
-            )
-            with (verification_directory / "stdout.log").open() as stream:
-                if not any(line.strip() == SUCCESS_MARKER for line in stream):
-                    raise ValueError(
-                        "array verifier exited without its success marker (possible legacy STOP)"
-                    )
-            summary["array_verification"]["status"] = "verified"
-        modes = (["reference_text" if arguments.reference_text_oracle else "reference_default", "candidate_default"]
-                 if descriptor_mode else ["reference_text", "candidate_text"])
-        if descriptor_mode:
-            modes.append("candidate_descriptors")
+        named_stdin = snapshots / "rangular.named.stdin"
+        named_stdin.write_bytes(b"csfs\n" + stdin_path.read_bytes())
+        summary["effective_named_stdin"] = file_identity(named_stdin)
+        summary["effective_binary"] = file_identity(snapshots / "csfs_desc.parquet")
+        verification_directory = output / "array_verification"
+        summary["array_verification"] = run_logged(
+            [
+                str(paths["verifier"]),
+                str(snapshots / "csfs_desc.parquet"),
+                str(snapshots / "rcsf.inp"),
+            ],
+            verification_directory,
+            None,
+            arguments.timeout,
+        )
+        with (verification_directory / "stdout.log").open() as stream:
+            if not any(line.strip() == SUCCESS_MARKER for line in stream):
+                raise ValueError(
+                    "array verifier exited without its success marker (possible legacy STOP)"
+                )
+        summary["array_verification"]["status"] = "verified"
+        modes = ["reference_default", "candidate_default", "candidate_descriptors"]
         mismatch_found = False
         for trial_index in range(arguments.repeat):
             rotation = trial_index % len(modes)
@@ -341,7 +324,7 @@ def execute_comparison(arguments: argparse.Namespace) -> int:
             trial_directories: dict[str, Path] = {}
             for mode in execution_order:
                 directory = output / f"trial_{trial_index + 1:03d}_{mode}"
-                binary_name = "reference" if mode in ("reference_text", "reference_default") else "candidate"
+                binary_name = "reference" if mode == "reference_default" else "candidate"
                 executable = paths[binary_name]
                 if (
                     file_identity(executable)["sha256"]
@@ -353,9 +336,9 @@ def execute_comparison(arguments: argparse.Namespace) -> int:
                 command = [str(executable)]
                 if mode == "candidate_descriptors":
                     command += ["--csf-descriptors", str(snapshots / "csfs_desc.parquet")]
-                if mode not in ("reference_text", "reference_default") or arguments.reference_timings:
+                if mode != "reference_default" or arguments.reference_timings:
                     command += ["--timings", "timings.csv"]
-                if mode not in ("reference_text", "reference_default"):
+                if mode != "reference_default":
                     if arguments.candidate_reuse_cache_mib is not None:
                         command += [
                             "--reuse-cache-mib", str(arguments.candidate_reuse_cache_mib),
@@ -364,12 +347,9 @@ def execute_comparison(arguments: argparse.Namespace) -> int:
                 execution = run_logged(
                     command,
                     directory,
-                    named_stdin if descriptor_mode and mode != "reference_text" else stdin_path,
+                    named_stdin,
                     arguments.timeout,
-                    input_csf=None
-                    if descriptor_mode and mode != "reference_text"
-                    else snapshots / "rcsf.inp",
-                    input_descriptors=(snapshots / "csfs_desc.parquet") if descriptor_mode and mode in ("reference_default", "candidate_default") else None,
+                    input_descriptors=snapshots / "csfs_desc.parquet" if mode != "candidate_descriptors" else None,
                 )
                 if (
                     file_identity(executable)["sha256"]
@@ -378,20 +358,12 @@ def execute_comparison(arguments: argparse.Namespace) -> int:
                     raise ValueError(
                         f"{binary_name} executable changed during execution"
                     )
-                if descriptor_mode and mode != "reference_text":
-                    if (directory / "rcsf.inp").exists():
-                        raise ValueError("descriptor run unexpectedly created rcsf.inp")
-                    shutil.copyfile(snapshots / "rcsf.inp", directory / "rcsf.inp")
-                    execution["text_provenance_added_after_execution"] = True
-                if (
-                    file_identity(directory / "rcsf.inp")["sha256"]
-                    != identities["csf"]["sha256"]
-                ):
-                    raise ValueError("a run modified its CSF input")
+                if (directory / "rcsf.inp").exists():
+                    raise ValueError("descriptor run unexpectedly created rcsf.inp")
                 dataset = spin_angular_compare.Dataset(directory)
-                if dataset.header.nprocs != 1 or any(
-                    path.name.startswith("mcp0") for path in dataset.paths
-                ):
+                if dataset.header.basis_id != identities["descriptors"]["sha256"]:
+                    raise ValueError("spin-angular basis identifier differs from the input descriptor")
+                if isinstance(dataset.shards[0], spin_angular_compare.IndexedShard):
                     raise ValueError(
                         "this runner requires serial spin-angular coefficient channels (no MPI/CSFG)"
                     )
@@ -400,11 +372,11 @@ def execute_comparison(arguments: argparse.Namespace) -> int:
                 execution["mcp_inspection"] = spin_angular_compare.inspect(
                     dataset, arguments.keyorb
                 )
-                if mode not in ("reference_text", "reference_default") or arguments.reference_timings:
+                if mode != "reference_default" or arguments.reference_timings:
                     execution["stage_wall_seconds"] = stage_timings(
                         directory / "timings.csv"
                     )
-                if mode not in ("reference_text", "reference_default") and arguments.candidate_reuse_cache_mib is not None:
+                if mode != "reference_default" and arguments.candidate_reuse_cache_mib is not None:
                     execution["angular_reuse"] = reuse_statistics(directory / "reuse.csv")
                 execution.update(mode=mode, trial=trial_index + 1, status="validated")
                 summary["runs"].append(execution)
@@ -517,10 +489,10 @@ def main() -> int:
         "--reference",
         type=Path,
         required=True,
-        help="original serial rangular executable",
+        help="reference serial spin-angular executable",
     )
     parser.add_argument(
-        "--candidate", type=Path, required=True, help="new suite rangular executable"
+        "--candidate", type=Path, required=True, help="candidate serial spin-angular executable"
     )
     parser.add_argument(
         "--csf",
@@ -536,18 +508,8 @@ def main() -> int:
         type=Path,
         help="settings answers; default is full interaction: y. The Suite state name is supplied automatically.",
     )
-    parser.add_argument("--reference-text-oracle", action="store_true",
-                        help="Use original text only for an explicitly selected historical reference executable")
-    parser.add_argument("--legacy-text-oracle", action="store_true",
-                        help="Offline comparison of two historical text-only executables")
-    descriptors = parser.add_mutually_exclusive_group()
-    descriptors.add_argument("--binary", type=Path, help=argparse.SUPPRESS)
-    descriptors.add_argument(
-        "--descriptors", type=Path, help="native V3 descriptor Parquet; no conversion"
-    )
-    parser.add_argument(
-        "--header", type=Path, help="matching header, required with --descriptors"
-    )
+    parser.add_argument("--descriptors", type=Path, required=True, help="native V3 descriptor Parquet")
+    parser.add_argument("--header", type=Path, required=True, help="matching descriptor header")
     parser.add_argument(
         "--verifier",
         type=Path,
@@ -560,7 +522,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--reference-timings", action="store_true",
-        help="also pass --timings to a suite reference (older upstream binaries may not support it)",
+        help="also collect stage timings from the reference executable",
     )
     parser.add_argument(
         "--timeout",
@@ -576,16 +538,6 @@ def main() -> int:
         help="common integral-label radix of both builds",
     )
     arguments = parser.parse_args()
-    if not (arguments.descriptors or arguments.binary or arguments.legacy_text_oracle):
-        parser.error("Current programs require --descriptors and --header")
-    if arguments.reference_text_oracle and not arguments.descriptors:
-        parser.error("--reference-text-oracle requires --descriptors and --header")
-    if arguments.legacy_text_oracle and (arguments.descriptors or arguments.binary):
-        parser.error("--legacy-text-oracle cannot be combined with descriptor inputs")
-    if bool(arguments.descriptors) != bool(arguments.header):
-        parser.error("--descriptors and --header must be provided together")
-    if arguments.verifier and not (arguments.binary or arguments.descriptors):
-        parser.error("--verifier requires --binary or --descriptors")
     if arguments.keyorb < 2:
         parser.error("--keyorb must be >= 2")
     if arguments.candidate_reuse_cache_mib is not None:

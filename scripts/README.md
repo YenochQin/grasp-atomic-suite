@@ -12,8 +12,7 @@
 计算程序直接链接 Rust reader，不调用下列开发/对照脚本。
 
 - [compare_rangular_versions.py](compare_rangular_versions.py) 比较默认和显式描述符路径及不同程序版本；
-  `--descriptors` 与 `--header` 配套提供。历史参考程序可显式选择 `--reference-text-oracle`；
-  两个历史程序的离线文本对照使用 `--legacy-text-oracle`。
+  两个程序都读取 `--descriptors` 与 `--header` 指定的 V3 文件对。
 - [compare_rangular_mpi_inputs.py](compare_rangular_mpi_inputs.py) 对照同一 MPI 程序的默认/显式原生输入，
   要求 `--descriptors`、`--header`；保留逐 rank 计时和自旋角系数哈希。
 - [verify_csf_descriptors.py](verify_csf_descriptors.py) 调用不安装的测试 oracle，核对原文本与原生数组。

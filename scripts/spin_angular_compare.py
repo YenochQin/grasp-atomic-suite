@@ -8,7 +8,6 @@ See docs/implemented/design-0024-mcp-compare.md for the format and comparison co
 from __future__ import annotations
 
 import argparse
-import hashlib
 import heapq
 import json
 import math
@@ -28,7 +27,6 @@ from numpy.typing import NDArray
 Array = NDArray[Any]
 CHUNK = 1_000_000
 FLAT_MPI_NAME = re.compile(r"mpi_([0-9]{3,})\.spin-angular-index")
-SERIAL_CHANNEL_NAME = re.compile(r"spin-angular\.[0-9]{2}")
 
 
 class SpinAngularError(ValueError):
@@ -53,7 +51,7 @@ class Records:
                 if n not in allowed or len(prefix) < 2 * width + n:
                     continue
                 if struct.unpack_from(endian + code, prefix, width + n)[0] == n and (
-                    structure or prefix[width : width + 3] in (b"MCP", b"MC2")
+                    structure or prefix[width : width + 3] == b"MC2"
                 ):
                     candidates.append((endian, width, code, n))
         if len(candidates) != 1:
@@ -123,7 +121,7 @@ class Header:
     diag: bool
     iccut: int
     lfordr: bool
-    basis_id: str | None = None
+    basis_id: str
 
     def semantics(self) -> tuple[Any, ...]:
         return (
@@ -140,19 +138,15 @@ class Header:
 def header(reader: Records, channel: int) -> Header:
     record = reader.record(3 + 3 * reader.int_width)
     nb, rank, procs = map(int, np.frombuffer(record, reader.idtype, offset=3))
-    basis_id = None
-    if record[:3] == b"MC2":
-        dimensions = reader.record(4 * reader.int_width + 64)
-        nelec, ncf, nw, file_channel = map(int, np.frombuffer(dimensions, reader.idtype, count=4))
-        if file_channel != channel:
-            reader.fail("incorrect channel number")
-        if not re.fullmatch(rb"[0-9a-f]{64}", dimensions[-64:]):
-            reader.fail("invalid basis identifier")
-        basis_id = dimensions[-64:].decode("ascii")
-    elif record[:3] == b"MCP":
-        nelec, ncf, nw = reader.ints(3)
-    else:
-        reader.fail("unsupported spin-angular channel signature")
+    if record[:3] != b"MC2":
+        reader.fail("expected an MC2 channel header")
+    dimensions = reader.record(4 * reader.int_width + 64)
+    nelec, ncf, nw, file_channel = map(int, np.frombuffer(dimensions, reader.idtype, count=4))
+    if file_channel != channel:
+        reader.fail("incorrect channel number")
+    if not re.fullmatch(rb"[0-9a-f]{64}", dimensions[-64:]):
+        reader.fail("invalid basis identifier")
+    basis_id = dimensions[-64:].decode("ascii")
     diag, iccut, lfordr = reader.ints(3)
     if not (
         nb > 0 and 0 <= rank < procs and nelec > 0 and ncf > 0 and nw > 0 and iccut >= 0
@@ -341,138 +335,95 @@ def indexed_coefficient_groups(
 class Dataset:
     """A complete serial set or a complete collection of MPI rank files."""
 
-    def __init__(self, directory: Path, state: str | None = None):
+    def __init__(self, directory: Path):
         self.directory = directory
-        sets: dict[str, set[Path]] = {}
-        old_named: dict[str, set[Path]] = {}
-        legacy: set[Path] = set()
-        current: set[Path] = set()
-        for pattern in ("*.*", "[0-9][0-9][0-9]/*.*"):
-            for path in directory.glob(pattern):
-                if path.parent == directory and (FLAT_MPI_NAME.fullmatch(path.name) or SERIAL_CHANNEL_NAME.fullmatch(path.name)):
-                    current.add(path)
-                    continue
-                named = re.fullmatch(r"(.+)\.(?:spin-angular\.[0-9]+|mpi\.spin-angular-index)", path.name)
-                if named:
-                    sets.setdefault(named[1], set()).add(path)
-                elif previous := re.fullmatch(r"(.+)\.(?:mcp\.[0-9]+|mpi\.mcpidx)", path.name):
-                    old_named.setdefault(previous[1], set()).add(path)
-                elif re.fullmatch(r"mcp[0-9]*\.(?:[0-9]+|mcpidx)", path.name):
-                    legacy.add(path)
-        sets = old_named | sets
-        if state is not None:
-            paths = sets.get(state, set())
-        elif current:
-            paths = current
-        elif len(sets) + bool(legacy) > 1:
-            raise SpinAngularError(f"{directory}: multiple spin-angular datasets; select a state or use separate directories")
-        else:
-            paths = next(iter(sets.values()), legacy)
-        channels = {path.relative_to(directory) for path in paths if path.suffix not in (".spin-angular-index", ".mcpidx")}
-        indexed_paths = sorted(path for path in paths if path.suffix in (".spin-angular-index", ".mcpidx"))
+        channels = {Path(path.name) for path in directory.glob("spin-angular.[0-9][0-9]")}
+        indexed_paths = sorted(path for path in directory.glob("mpi_*.spin-angular-index") if FLAT_MPI_NAME.fullmatch(path.name))
         if indexed_paths:
             if channels:
                 raise SpinAngularError(f"{directory}: mixed indexed and sequential spin-angular file sets")
             self.load_indexed(indexed_paths)
             return
-        files = [directory / p for p in sorted(channels) if p.suffix == ".30"]
-        if not files:
-            raise SpinAngularError(f"{directory}: no spin-angular structure files for the selected dataset")
-        if any(p.name in ("spin-angular.30", "mcp.30") for p in files) and len(files) != 1:
-            raise SpinAngularError(
-                f"{directory}: mixed serial and MPI files; use separate directories"
-            )
+        path = directory / "spin-angular.30"
+        if Path(path.name) not in channels:
+            raise SpinAngularError(f"{directory}: no spin-angular structure files")
         self.shards: list[Shard] = []
         self.paths: list[Path] = []
-        for path in files:
-            with path.open("rb") as stream:
-                r = Records(path, stream, True)
-                ncore, nblock, kmax = r.ints(3)
-                if not (
-                    ncore >= 0
-                    and 1 <= nblock <= r.size // r.int_width
-                    and 0 <= kmax <= 67
-                ):
-                    r.fail("invalid structure preamble")
-                ncfs = r.ints(nblock)
-                try:
-                    raw_ids = r.record(8 * nblock).decode("ascii")
-                except UnicodeDecodeError as exc:
-                    raise SpinAngularError(f"{path}: non-ASCII block IDs") from exc
-                ids = tuple(
-                    raw_ids[i : i + 8].strip() for i in range(0, len(raw_ids), 8)
+        with path.open("rb") as stream:
+            r = Records(path, stream, True)
+            ncore, nblock, kmax = r.ints(3)
+            if not (
+                ncore >= 0
+                and 1 <= nblock <= r.size // r.int_width
+                and 0 <= kmax <= 67
+            ):
+                r.fail("invalid structure preamble")
+            ncfs = r.ints(nblock)
+            try:
+                raw_ids = r.record(8 * nblock).decode("ascii")
+            except UnicodeDecodeError as exc:
+                raise SpinAngularError(f"{path}: non-ASCII block IDs") from exc
+            ids = tuple(
+                raw_ids[i : i + 8].strip() for i in range(0, len(raw_ids), 8)
+            )
+            h = header(r, 30)
+            if (
+                h.nblock != nblock
+                or sum(ncfs) != h.ncf
+                or min(ncfs) <= 0
+                or ncore > h.nw
+            ):
+                r.fail("inconsistent block counts / core size")
+            if max(ncfs) > 3_037_000_498:
+                r.fail("CSF count exceeds safe int64 pair-key capacity")
+            meta = (ncore, ncfs, ids, kmax, h.semantics())
+            if h.rank != 0 or h.nprocs != 1:
+                r.fail("expected serial rank layout")
+            self.metadata = meta
+            self.ncore, self.ncfs, self.ids, self.kmax = ncore, ncfs, ids, kmax
+            self.header = h
+            blocks = []
+            for block, ncf in enumerate(ncfs, 1):
+                if r.tagged(2) != (block, ncf):
+                    r.fail(f"unexpected structure block {block}")
+                (nnz,) = r.ints(1)
+                ncolumns = max(0, (ncf - h.rank - 1) // h.nprocs + 1)
+                if nnz < ncolumns:
+                    r.fail("too few sparse entries (diagonals must be present)")
+                data = np.frombuffer(
+                    r.record((ncolumns + nnz) * r.int_width), r.idtype
                 )
-                h = header(r, 30)
-                if (
-                    h.nblock != nblock
-                    or sum(ncfs) != h.ncf
-                    or min(ncfs) <= 0
-                    or ncore > h.nw
-                ):
-                    r.fail("inconsistent block counts / core size")
-                if max(ncfs) > 3_037_000_498:
-                    r.fail("CSF count exceeds safe int64 pair-key capacity")
-                meta = (ncore, ncfs, ids, kmax, h.semantics())
-                if not self.shards:
-                    self.metadata = meta
-                    self.ncore, self.ncfs, self.ids, self.kmax = ncore, ncfs, ids, kmax
-                    self.header = h
-                elif meta != self.metadata or h.nprocs != self.header.nprocs or h.basis_id != self.header.basis_id:
-                    r.fail("inconsistent headers between MPI ranks")
-                filename_rank = re.fullmatch(r"mcp([0-9]+)", path.stem)
-                if filename_rank and int(filename_rank[1]) != h.rank:
-                    r.fail("filename rank does not match header")
-                if path.parent != directory and int(path.parent.name) != h.rank:
-                    r.fail("rank directory does not match header")
-                blocks = []
-                for block, ncf in enumerate(ncfs, 1):
-                    if r.tagged(2) != (block, ncf):
-                        r.fail(f"unexpected structure block {block}")
-                    (nnz,) = r.ints(1)
-                    ncolumns = max(0, (ncf - h.rank - 1) // h.nprocs + 1)
-                    if nnz < ncolumns:
-                        r.fail("too few sparse entries (diagonals must be present)")
-                    data = np.frombuffer(
-                        r.record((ncolumns + nnz) * r.int_width), r.idtype
-                    )
-                    columns = np.arange(h.rank + 1, ncf + 1, h.nprocs, dtype=np.int64)
-                    ends, rows = data[: columns.size], data[columns.size :]
-                    if columns.size:
-                        if (
-                            ends[0] <= 0
-                            or ends[-1] != nnz
-                            or np.any(ends[1:] <= ends[:-1])
-                        ):
-                            r.fail("invalid sparse column endpoints")
-                        if np.any(rows[ends - 1] != columns):
-                            r.fail("missing diagonal at end of sparse column")
-                    elif nnz:
-                        r.fail("nonempty structure on rank with no columns")
-                    sparse = SparseBlock(ncf, h.rank, h.nprocs, ends, rows)
-                    for start in range(0, nnz, CHUNK):
-                        stop = min(start + CHUNK, nnz)
-                        cols = sparse.columns(np.arange(start, stop, dtype=np.int64))
-                        if np.any(rows[start:stop] < 1) or np.any(
-                            rows[start:stop] > cols
-                        ):
-                            r.fail("row outside lower CSF triangle")
-                    pairs = sparse.pairs()
-                    pairs.sort()
-                    if np.any(pairs[1:] == pairs[:-1]):
-                        r.fail("duplicate sparse CSF pair")
-                    blocks.append(sparse)
-                r.eof()
-                self.shards.append(Shard(path.with_suffix(""), h, blocks))
-        self.shards.sort(key=lambda s: s.header.rank)
-        if [s.header.rank for s in self.shards] != list(range(self.header.nprocs)):
-            raise SpinAngularError(f"{directory}: missing or duplicate MPI ranks")
-        expected = {
-            s.prefix.with_name(f"{s.prefix.name}.{unit}").relative_to(directory)
-            for s in self.shards
-            for unit in range(30, self.kmax + 33)
-        }
+                columns = np.arange(h.rank + 1, ncf + 1, h.nprocs, dtype=np.int64)
+                ends, rows = data[: columns.size], data[columns.size :]
+                if columns.size:
+                    if (
+                        ends[0] <= 0
+                        or ends[-1] != nnz
+                        or np.any(ends[1:] <= ends[:-1])
+                    ):
+                        r.fail("invalid sparse column endpoints")
+                    if np.any(rows[ends - 1] != columns):
+                        r.fail("missing diagonal at end of sparse column")
+                elif nnz:
+                    r.fail("nonempty structure on rank with no columns")
+                sparse = SparseBlock(ncf, h.rank, h.nprocs, ends, rows)
+                for start in range(0, nnz, CHUNK):
+                    stop = min(start + CHUNK, nnz)
+                    cols = sparse.columns(np.arange(start, stop, dtype=np.int64))
+                    if np.any(rows[start:stop] < 1) or np.any(
+                        rows[start:stop] > cols
+                    ):
+                        r.fail("row outside lower CSF triangle")
+                pairs = sparse.pairs()
+                pairs.sort()
+                if np.any(pairs[1:] == pairs[:-1]):
+                    r.fail("duplicate sparse CSF pair")
+                blocks.append(sparse)
+            r.eof()
+            self.shards.append(Shard(path.with_suffix(""), h, blocks))
+        expected = {Path(f"spin-angular.{unit}") for unit in range(30, self.kmax + 33)}
         # A serial rerun with a smaller multipole range can leave unused channels from an earlier run.
-        channels = {p for p in channels if not SERIAL_CHANNEL_NAME.fullmatch(p.name) or int(p.suffix[1:]) <= self.kmax + 32}
+        channels = {p for p in channels if int(p.suffix[1:]) <= self.kmax + 32}
         if channels != expected:
             raise SpinAngularError(
                 f"{directory}: incomplete/unexpected file set; missing={sorted(expected - channels)}, extra={sorted(channels - expected)}"
@@ -481,18 +432,16 @@ class Dataset:
 
     def load_indexed(self, paths: list[Path]) -> None:
         self.shards = []
-        first_path = paths[0]
-        if FLAT_MPI_NAME.fullmatch(first_path.name):
-            first_path = self.directory / "mpi_000.spin-angular-index"
-            if first_path not in paths:
-                raise SpinAngularError(f"{self.directory}: missing indexed shard for rank 0")
+        first_path = self.directory / "mpi_000.spin-angular-index"
+        if first_path not in paths:
+            raise SpinAngularError(f"{self.directory}: missing indexed shard for rank 0")
         first, self.metadata = read_indexed_shard(first_path)
         self.ncore, self.ncfs, self.ids, self.kmax, _ = self.metadata
         self.header = first.header
         self.paths = []
         for path in paths:
-            flat_rank = FLAT_MPI_NAME.fullmatch(path.name)
-            if flat_rank and int(flat_rank[1]) >= self.header.nprocs:
+            rank = int(path.stem.removeprefix("mpi_"))
+            if rank >= self.header.nprocs:
                 continue  # Remaining files from a run with more ranks are outside this dataset.
             shard, metadata = (first, self.metadata) if path == first_path else read_indexed_shard(path)
             self.paths.append(path)
@@ -500,10 +449,7 @@ class Dataset:
                     or (shard.generation, shard.header.basis_id, shard.cutoffs, shard.radix, shard.endian)
                     != (first.generation, first.header.basis_id, first.cutoffs, first.radix, first.endian)):
                 raise SpinAngularError(f"{path}: inconsistent indexed shard metadata")
-            if path.parent != self.directory and int(path.parent.name) != shard.header.rank:
-                raise SpinAngularError(f"{path}: rank directory does not match header")
-            filename_rank = flat_rank or re.fullmatch(r"mcp([0-9]+)", path.stem)
-            if filename_rank and int(filename_rank[1]) != shard.header.rank:
+            if rank != shard.header.rank:
                 raise SpinAngularError(f"{path}: filename rank does not match header")
             self.shards.append(shard)
         self.shards.sort(key=lambda shard: shard.header.rank)
@@ -710,7 +656,7 @@ def compare(
     if isinstance(indexed_reference, IndexedShard) and isinstance(indexed_candidate, IndexedShard):
         if indexed_reference.cutoffs != indexed_candidate.cutoffs:
             difference({"type": "interaction_cutoffs", "reference": indexed_reference.cutoffs, "candidate": indexed_candidate.cutoffs})
-    if reference.header.basis_id and candidate.header.basis_id and reference.header.basis_id != candidate.header.basis_id:
+    if reference.header.basis_id != candidate.header.basis_id:
         raise SpinAngularError("spin-angular basis identifiers differ")
     if reference.metadata != candidate.metadata:
         difference(
@@ -881,25 +827,6 @@ def inspect(dataset: Dataset, keyorb: int) -> dict[str, Any]:
     return result
 
 
-def input_identity(reference: Path, candidate: Path, explicit: bool) -> dict[str, Any]:
-    a, b = reference / "rcsf.inp", candidate / "rcsf.inp"
-    if a.is_file() and b.is_file():
-        with a.open("rb") as stream:
-            ah = hashlib.file_digest(stream, "sha256").hexdigest()
-        with b.open("rb") as stream:
-            bh = hashlib.file_digest(stream, "sha256").hexdigest()
-        if ah != bh:
-            raise SpinAngularError(
-                "rcsf.inp differs: CSF/orbital ordering cannot be assumed identical"
-            )
-        return {"status": "sha256_identical", "sha256": ah}
-    if not explicit:
-        raise SpinAngularError(
-            "rcsf.inp missing on one/both sides; supply the inputs or use --assume-same-csfs after checking CSF/orbital order"
-        )
-    return {"status": "user_assumed_same_csfs"}
-
-
 def nonnegative(value: str) -> float:
     number = float(value)
     if not math.isfinite(number) or number < 0:
@@ -915,7 +842,6 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument(
             "reference", type=Path, help="directory containing a complete spin-angular dataset"
         )
-        p.add_argument("--state", help="state prefix of the reference spin-angular files")
         p.add_argument(
             "--keyorb",
             type=int,
@@ -924,11 +850,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         if command == "compare":
             p.add_argument("candidate", type=Path)
-            p.add_argument("--candidate-state", help="state prefix of the candidate spin-angular files")
             p.add_argument("--atol", type=nonnegative, default=0.0)
             p.add_argument("--rtol", type=nonnegative, default=0.0)
             p.add_argument("--sum-duplicates", action="store_true")
-            p.add_argument("--assume-same-csfs", action="store_true")
             p.add_argument("--max-diffs", type=int, default=20)
         if command == "dump":
             p.add_argument("--unit", type=int, required=True)
@@ -946,20 +870,17 @@ def main(argv: list[str] | None = None) -> int:
             raise SpinAngularError("--keyorb must be >= 2")
         if args.command == "compare" and args.max_diffs < 0:
             raise SpinAngularError("--max-diffs must be nonnegative")
-        dataset = Dataset(args.reference, args.state)
+        dataset = Dataset(args.reference)
         if dataset.header.nw >= args.keyorb:
             raise SpinAngularError("NW must be less than --keyorb")
         other: Dataset | None = None
         if args.command == "compare":
-            other = Dataset(args.candidate, args.candidate_state)
+            other = Dataset(args.candidate)
             if other.header.nw >= args.keyorb:
                 raise SpinAngularError("candidate NW must be less than --keyorb")
-            if dataset.header.basis_id and other.header.basis_id:
-                indexed = isinstance(dataset.shards[0], IndexedShard) and isinstance(other.shards[0], IndexedShard)
-                identity = {"status": "indexed_basis_sha256_identical" if indexed else "basis_sha256_identical",
-                            "sha256": dataset.header.basis_id}
-            else:
-                identity = input_identity(args.reference,args.candidate,args.assume_same_csfs)
+            indexed = isinstance(dataset.shards[0], IndexedShard) and isinstance(other.shards[0], IndexedShard)
+            identity = {"status": "indexed_basis_sha256_identical" if indexed else "basis_sha256_identical",
+                        "sha256": dataset.header.basis_id}
             result = compare(
                 dataset,
                 other,

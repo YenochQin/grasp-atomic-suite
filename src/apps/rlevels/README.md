@@ -4,7 +4,7 @@
 总能量（Hartree）、激发能和相邻能级的间隔（cm⁻¹）。
 
 可提供状态名或 `name.mix`、`name.cimix` 混合文件路径。
-如果有配套的 `name.mcdhf.lsj.labels` 或 `name.ci.lsj.labels`，能级表还会显示匹配到的主要构型标签。对应的新文件缺失时，依次查找带 `.txt` 的旧版标签和 `name.lsj.lbl`。
+如果有配套的 `name.mcdhf.lsj.labels` 或 `name.ci.lsj.labels`，能级表还会显示匹配到的主要构型标签。缺少标签文件时输出能级和量子数。
 
 [LSJ 标签生成程序](../jj2lsj/README.md) · [输入方式及输出列](../../../docs/implemented/design-0025-rlevels.md)
 

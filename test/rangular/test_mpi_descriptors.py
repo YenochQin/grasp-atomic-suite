@@ -233,7 +233,7 @@ class MpiDescriptorTests(unittest.TestCase):
     def test_command_line_validation_and_help(self) -> None:
         for options in (["--csf-descriptors"], ["--unknown"],
                         ["--csf-text", "input.c", "--csf-descriptors", "input.bin"],
-                        ["--csf-descriptors", "mcp000.30"]):
+                        ["--csf-descriptors", "mpi_000.spin-angular-index"]):
             result = subprocess.run([str(ARGUMENTS.rangular), *options], cwd=self.root,
                                     text=True, capture_output=True, timeout=10, check=False)
             self.assertNotEqual(result.returncode, 0)

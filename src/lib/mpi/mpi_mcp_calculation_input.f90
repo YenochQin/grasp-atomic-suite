@@ -14,14 +14,13 @@ module mpi_mcp_calculation_input
 
     type(indexed_mcp) :: indexed_input
 contains
-    subroutine open_calculation_mcp(core_subshell_count, maximum_blocks, block_labels, prefix, legacy_prefix)
+    subroutine open_calculation_mcp(core_subshell_count, maximum_blocks, block_labels, prefix)
         integer, intent(out) :: core_subshell_count
         integer, intent(in) :: maximum_blocks
         character(len=8), intent(out) :: block_labels(maximum_blocks)
         character(*), intent(in) :: prefix
-        character(*), optional, intent(in) :: legacy_prefix
 
-        call open_indexed_mcp_reader(indexed_input, prefix, maximum_blocks, legacy_prefix)
+        call open_indexed_mcp_reader(indexed_input, prefix, maximum_blocks)
         core_subshell_count = indexed_input%core_count
         symmetry_block_count = indexed_input%block_count
         max_mcp_file_multipole_rank = indexed_input%max_rank

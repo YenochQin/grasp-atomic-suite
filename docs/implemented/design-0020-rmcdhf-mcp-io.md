@@ -30,16 +30,15 @@ Zn I AS2 已完成目标 XFS 的矩阵分段及逐轮页驻留诊断。Cd I 已�
 - `rangular_mpi --timings timing.csv` 输出每 rank、块和通道的生成、排序及写出时间和记录数。
   当前生成器按块、通道排序，系数排序数组约占每条贡献 20 字节。生成端的临时记录、排序下标与
   块内稀疏位置使用有界的 32 位整数，到达上界时报告错误。全块非零数和三角容量按 64 位计算。
-- `rmcdhf_mpi --spin-angular-trace` 在各 rank 工作目录写 `S.spin-angular.io.csv`。`epoch` 随 EOL 密度权重更新递增。
+- `mcdhf_mpi --spin-angular-trace` 在各 rank 工作目录写 `S.spin-angular.io.csv`。`epoch` 随 EOL 密度权重更新递增。
   结构行记录本地稀疏块读取、行号数及字节。通道行记录读过或跳过的组、贡献数、字节和最大组。
   缓存行记录结构、收缩表、工作区估计和分配大小。阶段行记录矩阵装配、势系数构造、径向计算、
   归约、普通及追加更新、径向求解失败重试和每轮 SCF 墙钟。
 - 矩阵组装和密度收缩默认每个 rank 每批最多读 65,536 条贡献，每条 16 字节，合计 1 MiB。
-  小组和末批按实际条数读取。可通过 `--spin-angular-read-batch=` 指定 1 到 262,144 条（上限为 4 MiB），
-  旧参数名 `--mcp-read-batch=` 同样接受这一范围。
+  小组和末批按实际条数读取。可通过 `--spin-angular-read-batch=` 指定 1 到 262,144 条（上限为 4 MiB）。
 - `bytes_read` 计应用消费的逻辑记录或流内容，包括已消费的标签和目录，以字节表示。跳过的负载大小单列。设备和页缓存的流量需用目标系统计数器量测。
   矩阵已有的 barrier 和归约分别计时，归约耗时可包含等候较慢 rank 的时间。
-- `rmcdhf_mpi --spin-angular-verify` 在各 rank 工作目录写 `S.spin-angular.bits`，记录收缩和、DA/YA/XA 的标签和值、
+- `mcdhf_mpi --spin-angular-verify` 在各 rank 工作目录写 `S.spin-angular.bits`，记录收缩和、DA/YA/XA 的标签和值、
   矩阵、乘子及径向数组的 IEEE 64 位模式。性能对照时关闭此选项。
 
 ## 带目录格式第 1 版

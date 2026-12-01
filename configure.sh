@@ -5,8 +5,7 @@ build_directory="build"
 # The default command configures every retained ordinary application, including
 # wfn-estimate. Explicit options below may select a smaller or extended scope.
 cmake_args=(-DGRASP_BUILD_SERIAL_APPS=ON -DGRASP_ENABLE_MPI=ON
-            -DGRASP_JJ2LSJ_OPENMP=ON
-            -DGRASP_BUILD_CSFG=OFF)
+            -DGRASP_JJ2LSJ_OPENMP=ON)
 
 # Quote command arguments for the fish commands displayed to the user.
 fish_quote() {
@@ -36,8 +35,7 @@ show_next_steps() {
     fi
     if [[ $(cache_value GRASP_BUILD_SERIAL_APPS) == ON &&
           $(cache_value GRASP_ENABLE_MPI) == ON &&
-          $(cache_value GRASP_JJ2LSJ_OPENMP) == ON &&
-          $(cache_value GRASP_BUILD_CSFG) == OFF ]]; then
+          $(cache_value GRASP_JJ2LSJ_OPENMP) == ON ]]; then
         build_scope="ALL ENABLED PROGRAMS: serial + MPI + OpenMP"
         compile_description="Compile all enabled programs, including wfn-estimate"
     fi
@@ -98,11 +96,9 @@ Configure the supported serial, MPI and jj2lsj OpenMP programs.
 This includes wfn-estimate. Compilation is the next step shown after configuration.
 
 Usage: ./configure.sh [options] [-DNAME=VALUE ...]
-  --serial          Enable serial applications (already enabled by default)
   --no-serial       Explicitly omit ordinary serial applications, including wfn-estimate
   --no-mpi          Disable MPI programs (enabled by default)
   --no-openmp       Disable jj2lsj OpenMP support
-  --no-csfg         Compatibility option; CSFG source and targets have been removed
   --debug           Use a Debug build; default directory becomes build-debug
   --profile NAME    f2018-release (production), f2018-check or f2018-audit
   --build-dir PATH  Build directory (default: build); compatible caches are updated
@@ -141,9 +137,7 @@ while (($#)); do
         --debug) build_directory="build-debug"; cmake_args+=(-DCMAKE_BUILD_TYPE=Debug); shift ;;
         --pic) cmake_args+=(-DCMAKE_POSITION_INDEPENDENT_CODE=ON); shift ;;
         --no-mpi) cmake_args+=(-DGRASP_ENABLE_MPI=OFF); shift ;;
-        --serial) cmake_args+=(-DGRASP_BUILD_SERIAL_APPS=ON); shift ;;
         --no-serial) cmake_args+=(-DGRASP_BUILD_SERIAL_APPS=OFF); shift ;;
-        --no-csfg) cmake_args+=(-DGRASP_BUILD_CSFG=OFF); shift ;;
         --no-openmp) cmake_args+=(-DGRASP_JJ2LSJ_OPENMP=OFF); shift ;;
         --profile|--prefix|--build-dir)
             if (($# < 2)) || [[ -z "$2" ]]; then echo "Missing value for $1; see ./configure.sh --help" >&2; exit 2; fi

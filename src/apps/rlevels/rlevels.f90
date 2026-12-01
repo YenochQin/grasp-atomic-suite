@@ -5,7 +5,7 @@ program rlevels
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     use, intrinsic :: iso_fortran_env, only: error_unit, int64, iostat_end, output_unit, real64
     use mixing_file_format, only: mixing_file, open_mixing_input, next_mixing_block, read_mixing_levels
-    use calculation_state_files, only: read_state_entry, resolve_mixing_file, lsj_label_input_path
+    use calculation_state_files, only: read_state_entry, resolve_mixing_file, lsj_label_path
     use run_timer, only: begin_run_timer, finish_run_timer
     implicit none (type, external)
 
@@ -129,7 +129,7 @@ contains
         if (suffix > 0 .and. file_level_count > 0) then
             select case (name(suffix:))
             case ('.mix', '.cimix')
-                call read_labels(lsj_label_input_path(name(:suffix-1), name(suffix:) == '.cimix'), entries, blocks, with_labels)
+                call read_labels(lsj_label_path(name(:suffix-1), name(suffix:) == '.cimix'), entries, blocks, with_labels)
             end select
         end if
         used = file_end

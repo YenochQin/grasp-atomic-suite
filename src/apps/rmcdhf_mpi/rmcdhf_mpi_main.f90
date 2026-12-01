@@ -93,7 +93,7 @@ program rmcdhf_mpi_main
     if (mpi_rank == 0) call open_summary_file (trim(serial_io_directory)//"/"//files%scf_summary)
 
     call connect_mcp_files (closed_core_subshell_count, maximum_input_symmetry_blocks, block_labels, &
-        mpi_spin_angular_prefix(startup_directory, rank_scratch_root), trim(state)//".mpi")
+        mpi_spin_angular_prefix(startup_directory, rank_scratch_root))
     if(mpi_rank == 0) csf_descriptor_path = trim(serial_io_directory)//"/"//files%descriptors
     call load_csf_basis_data_mpi (csf_descriptor_path, core_subshell_count, block_labels)
     if (closed_core_subshell_count /= core_subshell_count) error stop "rmcdhf_mpi_main: closed-core subshell count mismatch"

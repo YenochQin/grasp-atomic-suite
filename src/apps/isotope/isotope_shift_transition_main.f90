@@ -1,7 +1,7 @@
 ! Combine two ISOTOPE state reports and nuclear data into a line isotope shift.
 program isotope_shift_transition_main
     ! Module dependencies
-    use calculation_state_files, only: read_state_pair, isotope_shift_input_path, lsj_label_input_path
+    use calculation_state_files, only: read_state_pair, isotope_shift_report_path, lsj_label_path
     use, intrinsic :: iso_fortran_env, only: int64, real64
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     use run_timer, only: begin_run_timer, finish_run_timer
@@ -210,10 +210,10 @@ program isotope_shift_transition_main
 
     ! Resolve the two state reports and the transition output path.
 
-    file5 = lsj_label_input_path(state1, ci == "y")
-    file6 = lsj_label_input_path(state2, ci == "y")
-    file1 = isotope_shift_input_path(state1, ci == "y")
-    file2 = isotope_shift_input_path(state2, ci == "y")
+    file5 = lsj_label_path(state1, ci == "y")
+    file6 = lsj_label_path(state2, ci == "y")
+    file1 = isotope_shift_report_path(state1, ci == "y")
+    file2 = isotope_shift_report_path(state2, ci == "y")
     if(ci=="y") then
         file3 = trim(state1)//"."//trim(state2)//".cifi"
     else
@@ -858,8 +858,6 @@ contains
 
         call next_report_line(input,name,"field factor units",record)
         record = adjustl(record)
-        ! Older abbreviated headings specify the first column only.
-        if (record == labels(1)) return
         do column=1,size(labels)
             position = index(record,trim(labels(column)))
             if (position /= 1) error stop "FICAL: expected "//trim(labels(column))//" in "//trim(name)

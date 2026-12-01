@@ -29,8 +29,9 @@ class MatrixWarningTests(unittest.TestCase):
             command = configure_command(case, Path("/build space"), Path("/compiler/gfortran-16"),
                                         Path("/mpi/fort"), Path("/mpi/exec"))
             for axis, flag in (("serial", "GRASP_BUILD_SERIAL_APPS"), ("mpi", "GRASP_ENABLE_MPI"),
-                               ("csfg", "GRASP_BUILD_CSFG"), ("openmp", "GRASP_JJ2LSJ_OPENMP")):
+                               ("openmp", "GRASP_JJ2LSJ_OPENMP")):
                 self.assertIn(f"-D{flag}={'ON' if case['features'][axis] else 'OFF'}", command)
+            self.assertFalse(any("GRASP_BUILD_CSFG" in arg for arg in command))
 
     def test_reviewed_baseline_covers_every_diagnostic_configuration(self) -> None:
         baseline = read_baseline(BASELINE)
