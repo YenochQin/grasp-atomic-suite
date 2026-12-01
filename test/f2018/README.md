@@ -266,15 +266,15 @@ are normalized, including the legacy seconds line following `Wall time:`. Warnin
 values and stop states remain significant. Every failure leaves a structured
 `comparison.json` and the available input/output logs.
 
-The comparison runs the serial `rmcdhf` solver in both builds.
+The comparison runs the serial `mcdhf` solver in both builds.
 Reference and candidate binary directories must be different. Their compiler,
 math library and flags still need independent verification; executable hashes
 are identities, not an automatic proof of matching build provenance.
 
 ## RCI Davidson storage paths
 
-The `f2018_rci_{sparse,disk}_serial` tests and the
-`f2018_rci_{sparse,dense,disk}_mpi_{1,2,4}` tests run the RCI block solver
+The `f2018_csfs-interact_{sparse,disk}_serial` tests and the
+`f2018_csfs-interact_{sparse,dense,disk}_mpi_{1,2,4}` tests run the RCI block solver
 on the same 12-column symmetric tridiagonal matrix. Each rank writes its
 own restart records. The fixture supplies a leading-block limit of three,
 uses a zero memory limit for disk, and stores explicit zero entries to select
@@ -285,7 +285,7 @@ against the analytic sine modes. The production applications pass limits of
 
 ## RCI restart records
 
-`rci_restart_serial` and `rci_restart_mpi_{1,2,4}` use `wfn-estimate` and
+`csfs-interact_restart_serial` and `csfs-interact_restart_mpi_{1,2,4}` use `wfn-estimate` and
 the production RCI writer to prepare a four-CSF block with two selected roots.
 Each test compares a fresh calculation, a restart with a complete matrix and
 a restart where one file ends cleanly before its matrix block. Each layout
@@ -300,5 +300,5 @@ The restart tests also recover partially written self-energy matrices with a
 nondefault orbital cutoff, reject a conflicting self-energy answer and reject
 legacy `R92RS2` headers. The two-rank case mixes shards from two cold runs on
 the same basis and checks that the failed restart preserves the original files.
-`f2018_rci_matrix_summary` checks the printed serial count and density at the
+`f2018_csfs-interact_matrix_summary` checks the printed serial count and density at the
 Zn I AS6 dimensions without allocating the matrix.

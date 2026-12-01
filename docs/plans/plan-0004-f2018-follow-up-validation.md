@@ -531,7 +531,7 @@ set suite_run (realpath (mktemp -d ../temp/tests/suite-f2018.XXXXXXXX))
 set -gx TMPDIR (realpath ../temp/tests)
 ./configure.sh --debug --profile f2018-check --build-dir "$suite_run/check" -DRCSFS_TEST_CLI="$RCSFS_TEST_CLI"
 cmake --build "$suite_run/check" --parallel 4
-ctest --test-dir "$suite_run/check" --no-tests=error --output-on-failure -R '^(f2018_linear_algebra_contracts|f2018_array_memory|f2018_davidson_contracts|state_workflow_(serial|mpi)|serial_mcp_identity|rci_restart_(serial|mpi_[124])|f2018_first_sweep_driver)$'
+ctest --test-dir "$suite_run/check" --no-tests=error --output-on-failure -R '^(f2018_linear_algebra_contracts|f2018_array_memory|f2018_davidson_contracts|state_workflow_(serial|mpi)|serial_mcp_identity|csfs-interact_restart_(serial|mpi_[124])|f2018_first_sweep_driver)$'
 ```
 
 完整配置验收按[上述触发条件](#剩余验收与执行顺序)运行。矩阵覆盖三种 profile，各有 serial、MPI 和 jj2lsj OpenMP 的八种组合。保留 `matrix-validate.json`、每个配置的 CTest 结果和严格配置的逐文件告警比对。某个组合单独通过时，按该组合报告。现行默认预算来自已审查的 `2224205d`。正式发布候选使用仓库默认预算运行 validate。[矩阵执行器](../../test/f2018/matrix.py) · [警告预算与测试范围](../../test/f2018/README.md)

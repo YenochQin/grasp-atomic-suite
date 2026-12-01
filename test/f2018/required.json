@@ -23,7 +23,7 @@
         "transition_rate_cutoff",
         "rdensity_natural_orbitals",
         "grasp_grid_patcher",
-        "f2018_rmcdhf_provenance",
+        "f2018_mcdhf_provenance",
         "jj2lsj_parallel_regression",
         "jj2lsj_stable_ranking",
         "jj2lsj_pointer_defaults",
@@ -37,7 +37,7 @@
         "jj2lsj_nonfinite_ranking",
         "jj2lsj_unique_io_build",
         "jj2lsj_unique_io",
-        "ris4_cache_serial",
+        "isotope_cache_serial",
         "standard_grasp_alternate_capacity",
         "f2018_linear_algebra_contracts",
         "f2018_blas_lapack_config",
@@ -50,16 +50,16 @@
         "f2018_acceptance_driver",
         "f2018_first_sweep_driver",
         "f2018_matrix_warnings_driver",
-        "f2018_ci_damping_rmcdhf",
-        "f2018_ci_zero_norm_rmcdhf",
+        "f2018_ci_damping_mcdhf",
+        "f2018_ci_zero_norm_mcdhf",
         "f2018_davidson_contracts",
         "f2018_davidson_early",
         "f2018_davidson_cluster",
         "f2018_interp_contracts",
         "f2018_rk_count",
-        "f2018_rci_breit_cutoff",
-        "f2018_weights_rmcdhf",
-        "f2018_weights_rmcdhf_mpi",
+        "f2018_csfs-interact_breit_cutoff",
+        "f2018_weights_mcdhf",
+        "f2018_weights_mcdhf_mpi",
         "f2018_input_precision",
         "rlevels_file_output",
         "fical_mixed_mass_shift_units"
@@ -93,18 +93,18 @@
         "radiative_transitions_serial",
         "radiative_transitions_phase",
         "rdensity_serial_regression",
-        "ris4_cache_reuse_serial",
-        "rwfnestimate_Ni_high_l",
-        "rwfnestimate_Zn_high_l",
-        "rwfnestimate_default_grid",
-        "rwfnestimate_header_input",
-        "f2018_rci_sparse_serial",
-        "f2018_rci_matrix_summary",
-        "f2018_rci_disk_serial",
-        "rci_restart_serial",
+        "isotope_cache_reuse_serial",
+        "wfn-estimate_Ni_high_l",
+        "wfn-estimate_Zn_high_l",
+        "wfn-estimate_default_grid",
+        "wfn-estimate_header_input",
+        "f2018_csfs-interact_sparse_serial",
+        "f2018_csfs-interact_matrix_summary",
+        "f2018_csfs-interact_disk_serial",
+        "csfs-interact_restart_serial",
         "serial_mcp_identity",
         "csf_descriptor_input",
-        "rangular_version_comparison"
+        "spin-angular_version_comparison"
       ]
     },
     {
@@ -130,21 +130,21 @@
         "isotope_shifts_mpi",
         "lande_factors_mpi",
         "radiative_transitions_mpi",
-        "rangular_mpi_descriptors",
+        "spin-angular_mpi_descriptors",
         "grasp_mpi_local_sparse",
         "f2018_mixing_output_mpi",
-        "f2018_rci_sparse_mpi_1",
-        "f2018_rci_dense_mpi_1",
-        "f2018_rci_disk_mpi_1",
-        "f2018_rci_sparse_mpi_2",
-        "f2018_rci_dense_mpi_2",
-        "f2018_rci_disk_mpi_2",
-        "f2018_rci_sparse_mpi_4",
-        "f2018_rci_dense_mpi_4",
-        "f2018_rci_disk_mpi_4",
+        "f2018_csfs-interact_sparse_mpi_1",
+        "f2018_csfs-interact_dense_mpi_1",
+        "f2018_csfs-interact_disk_mpi_1",
+        "f2018_csfs-interact_sparse_mpi_2",
+        "f2018_csfs-interact_dense_mpi_2",
+        "f2018_csfs-interact_disk_mpi_2",
+        "f2018_csfs-interact_sparse_mpi_4",
+        "f2018_csfs-interact_dense_mpi_4",
+        "f2018_csfs-interact_disk_mpi_4",
         "f2018_breit_radial_mpi",
         "f2018_worker_output",
-        "ris4_cache_mpi",
+        "isotope_cache_mpi",
         "f2018_mpi_contracts_1",
         "f2018_mpi_contracts_2",
         "f2018_mpi_contracts_4",
@@ -168,23 +168,23 @@
         "rdensity_mpi_1",
         "rdensity_mpi_2",
         "rdensity_mpi_4",
-        "rangular_pair_coefficients",
-        "rci_restart_mpi_1",
-        "rci_restart_mpi_2",
-        "rci_restart_mpi_4"
+        "spin-angular_pair_coefficients",
+        "csfs-interact_restart_mpi_1",
+        "csfs-interact_restart_mpi_2",
+        "csfs-interact_restart_mpi_4"
       ]
     },
     {
-      "name": "ci_rmcdhf_mpi",
+      "name": "ci_mcdhf_mpi",
       "requires": [
         "mpi"
       ],
       "targets": [],
       "tests": [
-        "f2018_ci_damping_rmcdhf_mpi_1",
-        "f2018_ci_damping_rmcdhf_mpi_2",
-        "f2018_ci_damping_rmcdhf_mpi_4",
-        "f2018_ci_zero_norm_rmcdhf_mpi"
+        "f2018_ci_damping_mcdhf_mpi_1",
+        "f2018_ci_damping_mcdhf_mpi_2",
+        "f2018_ci_damping_mcdhf_mpi_4",
+        "f2018_ci_zero_norm_mcdhf_mpi"
       ]
     },
     {
@@ -193,11 +193,11 @@
         "serial"
       ],
       "targets": [
-        "test.mcp_io_rmcdhf",
+        "test.mcp_io_mcdhf",
         "test.csf_record_biorthtransform"
       ],
       "tests": [
-        "f2018_mcp_io_rmcdhf",
+        "f2018_mcp_io_mcdhf",
         "f2018_csf_record_biorthtransform"
       ]
     },
