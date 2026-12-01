@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "previous_manifest_sha256": "12a9eb9e1988e13ddc61ca78b99fded0d074f40475c7599a36ccc372a0808f9c",
+  "note": "Use descriptive spin-angular coefficient filenames, command-line options, and diagnostics.",
+  "files": {
+    "src/appl/rmcdhf/setcof.f90": {
+      "before_suite_sha256": "99af9983c00262dfd692c3e551ec6a7294e8d0c653cba8efef3b9adb33fcc1a5",
+      "after_suite_sha256": "b8bd68f56e382a8220ee057a5588ab2560f4ff7864cc4e89c2bc9e8fd305c26a"
+    },
+    "src/appl/rmcdhf/setmcp.f90": {
+      "before_suite_sha256": "779c62a70f4b9b071e2d10dfd17b7ee0d0578be71914dc9f068694cc3c58c4aa",
+      "after_suite_sha256": "599060b3dbb398a60ff0ebfa03522630d21fa4854da3f4dcb77673234675a797"
+    },
+    "src/appl/rmcdhf/getscd.f90": {
+      "before_suite_sha256": "817a7677545fcfc1378ae11c2616a48e60cd2d2e193b60b0e5988e4fb486c0b4",
+      "after_suite_sha256": "ace6604b532f968a702237640eefa5d15635ba4e091e37d0e2d2f72290815196"
+    },
+    "src/appl/rmcdhf/rscfvu.f90": {
+      "before_suite_sha256": "1135c19b97f10ea870868656eeeea9712dc6e942ba1db42d69a137212eb4c31d",
+      "after_suite_sha256": "dc90957f834c92bc364613089eaa1eac6096775233bdc90e70de923a2fcb7833"
+    },
+    "src/apps/rmcdhf_mpi/mcp_density_contractions.f90": {
+      "before_suite_sha256": "9fa2188d5518f9044c4ed8fe90b007b5655124645d7c962c36d90a4822d2a540",
+      "after_suite_sha256": "991222a7723b55ed510d12463eaf5c287f37a4486166a75e1bd0ef57fed607ea"
+    },
+    "src/appl/rmcdhf_mpi/getscdmpi.f90": {
+      "before_suite_sha256": "12260fdfd9ae320e09389464ed84d9bbc518ed05b16d2dd3df41435f12aa0d66",
+      "after_suite_sha256": "f3615f3efbb078550ceb89b9ba7e74642073867afd3748d1c9f9a8450ac81f44"
+    },
+    "src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90": {
+      "before_suite_sha256": "4ca0ce8b64da73d70e8a14d2260681a062fc93ec89e7ef2d99633015d3e2771f",
+      "after_suite_sha256": "f32144b82c198a37f3666974b1c229459cfd4ce26e090bdd61736c65c5f8e81f"
+    },
+    "src/appl/rmcdhf_mpi/rscfmpivu.f90": {
+      "before_suite_sha256": "6f1112d3822c904ec9f063c8e089a5e6aa6072f9532cb36a45bb15e0b8acb2f4",
+      "after_suite_sha256": "942f32357702bc7a5f7334289376d30fd6550895b61678cb94d5b33fbd01a845"
+    }
+  }
+}

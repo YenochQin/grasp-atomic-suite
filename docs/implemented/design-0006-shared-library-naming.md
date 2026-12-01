@@ -13,7 +13,7 @@
 
 每个 `.f90` 文件定义一个同名模块。文件名和模块名使用小写 snake_case，按数据或功能命名。
 `*_state` 表示计算过程维护的状态，`*_workspace` 表示可反复使用的工作区，`*_table` 表示按索引访问的数据。
-保留 CSF、SCF、MCP、RCI、QED 和 jj/LSJ 等领域缩写。
+保留 CSF、SCF、RCI、QED 和 jj/LSJ 等领域缩写。当前面向用户的角系数数据名称为“自旋角系数”。
 
 安装路径中的 `<prefix>` 指 CMake 配置时设置的 `CMAKE_INSTALL_PREFIX`。
 
@@ -91,10 +91,10 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 | `lic13_C.f90` | `lic13_c` | [`radial_derivative_stencil`](../../src/lib/grasp_shared/radial_derivative_stencil.f90) | Matrix of coefficients for the radial derivative stencil |
 | `linear_algebra_interfaces.f90` | `suite_linear_algebra` | [`blas_lapack_interfaces`](../../src/lib/grasp_shared/blas_lapack_interfaces.f90) | Explicit interfaces for external BLAS and LAPACK routines |
 | `m_C.f90` | `m_c` | [`csf_pair_angular_state`](../../src/lib/grasp_shared/csf_pair_angular_state.f90) | Bra/ket occupations and couplings plus peel/core orbital lists |
-| `mcp_C.f90` | `mcp_c` | [`mcp_generation_options`](../../src/lib/rangular_support/mcp_generation_options.f90) | Maximum Coulomb multipole rank and MCP generation options |
-| `mcpa_C.f90` | `mcpa_c` | [`mcp_file_metadata`](../../src/lib/grasp_shared/mcp_file_metadata.f90) | Maximum multipole rank in the MCP files |
-| `mcpb_C.f90` | `mcpb_c` | [`rmcdhf_mcp_options`](../../src/lib/grasp_shared/rmcdhf_mcp_options.f90) | MCP diagonal and first-order settings for RMCDHF |
-| `mcpdata_C.f90` | `mcpdata_c` | [`mcp_coefficient_storage`](../../src/lib/biorthogonal_common/mcp_coefficient_storage.f90) | MCP coefficients, CSF pairs, and integral indices |
+| `mcp_C.f90` | `mcp_c` | [`mcp_generation_options`](../../src/lib/rangular_support/mcp_generation_options.f90) | Maximum Coulomb multipole rank and spin-angular generation options |
+| `mcpa_C.f90` | `mcpa_c` | [`mcp_file_metadata`](../../src/lib/grasp_shared/mcp_file_metadata.f90) | Maximum multipole rank in the spin-angular files |
+| `mcpb_C.f90` | `mcpb_c` | [`rmcdhf_mcp_options`](../../src/lib/grasp_shared/rmcdhf_mcp_options.f90) | spin-angular diagonal and first-order settings for RMCDHF |
+| `mcpdata_C.f90` | `mcpdata_c` | [`mcp_coefficient_storage`](../../src/lib/biorthogonal_common/mcp_coefficient_storage.f90) | spin-angular coefficients, CSF pairs, and integral indices |
 | `memory_man.f90` | `memory_man` | [`array_memory_management`](../../src/lib/grasp_shared/array_memory_management.f90) | Allocation, resizing, and deallocation wrappers |
 | `mtjj2_C.f90` | `mtjj2_c` | [`high_j_subshell_term_data`](../../src/lib/grasp_shared/high_j_subshell_term_data.f90) | Subshell term data for twice-j values 9 and 11 |
 | `mtjj_C.f90` | `mtjj_c` | [`subshell_term_multiplicities`](../../src/lib/grasp_shared/subshell_term_multiplicities.f90) | Multiplicity data for jj-coupled subshell terms |
@@ -103,7 +103,6 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 | `node_C.f90` | `node_c` | [`expected_orbital_nodes`](../../src/lib/grasp_shared/expected_orbital_nodes.f90) | Expected radial node count per orbital |
 | `npar_C.f90` | `npar_c` | [`nuclear_model_parameters_state`](../../src/lib/grasp_shared/nuclear_model_parameters_state.f90) | Parameters of the nuclear charge model |
 | `npar_C.f90` | `nsmdat_c` | [`isotope_properties`](../../src/lib/grasp_shared/isotope_properties.f90) | Nuclear spin, moments, and isotope property factors |
-| `npol_C.f90` | `npol_c` | [`nuclear_polarization_state`](../../src/lib/grasp_shared/nuclear_polarization_state.f90) | Nuclear polarization configuration and published radial potentials |
 | `npot_C.f90` | `npot_c` | [`nuclear_potential_state`](../../src/lib/grasp_shared/nuclear_potential_state.f90) | Nuclear Coulomb potential array and Fermi radius index |
 | `offd_C.f90` | `offd_c` | [`transition_off_diagonal_flags`](../../src/lib/grasp_shared/transition_off_diagonal_flags.f90) | Off-diagonal transition calculation switches |
 | `orb_C.f90` | `orb_c` | [`orbital_csf_basis`](../../src/lib/grasp_shared/orbital_csf_basis.f90) | Orbital quantum numbers, energies, and CSF occupations |

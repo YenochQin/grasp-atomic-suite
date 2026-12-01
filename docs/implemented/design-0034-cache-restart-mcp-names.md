@@ -1,7 +1,7 @@
-# 角缓存、RCI 重启和 MCP 文件命名
+# 角缓存、RCI 重启和自旋角系数文件命名
 
 依据 [Suite 文件依赖核查](../reviews/evidence-0033-output-file-formats.md#后续迁移顺序) 的第 3 项实施。
-下表中 `S` 是状态名，`A`、`B` 是按输入顺序排列的初末态。MPI 文件仍由各 rank 在原工作目录中访问。
+下表中 `S` 是状态名，`A`、`B` 是按输入顺序排列的初末态。`RRR` 是至少三位的全局 MPI rank 编号。
 
 | 用途 | 原文件名 | 现行文件名 | 复用和恢复条件 |
 | --- | --- | --- | --- |
@@ -9,29 +9,32 @@
 | 辐射跃迁角系数 | `A.B.±nT` | `L.A.B.rtransition.eN.angular.cache` 或 `L.A.B.rtransition.mN.angular.cache` | 保留原路径中的初态名字节数 `L`，例如 `4.left.right.rtransition.e1.angular.cache`。校验有序的基组摘要、电或磁多极算符、J 筛选、现有块头及 rank 布局。 |
 | 同位素位移角系数 | `S.IOB`、`S.ITB` | `S.isotope.one-body.angular.cache`、`S.isotope.two-body.angular.cache` | 校验基组摘要、一体或二体算符、轨道标签基数和筛选阈值。串行和 MPI 共用完整缓存。 |
 | jj–LSJ 变换 | `S.lsj.T` | `S.lsj.transform.cache` | 顺序回读，校验 V3 描述符 SHA-256、d 壳层约定、块元数据、每块实际保留的 jj-CSF 行和完成记录。重新生成旧缓存。 |
-| 串行 RCI 重启 | `rci.res` | `S.rci.restart` | 核对 `R92RS3` 的基组计数和 V3 描述符 SHA-256 后，恢复核模型、Hamiltonian 选项、自能截止、网格和轨道、稀疏矩阵及 Breit 位移。 |
-| MPI RCI 重启 | `rciRRR.res` | `S.rci.rankRRR.restart` | 每份 `R92RS3` 分片均核对基组身份和共同的冷启动批次，并要求相同的 rank 数和分片布局。rank 编号至少三位。 |
-| 串行 MCP | `mcp.30`、`mcp.31`、`mcp.(32+k)` | `S.mcp.30`、`S.mcp.31`、`S.mcp.(32+k)` | `rangular` 写出稀疏结构及 T/V 通道，`rmcdhf` 和 `rmcdhf_mem` 读取同一状态的整组顺序无格式文件。 |
-| MPI MCP | `mcp.mcpidx` | `S.mpi.mcpidx` | `rangular_mpi` 发布的 `GMCPIDX1` 分片继续用基组摘要、写出批次、rank 布局和 `MCPDONE1` 校验。两种 MPI 求解器使用同一个命名契约。 |
+| 串行 RCI 重启 | `rci.res` | `S.rci.restart` | 核对 `R92RS3` 的基组计数和 V3 描述符 SHA-256 后，恢复保存的自能截断、核模型、Hamiltonian 选项、径向网格与轨道、稀疏矩阵及 Breit 位移。 |
+| MPI RCI 重启 | `rciRRR.res` | `S.rci.rankRRR.restart` | 所有 `R92RS3` 分片均核对基组身份和同一冷启动运行标识，并要求相同的 rank 数和分片布局。rank 编号至少三位。 |
+| 串行自旋角系数 | `S.spin-angular.NN`、`S.mcp.NN` | `spin-angular.30`、`spin-angular.31`、`spin-angular.(32+k)` | 每个工作目录复用同一组文件。`rangular` 写出稀疏结构及 T/V 通道，`rmcdhf` 核对基组后读取整组通道。 |
+| MPI 自旋角系数 | `RRR/S.mpi.spin-angular-index`、`RRR/S.mpi.mcpidx` | `mpi_tmp/mpi_RRR.spin-angular-index` | 各 rank 在配置的临时根目录发布自己的完成分片。`rmcdhf_mpi` 核对分片的基组摘要、写出批次和 rank 布局。 |
+
+自旋角系数（spin-angular coefficients）是组态态函数之间用于构造哈密顿矩阵的一体和二体角系数。旧版 GRASP 使用程序名 `MCP` 指代这组数据。串行求解器优先读取 `spin-angular.30` 所属的整套通道；缺少该结构文件时，按状态名查找上一版命名的通道。所有 MPI rank 都找不到平铺分片时，求解器按状态名读取编号子目录中的旧分片。
+
+在同一目录接着计算另一个基组时，先运行对应的角系数生成器。并行运行的作业各自使用独立的工作目录和 MPI 临时根目录。MPI 编号子目录仍用于排序临时文件、诊断日志和 RCI 续算文件。旧版 `--mcp-trace`、`--mcp-verify` 和 `--mcp-read-batch=` 仍可用于现有作业脚本。
 
 旧角缓存缺席时，双正交、跃迁和 RIS4 走原有重算路径。基于相同记录格式、匹配输入和运行条件的缓存，
 也可按表复制到新路径，让现有校验决定能否复用。旧跃迁名中，符号是算符宇称，
 电多极为 `(-1)^N`，磁多极为 `(-1)^(N+1)`。
 
-用原有输入冷启动 RCI 可从 `R92RES` 或 `R92RS2` 迁移到 `R92RS3`。旧格式缺少重建矩阵所需的自能截止和 MPI 写出批次。
-新格式第二条顺序无格式记录依次保存四个基组计数、自能截止（默认整数，−1 表示关闭，0–8 表示开启）、
-两个 64 位整数构成的批次标识（串行为零，MPI 由 rank 0 生成并广播）和 64 字符的描述符摘要。
-完整与部分续算均沿用保存的自能截止，原有自能开关应答必须与保存值一致。续算要求原 V3 描述符、
+旧 `R92RES` 文件缺少基组摘要，`R92RS2` 文件缺少自能截断和运行标识。这两种文件都需要以原有输入冷启动 RCI，生成 `R92RS3` 文件。
+新格式将 64 字符摘要追加到第二条顺序无格式记录的四个计数字段之后。续算要求原 V3 描述符、
 相同的顺序记录 ABI 和完整的 MPI 分片集合。[RCI 续算记录](../../src/lib/rci_common/rci_restart_records.f90)
 
-旧 MCP 文件可在确认原计算状态及运行条件后复制到新名。串行 MCP 迁移要求原始 CSF 顺序及
-相同的顺序记录 ABI，MPI MCP 要复制整套 rank 文件。旧 MPI 顺序通道应由当前 `rangular_mpi` 重新生成。
-生产程序按状态名打开文件。MCP 比较工具仍可读取旧归档，并允许用 `--state` 和
-`--candidate-state` 从各自目录选取状态。 [MCP 比较工具](design-0024-mcp-compare.md)
+串行自旋角系数的每个通道均使用 `MC2` 公共头，记录自身通道号和已验证的 V3 Parquet SHA-256。
+旧 `MCP` 公共头缺少身份字段，升级后须用原描述符和相互作用选项运行 `rangular` 重新生成整套通道。
+已有 `GMCPIDX1` 文件按原进程布局整套迁移；旧 MPI 顺序通道由当前 `rangular_mpi` 重新生成。
+自旋角系数比较工具仍可读取旧归档，并允许用 `--state` 和
+`--candidate-state` 从各自目录选取状态。 [自旋角系数比较工具](design-0024-mcp-compare.md)
 
 JJ2LSJ 的 `LSJTRN02` 文件先写基组身份和块头，再按计算顺序写块编号、保留行掩码及原有
 `(jj 行, LS 行, 系数)` 记录，末尾写 `LSJDONE1`。回读要求相同的块序列和保留行。
-变换系数可用于同一基组中满足这些条件的混合向量。带目录的随机读取仍由 MPI MCP 提供。
+变换系数可用于同一基组中满足这些条件的混合向量。带目录的随机读取仍由 MPI 自旋角系数提供。
 
-`rmcdhf_mpi --mcp-trace` 和 `--mcp-verify` 分别写出 `S.mcp.io.csv`、`S.mcp.bits`。
-[MPI MCP 格式和诊断](design-0020-rmcdhf-mcp-io.md)
+`rmcdhf_mpi --spin-angular-trace` 和 `--spin-angular-verify` 分别写出 `S.spin-angular.io.csv`、`S.spin-angular.bits`。
+[MPI 自旋角系数格式和诊断](design-0020-rmcdhf-mcp-io.md)

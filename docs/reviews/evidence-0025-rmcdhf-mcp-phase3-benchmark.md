@@ -4,7 +4,7 @@
 XFS/NVMe 上完成了作业 14 的全 SCF 对照和作业 15 的势系数分段对照。两次均观察到
 全 SCF 加速，冷态全 SCF 实际读盘量增加 2.37%。本机用 8 ranks 在同一块 NVMe 上的 Btrfs 和 XFS
 分别复跑了矩阵分段对照。两种配置都复现了稳定的墙钟收益，冷态读盘差值在各次配对之间变动。
-[阶段 3 结项记录](../archive/plan-0005-rmcdhf-mcp-production-io.md) · [实施过程与证据索引](../plans/2026-11-23-plan-0005-rmcdhf-mcp-phase3.md)
+[阶段 3 结项记录](../archive/plan-0005-rmcdhf-mcp-production-io.md) · [复跑入口与归档位置](#换机与继续测量)
 
 ## 两套基准的代码边界
 
@@ -240,16 +240,29 @@ C 在首轮的八个 ranks 上都于第一次势系数调用发生读盘，共 3
 
 ## 换机与继续测量
 
-工作区 `temp/suite-dev-test/rmcdhf-mcp-phase3-handoff/` 归档了作业 14、15 的结果和矩阵分段包。
-同目录下的 `stage3-cache-epoch-external-kit.tar.gz` 提供逐轮页驻留诊断及校验文件。
-本机的摘要、逐 rank CSV、日志及 `.mix`、`.wfn` 归档在 `temp/suite-dev-test/rmcdhf-mcp-local/`。
-追加两组的结果目录包含 `paired-summary.json`，记录首组与追加组原摘要的 SHA-256、每组差值和中位数。
-本机 XFS 的结果目录包含 `filesystem-comparison.json`，附两种挂载配置的逐组读量、中位数和原始摘要哈希。
-原始 MCP 分片保存在各自的工作盘。换机时携带测试包和校验文件，按包内说明加载对应编译器、MPI 和 BLAS/LAPACK。
+两份交接包均附 SHA-256 校验文件，使用原样的六份 Zn I AS2 输入。换机时带上交接包及校验文件，在独立工作目录
+解包，并按包内说明加载 GNU Fortran 16、MPI、BLAS/LAPACK 和 Python 3.11 以上版本。
 
-1. 在目标服务器的独立工作目录解包矩阵分段包。先加载 GNU Fortran 16、MPI、BLAS/LAPACK 和
-   Python 3.11 以上版本，按包内 `SLURM.md` 用单节点 48 ranks 启动。每次运行从作业 ID 取得唯一输出目录。
-2. 取回 `status` 为 `passed` 的 `summary.json`，检查缓存驻留和数值输出，再用首次矩阵、后续矩阵、
-   势系数与其余 SCF 窗口定位冷态差异。
-3. 完成目标文件系统的读盘验收时，选用 A 在势系数构造阶段确实读盘的代表算例。B 的旧格式流式收缩构建需另行找回，
-   以隔离收缩复用与目录格式各自的收益。单 rank 内存目标以及生成、复用成本仍需与目标作业配置核对。
+| 用途 | 交接包 | 运行与核对 |
+| --- | --- | --- |
+| 矩阵分段性能对照 | `stage3-matrix-external-kit.tar.gz` | 用 `build.fish` 导入外部 Rust 静态库，按 `SLURM.md` 在目标盘用单节点 48 ranks 复跑冷、热配对。每次运行按作业 ID 单独保存结果。确认 `summary.json` 的 `status` 为 `passed`，核查缓存驻留及数值输出，再对照首次矩阵、后续矩阵、势系数及其余 SCF 窗口的读量和墙钟。 |
+| 逐轮页驻留诊断 | `stage3-cache-epoch-external-kit.tar.gz` | 本机用 `run-local.fish` 指定工作盘和归档目录，服务器按 `SLURM.md` 分别提交冷态和热态作业。用 `summary.json` 的 `mcp_cache_samples.epochs` 与原始 `mcp-cache.csv` 核对每轮读量及其与 `scf-perf.csv` 的势系数窗口合计。 |
+
+正式性能计时使用矩阵分段包，页驻留诊断单独运行。将探针的 `timestamp_ns` 与外部采样的 UTC 时间对齐，按同一
+采样窗口对进程和设备的累计读量取差。目标 XFS 后续的矩阵分段、Cd I 读盘对照、完整收敛和内存配额验收已汇总。
+[阶段 3 验收结果](../archive/plan-0005-rmcdhf-mcp-production-io.md#阶段-3-验收结果)
+
+### 原始摘要与归档位置
+
+下表沿用 2026-11-23 交接时记录的路径，均相对于父工作区。两份交接包及校验文件与服务器摘要记录在同一目录。
+本机 `temp` 归档还包含逐 rank CSV、日志及 `.mix`、`.wfn`，原始 MCP 分片位于各自的工作盘。
+
+| 证据 | 交接时的归档位置 |
+| --- | --- |
+| 服务器作业 14、15 的最终摘要及交接包 | `temp/suite-dev-test/rmcdhf-mcp-phase3-handoff/` 下的 `summary-14.json` 和 `summary-potential-15-server.json` |
+| 本机 Btrfs 三组冷、热配对 | `temp/suite-dev-test/rmcdhf-mcp-local/mcp-repeat-20261123-201558/paired-summary.json`，含首组和补测原摘要的 SHA-256、每组差值和中位数 |
+| 本机同盘 XFS/Btrfs 对照 | `temp/suite-dev-test/rmcdhf-mcp-local/mcp-xfs-20261123-212053/filesystem-comparison.json`，含两种挂载配置的逐组读量、中位数和原始摘要哈希，同目录留有缓存检查失败和续跑记录 |
+| 本机首次页驻留诊断 | `temp/suite-dev-test/rmcdhf-mcp-local/mcp-cache-20261123-221704-377174/summary.json` |
+| 本机逐轮页驻留诊断 | `temp/suite-dev-test/rmcdhf-mcp-local/mcp-cache-epoch-20261123-223449-392471/summary.json` |
+
+另有一份已核对的作业 14 摘要副本，位于 `temp/rmcdhf-mcp-phase3/summary-14.json`。

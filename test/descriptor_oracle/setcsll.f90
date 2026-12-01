@@ -5,7 +5,7 @@ module setcsll_i
 contains
 !***********************************************************************
       subroutine setcsll(nunit, name, nblkin, nblock, ncfblk, ncftot, idblk)
-      use, intrinsic :: iso_fortran_env, only: output_unit
+      use, intrinsic :: iso_fortran_env, only: output_unit, iostat_end
 !
 !  Open, read name file to get nblock, ncfblk(), idblk(), ncftot
 !
@@ -64,7 +64,8 @@ contains
 ! Skip next 4 records
 
       do i = 1, 4
-         read (nunit, *)
+         read (nunit, *, iostat=ios)
+         if (ios /= 0) error stop "Incomplete CSF text header"
       end do
 
 ! Determine the number of blocks in this file
@@ -75,7 +76,9 @@ contains
       ios = 0
       do while(ios == 0)
          read (nunit, "(1A2)", iostat=ios) ch
-         if (ch==" *" .or. ios/=0) then
+         if (ios /= 0 .and. ios /= iostat_end) error stop "Unreadable CSF text record"
+         if (ios == iostat_end) ch = " *"
+         if (ch==" *") then
             !.. a new block has been found
             nblock = nblock + 1
             write (output_unit, *) "Block ", nblock, ",  ncf = ", ncsf
@@ -84,14 +87,18 @@ contains
                write (output_unit, *) "Maximum allowed is ", nblkin
                stop
             end if
+            if (ncsf == 0) error stop "Empty CSF text block"
             i = len_trim(line3)
-            idblk(nblock) = line3(i-4:i)
+            idblk(nblock) = line3(max(1,i-4):i)
             ncfblk(nblock) = ncsf
             ncsf = 0
             if (ios == 0) cycle
          else
-            read (nunit, *)
-            read (nunit, "(A)") line3
+            read (nunit, *, iostat=ios)
+            if (ios /= 0) error stop "Incomplete CSF text record"
+            read (nunit, "(A)", iostat=ios) line3
+            if (ios /= 0) error stop "Incomplete CSF text record"
+            if (len_trim(line3) == 0) error stop "Missing CSF parity record"
             ncsf = ncsf + 1
          end if
       end do

@@ -1,4 +1,4 @@
-EXE=rmcdhf_mpi
+EXE=mcdhf_mpi
 LIBRARIES="rmcdhf_common davidson_eigensolver grasp_mpi core grasp_shared"
 LAPACK=true
 ISMPI=true

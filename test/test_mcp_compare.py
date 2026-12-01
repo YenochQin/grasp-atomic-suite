@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 try:
-    import mcp_compare as mcp
+    import spin_angular_compare as mcp
 except ModuleNotFoundError as exc:
     if exc.name and exc.name.split(".")[0] == "numpy":
         print("SKIP: MCP parser tests require NumPy", file=sys.stderr)
@@ -53,6 +53,7 @@ def fixture(
     bad_column: bool = False,
     bad_count: bool = False,
     bad_endpoint: bool = False,
+    basis_id: bytes | None = None,
 ) -> None:
     root.mkdir()
     (root / "rcsf.inp").write_text("same CSFs and orbitals\n", encoding="ascii")
@@ -81,18 +82,17 @@ def fixture(
 
     for rank in range(ranks):
         stem = "mcp" if ranks == 1 else f"mcp{rank:03d}"
-        common = (
-            record(b"MCP" + ints(2, rank, ranks))
-            + record(ints(2, 4, 4))
-            + record(ints(0, 0, 0))
-        )
+        def common(unit: int) -> bytes:
+            tag = b"MCP" if basis_id is None else b"MC2"
+            identity = b"" if basis_id is None else ints(unit) + basis_id
+            return record(tag + ints(2, rank, ranks)) + record(ints(2, 4, 4) + identity) + record(ints(0, 0, 0))
         structure = (
             record(ints(0, 2, 1))
             + record(ints(3, 1))
             + record(b"   0+      1+   ")
-            + common
+            + common(30)
         )
-        outputs = {unit: common for unit in (31, 32, 33)}
+        outputs = {unit: common(unit) for unit in (31, 32, 33)}
         for block, ncf in ((1, 3), (2, 1)):
             pairs, ends = [], []
             for column in range(rank + 1, ncf + 1, ranks):
@@ -183,7 +183,7 @@ class MCPTests(unittest.TestCase):
         for channel in list(self.left.glob("mcp.[0-9][0-9]")):
             shutil.copyfile(channel, channel.with_name(f"triplet.a.{channel.name}"))
             channel.rename(channel.with_name(f"triplet.b.{channel.name}"))
-        with self.assertRaisesRegex(mcp.MCPError, "multiple MCP sets"):
+        with self.assertRaisesRegex(mcp.SpinAngularError, "multiple spin-angular datasets"):
             mcp.Dataset(self.left)
         code, _, errors = self.run_cli(
             "compare", str(self.left), str(self.left), "--state", "triplet.a",
@@ -241,7 +241,7 @@ class MCPTests(unittest.TestCase):
         for kwargs in cases:
             with self.subTest(kwargs=kwargs):
                 fixture(self.right, **kwargs)
-                with self.assertRaises(mcp.MCPError):
+                with self.assertRaises(mcp.SpinAngularError):
                     mcp.inspect(mcp.Dataset(self.right), KEY)
                 shutil.rmtree(self.right)
 
@@ -252,7 +252,7 @@ class MCPTests(unittest.TestCase):
             original = path.read_bytes()
             for bad in (original[:-1], original + b"extra"):
                 path.write_bytes(bad)
-                with self.assertRaises(mcp.MCPError):
+                with self.assertRaises(mcp.SpinAngularError):
                     mcp.inspect(mcp.Dataset(self.right), KEY)
             path.write_bytes(original)
 
@@ -261,28 +261,28 @@ class MCPTests(unittest.TestCase):
         data = bytearray(path.read_bytes())
         struct.pack_into("<i", data, 19, -15)
         path.write_bytes(data)
-        with self.assertRaises(mcp.MCPError):
+        with self.assertRaises(mcp.SpinAngularError):
             mcp.inspect(mcp.Dataset(self.left), KEY)
 
     def test_file_completeness(self) -> None:
         fixture(self.right, ranks=2)
         (self.right / "mcp001.33").unlink()
-        with self.assertRaisesRegex(mcp.MCPError, "file set"):
+        with self.assertRaisesRegex(mcp.SpinAngularError, "file set"):
             mcp.Dataset(self.right)
         for p in self.right.glob("mcp001.*"):
             p.unlink()
-        with self.assertRaisesRegex(mcp.MCPError, "MPI ranks"):
+        with self.assertRaisesRegex(mcp.SpinAngularError, "MPI ranks"):
             mcp.Dataset(self.right)
 
     def test_extra_and_mixed_files(self) -> None:
         fixture(self.right)
         extra = self.right / "mcp.34"
         extra.write_bytes(b"stale")
-        with self.assertRaisesRegex(mcp.MCPError, "file set"):
+        with self.assertRaisesRegex(mcp.SpinAngularError, "file set"):
             mcp.Dataset(self.right)
         extra.unlink()
         shutil.copyfile(self.right / "mcp.30", self.right / "mcp000.30")
-        with self.assertRaisesRegex(mcp.MCPError, "mixed"):
+        with self.assertRaisesRegex(mcp.SpinAngularError, "mixed"):
             mcp.Dataset(self.right)
 
     def test_identity_is_checked(self) -> None:
@@ -305,6 +305,19 @@ class MCPTests(unittest.TestCase):
             )[0],
             2,
         )
+
+    def test_stored_serial_basis_identity(self) -> None:
+        fixture(self.right, basis_id=b"a" * 64, endian=">", integer=8, marker=8)
+        self.assertEqual(self.compare()["status"], "equal")  # Archived MCP vs MC2.
+        other = self.root / "other"
+        fixture(other, basis_id=b"b" * 64)
+        self.assertEqual(self.run_cli("compare", str(self.right), str(other), "--assume-same-csfs")[0], 2)
+        (self.right / "rcsf.inp").unlink()
+        code, out, _ = self.run_cli("compare", str(self.right), str(self.right))
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["csf_identity"]["sha256"], "a" * 64)
+        (other / "mcp.32").write_bytes((self.right / "mcp.32").read_bytes())
+        self.assertEqual(self.run_cli("inspect", str(other))[0], 2)
 
     def test_cli_reports_and_dump(self) -> None:
         fixture(self.right, terms=TERMS[:-1])
@@ -340,7 +353,7 @@ class MCPTests(unittest.TestCase):
         self.assertEqual(self.compare()["differences"][0]["type"], "metadata")
         path = self.right / "mcp.33"
         path.write_bytes(path.read_bytes()[:-1])
-        with self.assertRaises(mcp.MCPError):
+        with self.assertRaises(mcp.SpinAngularError):
             self.compare()
 
     def test_tolerance_validation(self) -> None:

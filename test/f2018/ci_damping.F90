@@ -1,8 +1,9 @@
 program ci_damping
     use mixing_file_format, only: open_mixing_stream
     use csf_descriptor_reader, only: loaded_csf_basis_id
-    use ci_fixture, only: shifted_eigenvalues, csf_mixing_coefficients, solves
+    use ci_fixture, only: shifted_eigenvalues, csf_mixing_coefficients, solves, fixture_mode
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+    use ci_root_phase, only: orient_ci_root
     use scf_damping_factors, only: mixing_damping_factors
     use atomic_calculation_state, only: electron_count, requested_level_indices, selected_level_count, highest_requested_level_index
     use debug_output_settings, only: ldbpg
@@ -17,6 +18,7 @@ program ci_damping
     use block_mean_energies, only: mean_energy_by_block
     use level_symmetry_metadata, only: packed_block_symmetries
 #ifdef CI_MPI
+    use mpi_io_errors, only: abort_input_mpi
     use mpi_state, only: processor_name, mpi_error_code, processor_name_length, mpi_rank, &
         mpi_process_count, mpi_finalize, initialize_mpi_runtime
     use solve_hamiltonian_blocks_mpi_interface, only: solve_hamiltonian_blocks_mpi
@@ -24,22 +26,45 @@ program ci_damping
     use serial_mpi_context, only: mpi_rank, mpi_process_count
     use solve_hamiltonian_blocks_interface, only: solve_hamiltonian_blocks
 #endif
-#ifdef CI_MEM
-    use rmcdhf_mcp_memory, only: imin1_30, imax1_30, imin2_30, imax2_30
-#endif
 #ifdef CI_INDEXED
     use mpi_mcp_calculation_input, only: indexed_input
 #endif
     use, intrinsic :: iso_fortran_env, only: real64
     implicit none (type, external)
     integer :: channel_suffix, i, records, local_size, output_status
+    real(real64) :: probe(2)
     real(real64), parameter :: tol = 1e-12_real64
+    call get_command_argument(1, fixture_mode)
 #ifdef CI_MPI
     call initialize_mpi_runtime(mpi_rank,mpi_process_count,processor_name,processor_name_length)
 #else
     mpi_rank = 0
     mpi_process_count = 1
 #endif
+    select case (fixture_mode)
+    case ("raw-zero")
+        probe = 0.0_real64
+#ifdef CI_MPI
+        call orient_ci_root(probe, 3, 7, "diagonalization", normalize=.false., abort_handler=abort_input_mpi)
+#else
+        call orient_ci_root(probe, 3, 7, "diagonalization", normalize=.false.)
+#endif
+        error stop "zero raw root was accepted"
+    case ("")
+        ! A tie uses the first component for phase, even at extreme amplitudes.
+        probe = [-tiny(1.0_real64), tiny(1.0_real64)]
+        call orient_ci_root(probe, 1, 1, "damping", normalize=.true.)
+        if (maxval(abs(probe - [1.0_real64,-1.0_real64]/sqrt(2.0_real64))) > tol .or. &
+            .not. all(ieee_is_finite(probe))) error stop "tiny nonzero root"
+        probe = [-huge(1.0_real64), huge(1.0_real64)]
+        call orient_ci_root(probe, 1, 1, "damping", normalize=.true.)
+        if (maxval(abs(probe - [1.0_real64,-1.0_real64]/sqrt(2.0_real64))) > tol .or. &
+            .not. all(ieee_is_finite(probe))) error stop "large nonzero root"
+    case ("damping", "crossing")
+        ! Both reach the second solve with two normalized roots.
+    case default
+        error stop "unknown CI fixture mode"
+    end select
     symmetry_block_count=1; csf_count=2; total_csf_count=2; orbital_count=1; selected_level_count=2; &
         highest_requested_level_index=2; &
         mixing_coefficient_storage_size=8; max_mcp_file_multipole_rank=1
@@ -50,11 +75,10 @@ program ci_damping
     csf_counts_by_block=2; eigenvector_counts_by_block=2; highest_selected_level_by_block=2; csf_offsets_by_block=0; &
         eigenvalue_offsets_by_block=0; mixing_offsets_by_block=2
     requested_level_indices=[1,2]; mixing_damping_factors=[0.0_real64,0.5_real64]; csf_mixing_coefficients=99.0_real64
+    if (fixture_mode == "crossing") mixing_damping_factors(2) = 1.0_real64
+    if (fixture_mode == "damping") mixing_damping_factors(1) = 2.0_real64**54
     local_size = count([(mod(i-1,mpi_process_count)==mpi_rank, i=1,2)])
-#ifdef CI_MEM
-    allocate(imin1_30(1),imax1_30(1),imin2_30(1),imax2_30(1))
-    imin1_30=0; imax1_30=2; imin2_30=0; imax2_30=local_size
-#elif defined(CI_INDEXED)
+#ifdef CI_INDEXED
     allocate(indexed_input%sparse_positions(1),indexed_input%row_counts(1),indexed_input%column_counts(1))
     indexed_input%sparse_positions = 1
     indexed_input%row_counts = local_size
@@ -91,6 +115,7 @@ program ci_damping
     if (maxval(abs(csf_mixing_coefficients(3:6)-[1.0_real64,0.0_real64,0.0_real64,1.0_real64]))>tol) &
         error stop "FIRST must bypass damping"
     call matrix_step(.false.)
+    if (fixture_mode /= "") error stop "zero damped root was accepted"
     if(.not.all(ieee_is_finite(csf_mixing_coefficients))) error stop "nonfinite damped roots"
     if (maxval(abs(csf_mixing_coefficients(3:6)-[0.6_real64,0.8_real64,0.8_real64,-0.6_real64]))>tol) &
         error stop "DDOT damping branch differs from analytic roots"
@@ -117,7 +142,7 @@ program ci_damping
     end if
 #if defined(CI_INDEXED)
     close(indexed_input%unit)
-#elif !defined(CI_MEM)
+#else
     do channel_suffix=30,33
         close(mcp_input_units(channel_suffix))
     end do

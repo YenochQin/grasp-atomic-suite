@@ -202,22 +202,18 @@ add_subdirectory("src/apps/jj2lsj")
 add_subdirectory("src/apps/rlevels")
 # add_subdirectory("src/apps/rhfszeeman95")
 
-# Ordinary GRASP programs and fresh rmcdhf copies use the suite numerical libraries.
-# The retired rmcdhf_orbopt targets are not part of this source tree.
 if(GRASP_BUILD_SERIAL_APPS)
     foreach(app rangular rwfnestimate rci biorthtransform
                 rtransition rtransition_phase)
         add_subdirectory("src/apps/${app}")
     endforeach()
     add_subdirectory("src/apps/rmcdhf")
-    add_subdirectory("src/apps/rmcdhf_mem")
 endif()
 if(TARGET grasp_mpi)
     foreach(app rangular_mpi rci_mpi biorthtransform_mpi rtransition_mpi)
         add_subdirectory("src/apps/${app}")
     endforeach()
     add_subdirectory("src/apps/rmcdhf_mpi")
-    add_subdirectory("src/apps/rmcdhf_mem_mpi")
 endif()
 
 # Reject stale opt-in requests after the CSFG source and targets were removed.

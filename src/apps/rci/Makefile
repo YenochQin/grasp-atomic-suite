@@ -1,5 +1,5 @@
 APP_NAME = rci
-EXE = $(GRASP)/bin/$(APP_NAME)
+EXE = $(GRASP)/bin/csfs-interact
 APP_LIBRARIES = rci_common spin_angular breit_angular_support davidson_eigensolver core grasp_shared
 APP_FC = $(FC)
 APP_FFLAGS = $(FC_FLAGS)

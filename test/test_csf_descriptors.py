@@ -302,6 +302,28 @@ class DescriptorTests(unittest.TestCase):
         seal_fixture(self.parquet_path, self.header_path)
         self.assertNotEqual(self.native().returncode, 0)
 
+    def test_malformed_text_record_fails_in_native_oracle(self) -> None:
+        original = self.text_path.read_text().splitlines()
+        for index, field, diagnostic in [
+            (5, ")", "Invalid first CSF occupation record"),
+            (5, "2s(", "Invalid first CSF occupation record"),
+            (6, "1/", "Invalid CSF text record"),
+            (7, "+", "Invalid CSF text record"),
+            (7, "", "Missing CSF parity record"),
+            (7, None, "Incomplete CSF text record"),
+        ]:
+            with self.subTest(index=index, field=field):
+                lines = original.copy()
+                if field is None:
+                    lines = lines[:index]
+                else:
+                    lines[index] = field
+                self.text_path.write_text("\n".join(lines) + "\n")
+                result = self.native()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertNotIn("CSF_DESCRIPTOR_VERIFICATION_SUCCESS", result.stdout)
+
     def test_text_array_equality(self) -> None:
         result = verify_descriptors(
             ARGUMENTS.verifier, self.parquet_path, self.text_path
@@ -445,7 +467,7 @@ class DescriptorTests(unittest.TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("spin-angular term table", result.stderr)
-        self.assertFalse(list(self.root.glob("case.mcp.*")))
+        self.assertFalse(list(self.root.glob("spin-angular.*")))
 
     def test_corrupt_parquet_rejected(self) -> None:
         original = self.parquet_path.read_bytes()
@@ -500,7 +522,7 @@ class DescriptorTests(unittest.TestCase):
                     shutil.copyfile(self.text_path, run_directory / "rcsf.inp")
                     outputs = {
                         path.name: path.read_bytes()
-                        for path in run_directory.glob("case.mcp.*")
+                        for path in run_directory.glob("spin-angular.*")
                     }
                     self.assertEqual(len(outputs), 6)
                     if generated_directories:
@@ -525,7 +547,7 @@ class DescriptorTests(unittest.TestCase):
                         )
             # Independent MCP parser checks structure and nonzero coefficient coverage.
             compare_script = (
-                Path(__file__).resolve().parents[1] / "scripts" / "mcp_compare.py"
+                Path(__file__).resolve().parents[1] / "scripts" / "spin_angular_compare.py"
             )
             comparison = subprocess.run(
                 [

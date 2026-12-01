@@ -8,9 +8,9 @@ module assemble_hamiltonian_block_interface
 contains
 
     subroutine assemble_hamiltonian_block(symmetry_block_index, mpi_rank, mpi_process_count, column_ends)
-        ! Module dependencies
-        use mpi_indexed_mcp, only: mcp_segment_size, decode_mcp_label
-        use rmcdhf_mcp_io, only: mcp_cursor, mcp_buffer, start_channel, next_group, read_segment, profile_channel
+        use mpi_indexed_mcp, only: decode_mcp_label
+        use rmcdhf_mcp_io, only: mcp_cursor, mcp_buffer, start_channel, next_group, read_segment, &
+            profile_channel, read_batch_records
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use sparse_hamiltonian_storage, only: hamiltonian_values, stored_segment_end_offsets
         use mcp_file_metadata, only: max_mcp_file_multipole_rank
@@ -182,8 +182,8 @@ contains
                     radial_integral_value = calculate_slater_radial_integral(orbitals(1),orbitals(2),orbitals(3), &
                         orbitals(4),mcp_channel-32)
                 end if
-                do first = 1, cursor%group%count, mcp_segment_size
-                    length = int(min(int(mcp_segment_size,int64),cursor%group%count-first+1))
+                do first = 1, cursor%group%count, read_batch_records
+                    length = int(min(int(read_batch_records,int64),cursor%group%count-first+1))
                     call read_segment(cursor,buffer,first,length,column_ends)
                     do i = 1, length
                         loc = buffer%positions(i)

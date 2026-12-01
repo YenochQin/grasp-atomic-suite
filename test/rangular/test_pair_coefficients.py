@@ -13,14 +13,14 @@ import tempfile
 SUITE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SUITE / "test"))
 sys.path.insert(0, str(SUITE / "scripts"))
-import mcp_compare
+import spin_angular_compare
 from test_csf_descriptors import Record, Shell, basic_blocks, write_fixture
 
 KEYORB = 215
 CUTOFFS = [1, 2, 1, 1]
 
 
-def generate(directory: Path, command: list[str], descriptor: Path, answers: str) -> mcp_compare.Dataset:
+def generate(directory: Path, command: list[str], descriptor: Path, answers: str) -> spin_angular_compare.Dataset:
     directory.mkdir()
     env = os.environ | {
         "MPI_TMP": str(directory), "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1",
@@ -32,10 +32,10 @@ def generate(directory: Path, command: list[str], descriptor: Path, answers: str
         input=f"case\n{answers}", text=True, capture_output=True, env=env, timeout=45, check=False,
     )
     assert result.returncode == 0 and "Execution complete" in result.stdout, result.stdout + result.stderr
-    return mcp_compare.Dataset(directory, "case")
+    return spin_angular_compare.Dataset(directory)
 
 
-def validate_phases(dataset: mcp_compare.Dataset) -> None:
+def validate_phases(dataset: spin_angular_compare.Dataset) -> None:
     # In the distinct-orbital 2s 3s states, the spatial wavefunctions are
     # (ab + ba)/sqrt(2) for J=0 and (ab - ba)/sqrt(2) for J=1. The stored
     # exchange monopole is +1 or -1, respectively. Between the closed-shell
@@ -55,7 +55,7 @@ def validate_phases(dataset: mcp_compare.Dataset) -> None:
     observed: dict[tuple[int, int, tuple[int, int], tuple[int, ...]], float] = {}
     for unit in (31, 32):
         for block, label, pairs, values in dataset.groups(unit, KEYORB):
-            orbitals = mcp_compare.orbitals(label, unit, KEYORB)
+            orbitals = spin_angular_compare.orbitals(label, unit, KEYORB)
             for pair, value in zip(pairs, values, strict=True):
                 key = unit, block, divmod(int(pair), dataset.ncfs[block - 1] + 1), orbitals
                 if key in anchors:
@@ -72,7 +72,7 @@ def kept_pair(block: int, key: int, ncfs: tuple[int, ...]) -> bool:
     return row == column or row <= CUTOFFS[block - 1]
 
 
-def validate_restriction(full: mcp_compare.Dataset, restricted: mcp_compare.Dataset) -> None:
+def validate_restriction(full: spin_angular_compare.Dataset, restricted: spin_angular_compare.Dataset) -> None:
     assert not full.header.lfordr and restricted.header.lfordr
     assert full.ncfs == restricted.ncfs and full.ids == restricted.ids
     removed = 0
@@ -118,7 +118,7 @@ def run(root: Path, args: argparse.Namespace) -> None:
             assert len(candidate.shards) == ranks
             if ranks == 4:
                 assert sum(not shard.blocks[3].rows.size for shard in candidate.shards) == 3
-            comparison = mcp_compare.compare(reference, candidate, atol=0.0, rtol=0.0, keyorb=KEYORB)
+            comparison = spin_angular_compare.compare(reference, candidate, atol=0.0, rtol=0.0, keyorb=KEYORB)
             assert comparison["status"] == "equal", comparison
             counts = {channel["unit"]: channel["compared"] for channel in comparison["channels"]}
             assert counts[31] > 0 and counts[32] > 0 and counts[33] > 0, counts

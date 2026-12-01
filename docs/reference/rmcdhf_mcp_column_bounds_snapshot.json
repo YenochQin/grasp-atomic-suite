@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "previous_manifest_sha256": "68e99f38f1401dd554d858718ab46480243ae832a857b8c85b8616479f40ff2b",
+  "previous_manifest_sha256": "7a09e7c4ed4d03823180c6584d961fdebde3dc11cb273a401d6d816f886bfe4b",
   "note": "Matrix assembly and density contractions validate each MCP contribution against its local sparse column bounds.",
   "files": {
     "src/appl/rmcdhf_mpi/matrixmpi.f90": {

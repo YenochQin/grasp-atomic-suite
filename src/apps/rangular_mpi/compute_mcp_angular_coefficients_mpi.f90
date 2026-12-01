@@ -1,10 +1,10 @@
-! Generate this rank's angular contributions to one MCP symmetry block.
+! Generate this rank's angular contributions to one spin-angular symmetry block.
 module compute_mcp_angular_coefficients_mpi_interface
     implicit none (type, external)
 
     ! Module interface
     private
-    public :: compute_mcp_angular_coefficients_mpi
+    public :: compute_spin_angular_coefficients_mpi
 contains
 
     ! This routine controls the computation  and storage of the values
@@ -22,7 +22,7 @@ contains
     ! Modified by C. Froese Fischer for block computation.
     ! Modified by G. Gaigalas and J. Bieron for new spin-angular
     ! integration                                        01 April 2012
-    subroutine compute_mcp_angular_coefficients_mpi (nb, is_restart, indexed_output)
+    subroutine compute_spin_angular_coefficients_mpi (nb, is_restart, indexed_output)
         ! Module dependencies
         use mpi_indexed_mcp, only: indexed_mcp
         use mpi_io_errors, only: fail_input_io_mpi
@@ -85,7 +85,7 @@ contains
         !    of the lists of V coefficients of each multipolarity
         stage_start_count = stage_clock()
         call alloc(two_electron_counts_by_rank, 0, max_coulomb_multipole_rank, "two_electron_counts_by_rank", &
-            "compute_mcp_angular_coefficients_mpi")
+            "compute_spin_angular_coefficients_mpi")
         ! If this is a restart, determine the pair of CSFs with which
         ! the computation should begin.
         ! If not restart, initialize the counters for the total number of
@@ -108,14 +108,14 @@ contains
         ! Write header to  .dbg  file if appropriate
         if (ldbpa(2) .or. ldbpa(3)) then
             call ensure_debug_output()
-            write (angular_debug_unit,'(/"From compute_mcp_angular_coefficients_mpi:")')
+            write (angular_debug_unit,'(/"From compute_spin_angular_coefficients_mpi:")')
         end if
         ! JA and JB respectively refer to the initial and final states
         ! in the list of NCF configurations
         call record_stage("coefficient_buffer_allocation",nb,stage_start_count)
         stage_start_count = stage_clock()
         if (csf_count >= huge(0)-mpi_process_count) &
-            call fail_input_io_mpi(0,mcp_temporary_units(30),"MCP CSF column loop exceeds integer range")
+            call fail_input_io_mpi(0,mcp_temporary_units(30),"spin-angular CSF column loop exceeds integer range")
         do csf_index = first_bra_csf_index, csf_count, mpi_process_count
             first_ket_csf_index = 1
             do ket_csf_index = first_ket_csf_index, csf_index
@@ -181,14 +181,15 @@ contains
                                 lincr = .false.
                             end if
                             if (k < 0 .or. k > max_coulomb_multipole_rank) &
-                                call fail_input_io_mpi(0,mcp_temporary_units(30),"MCP multipole channel out of range")
+                                call fail_input_io_mpi(0,mcp_temporary_units(30),"spin-angular multipole channel out of range")
                             call increment_count(two_electron_counts_by_rank(k),32+k)
                             first_orbital_pair_label = bra_orbital_index * orbital_index_radix + ic
                             second_orbital_pair_label = ket_orbital_index * orbital_index_radix + id
                             wide_label = int(min(first_orbital_pair_label,second_orbital_pair_label),int64) * &
                                 orbital_index_radix_squared + max(first_orbital_pair_label,second_orbital_pair_label)
                             if (wide_label <= 0 .or. wide_label > huge(packed_orbital_label)) &
-                                call fail_input_io_mpi(0,mcp_temporary_units(32+k),"MCP packed orbital label exceeds integer range")
+                                call fail_input_io_mpi(0,mcp_temporary_units(32+k), &
+                                    "spin-angular orbital label exceeds integer range")
                             packed_orbital_label = int(wide_label)
                             write (mcp_temporary_units(32+k)) csf_index, matrix_element_position, packed_orbital_label, vcoeff
                         end if
@@ -227,7 +228,7 @@ contains
             & mpi_process_count, indexed_output)
         close (mcp_temporary_units(30), status = "DELETE")
         call record_stage("sparse_structure_and_output",nb,stage_start_count,int(matrix_element_position,int64),storage="disk")
-        ! Sort MCP coefficients into integral-based lists
+        ! Sort spin-angular coefficients into integral-based lists
         !
         ! 1) the T coefficient
         stage_start_count = stage_clock()
@@ -251,7 +252,7 @@ contains
             close (mcp_temporary_units(k+32), status = "DELETE")
             call record_stage("sort_and_output",nb,stage_start_count,int(two_electron_counts_by_rank(k),int64),k+32,"disk")
         end do
-        call dalloc(two_electron_counts_by_rank, "two_electron_counts_by_rank", "compute_mcp_angular_coefficients_mpi")
+        call dalloc(two_electron_counts_by_rank, "two_electron_counts_by_rank", "compute_spin_angular_coefficients_mpi")
     contains
 
         subroutine increment_count(count, channel)
@@ -260,8 +261,8 @@ contains
             ! The temporary records and the in-memory sort use default integers.
             if (count >= huge(count)-1) &
                 call fail_input_io_mpi(0,mcp_temporary_units(channel), &
-                "MCP rank-local position or channel count exceeds integer range")
+                "spin-angular rank-local position or channel count exceeds integer range")
             count = count + 1
         end subroutine increment_count
-    end subroutine compute_mcp_angular_coefficients_mpi
+    end subroutine compute_spin_angular_coefficients_mpi
 end module compute_mcp_angular_coefficients_mpi_interface

@@ -22,6 +22,8 @@ HEADER = struct.Struct("=8s8i12q64s")
 BLOCK = struct.Struct("=8s5q")
 GROUP = struct.Struct("=4q")
 FOOTER = struct.Struct("=8s3q")
+DEFAULT_BATCH_RECORDS = 65_536
+MAX_BATCH_RECORDS = 262_144
 ANSWERS = "case\ny\n1\n1\n1\n1s\n1s\n2\n"
 ISODATA = Path(__file__).resolve().parents[1] / "data" / "isodata"
 
@@ -102,6 +104,36 @@ def indexed_blocks(path: Path) -> list[tuple[bytes, list[list[tuple[int, int, by
     return blocks
 
 
+def pad_first_group(shard: Path, records: int) -> None:
+    """Insert zero contributions before the first group's original records."""
+    data = bytearray(shard.read_bytes())
+    header = list(HEADER.unpack_from(data))
+    directory = header[-3] - 1
+    position, size, label, count = GROUP.unpack_from(data, directory)
+    offset = position - 1
+    padding = (bytes(data[offset : offset + 8]) + bytes(8)) * records
+    header[-3] += len(padding)
+    HEADER.pack_into(data, 0, *header)
+
+    channels = header[13] + 2
+    first_total = HEADER.size + BLOCK.size + 16 * channels
+    total, = struct.unpack_from("=q", data, first_total)
+    struct.pack_into("=q", data, first_total, total + records)
+    for block in range(1, header[12]):
+        block_offset = HEADER.size + block * (BLOCK.size + 24 * channels)
+        fields = list(BLOCK.unpack_from(data, block_offset))
+        fields[3] += len(padding)
+        BLOCK.pack_into(data, block_offset, *fields)
+    GROUP.pack_into(data, directory, position, size + len(padding), label, count + records)
+    for entry in range(directory + GROUP.size, len(data) - FOOTER.size, GROUP.size):
+        start, size, label, count = GROUP.unpack_from(data, entry)
+        GROUP.pack_into(data, entry, start + len(padding), size, label, count)
+    tag, generation, _, groups = FOOTER.unpack_from(data, len(data) - FOOTER.size)
+    FOOTER.pack_into(data, len(data) - FOOTER.size, tag, generation, header[-3], groups)
+    data[offset:offset] = padding
+    shard.write_bytes(data)
+
+
 def make_basis(folder: Path, *, reversed_order: bool = False) -> None:
     folder.mkdir()
     def pair(orbital: str) -> Record:
@@ -148,23 +180,24 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
     launcher = [mpiexec, "-n", "2"]
     template = root / "template"
     make_basis(template)
-    execute([str(binaries / "rwfnestimate")], template, "case\ny\n2\n*\n", name="orbitals")
+    execute([str(binaries / "wfn-estimate")], template, "case\ny\n2\n*\n", name="orbitals")
     indexed = shutil.copytree(template, root / "indexed")
-    execute([*launcher, str(binaries / "rangular_mpi")], indexed, "case\nn\n", name="angular")
+    execute([*launcher, str(binaries / "spin-angular_mpi")], indexed, "case\nn\n", name="angular")
     raw = {}
     for rank in ("000", "001"):
-        shard = indexed / rank / "case.mpi.mcpidx"
-        assert list((indexed / rank).glob("*.mcpidx")) == [shard]
+        shard = indexed / f"mpi_{rank}.spin-angular-index"
+        assert not list((indexed / rank).glob("*.spin-angular-index"))
         raw[rank] = indexed_blocks(shard)
 
-    solver = str(binaries / "rmcdhf_mpi")
+    solver = str(binaries / "mcdhf_mpi")
     stages = set()
     total_reads = 0
     retained_bits = {}
     retained_outputs = {}
-    for name in ("scf-first", "scf-repeat"):
+    for name, batch in (("scf-first", None), ("scf-repeat", None), ("single-record", 1), ("four-MiB", MAX_BATCH_RECORDS)):
         work = shutil.copytree(indexed, root / name)
-        log = execute([*launcher, solver, "--mcp-trace", "--mcp-verify"], work, ANSWERS, name="scf")
+        args = [] if batch is None else [f"--spin-angular-read-batch={batch}"]
+        log = execute([*launcher, solver, "--spin-angular-trace", "--spin-angular-verify", *args], work, ANSWERS, name="scf")
         assert re.findall(r"Iteration number\s+(\d+)", log) == ["1", "2"], log
         check_root_energies(log, work)
         for suffix in (".mix", ".wfn"):
@@ -172,11 +205,11 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
             assert retained_outputs.setdefault(suffix, data) == data
         run_reads = 0
         for rank in ("000", "001"):
-            data = (work / rank / "case.mcp.bits").read_bytes()
+            data = (work / rank / "case.spin-angular.bits").read_bytes()
             assert retained_bits.setdefault(rank, data) == data
             lines = data.splitlines()
             stages.update(line.split()[0] for line in lines)
-            with (work / rank / "case.mcp.io.csv").open(newline="") as stream:
+            with (work / rank / "case.spin-angular.io.csv").open(newline="") as stream:
                 trace = list(csv.DictReader(stream))
             calls = [row for row in trace if row["phase"] == "potential_coefficients"]
             assert {row["epoch"] for row in calls} == {"1", "2"}
@@ -196,6 +229,9 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
                 if row["source"] == "matrix" and row["phase"] == "channel":
                     block, channel = int(row["block"]) - 1, int(row["channel"]) - 31
                     groups = raw[rank][block][1][channel]
+                    cap = batch or DEFAULT_BATCH_RECORDS
+                    reads = sum((count + cap - 1) // cap for _, count, _ in groups)
+                    assert row["reason"] == f"batch_records={cap} payload_reads={reads}"
                     assert int(row["groups_read"]) == len(groups)
                     assert int(row["contributions"]) == sum(group[1] for group in groups)
                     assert int(row["bytes_read"]) == sum(32 + len(group[2]) for group in groups)
@@ -204,19 +240,38 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
     assert {b"group", b"DA", b"YA", b"XA", b"H", b"multiplier", b"radial"} <= stages
     print(f"Two MPI ranks, two iterations: potential record bytes = {total_reads}")
 
-    memory_solver = binaries / "rmcdhf_mem_mpi"
-    if memory_solver.is_file():
-        work = shutil.copytree(indexed, root / "memory-scf")
-        execute([*launcher, str(memory_solver)], work, ANSWERS, name="scf")
-        assert (work / "case.mix").stat().st_size > 0 and (work / "case.wfn").stat().st_size > 0
+    work = shutil.copytree(indexed, root / "four-MiB-boundary")
+    shard = work / "mpi_001.spin-angular-index"
+    pad_first_group(shard, MAX_BATCH_RECORDS)
+    log = execute([*launcher, solver, "--spin-angular-trace", "--spin-angular-verify",
+                   f"--mcp-read-batch={MAX_BATCH_RECORDS}"], work, ANSWERS, name="scf")
+    check_root_energies(log, work)
+    for suffix, data in retained_outputs.items():
+        assert (work / ("case" + suffix)).read_bytes() == data
+    for rank, data in retained_bits.items():
+        assert (work / rank / "case.spin-angular.bits").read_bytes() == data
+    with (work / "001/case.spin-angular.io.csv").open(newline="") as stream:
+        boundary_reads = [
+            row for row in csv.DictReader(stream)
+            if row["phase"] == "channel" and int(row["max_group"]) > MAX_BATCH_RECORDS
+        ]
+    assert {row["source"] for row in boundary_reads} == {"matrix", "contraction"}
+    for row in boundary_reads:
+        reads = int(row["groups_read"]) + 1
+        assert row["reason"] == f"batch_records={MAX_BATCH_RECORDS} payload_reads={reads}"
+
+    for index, bad in enumerate(("0", str(MAX_BATCH_RECORDS + 1), "-2", "2.5", "", "99999999999999999999")):
+        execute([*launcher, solver, f"--spin-angular-read-batch={bad}"], indexed, name=f"bad-batch-{index}", failure="spin-angular ")
+    execute([*launcher, solver, "--mcp-read-batch=524288"], indexed, name="eight-MiB-rejected",
+            failure=f"spin-angular batch must contain 1 to {MAX_BATCH_RECORDS} records")
 
     reordered = root / "reordered"
     make_basis(reordered, reversed_order=True)
     for name, expected in [
         ("basis", "basis identifier does not match"),
         ("rank", "incompatible rank layout"),
-        ("truncated", "MCP indexed truncated shard"),
-        ("missing", "MCP indexed open"),
+        ("truncated", "spin-angular index truncated shard"),
+        ("missing", "spin-angular index open"),
         ("generation", "shards generated by different runs"),
         ("group", "invalid group length"),
         ("column-span-lower", "contribution position outside its sparse column"),
@@ -225,12 +280,12 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
         ("sparse-32-overflow", "invalid sparse block dimensions or offset"),
     ]:
         work = shutil.copytree(indexed, root / name)
-        shard = work / "001/case.mpi.mcpidx"
+        shard = work / "mpi_001.spin-angular-index"
         if name == "basis":
             for suffix in ("_desc.parquet", "_header.toml"):
                 shutil.copyfile(reordered / f"case{suffix}", work / f"case{suffix}")
         elif name == "rank":
-            shutil.copyfile(work / "000/case.mpi.mcpidx", shard)
+            shutil.copyfile(work / "mpi_000.spin-angular-index", shard)
         elif name == "truncated":
             with shard.open("r+b") as stream:
                 stream.truncate(shard.stat().st_size - 1)
@@ -269,8 +324,6 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
                 stream.seek(-24, os.SEEK_END)
                 stream.write(struct.pack("=q", generation))
         execute([*launcher, solver], work, ANSWERS, name="scf", failure=expected)
-        if name in {"group", "truncated"} and memory_solver.is_file():
-            execute([*launcher, str(memory_solver)], work, ANSWERS, name="memory-scf", failure=expected)
 
 
 def run_format_probe(root: Path, probe: Path, mpiexec: str) -> None:
@@ -285,7 +338,7 @@ def run_format_probe(root: Path, probe: Path, mpiexec: str) -> None:
 
     assert re.search(r"3000000000\s*/\s*5000050000", run("sparsity-count"))
     run("roundtrip")
-    path = root / "probe-0.mcpidx"
+    path = root / "probe-0.spin-angular-index"
     data = path.read_bytes()
     header = list(HEADER.unpack_from(data))
     directory = header[-3] - 1

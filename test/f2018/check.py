@@ -83,7 +83,8 @@ def check_feature_commands(commands: list[dict], features: dict) -> None:
     if features.get("csfg", False):
         raise ValueError("CSFG support has been removed")
     openmp_targets = {"jj2lsj_conversion", "jj2lsj_thread_kernels", "jj2lsj_omp",
-                      "test.jj2lsj_coefficients", "test.jj2lsj_ranking", "test.jj2lsj_pointer_defaults"}
+                      "test.jj2lsj_coefficients", "test.jj2lsj_ranking", "test.jj2lsj_pointer_defaults",
+                      "test.f2018_strict_warning_boundaries"}
     for entry in commands:
         if Path(entry["file"]).suffix.lower() not in {".f90", ".f", ".for", ".f95"}:
             continue
@@ -196,12 +197,12 @@ def main() -> int:
         else:
             run_logged(["cmake", "--build", str(build), "--parallel", str(args.jobs)], audit / "build.log", env)
             if profile in STRICT:
-                from warning_inventory import BASELINE, compare, inventory, write_json
+                from warning_inventory import BASELINE, compare, inventory, read_baseline, write_json
                 observation = inventory(build)
                 write_json(build / "audit/warnings.json", observation)
                 baseline_path = args.warning_baseline or BASELINE
                 summary["warning_baseline_sha256"] = hashlib.sha256(baseline_path.read_bytes()).hexdigest()
-                summary["warning_gate"] = compare(observation, json.loads(baseline_path.read_text()))
+                summary["warning_gate"] = compare(observation, read_baseline(baseline_path))
             else:
                 summary["warning_gate"] = {"status": "not_collected", "reason": "Production flags; validate warnings in f2018-audit"}
             junit = audit / "ctest.xml"

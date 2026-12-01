@@ -47,7 +47,6 @@ contains
 
         ! Local declarations
         logical :: yes
-        character :: cunits*4
         ! Read the nuclear parameters from isodata.
         call read_isotope_data (isotope_file_path)
         ! Determine the physical effects specifications
@@ -69,48 +68,7 @@ contains
         first_order_csf_cutoff = 0
         ! Determine the multipolarity and parity of the transitions
         call read_multipole_options
-        ! Determine the units for the printout and other options
         transition_option_flags = .false.
-        if (nondefault_options_flag /= 0) then
-            write (output_unit, *) "Which units are to be used to"
-            write (output_unit, *) " express the transition energies?"
-            write (output_unit, *) "    A    : Angstrom:"
-            write (output_unit, *) "    eV   : electron volts;"
-            write (output_unit, *) "    Hart : Hartree atomic units;"
-            write (output_unit, *) "    Hz   : Hertz;"
-            write (output_unit, *) "    Kays : Kaysers [cm**(-1)];"
-            do
-                read (*, "(A)") cunits
-                if (cunits(1:1) == "A") then
-                    transition_option_flags(1) = .true.
-                else if (cunits(1:2) == "eV") then
-                    transition_option_flags(2) = .true.
-                else if (cunits(1:4) == "Hart") then
-                    transition_option_flags(3) = .true.
-                else if (cunits(1:2) == "Hz") then
-                    transition_option_flags(4) = .true.
-                else if (cunits(1:4) == "Kays") then
-                    transition_option_flags(5) = .true.
-                else
-                    write (output_unit, *) "read_transition_options: Unable to interpret string;"
-                    write (output_unit, *) " reenter ..."
-                    cycle
-                end if
-                exit
-            end do
-        else
-            transition_option_flags(5) = .true.
-        end if
-
-        if (nondefault_options_flag /= 0) then
-            write (output_unit, *) "Einstein A and B coefficients are"
-            write (output_unit, *) " printed in SI units; use Hartree"
-            write (output_unit, *) " atomic units instead?"
-            yes = read_yes_no()
-            if (yes) transition_option_flags(7) = .true.
-        else
-            transition_option_flags(7) = .false.
-        end if
         ! Choose the radial grid parameters.
         if (nuclear_model_parameter_count == 0) then
             radial_grid_scale = exp((-65.0_real64/16.0_real64))/nuclear_charge

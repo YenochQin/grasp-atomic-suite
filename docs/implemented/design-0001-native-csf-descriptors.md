@@ -13,26 +13,25 @@
 
 | 程序 | CSF 输入 |
 | --- | --- |
-| `rangular`、`rangular_mpi` | 输入状态名后读取 `name_desc.parquet` 和 `name_header.toml`；`--csf-descriptors FILE.parquet --header FILE.toml` 可显式指定输入路径 |
-| `rmcdhf{,_mem,_mpi,_mem_mpi}` | 同一状态的描述符文件对、`name.initial.wfn` 和对应 MCP；输出 `name.wfn` 及 OL/EOL 的 `name.mix` |
-| `rci{,_mpi}`、`gj{,_mpi}`、`hyperfine{,_mpi}`、`isotope{,_mpi}`、`rdensity{,_mpi}`、JJ2LSJ | 状态名 `name` 对应 `name_desc.parquet` + `name_header.toml` |
-| `biorthtransform{,_mpi}`、`rtransition{,_mpi,_phase}` | 初态、末态分别提供上述状态名对应的两套文件 |
-| `rwfnestimate` | `name_header.toml` 或 `--header FILE.toml`；只读轨道表和含 core 的 `header_info.electron_count`，写出初猜 `name.initial.wfn` |
+| `spin-angular`、`spin-angular_mpi` | 输入状态名后读取 `name_desc.parquet` 和 `name_header.toml`；`--csf-descriptors FILE.parquet --header FILE.toml` 可显式指定输入路径 |
+| `mcdhf`、`mcdhf_mpi` | 同一状态的描述符文件对、`name.initial.wfn` 和对应自旋角系数；输出 `name.wfn` 及 OL/EOL 的 `name.mix` |
+| `csfs-interact{,_mpi}`、`gj{,_mpi}`、`hyperfine{,_mpi}`、`isotope{,_mpi}`、`rdensity{,_mpi}`、JJ2LSJ | 状态名 `name` 对应 `name_desc.parquet` + `name_header.toml` |
+| `biorthtransform{,_mpi}`、`transition{,_mpi,_phase}` | 初态、末态分别提供上述状态名对应的两套文件 |
+| `wfn-estimate` | `name_header.toml` 或 `--header FILE.toml`；只读轨道表和含 core 的 `header_info.electron_count`，写出初猜 `name.initial.wfn` |
 
-三步使用同一状态名时，直接以各自的输出文件衔接。串行 rangular 输出 `name.mcp.NN`。
-`rangular_mpi` 在每个 rank 的工作目录写 `name.mpi.mcpidx`，两种 MPI RMCDHF 用相同基组和 rank 布局读取。
-旧 MPI 角系数需用当前生成器重新生成。[MPI MCP 格式和验收](design-0020-rmcdhf-mcp-io.md)
+三步使用同一状态名选择描述符和轨道。串行 `spin-angular` 在工作目录写出 `spin-angular.NN`。
+`spin-angular_mpi` 在每个 rank 的临时根目录写 `mpi_RRR.spin-angular-index`，`mcdhf_mpi` 以相同基组和 rank 布局读取。
+旧 MPI 角系数需用当前生成器重新生成。[MPI 自旋角系数格式和验收](design-0020-rmcdhf-mcp-io.md)
 状态名 `name` 对应 `name_desc.parquet` 和 `name_header.toml`。
-串行与 MPI 的 MCP 位置、日志及状态名输入见[状态名计算流程](../../README_ZH.md#输入与输出)。
+串行与 MPI 的自旋角系数位置、日志及状态名输入见[状态名计算流程](../../README_ZH.md#输入与输出)。
 命名由 [calculation_state_files](../../src/lib/core/calculation_state_files.f90) 管理。
-[端到端回归](../../test/test_state_workflow.py) 在同一目录使用两个状态名，分别经过普通和内存版
-RMCDHF，再用 RCI 读取结果。回归还检查无效状态名在写出前被拒绝。
+[端到端回归](../../test/test_state_workflow.py) 在同一目录使用两个状态名，分别验证串行和 MPI 的 RMCDHF 到 RCI 流程。回归还检查无效状态名在写出前被拒绝。
 
 直接指定 Parquet 时，省略 `--header` 会从文件名推导。`name_desc.parquet` 和 `name.parquet` 均对应
-`name_header.toml`。MPI rangular 的相对路径以
+`name_header.toml`。`spin-angular_mpi` 的相对路径以
 serial I/O 目录为基准。其他应用原有状态名及 MPI CPATH 长度限制仍然有效。
 
-`rwfnestimate` 的 header-only 检查不证明 payload 合法。旧 header 没有电子数时，需要重新生成
+`wfn-estimate` 的 header-only 检查只覆盖 header。旧 header 没有电子数时，需要重新生成
 配套产物，不能修改 header 后继续搭配旧 Parquet：注释、空白及换行变化也会改变绑定哈希。
 完整 CSF reader 要求声明电子数，读取每条 CSF 时核对其物理量。
 
@@ -42,7 +41,7 @@ serial I/O 目录为基准。其他应用原有状态名及 MPI CPATH 长度限�
 零基逻辑 `start_row` 和 `length`。读取器按块序号定位涉及的 row group，截取对应行，可跳块或重读。
 旧 V3 文件须从 CSF 文本或生成输入重建。
 
-`rangular_mpi` 和新启动的 `rci_mpi` 通过标准输入询问
+`spin-angular_mpi` 和新启动的 `csfs-interact_mpi` 通过标准输入询问
 `Use zero-first partition from descriptor header? (y/n)`。回答 `y` 时，rank 0 读取
 `[block_info].zero_order_counts`，按显式块顺序广播为 `ICCUT`。每个计数必须为正且
 不超过该块总数。普通读入允许筛选后的块含零个零阶 CSF；这种基组回答 `n` 时可计算完整相互作用。缺少计数的基组可用 `rcsfs zero-first`
@@ -53,9 +52,9 @@ gj、hyperfine、isotope、rdensity、biorthtransform 和 rtransition 在加载�
 对于 `j ≥ 9/2` 的部分占据子壳层，项表支持一个或两个电子。即使单空穴与单电子有相同的 J，
 reader 也按实际电子数判断。超出项表范围时，串行和 MPI 都在计算前以非零状态退出，
 诊断给出块、CSF、轨道和占据数。闭壳层沿用闭壳层规则。
-径向初猜只读 header，RMCDHF 使用已有 MCP，JJ2LSJ 使用自己的 LS 项表。
+径向初猜只读 header，RMCDHF 使用已有自旋角系数，JJ2LSJ 使用自己的 LS 项表。
 
-MCP 的块标签占八字节。J 保留至少四个字符的原有宽度，`115/2+` 等长标签也完整写入。
+自旋角系数的块标签占八字节。J 保留至少四个字符的原有宽度，`115/2+` 等长标签也完整写入。
 RCI 的能级表、性质程序及 SCF 输出使用相同的 J 格式。
 
 生产 reader 仅接受 `descriptor_version=3`。V2 及更早文件须用支持 V3 的生产器从原始 CSF 重建。
@@ -74,7 +73,7 @@ RCI 的能级表、性质程序及 SCF 输出使用相同的 J 格式。
 | C ABI 3 | 同目录 `descriptor_ffi.rs`、库内 `include/rcsfs_descriptor.h`：独立句柄、明确容量的调用方缓冲、状态码及 UTF-8 错误信息。独立的 `rcsfs_descriptor_format_version()` 返回 3 |
 | 径向初猜 | [rwfnestimate](design-0023-rwfnestimate-header-input.md) 复用 Rust 的 TOML 解析，通过只读 header 的 C 接口获取轨道表和总电子数 |
 | Fortran 适配 | [csf_descriptor_c_bindings.f90](../../src/lib/core/csf_descriptor_c_bindings.f90)、[csf_descriptor_reader.f90](../../src/lib/core/csf_descriptor_reader.f90)：`ISO_C_BINDING`、安装 V3 占据、态、累计耦合和对称性，或仅安装占据 |
-| 应用状态 | `csf_basis_input`、`csf_block_input`、`rmcdhf_descriptor_input`；区分性质程序、RCI、MCP 已安装状态的生命周期 |
+| 应用状态 | `csf_basis_input`、`csf_block_input`、`rmcdhf_descriptor_input`；区分性质程序、RCI、自旋角系数已安装状态的生命周期 |
 | 双基组 | [csf_basis_merging.f90](../../src/lib/core/csf_basis_merging.f90)：保持两个轨道序列的稳定合并，直接映射数组；顺序冲突明确拒绝，不写/重读 `SLASK` |
 | MPI | `mpi_csf_collectives`、`mpi_csf_basis_input`、`mpi_csf_block_input`、`mpi_rmcdhf_csf_input`；root 读取，分配/输入状态先归约，按完整 CSF 列广播，错误非零 Abort |
 
@@ -148,7 +147,7 @@ ctest --test-dir build-native --output-on-failure
 ```fish
 rcsfs convert original.c Zn_odd_AS1_desc.parquet
 # 在 Name of state 提示处输入 Zn_odd_AS1
-/path/to/suite/build-native/bin/rangular
+/path/to/suite/build-native/bin/spin-angular
 ```
 
 ## 退役及产物身份
@@ -157,10 +156,10 @@ rcsfs convert original.c Zn_odd_AS1_desc.parquet
   包括 `csf_descriptor_verify`；它要求完成标记，不能只凭旧 reader 的退出码判断成功。
 - [GCSDESC1 转换器](../../scripts/archive/prepare_csf_descriptors.py) 只作为历史离线工具和旧格式夹具保留。
   生产程序不再接受其输出。旧计时报告描述的是当时的交换格式，不能套用到当前原生 Parquet 路径。
-- JJ2LSJ 等用于互操作的文本输出、普通日志，以及核数据、mixing、MCP、径向文件不属于本次删除范围。
+- JJ2LSJ 等用于互操作的文本输出、普通日志，以及核数据、mixing、自旋角系数、径向文件不属于本次删除范围。
   双基组程序之间不再需要文本 CSF 中间产物。
-- header 与 Parquet 通过双向哈希绑定。MCP/mixing 仍没有完整的逐 CSF 身份摘要。现有元数据核对不能证明
-  任意旧产物与当前行序一致。对照使用固定输入和程序哈希；来源不明的 MCP 应重新生成。
+- header 与 Parquet 通过双向哈希绑定。自旋角系数/mixing 仍没有完整的逐 CSF 身份摘要。现有元数据核对不能证明
+  任意旧产物与当前行序一致。对照使用固定输入和程序哈希；来源不明的自旋角系数应重新生成。
 
 ## 验证记录
 
@@ -173,7 +172,7 @@ RMCDHF 的实际 SETMCP/加载链路与标准权重，MPI 1/2/4 ranks、单列�
 以及左右态不同轨道表的多次插入、顺序冲突和无文本的完整变换/跃迁流程。
 
 [V3 计算边界回归](../../test/test_v3_calculation_boundaries.py) 使用 rCSFs 生成测试输入，在串行和双进程 MPI
-下核对高 j 占据的退出状态、MCP 块标签、RCI 混合文件与能级表，以及 gj 的输出。
+下核对高 j 占据的退出状态、自旋角系数块标签、RCI 混合文件与能级表，以及 gj 的输出。
 
 2026-11-17 原生输入迁移的完整回归结果、基线修正、源码身份和验证边界见
 [初次迁移验收记录](../reviews/evidence-0014-native-csf-descriptor-validation.md)。
@@ -182,7 +181,7 @@ RMCDHF 的实际 SETMCP/加载链路与标准权重，MPI 1/2/4 ranks、单列�
 
 以 [Ni I 输入](../../data/test.c) 的前 7 条 `J=0+` CSF 为基组，保持径向文件、核数据、
 轨道顺序和 CSF 行序一致，对照原有本地 V2 Suite 二进制。串行验证采用逐字节相等作为判据，
-10 个 MCP 文件、记录哈密顿矩阵的 `rci.res` 和 `case.cimix` 全部一致。
+10 个自旋角系数文件、记录哈密顿矩阵的 `rci.res` 和 `case.cimix` 全部一致。
 同一块的最低根为 −1519.217237829888 Hartree。该比较检验描述符迁移对固定基组的影响。
 
 ### 内置 reader 构建验证（2026-11-17）

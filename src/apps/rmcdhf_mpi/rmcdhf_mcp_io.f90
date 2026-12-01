@@ -3,7 +3,7 @@ module rmcdhf_mcp_io
     use iso_fortran_env, only: int64, real64
     use mpi_indexed_mcp, only: mcp_group, read_indexed_sparse, read_indexed_directory, &
         read_indexed_contributions, close_indexed_mcp, contribution_bytes, mcp_group_directory_bytes, decode_mcp_label, &
-        validate_indexed_group
+        validate_indexed_group, mcp_segment_size
     use mpi_io_errors, only: fail_input_io_mpi
     use mpi_state, only: mpi_rank, mpi_process_count, mpi_wtime
     use mcp_file_metadata, only: max_mcp_file_multipole_rank
@@ -18,9 +18,11 @@ module rmcdhf_mcp_io
         profile_cache, log_bits, log_radial_grid, mcp_epoch, verification_enabled, logging_enabled, mcp_now, ensure_buffer
 
     logical :: logging_enabled = .false., verification_enabled = .false.
+    integer, parameter :: max_read_batch_records = 262144  ! 4 MiB of contributions per rank
+    integer, protected, public :: read_batch_records = mcp_segment_size  ! Default to 1 MiB per rank
     integer(int64) :: mcp_epoch = 0
     integer :: trace_unit = -1, bits_unit = -1
-    character(len=*), parameter :: io_context = "MCP assemble_orbital_potential_coefficients"
+    character(len=*), parameter :: io_context = "spin-angular orbital potential"
 
     integer, parameter :: directory_batch_size = 256
     integer(int64), parameter, public :: directory_buffer_bytes = directory_batch_size*mcp_group_directory_bytes
@@ -29,6 +31,7 @@ module rmcdhf_mcp_io
         integer(int64) :: index, groups_left, position, remaining, previous_label
         integer(int64) :: groups_read, groups_skipped, contributions, skipped_contributions, bytes_read, bytes_skipped, max_group
         type(mcp_group) :: group, directory_batch(directory_batch_size)
+        integer(int64) :: payload_reads
         integer :: batch_index, batch_count
     end type
     type :: mcp_buffer
@@ -38,19 +41,31 @@ module rmcdhf_mcp_io
 contains
 
     subroutine read_mcp_options()
-        integer :: i, status
+        character(len=*), parameter :: option = "--spin-angular-read-batch=", legacy_option = "--mcp-read-batch="
+        integer :: i, status, batch
         character(len=64) :: argument
+        character(:), allocatable :: value
+        character(len=80) :: batch_error
+        write(batch_error,'("spin-angular batch must contain 1 to ",I0," records")') max_read_batch_records
         i = 1
         do while (i <= command_argument_count())
             call get_command_argument(i,argument,status=status)
-            if (status /= 0) call fail_input_io_mpi(status,-1,"MCP command-line option")
+            if (status /= 0) call fail_input_io_mpi(status,-1,"spin-angular command-line option")
             select case (argument)
-            case ("--mcp-trace")
+            case ("--spin-angular-trace", "--mcp-trace")
                 logging_enabled = .true.
-            case ("--mcp-verify")
+            case ("--spin-angular-verify", "--mcp-verify")
                 verification_enabled = .true.
             case default
-                call fail_input_io_mpi(0,-1,"MCP unknown option "//trim(argument))
+                if (index(argument,option) /= 1 .and. index(argument,legacy_option) /= 1) &
+                    call fail_input_io_mpi(0,-1,"spin-angular unknown option "//trim(argument))
+                value = trim(argument(index(argument,"=")+1:))
+                if (len(value) == 0 .or. verify(value,"0123456789") /= 0) &
+                    call fail_input_io_mpi(0,-1,trim(batch_error))
+                read(value,*,iostat=status) batch
+                if (status /= 0) call fail_input_io_mpi(status,-1,"spin-angular invalid read batch size")
+                if (batch < 1 .or. batch > max_read_batch_records) call fail_input_io_mpi(0,-1,trim(batch_error))
+                read_batch_records = batch
             end select
             i = i + 1
         end do
@@ -61,14 +76,14 @@ contains
         integer :: status
         if (logging_enabled) then
             open(newunit=trace_unit,file=trim(prefix)//".io.csv",status="replace",action="write",iostat=status)
-            if (status /= 0) call fail_input_io_mpi(status,trace_unit,"MCP open I/O log")
+            if (status /= 0) call fail_input_io_mpi(status,trace_unit,"spin-angular open I/O log")
             write(trace_unit,"(A)") "phase,source,epoch,rank,orbital,block,channel,sparse_blocks,groups_read,groups_skipped,"// &
                 "contributions,skipped_contributions,bytes_read,bytes_skipped,max_group,wall_seconds,structure_bytes,"// &
                 "table_bytes,solver_bytes,peak_estimate_bytes,reason"
         end if
         if (verification_enabled) then
             open(newunit=bits_unit,file=trim(prefix)//".bits",status="replace",action="write",iostat=status)
-            if (status /= 0) call fail_input_io_mpi(status,bits_unit,"MCP open numerical comparison log")
+            if (status /= 0) call fail_input_io_mpi(status,bits_unit,"spin-angular open numerical comparison log")
         end if
     end subroutine start_mcp_logs
 
@@ -117,10 +132,12 @@ contains
         character(*), intent(in) :: source
         integer, intent(in) :: orbital
         type(mcp_cursor), intent(in) :: cursor
+        character(len=80) :: detail
         if (.not. logging_enabled) return
+        write(detail,'("batch_records=",I0," payload_reads=",I0)') read_batch_records,cursor%payload_reads
         call profile("channel",source,orbital,cursor%block,cursor%channel,0,cursor%groups_read,cursor%groups_skipped, &
             cursor%contributions,cursor%skipped_contributions,cursor%bytes_read,cursor%bytes_skipped,cursor%max_group, &
-            0.0_real64,0_int64,0_int64,0_int64,0_int64,"")
+            0.0_real64,0_int64,0_int64,0_int64,0_int64,trim(detail))
     end subroutine profile_channel
 
     subroutine profile_indexed_matrix_skip(block)
@@ -189,6 +206,7 @@ contains
         cursor%block = block
         cursor%channel = channel
         cursor%previous_label = 0
+        cursor%payload_reads = 0
         cursor%groups_read = 0
         cursor%groups_skipped = 0
         cursor%contributions = 0
@@ -272,6 +290,7 @@ contains
             if (position <= column_ends(local_column-1) .or. position > column_ends(local_column)) &
                 call fail_input_io_mpi(0,cursor%unit,io_context//" contribution position outside its sparse column")
         end do
+        cursor%payload_reads = cursor%payload_reads + 1
         if (first == 1) cursor%groups_read = cursor%groups_read + 1
         cursor%contributions = cursor%contributions + length
         cursor%bytes_read = cursor%bytes_read + contribution_bytes*length

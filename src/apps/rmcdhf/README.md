@@ -1,25 +1,24 @@
-# rmcdhf：多组态 Dirac–Hartree–Fock
+# mcdhf：多组态 Dirac–Hartree–Fock
 
-`rmcdhf` 通过自洽场（SCF）迭代优化径向轨道及组态态函数的混合系数。
-在组装哈密顿量和构造轨道方程时，程序按需从磁盘读取 MCP 数据。
+`mcdhf` 通过自洽场（SCF）迭代优化径向轨道及组态态函数的混合系数。
+在组装哈密顿量和构造轨道方程时，程序按需从磁盘读取自旋角系数数据。
 
 输入包括 `isodata`、`name_desc.parquet`、`name_header.toml`、`rwfnestimate` 生成的
-`name.initial.wfn`，以及 `rangular` 生成的 `name.mcp.NN` 通道。可通过 `npol.inp`
-为径向势加入核极化修正。
+`name.initial.wfn`，以及 `rangular` 生成的 `spin-angular.NN` 通道。
 
 程序写出 `name.wfn`、`name.rmcdhf.summary` 和 `name.rmcdhf.log`。OL/EOL 计算还写出
 `name.mix`。优化后的轨道可用于 RCI 和原子性质计算。
 
 [初猜](../rwfnestimate/README.md) · [角系数](../rangular/README.md) · [RCI](../rci/README.md)
 
-[SCF 计算流程](../../../docs/implemented/design-0019-rmcdhf-flow-and-state.md) · [串行内存版](../rmcdhf_mem/README.md) · [MPI 版](../rmcdhf_mpi/README.md) · [MPI 内存版](../rmcdhf_mem_mpi/README.md)
+[SCF 计算流程](../../../docs/implemented/design-0019-rmcdhf-flow-and-state.md) · [MPI 版](../rmcdhf_mpi/README.md)
 
 普通串行和 MPI 版的 Makefile 从 `GRASP` 指定的 Suite 构建目录或安装前缀读取模块和归档。用 `FC` 或 `FC_MPI` 指定编译器，用 `LAPACK_LIBS` 指定 LP64 BLAS/LAPACK 链接参数。[Make 构建规则](../../lib/rmcdhf_common/legacy-rmcdhf.mk)
 
 ## 计算流程
 
-1. 核对 MCP 元数据和描述符基组，生成径向网格、核势与初猜轨道，设置优化状态、权重和轨道更新方式。[SCF 设置](read_scf_options.f90)
-2. 对 OL/EOL，每轮按块收缩 MCP 系数和当前轨道积分来组装哈密顿量，由 Davidson 求目标本征对。用 $D_{ij}=\sum_s w_s c_{is}c_{js}$ 形成广义占据及势构造系数，更新加权级能量。[块矩阵](solve_hamiltonian_blocks.f90) · [密度矩阵与权重](../../lib/rmcdhf_common/csf_density_matrix_element.f90)
+1. 核对自旋角系数元数据和描述符基组，生成径向网格、核势与初猜轨道，设置优化状态、权重和轨道更新方式。[SCF 设置](read_scf_options.f90)
+2. 对 OL/EOL，每轮按块收缩自旋角系数系数和当前轨道积分来组装哈密顿量，由 Davidson 求目标本征对。用 $D_{ij}=\sum_s w_s c_{is}c_{js}$ 形成广义占据及势构造系数，更新加权级能量。[块矩阵](solve_hamiltonian_blocks.f90) · [密度矩阵与权重](../../lib/rmcdhf_common/csf_density_matrix_element.f90)
 3. 以核势、直接势、交换源及正交约束构造径向 Dirac 方程。试探解分别向外和向内积分，按节点与接点误差更新能量，应用阻尼和同 $\kappa$ 正交化。跟踪轨道自洽误差及加权能量变化，结束后写径向文件及报告。[单轨道求解](../../lib/rmcdhf_common/solve_radial_orbital.f90) · [迭代控制](run_scf_iterations.f90)
 
 ## 逐文件计算与数据流程
@@ -31,27 +30,27 @@
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`configure_debug_output.f90`](configure_debug_output.f90) | 初始化 SCF 径向、角向、矩阵与正交化诊断位，按需打开指定 `.dbg` 路径。 |
-| [`connect_mcp_files.f90`](connect_mcp_files.f90) | 读 `name.mcp.30` 的闭核数、块长度、标签和最大多极阶，再核对各通道的电子、CSF、轨道数及 rank／进程数。保留各块位置与相互作用截止。内存版在这里预载已检查的通道。 |
-| [`load_csf_basis_data.f90`](load_csf_basis_data.f90) | 以已经读出的 MCP 元数据调用 RMCDHF 描述符适配器，核查轨道、CSF 和对称性块，随后装入占据及块量子数，供 SCF 用统一的全基组下标访问。 |
+| [`connect_mcp_files.f90`](connect_mcp_files.f90) | 从 `spin-angular.30` 读闭核数、块长度、标签和最大多极阶。逐通道核对编号、rank 布局、基组尺寸和描述符 SHA-256。缺少基组摘要的旧通道需由当前 `rangular` 重新生成。 |
+| [`load_csf_basis_data.f90`](load_csf_basis_data.f90) | 以已经读出的自旋角系数元数据调用 RMCDHF 描述符适配器，核查轨道、CSF 和对称性块，随后装入占据及块量子数，供 SCF 用统一的全基组下标访问。 |
 | [`read_al_average_options.f90`](read_al_average_options.f90) | 设置 AL/EAL 的权重、迭代上限及正交化策略，将 CSF 占据按选定权重收缩成各轨道的平均占据。 |
 | [`read_al_level_weights.f90`](../../lib/rmcdhf_common/read_al_level_weights.f90) | 按等权、$2J+1$ 或用户给出的正权重填入向量，对总和归一化供平均能量与占据计算。 |
 | [`read_eol_average_options.f90`](read_eol_average_options.f90) | 逐块读取需优化的能级并登记块偏移。设置固定和关联轨道、更新次序、能级权重及混合／轨道阻尼。 |
 | [`read_eol_level_weights.f90`](read_eol_level_weights.f90) | 等权与统计权用标记保留到根求出后确定。自定义输入要求正权重，立即除以权重总和。 |
-| [`read_scf_options.f90`](read_scf_options.f90) | 读取 `isodata`、网格及收敛设置，初始化核 Coulomb 势并应用可选核极化。载入初猜径向轨道，随后设置变分轨道、能级、权重、阻尼和迭代上限。 |
-| [`rmcdhf_main.f90`](rmcdhf_main.f90) | 选择状态及默认设置，先打开磁盘 MCP 通道，再核对描述符身份和块数据。设置核势、初始轨道和 SCF 选项，打开 OL/EOL 的混合输出后运行串行 SCF。 |
+| [`read_scf_options.f90`](read_scf_options.f90) | 读取 `isodata`、网格及收敛设置，初始化核库仑势。载入初猜径向轨道，随后设置变分轨道、能级、权重、阻尼和迭代上限。 |
+| [`rmcdhf_main.f90`](rmcdhf_main.f90) | 选择状态及默认设置，先打开磁盘自旋角系数通道，再核对描述符身份和块数据。设置核势、初始轨道和 SCF 选项，打开 OL/EOL 的混合输出后运行串行 SCF。 |
 
 ### 矩阵与角向系数
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`assemble_hamiltonian_block.f90`](assemble_hamiltonian_block.f90) | 先按各 CSF 的子壳层占据累加对角直接项。循 MCP 的 T 和各阶 V 标签计算一体／二体径向积分，以 `角系数 × 积分` 散加到记录指定的稀疏矩阵位置。 |
-| [`assemble_orbital_potential_coefficients.f90`](assemble_orbital_potential_coefficients.f90) | 读一体和各多极二体 MCP 条目，利用当前 CSF 密度矩阵将贡献收缩。按被优化轨道及积分标签分类，形成直接势、交换源和非对角项的系数列表。 |
+| [`assemble_hamiltonian_block.f90`](assemble_hamiltonian_block.f90) | 先按各 CSF 的子壳层占据累加对角直接项。循自旋角系数的 T 和各阶 V 标签计算一体／二体径向积分，以 `角系数 × 积分` 散加到记录指定的稀疏矩阵位置。 |
+| [`assemble_orbital_potential_coefficients.f90`](assemble_orbital_potential_coefficients.f90) | 读一体和各多极二体自旋角系数条目，利用当前 CSF 密度矩阵将贡献收缩。按被优化轨道及积分标签分类，形成直接势、交换源和非对角项的系数列表。 |
 | [`csf_density_matrix_element.f90`](../../lib/rmcdhf_common/csf_density_matrix_element.f90) | 用块偏移把局部 CSF 序号映射到混合数组。EOL 返回 $D_{ij}=\sum_s w_sc_{is}c_{js}$。平均层路径仅返回加权对角元。 |
 | [`diagonalize_hamiltonian_block.f90`](diagonalize_hamiltonian_block.f90) | 以块对角和稀疏矩阵乘作为 Davidson 算子，首轮由小主子矩阵构造初猜，后续可复用已有本征向量。按目标根范围取出本征值和混合系数并规范相位。 |
 | [`direct_angular_coefficient.f90`](../../lib/rmcdhf_common/direct_angular_coefficient.f90) | 零阶直接项按同壳电子对数 $q(q-1)/2$ 或两壳占据乘积计算。同壳的非零阶闭壳项按相对论 3j 系数计算。 |
 | [`exchange_angular_coefficient.f90`](../../lib/rmcdhf_common/exchange_angular_coefficient.f90) | 当至少一个子壳层闭合时，以占据数乘积乘相对论 3j 系数平方并取负，形成对应多极阶的交换系数。 |
 | [`run_scf_iterations.f90`](run_scf_iterations.f90) | 分配分块、混合和径向工作区。每轮 EOL 用当前轨道求分块哈密顿量及混合权重，更新乘子并按顺序或误差最大的轨道刷新径向函数。比较轨道误差及加权能量变化，退出后正交化并写波函数。 |
-| [`solve_hamiltonian_blocks.f90`](solve_hamiltonian_blocks.f90) | 从 MCP 结构读列尾和稀疏行号，逐块代入当前径向积分，平移对角能量后求目标根。按需要跟踪和阻尼混合向量，将块平均能量及结果写入混合文件。 |
+| [`solve_hamiltonian_blocks.f90`](solve_hamiltonian_blocks.f90) | 从自旋角系数结构读列尾和稀疏行号，逐块代入当前径向积分，平移对角能量后求目标根。按需要跟踪和阻尼混合向量，将块平均能量及结果写入混合文件。 |
 | [`update_scf_mixing.f90`](update_scf_mixing.f90) | 按等权、统计或自定义标记确定当前级权重，从密度矩阵对角收缩得到每个轨道的广义占据，并计算 $\sum_s w_s E_s$ 作为 SCF 的加权能量。 |
 
 ### 径向积分与轨道

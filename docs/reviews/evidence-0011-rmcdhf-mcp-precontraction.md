@@ -142,9 +142,9 @@ H_fixed 不依赖 C，因此 **EOL 继续更新混合系数并不使它失效**�
 固定侧的部分工作目前是冗余的。但是直接删旧文件中的条目也不是现有程序已支持的路径。
 将来必须调整或兼容这些访问，且先核对固定/可变分支、原占据因子和 MPI 归约。
 依据：[普通 SETLAGMPI](../../src/apps/rmcdhf_mpi/calculate_lagrange_multipliers_mpi.f90)、
-[内存 SETLAGMPI](../../src/apps/rmcdhf_mem_mpi/calculate_lagrange_multipliers_mpi.f90)、
+[内存 SETLAGMPI](../../archive/apps/rmcdhf_mem_mpi/calculate_lagrange_multipliers_mpi.f90)、
 [串行 SETLAG](../../src/apps/rmcdhf/calculate_lagrange_multipliers.f90)、
-[内存串行 SETLAG](../../src/apps/rmcdhf_mem/calculate_lagrange_multipliers.f90)。
+[内存串行 SETLAG](../../archive/apps/rmcdhf_mem/calculate_lagrange_multipliers.f90)。
 
 ### 收益怎样估算
 
@@ -196,11 +196,6 @@ H_fixed 不依赖 C，因此 **EOL 继续更新混合系数并不使它失效**�
 但目前命中后仍展开写原 MCP，**只复用计算，不缩减输出**；MPI 未接入。
 [其文档](../implemented/design-0018-rangular-angular-reuse.md)及[历史测量](evidence-0009-rangular-reuse-benchmark.md)
 还显示收益强烈依赖数据、有限缓存和遍历顺序，不能把命中率当作新格式压缩率。
-
-CSFG 文献提供了“保存生成元的角系数，通过映射恢复完整 CSF 算符作用”的已有路线，
-其 MCDHF 仍求完整展开空间的混合系数。可参考其信息组织思想，但不能据此宣布任意截断/ML 选择后的
-CSF 列表都能直接套用完整族规则；缺失成员必须准确表达。
-本轮未启用或迁移 CSFG。[原始论文，第 4.4–4.5 节](https://arxiv.org/html/2410.11297v1#S4.SS4)。
 
 ### 闭壳层与部分冻结积分
 

@@ -63,7 +63,8 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
 
     suffix = "_mpi" if launcher else ""
     previous_files: dict[Path, bytes] = {}
-    for name, solver in (("N", "rmcdhf"), ("N_3s", "rmcdhf_mem")):
+    solver = "mcdhf" + suffix
+    for name in ("N", "N_3s"):
         text = permanent / f"{name}.c"
         text.write_text(CSF if name == "N" else CSF.replace("2s", "3s"))
         descriptors(text)
@@ -77,11 +78,11 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
             older.write_bytes(b"older descriptor must not shadow the current file")
             pair.append(older)
         previous_files.update({path: path.read_bytes() for path in pair})
-        run("rwfnestimate", f"{name}\ny\n2\n*\n")
-        run("rangular" + suffix, name + ("\nn\n" if launcher else "\ny\n"))
-        run(solver + suffix, f"{name}\ny\n1\n1s\n\n1\n")
+        run("wfn-estimate", f"{name}\ny\n2\n*\n")
+        run("spin-angular" + suffix, name + ("\nn\n" if launcher else "\ny\n"))
+        run(solver, f"{name}\ny\n1\n1s\n\n1\n")
         run(
-            "rci" + suffix,
+            "csfs-interact" + suffix,
             f"y\n{name}\n" + ("n\n" if launcher else "") + "n\n" * 6 + "1\n",
         )
 
@@ -100,10 +101,13 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         for extension in (".rangular.log", ".rmcdhf.log"):
             assert (launch / (name + extension)).read_text().splitlines()[0] == name
         for rank in range(2 if launcher else 1):
+            if launcher:
+                shard = scratch / f"mpi_{rank:03d}.spin-angular-index"
+                assert shard.stat().st_size > 0
+            else:
+                channels = list(permanent.glob("spin-angular.[0-9][0-9]"))
+                assert len(channels) == 4, channels
             channel_dir = scratch / f"{rank:03d}" if launcher else permanent
-            channels = list(channel_dir.glob(f"{name}.mpi.mcpidx" if launcher else f"{name}.mcp.[0-9][0-9]"))
-            assert len(channels) == (1 if launcher else 4), channels
-            previous_files.update({path: path.read_bytes() for path in channels})
             restart_name = f"{name}.rci.rank{rank:03d}.restart" if launcher else f"{name}.rci.restart"
             restart = channel_dir / restart_name
             assert restart.stat().st_size > 0
@@ -134,7 +138,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     archived_wave = saved_wave.with_suffix(".w")
     saved_wave.rename(archived_wave)
     result = subprocess.run(
-        [*launcher, binaries / ("rci" + suffix)],
+        [*launcher, binaries / ("csfs-interact" + suffix)],
         cwd=launch,
         input="y\nN_3s\n" + ("n\n" if launcher else "") + "n\n" * 6 + "1\n",
         text=True,
@@ -147,12 +151,12 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     assert archived_wave.read_bytes() == previous_files[saved_wave]
 
     # Resume the first state after the second state has generated its own MCP and RCI files.
-    run("rci" + suffix, "n\nN\ny\nn\n1\n")
+    run("csfs-interact" + suffix, "n\nN\ny\nn\n1\n")
     assert (permanent / "N.cimix").read_bytes() == previous_files[permanent / "N.cimix"]
 
     if not launcher:
         result = subprocess.run(
-            [binaries / "rwfnestimate"],
+            [binaries / "wfn-estimate"],
             cwd=permanent,
             input="N_3s\ny\n1\nN_3s.w\n*\n",
             text=True,
@@ -168,8 +172,8 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         path = permanent / "N.initial.wfn"
         original = path.read_bytes()
         for program, state, error in (
-            ("rwfnestimate", "N", "Orbital path also belongs"),
-            ("rmcdhf", "N.initial", "Invalid state name"),
+            ("wfn-estimate", "N", "Orbital path also belongs"),
+            ("mcdhf", "N.initial", "Invalid state name"),
         ):
             result = subprocess.run(
                 [binaries / program],
@@ -197,9 +201,9 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         (invalid / target).write_bytes((permanent / source).read_bytes())
     expected_inputs = {item.name: item.read_bytes() for item in invalid.iterdir()}
     for prefix in ("", "y ! Default settings", "two names", "../N", "a\\N", ".", "..", "N.3s", "a\x01b", "x" * 128):
-        run("rangular" + suffix, f"{prefix}\ny\n", invalid, failure="Invalid state name")
+        run("spin-angular" + suffix, f"{prefix}\ny\n", invalid, failure="Invalid state name")
     assert {item.name: item.read_bytes() for item in invalid.iterdir()} == expected_inputs
-    run("rwfnestimate", "y\ny\n2\n*\n", invalid, failure="y_header.toml")
+    run("wfn-estimate", "y\ny\n2\n*\n", invalid, failure="y_header.toml")
     assert not (invalid / "rwfn.inp").exists()
 
     # Request roots in two blocks with equal J and opposite parity.
@@ -215,8 +219,8 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     )
     descriptors(basis)
     basis.unlink()
-    run("rwfnestimate", "blocks\ny\n2\n*\n")
-    run("rangular" + suffix, "blocks\n" + ("n\n" if launcher else "y\n"))
+    run("wfn-estimate", "blocks\ny\n2\n*\n")
+    run("spin-angular" + suffix, "blocks\n" + ("n\n" if launcher else "y\n"))
 
     def check_roots(path: Path) -> None:
         blocks = read_stream(path, permanent / "blocks_desc.parquet")
@@ -227,22 +231,21 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     root_requirement = "Block 2 (0-) requires at least one valid ASF root"
     missing_root = "Missing ASF selection. " + root_requirement
     blank_selections = ["\n", " \t\n"]
-    for solver in ("rmcdhf", "rmcdhf_mem"):
-        run(solver + suffix, "blocks\ny\n1-2\n1\n1\n1s\n\n1\n")
-        path = permanent / "blocks.mix"
-        check_roots(path)
-        original = path.read_bytes()
-        for blank_selection in blank_selections:
-            run(solver + suffix, "blocks\ny\n1\n" + blank_selection, failure=missing_root)
-            assert path.read_bytes() == original
+    run(solver, "blocks\ny\n1-2\n1\n1\n1s\n\n1\n")
+    path = permanent / "blocks.mix"
+    check_roots(path)
+    original = path.read_bytes()
+    for blank_selection in blank_selections:
+        run(solver, "blocks\ny\n1\n" + blank_selection, failure=missing_root)
+        assert path.read_bytes() == original
 
     ci_answers = "y\nblocks\n" + ("n\n" if launcher else "") + "n\n" * 6
-    run("rci" + suffix, ci_answers + "1\t2\n1\n")
+    run("csfs-interact" + suffix, ci_answers + "1\t2\n1\n")
     path = permanent / "blocks.cimix"
     check_roots(path)
     outputs = {item: item.read_bytes() for item in [path, *root.rglob("blocks.rci*.restart")]}
     assert len(outputs) == (3 if launcher else 2)
-    run("rci" + suffix, ci_answers + "\n1\n", failure="Missing ASF selection. Block 1 (0+)")
+    run("csfs-interact" + suffix, ci_answers + "\n1\n", failure="Missing ASF selection. Block 1 (0+)")
     assert all(item.read_bytes() == previous for item, previous in outputs.items())
     bad_choices = [(choice, missing_root) for choice in blank_selections]
     bad_choices += [(choice, root_requirement) for choice in ("0\n", "1-3\n", "1-\n")]
@@ -250,27 +253,26 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         # Open MPI's stdin forwarding may leave rank 0 waiting after the launcher sees EOF.
         bad_choices.append(("", missing_root))
     for bad_choice, expected_error in bad_choices:
-        run("rci" + suffix, ci_answers + "1\n" + bad_choice, failure=expected_error)
+        run("csfs-interact" + suffix, ci_answers + "1\n" + bad_choice, failure=expected_error)
         assert all(item.read_bytes() == previous for item, previous in outputs.items())
-    run("rci" + suffix, "n\nblocks\ny\nn\n1-2\n1\n")
+    run("csfs-interact" + suffix, "n\nblocks\ny\nn\n1-2\n1\n")
     check_roots(path)
 
     # Mark the disposable MCP headers as diagonal-only to exercise the legacy EAL rejection.
     if launcher:
-        for shard in scratch.glob("*/blocks.mpi.mcpidx"):
+        for shard in scratch.glob("mpi_*.spin-angular-index"):
             data = bytearray(shard.read_bytes())
             flags_offset = struct.calcsize("=8s8i8q")
             struct.pack_into("=q", data, flags_offset, 1)
             shard.write_bytes(data)
     else:
-        for channel in permanent.glob("blocks.mcp.[0-9][0-9]"):
+        for channel in permanent.glob("spin-angular.[0-9][0-9]"):
             data = records(channel)
-            flags_index = 5 if channel.name == "blocks.mcp.30" else 2
+            flags_index = 5 if channel.name == "spin-angular.30" else 2
             data[flags_index] = struct.pack("=i", 1) + data[flags_index][4:]
             write_records(channel, data)
-    for solver in ("rmcdhf", "rmcdhf_mem"):
-        run(solver + suffix, "blocks\ny\n1\n1\n1\n1s\n\n1\n",
-            failure="Regenerate diagonal-only MCP")
+    run(solver, "blocks\ny\n1\n1\n1\n1s\n\n1\n",
+        failure="Regenerate diagonal-only spin-angular data")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 # GRASP 辅助脚本
 
 2026-11-16：网格工具同时识别原版及语义变量名，命令行/TOML 参数保持不变。
-`atomic-suite` 现覆盖十五个普通网格入口和两个 RCI 续算入口，CSFG 专用入口已移除。串行 `rtransition` 与 `rtransition_phase` 共用 [transition_serial 的网格入口](../src/lib/transition_serial/read_transition_options.f90)。`hyperfine`、`gj`、`isotope`、`rdensity` 的串行和 MPI 版共用 [core 的性质计算网格入口](../src/lib/core/property_radial_grid.f90)。
+`atomic-suite` 覆盖登记的网格入口和两个 RCI 续算入口。串行 `rtransition` 与 `rtransition_phase` 共用 [transition_serial 的网格入口](../src/lib/transition_serial/read_transition_options.f90)。`hyperfine`、`gj`、`isotope`、`rdensity` 的串行和 MPI 版共用 [core 的性质计算网格入口](../src/lib/core/property_radial_grid.f90)。
 集中配置及 `grasp_parameters` 转导的正式名称见[共同参数说明](../docs/implemented/design-0003-shared-grid-parameters.md)。
 
 大规模 RMCDHF MPI 停顿采样使用 [sample_rmcdhf_mpi.py](sample_rmcdhf_mpi.py)，
@@ -15,13 +15,13 @@
   `--descriptors` 与 `--header` 配套提供。历史参考程序可显式选择 `--reference-text-oracle`；
   两个历史程序的离线文本对照使用 `--legacy-text-oracle`。
 - [compare_rangular_mpi_inputs.py](compare_rangular_mpi_inputs.py) 对照同一 MPI 程序的默认/显式原生输入，
-  要求 `--descriptors`、`--header`；保留逐 rank 计时和 MCP 哈希。
+  要求 `--descriptors`、`--header`；保留逐 rank 计时和自旋角系数哈希。
 - [verify_csf_descriptors.py](verify_csf_descriptors.py) 调用不安装的测试 oracle，核对原文本与原生数组。
 - [旧 GCSDESC1 转换器](archive/prepare_csf_descriptors.py) 已归档，仅服务历史格式夹具；当前程序拒绝其输出。
 
 角系数文件的解析、统计和原版/候选程序对比见
-[MCP 解析与比较工具](../docs/implemented/design-0024-mcp-compare.md)，入口为
-[mcp_compare.py](mcp_compare.py)。支持普通串行与 MPI 输出，不运行原子计算。
+[自旋角系数解析与比较工具](../docs/implemented/design-0024-mcp-compare.md)，入口为
+[spin_angular_compare.py](spin_angular_compare.py)。支持普通串行与 MPI 输出，不运行原子计算。
 
 ## 批量修改 grasp-atomic-suite 径向网格
 
@@ -80,7 +80,7 @@ nnnp = 1990
 | `--hp` / `hp` | 两种核模型的公共渐近步长。设为 0 时选用指数网格。 |
 | `--accy` / `accy` | 工作容差，包括两个 RCI 续算入口。设为 0 时使用 `transformed_grid_step**6`。 |
 
-脚本检查十五个网格入口、串行与 MPI 共用的 RCI 续算容差赋值和六项共享容量的转导，并扫描整个 `src/`，
+脚本检查登记的网格入口、串行与 MPI 共用的 RCI 续算容差赋值和六项共享容量的转导，并扫描整个 `src/`，
 发现未知网格初始化或重复的容量定义时退出。显式设置 H（包括点核 H）或 ACCY 时，
 脚本在 RMCDHF 的 ACCY 交互提示前同步容差。
 

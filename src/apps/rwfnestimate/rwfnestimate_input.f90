@@ -66,7 +66,7 @@ contains
                 call read_argument(position+1, options%filename)
                 selected = .true.
             case ("--help")
-                print "(A)", "rwfnestimate [--header FILE.toml]"
+                print "(A)", "wfn-estimate [--header FILE.toml]"
                 print "(A)", "Enter a state to read NAME_header.toml and write NAME.initial.wfn; --header overrides the input."
                 print "(A)", "isodata and the interactive initial-orbital choices are required."
                 stop

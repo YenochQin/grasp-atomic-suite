@@ -43,8 +43,18 @@ use radial_quadrature_workspace, only: integration_last_index
 use radial_density_ratio_interface, only: radial_density_ratio
 implicit none
 real(real64)::p(max_radial_points),q(max_radial_points),z,value,points(5)
-integer::i,n,k
+integer::i,n,k,limit
+character(16)::mode
+call get_command_argument(1,mode)
 n=1; k=-1; z=1; p=1; q=0
+if (mode /= "") then
+ radial_grid_derivative=1
+ limit=4
+ if (mode=="short") limit=1
+ if (mode=="zero-reference") radial_grid_derivative=0
+ value=radial_density_ratio(p,q,limit,n,k,z)
+ error stop "undefined density ratio accepted"
+end if
 points=[nearest(0.0219_real64,-1.0_real64),0.0219_real64, &
 nearest(0.0219_real64,1.0_real64), &
 (real(0.0219_real32,real64)+0.0219_real64)/2,0.01_real64]
@@ -68,6 +78,10 @@ end program
                         str(rci_sources / "radial_density_ratio.f90"), "driver.f90", library, "-o", "probe"],
                        cwd=work, check=True)
         subprocess.run([work / "probe"], cwd=work, check=True)
+        for mode, diagnostic in (("coarse","no radial point"), ("short","no radial point"),
+                                 ("zero-reference","no positive reference density integral")):
+            result = subprocess.run([work / "probe", mode], cwd=work, text=True, capture_output=True)
+            assert result.returncode > 0 and diagnostic in result.stderr, (mode, result.stderr)
     print("RATDEN exact, adjacent, midpoint and normal grid cutoff passed")
 
 

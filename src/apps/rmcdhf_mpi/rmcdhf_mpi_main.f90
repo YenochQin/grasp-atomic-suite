@@ -14,6 +14,7 @@ program rmcdhf_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64
     use rmcdhf_mcp_io, only: read_mcp_options, start_mcp_logs, close_mcp_input
+    use mpi_indexed_mcp, only: mpi_spin_angular_prefix
     use calculation_file_units, only: calculation_log_unit
     use calculation_input_defaults, only: nondefault_options_flag
     use closed_core_subshells, only: closed_core_subshell_count
@@ -92,7 +93,7 @@ program rmcdhf_mpi_main
     if (mpi_rank == 0) call open_summary_file (trim(serial_io_directory)//"/"//files%scf_summary)
 
     call connect_mcp_files (closed_core_subshell_count, maximum_input_symmetry_blocks, block_labels, &
-        files%indexed_mcp_prefix)
+        mpi_spin_angular_prefix(startup_directory, rank_scratch_root), trim(state)//".mpi")
     if(mpi_rank == 0) csf_descriptor_path = trim(serial_io_directory)//"/"//files%descriptors
     call load_csf_basis_data_mpi (csf_descriptor_path, core_subshell_count, block_labels)
     if (closed_core_subshell_count /= core_subshell_count) error stop "rmcdhf_mpi_main: closed-core subshell count mismatch"
@@ -116,7 +117,7 @@ program rmcdhf_mpi_main
     radial_output_path = "  "
     if(mpi_rank == 0) radial_output_path = trim(serial_io_directory)//"/"//files%orbitals
 
-    call start_mcp_logs(files%mcp)
+    call start_mcp_logs(trim(state)//".spin-angular")
     call run_scf_iterations_mpi (extended_optimal_level, radial_output_path)
     call close_mcp_input()
 

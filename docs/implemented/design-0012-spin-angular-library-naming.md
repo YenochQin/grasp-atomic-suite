@@ -118,5 +118,5 @@
   `libspin_angular.a` 与 89 个模块文件，独立 Fortran 程序从安装目录链接并调用了 `sixj`。
 - CTest 首轮通过 107 项。工作树中的共享库迁移补齐来源清单及 QED 测试的模块引用后，
   其余 3 项复验通过。
-- 同配置对照改名前后的二进制。串行、2 rank 和 4 rank 的 `rangular` 共 42 个 MCP 文件逐字节一致，
+- 同配置对照改名前后的二进制。串行、2 rank 和 4 rank 的 `rangular` 共 42 个自旋角系数文件逐字节一致，
   2 rank 的 `rci_mpi` 在 Coulomb 和 Breit 两种设置下生成的混合文件也分别逐字节一致。

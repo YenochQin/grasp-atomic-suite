@@ -8,11 +8,7 @@ program mcp_reader_io
     use scf_iteration_state, only: orbital_occupation_weights, direct_coefficient_capacity, exchange_coefficient_capacity, &
         y_potential_coefficient_capacity, direct_coefficient_count, direct_coefficients
     use connect_mcp_files_interface, only: connect_mcp_files
-#ifdef MCP_MEM
-    use rmcdhf_mcp_memory, only: lab_31, integral_contribution_counts_by_label_mcp_31, angular_contribution_coefficients_mcp_31
-#else
     use assemble_orbital_potential_coefficients_interface, only: assemble_orbital_potential_coefficients
-#endif
 #ifdef MCP_MPI
     use mpi_state, only: mpi_barrier, mpi_comm_rank, mpi_comm_size, mpi_comm_world, mpi_finalize, mpi_init, &
         mpi_process_count, mpi_rank
@@ -66,12 +62,24 @@ program mcp_reader_io
             if (corrupt .and. channel_suffix==31 .and. scenario=="rank") rank_in_file=mpi_rank+1
             if (corrupt .and. channel_suffix==31 .and. scenario=="magic") then
                 write(fixture_output_unit) "BAD", 1, rank_in_file, mpi_process_count
-            else
+            else if (channel_suffix == 31 .and. scenario == "legacy") then
                 write(fixture_output_unit) "MCP", 1, rank_in_file, mpi_process_count
+            else
+                write(fixture_output_unit) "MC2", 1, rank_in_file, mpi_process_count
             end if
         end if
         omit = omit .or. (corrupt .and. channel_suffix==31 .and. scenario=="basis")
-        if (.not.omit) write(fixture_output_unit) 2, mpi_process_count, 1
+        if (.not.omit) then
+            if (channel_suffix == 31 .and. scenario == "legacy") then
+                write(fixture_output_unit) 2, mpi_process_count, 1
+            else if (channel_suffix == 31 .and. scenario == "short-digest") then
+                write(fixture_output_unit) 2, mpi_process_count, 1, channel_suffix
+            else if (channel_suffix == 31 .and. scenario == "invalid-digest") then
+                write(fixture_output_unit) 2, mpi_process_count, 1, channel_suffix, repeat("?",64)
+            else
+                write(fixture_output_unit) 2, mpi_process_count, 1, channel_suffix, repeat("a",64)
+            end if
+        end if
         omit = omit .or. (corrupt .and. channel_suffix==31 .and. scenario=="flags")
         if (.not.omit) write(fixture_output_unit) .false., 1, .false.
         if (.not.omit) then
@@ -111,7 +119,6 @@ program mcp_reader_io
         close(fixture_output_unit)
     end do
     call connect_mcp_files(ncore, 1, labels, trim(prefix))
-#ifndef MCP_MEM
     orbital_kappa(1) = -1
     orbital_two_j(1) = 1
     orbital_occupation_weights(1) = 1.0_real64
@@ -121,26 +128,15 @@ program mcp_reader_io
     exchange_coefficient_capacity = 0
     y_potential_coefficient_capacity = 0
     call assemble_orbital_potential_coefficients(.true., 1)
-#endif
     if (corrupt) error stop "Corrupt MCP was accepted"
     if (ncore /= 0 .or. symmetry_block_count /= 1) error stop "Global MCP header"
     if (csf_counts_by_block(1) /= mpi_process_count) error stop "Block sizes"
     if (labels(1) /= "  0+    ") error stop "Block labels"
-#ifdef MCP_MEM
-    if (scenario=="empty") then
-        if (size(angular_contribution_coefficients_mcp_31)/=0 .or. any(lab_31/=0)) error stop "Empty cached coefficients"
-    else
-        if (any(lab_31/=[packed_label,0]) .or. any(integral_contribution_counts_by_label_mcp_31/=[1,0])) error stop "Cached labels"
-        if (size(angular_contribution_coefficients_mcp_31)/=1 .or. angular_contribution_coefficients_mcp_31(1)/=0.25_real64) &
-            & error stop "Cached coefficients"
-    end if
-#else
     if (scenario=="empty") then
         if (direct_coefficient_count/=0) error stop "Empty contraction"
     else
         if (direct_coefficient_count/=1 .or. direct_coefficients(1)/=0.125_real64) error stop "Contracted coefficient"
     end if
-#endif
     do channel_suffix=30,32
         close(mcp_input_units(channel_suffix), status="delete")
     end do

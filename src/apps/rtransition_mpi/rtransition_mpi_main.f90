@@ -18,48 +18,40 @@ program rtransition_mpi_main
     use merge_transition_csf_bases_interface, only: merge_transition_csf_bases
 
     use read_transition_options_interface, only: read_transition_options
-    use transition_input_summary, only: write_input_summary
 
     ! Module dependencies
     use log_factorial_table, only: initialize_log_factorial_table
 
     ! Procedure interfaces
-    use calculate_oscillator_strengths_interface, only: calculate_oscillator_strengths
+    use transition_strengths, only: calculate_oscillator_strengths
 
     ! Module dependencies
     use mpi_state, only: mpi_barrier, mpi_bcast, mpi_comm_world, mpi_error_code, mpi_integer, mpi_process_count, mpi_rank, &
         processor_name, processor_name_length
 
-    use posix_services, only: terminate_process
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
     use isotope_data_input, only: read_isotope_data
-    use mpi_change_directory, only: change_mpi_directory
     use biorthogonal_state_files, only: biorthogonal_pair, files_for_biorthogonal_pair, &
         validate_biorthogonal_input, release_biorthogonal_lock
     use transition_basis_blocks, only: transition_csf_basis_ids
     use mpi_io_errors, only: abort_input_mpi
     implicit none (type, external)
-    integer :: ntest,label_output_option,permanent_directory_length,scratch_directory_length, iii
+    integer :: ntest
     integer(int64) :: start_clock_count
     logical :: yes
     character :: name(2)*24
     character :: fullname(2)*128
-    character(len=3)  ::  block_label_text
-    character(len=128) :: isotope_file_path,startup_directory,permanent_directory,scratch_directory
+    character(len=128) :: startup_directory, permanent_directory, scratch_directory
     type(biorthogonal_pair) :: pair
 
     ! Initialize MPI and set up the I/O and scratch directories.
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count,           &
         startup_directory, permanent_directory, scratch_directory, "RTRANSITION_MPI")
-    write (block_label_text, "(I3.3)") mpi_rank
     print*, scratch_directory , " = tmpdir"
 
-    permanent_directory_length = len_trim (permanent_directory)
-    scratch_directory_length = len_trim (scratch_directory)
 
-    isotope_file_path = trim(startup_directory)//"/isodata"
     ntest = 1001
 
     if (mpi_rank == 0) then
@@ -119,35 +111,29 @@ program rtransition_mpi_main
     !
     !
     ! Read the nuclear parameters from isodata.
-    call read_isotope_data(isotope_file_path)
+    call read_isotope_data(trim(startup_directory)//"/isodata")
 
     ! Get the remaining information
     call read_transition_options (pair%sides)
-    ! Open the transition report and record the input settings.
-    if (mpi_rank == 0) then
-        iii = len_trim(startup_directory)
-        call change_mpi_directory(trim(startup_directory),iii,mpi_error_code)
-        if (mpi_error_code/=0) then
-            print *, "error changing dir!"
-            call terminate_process(1)
-        end if
-        label_output_option = 0
-        call write_input_summary(name,input_mixing_file_kind,label_output_option)
-        iii = len_trim(scratch_directory)
-        call change_mpi_directory(trim(scratch_directory)//"/"//block_label_text,iii+4,mpi_error_code)
-        if (mpi_error_code/=0) then
-            print *, "Error changing dir!"
-            call terminate_process(1)
-        end if
-    end if  !myid = 0
     ! Initialize the log-factorial table for angular algebra.
     call initialize_log_factorial_table
     ! Proceed with the transition calculation
-    call calculate_oscillator_strengths (name, fullname, scratch_directory, startup_directory, &
-        block_label_text, pair%sides)
+    call calculate_oscillator_strengths(name, pair%sides, signed_elements=.false., &
+        process_layout=[mpi_process_count, mpi_rank], reduce_amplitudes=sum_transition_amplitudes, &
+        report_directory=startup_directory)
 
     call finish_mpi_application (mpi_rank, start_clock_count, "RTRANSITION_MPI")
     if (mpi_rank == 0) call release_biorthogonal_lock(pair)
 
-    stop
+contains
+    subroutine sum_transition_amplitudes(primary, babushkin)
+        use, intrinsic :: iso_fortran_env, only: real64
+        use mpi_state, only: mpi_allreduce, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_sum
+        real(real64), intent(inout) :: primary, babushkin
+        real(real64) :: local_primary, local_babushkin
+        local_primary = primary
+        local_babushkin = babushkin
+        call mpi_allreduce(local_primary, primary, 1, mpi_double_precision, mpi_sum, mpi_comm_world, mpi_error_code)
+        call mpi_allreduce(local_babushkin, babushkin, 1, mpi_double_precision, mpi_sum, mpi_comm_world, mpi_error_code)
+    end subroutine sum_transition_amplitudes
 end program rtransition_mpi_main

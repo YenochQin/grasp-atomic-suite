@@ -1,4 +1,4 @@
-EXE=rci
+EXE=csfs-interact
 LIBRARIES="rci_common spin_angular breit_angular_support davidson_eigensolver core grasp_shared"
 LAPACK=true
 ISMPI=false

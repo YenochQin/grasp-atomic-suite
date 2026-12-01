@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from matrix import cases, configure_command
 from warning_inventory import (BASELINE, category, command_parts, compare, digest, inventory,
-                               make_baseline, parse_diagnostics, record_path, write_json)
+                               make_baseline, parse_diagnostics, read_baseline, record_path, write_json)
 
 
 class MatrixWarningTests(unittest.TestCase):
@@ -33,7 +33,14 @@ class MatrixWarningTests(unittest.TestCase):
                 self.assertIn(f"-D{flag}={'ON' if case['features'][axis] else 'OFF'}", command)
 
     def test_reviewed_baseline_covers_every_diagnostic_configuration(self) -> None:
-        baseline = json.loads(BASELINE.read_text())
+        baseline = read_baseline(BASELINE)
+        self.assertEqual(baseline["compiler_series"], "16.2")
+        with tempfile.TemporaryDirectory() as tmp:
+            external = Path(tmp) / "exact-version.json"
+            raw = json.loads(BASELINE.read_text())
+            raw.pop("compiler_series", None)
+            external.write_text(json.dumps(raw))
+            self.assertNotIn("compiler_series", read_baseline(external))
         diagnostic_cases = {case["id"]: case for case in cases()
                             if case["profile"] != "f2018-release"}
         self.assertTrue(baseline["compiler_version"].startswith("16."))

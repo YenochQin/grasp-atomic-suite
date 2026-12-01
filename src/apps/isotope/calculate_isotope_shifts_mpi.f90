@@ -17,10 +17,10 @@ contains
         use grasp_parameters,    only: max_orbitals
         use array_memory_management, only: alloc, dalloc
         use debug_output_settings, only: matrix_element_screening_cutoff
-        use atomic_calculation_state, only: electron_mass_u, hartree_to_wavenumber_cm, max_radial_points, nuclear_charge, &
+        use atomic_calculation_state, only: electron_mass_u, hartree_to_wavenumber_cm, nuclear_charge, &
             speed_of_light_cm_per_s
-        use radial_grid_state, only: radial_grid
-        use nuclear_model_parameters_state, only: nuclear_model_parameters
+        use radial_grid_state, only: radial_grid, radial_point_count
+        use nuclear_model_parameters_state, only: nuclear_model_parameters, nuclear_model_parameter_count
         use selected_level_indices, only: active_level_indices, active_level_count
         use level_symmetry_metadata, only: level_parity_signs, level_two_j_plus_one
         use orbital_csf_basis, only: max_orbitals, orbital_count, orbital_kappa
@@ -68,7 +68,7 @@ contains
         use read_specific_mass_shift_mpi_interface, only: read_specific_mass_shift_mpi
         use calculate_specific_mass_shift_interface, only: calculate_specific_mass_shift
         use calculate_specific_mass_shift_mpi_interface, only: calculate_specific_mass_shift_mpi
-        use fit_electron_density_interface, only: fit_electron_density
+        use fit_electron_density_interface, only: fit_electron_density, density_fit_point_count
 
         ! Module dependencies
         use mpi_utilities, only: reduce_mpi_real_sum_to_root
@@ -80,7 +80,6 @@ contains
         ! Local declarations
         real(real64), pointer :: field_shift_radial_integral_profiles(:, :, :)
         real(real64), pointer   :: level_electron_density_profiles(:, :)
-        real(real64), pointer     :: electron_density_fit(:)
         real(real64), pointer   :: density_fit_parameters(:, :)
         real(real64), pointer     :: effective_electron_density(:)
         real(real64), pointer     :: density_fit_residual(:)
@@ -90,8 +89,7 @@ contains
             radius_squared_integrals(max_orbitals, max_orbitals), inverse_radius_integrals(max_orbitals, max_orbitals), &
             inverse_radius_squared_integrals(max_orbitals, max_orbitals), &
             leading_nms_integrals(max_orbitals, max_orbitals)
-        real(real64) :: reduced_rank1_angular_element, specific_mass_shift_hz_u, normal_mass_shift_hz_u, &
-            nuclear_density_fit_radius
+        real(real64) :: reduced_rank1_angular_element, specific_mass_shift_hz_u, normal_mass_shift_hz_u
         logical :: avail_tb, avail_ob, yes2, saveyes, serial_save
         integer :: i, orbital_index, one_body_cache_mode, two_body_cache_mode, &
             & nuclear_density_grid_point_count, yes2_mpi
@@ -109,17 +107,23 @@ contains
         avail_tb_mpi = 0
         serial_save_mpi = 0
 
-        nuclear_density_fit_radius = nuclear_model_parameters(1)+2.0_real64*log(3.0_real64)*nuclear_model_parameters(2)
-        do i=1,max_radial_points
-            if(radial_grid(i+1)>nuclear_density_fit_radius.and.radial_grid(i)<=nuclear_density_fit_radius) then
-                nuclear_density_grid_point_count = i+1
-                exit
+        if (mpi_rank == 0) then
+            write(*,*) " Compute higher order field shift electronic factors?"
+            yes2 = read_yes_no ()
+            if (yes2) then
+                yes2_mpi = 1
+            else
+                yes2_mpi = 0
             end if
-        end do
+        end if
+        call mpi_bcast(yes2_mpi, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+        yes2 = yes2_mpi == 1
 
+        nuclear_density_grid_point_count = 0
+        if (yes2) nuclear_density_grid_point_count = density_fit_point_count(radial_grid(:radial_point_count), &
+            nuclear_model_parameter_count, nuclear_model_parameters)
         allocate( level_electron_density_profiles(active_level_count,nuclear_density_grid_point_count), &
             & field_shift_radial_integral_profiles(max_orbitals,max_orbitals,nuclear_density_grid_point_count) )
-        allocate( electron_density_fit(nuclear_density_grid_point_count) )
         field_shift_radial_integral_profiles(:,:,:) = 0.0_real64
         level_electron_density_profiles(:,:) = 0.0_real64
         allocate( density_fit_parameters(6,active_level_count),effective_electron_density(active_level_count), &
@@ -147,18 +151,6 @@ contains
             inverse_radius_squared_by_level(i) = 0.0_real64
             leading_nms_by_level(i) = 0.0_real64
         end do
-
-        if (mpi_rank == 0) then
-            write(*,*) " Compute higher order field shift electronic factors?"
-            yes2 = read_yes_no ()
-            if (yes2) then
-                yes2_mpi = 1
-            else
-                yes2_mpi = 0
-            end if
-        end if
-        call mpi_bcast(yes2_mpi, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-        yes2 = yes2_mpi == 1
 
         do i = 1,orbital_count
             do orbital_index = 1,orbital_count

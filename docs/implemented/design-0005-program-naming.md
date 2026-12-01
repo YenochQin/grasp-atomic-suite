@@ -5,7 +5,7 @@
 在 `d9f9787` 的审查基础上，按实际量、编码和计算角色更新了变量、形参和共享状态。
 例如 `csf_two_j_plus_one` 表示 RDENSITY 计算使用的 `2J+1`，
 `decoded_integral_orbital_indices` 表示 RMCDHF 从积分标签解包的四个轨道索引。
-串行和 MPI 的 RMCDHF 轨道势入口现在用同一套形参名称。内存版 MCP 数据区分每项积分的贡献数、
+串行和 MPI 的 RMCDHF 轨道势入口现在用同一套形参名称。内存版自旋角系数数据区分每项积分的贡献数、
 CSF 列、稀疏矩阵位置及角系数。三个跃迁实现使用各积分及贡献项的名称。
 
 | 旧源码相对路径 | 现行源码相对路径 |
@@ -14,11 +14,11 @@ CSF 列、稀疏矩阵位置及角系数。三个跃迁实现使用各积分及�
 | `jj2lsj/ls_jj_coefficients_table_3.f90` | [jj2lsj/ls_jj_coefficients_f7.f90](../../src/apps/jj2lsj/ls_jj_coefficients_f7.f90) |
 | `rangular_mpi/open_temporary_mcp_channel.f90` | [rangular_mpi/open_temporary_mcp_channels.f90](../../src/apps/rangular_mpi/open_temporary_mcp_channels.f90) |
 | `ris4/fical.f90` | [ris4/isotope_shift_transition_main.f90](../../src/apps/isotope/isotope_shift_transition_main.f90) |
-| `rmcdhf_mem/rmcdhf_main.f90` | [rmcdhf_mem/rmcdhf_mem_main.f90](../../src/apps/rmcdhf_mem/rmcdhf_mem_main.f90) |
-| `rmcdhf_mem_mpi/rmcdhf_mpi_main.f90` | [rmcdhf_mem_mpi/rmcdhf_mem_mpi_main.f90](../../src/apps/rmcdhf_mem_mpi/rmcdhf_mem_mpi_main.f90) |
+| `rmcdhf_mem/rmcdhf_main.f90` | [rmcdhf_mem/rmcdhf_mem_main.f90](../../archive/apps/rmcdhf_mem/rmcdhf_mem_main.f90) |
+| `rmcdhf_mem_mpi/rmcdhf_mpi_main.f90` | [rmcdhf_mem_mpi/rmcdhf_mem_mpi_main.f90](../../archive/apps/rmcdhf_mem_mpi/rmcdhf_mem_mpi_main.f90) |
 | `rtransition_phase/rtransition_main.f90` | [rtransition_phase/rtransition_phase_main.f90](../../src/apps/rtransition_phase/rtransition_phase_main.f90) |
 
-沿用现行可执行目标和命令，包括 `fical`。`rangular_mpi` 的通道打开过程改为复数
+该阶段沿用当时的可执行目标和命令，包括 `fical`。`rangular_mpi` 的通道打开过程改为复数
 `open_temporary_mcp_channels`，所在模块为 `open_temporary_mcp_channels_interface`。
 使用 Fortran 关键字实参的调用方以现行形参声明为准。旧构建清单删除已合并或替换的源文件引用，
 CMake 继续作为构建入口。[RMCDHF 来源与改名记录](../reference/rmcdhf_audited_names_snapshot.json)
@@ -44,7 +44,7 @@ Fortran 调用方应以当前接口声明为准。
 
 本次迁移涉及 914 份 Fortran 文件的 3,261 项标识符。在包含当时 I/O 改动的验证副本中，GNU Fortran 15.3.0
 的 Release 和 Check 配置均启用串行目标、MPI 和 jj2lsj OpenMP，各通过 114 项 CTest。使用同一组夹具比较迁移前后的
-Release 二进制，串行和双进程 MPI 各有 16 个波函数、混合系数和 MCP 文件逐字节一致。
+Release 二进制，串行和双进程 MPI 各有 16 个波函数、混合系数和自旋角系数文件逐字节一致。
 RCI 的 Coulomb 和 Breit 路径各自生成的混合系数文件也逐字节一致。
 
 ## 应用文件、模块与过程的命名迁移
@@ -62,8 +62,8 @@ RCI 的 Coulomb 和 Breit 路径各自生成的混合系数文件也逐字节一
 | `jj2lsj_code` | `jj2lsj_conversion` |
 | `mrgcsl` | `merge_transition_csf_bases` |
 
-Fortran 源码调用方需更新 `USE`、过程调用和回调绑定，再重新编译。CMake 的程序目标和
-命令行入口沿用下表名称。RCI 在链接时选择应用自己的 [Breit 系数收集过程 `collect_breit_angular_coefficient`](../../src/lib/rci_common/collect_breit_angular_coefficient.f90)。
+Fortran 源码调用方需更新 `USE`、过程调用和回调绑定，再重新编译。
+RCI 在链接时选择应用自己的 [Breit 系数收集过程 `collect_breit_angular_coefficient`](../../src/lib/rci_common/collect_breit_angular_coefficient.f90)。
 串行和 MPI 的 Breit 径向积分系数由共享模块过程
 [`calculate_breit_radial_integral_coefficients`](../../src/lib/breit_angular_support/breit_radial_integral_coefficients.f90) 计算。
 [RMCDHF 来源清单](../reference/rmcdhf_app_symbols_snapshot.json)记录当前路径与历史源码键的对应关系。
@@ -84,7 +84,7 @@ Breit 混合系数文件也分别逐字节一致。
 RCI 的径向密度比和稀疏矩阵乘积规约分别移到自己的实现文件，MPI 版使用自身的规约实现。
 保留下来的过程在迁移时对应的实现文件和原接口见[迁移清单](../reference/application_procedure_modules.json)。
 
-CMake 目标继续编译实现文件。MCP、CI 和权重测试以同名测试模块提供替身，
+CMake 目标继续编译实现文件。自旋角系数、CI 和权重测试以同名测试模块提供替身，
 并为各测试目标隔离模块输出目录。径向网格容量测试在 790／800／149 的配置下编译
 实际的波函数模块。跃迁标签数组的分配过程按用途命名形参，例如 `coefficient_end_offsets`、`right_child_nodes` 和 `sorted_integral_labels`。
 
@@ -105,7 +105,7 @@ suite 的 CMake 流程使用新模块。工作区其他源码仓库未发现对�
 GNU Fortran 15.3.0 的干净 Release 和 Check 构建均启用串行、MPI 和 jj2lsj OpenMP。
 最后一批合并后，两套配置各通过 116 项 CTest。首批合并逐项比较了 742 个按生产目标展开的编译接口，
 并单独编译和核对了 3 个构建清单外的过程。串行和双进程 MPI 夹具各有 16 个波函数、
-混合系数及 MCP 文件逐字节一致。RCI 的 Coulomb 和 Breit 混合系数文件也分别逐字节一致。
+混合系数及自旋角系数文件逐字节一致。RCI 的 Coulomb 和 Breit 混合系数文件也分别逐字节一致。
 专项对照还确认了串行 RCI 的真空极化混合系数和 RIS4 的六项场移因子逐字节一致。
 
 ## 程序目录与可执行文件
@@ -114,31 +114,36 @@ GNU Fortran 15.3.0 的干净 Release 和 Check 构建均启用串行、MPI 和 j
 已改造的普通程序采用功能名称，去掉旧 `90` 标记；语言标准由 `f2018-release/check/audit` 构建配置表明。
 文件仍使用编译器识别的 `.f90` / `.F90` 扩展名。
 
-| 原 `src/appl` 目录 | 当前 `src/apps` 目录 | 当前可执行文件 |
+| 原 `src/appl` 目录 | 当前 `src/apps` 目录 | 当前 CMake 应用目标及可执行文件 |
 | --- | --- | --- |
 | `gj90` | `gj` | **`gj`、`gj_mpi`**，原名 `gj90`、`gj90_mpi` |
 | `rhfs90` | `hyperfine` | `hyperfine`、`hyperfine_mpi`，此前为 `rhfs`、`rhfs_mpi` |
 | `ris4` | `isotope` | `isotope`、`isotope_mpi`，此前为 `ris4`、`ris4_mpi` |
 | `jj2lsj90` | `jj2lsj` | `jj2lsj_omp` |
-| `rangular90` | `rangular` | `rangular` |
-| `rangular90_mpi` | `rangular_mpi` | `rangular_mpi` |
-| `rwfnestimate90` | `rwfnestimate` | `rwfnestimate` |
-| `rci90` | `rci` | `rci` |
-| `rci90_mpi` | `rci_mpi` | `rci_mpi` |
+| `rangular90` | `rangular` | `spin-angular` |
+| `rangular90_mpi` | `rangular_mpi` | `spin-angular_mpi` |
+| `rwfnestimate90` | `rwfnestimate` | `wfn-estimate` |
+| `rci90` | `rci` | `csfs-interact` |
+| `rci90_mpi` | `rci_mpi` | `csfs-interact_mpi` |
+| `rmcdhf` | `rmcdhf` | `mcdhf` |
+| `rmcdhf_mpi` | `rmcdhf_mpi` | `mcdhf_mpi` |
 | `rbiotransform90` | `biorthtransform` | `biorthtransform` |
 | `rbiotransform90_mpi` | `biorthtransform_mpi` | `biorthtransform_mpi` |
-| `rtransition90` | `rtransition` | `rtransition` |
-| `rtransition90_mpi` | `rtransition_mpi` | `rtransition_mpi` |
-| `rtransition90_phase` | `rtransition_phase` | `rtransition_phase` |
+| `rtransition90` | `rtransition` | `transition` |
+| `rtransition90_mpi` | `rtransition_mpi` | `transition_mpi` |
+| `rtransition90_phase` | `rtransition_phase` | `transition_phase` |
+
+2026-12-01 更新了上表五组 Suite 应用。CMake 目标与可执行文件使用同一个新名称，
+例如 `cmake --build build --target spin-angular_mpi`。源码和传统 Makefile 仍位于表中所列目录。
+升级时可用新的安装前缀，并用匹配版本的 Tools 重新生成 Suite 作业脚本。
+GNU Fortran 16.2 警告基线同步迁移了目标名及相应诊断标识，并保留原警告预算。
 
 重命名阶段曾包含 strict/diag 两个独立求解器，后已按用户确认的否决决定[移除](adr-0002-retire-strict-and-diagnostic-rmcdhf.md)。
 双正交变换入口经 `rbiotransform`、`rbiotransform_mpi` 迁移至表中的现名。
 
 同时将入口文件 `gj90.f90`、`gj90_mpi.f90`、普通 `rci90mpi.f90` 改为
 `gj.f90`、`gj_mpi.f90`、`rci_mpi.f90`，并同步程序标识、GJ 帮助信息和 CMake 目标。
-其它表中可执行文件原本就没有 `90`，命令不变。
 
-CSFG 继续处于独立可选边界，其目录/程序名称保留。
 自旋–角向库已更名为 [`spin_angular`](design-0012-spin-angular-library-naming.md)。原 `libmcp90` 已更名为
 [`breit_angular_support`](design-0015-breit-angular-support-migration.md)。
 Davidson 求解库已更名为 [`libdavidson_eigensolver`](design-0014-davidson-eigensolver-migration.md)。
@@ -162,7 +167,6 @@ cmake -S . -B build-f2018-programs \
     -DCMAKE_Fortran_COMPILER=/usr/bin/gfortran-15 \
     -DCMAKE_BUILD_TYPE=Release -DGRASP_FORTRAN_PROFILE=f2018-release \
     -DGRASP_BUILD_SERIAL_APPS=ON -DGRASP_ENABLE_MPI=ON \
-    -DGRASP_BUILD_CSFG=OFF \
     -DGRASP_JJ2LSJ_OPENMP=ON
 cmake --build build-f2018-programs -j4
 ```

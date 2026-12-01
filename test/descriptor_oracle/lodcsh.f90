@@ -96,7 +96,9 @@ contains
 !   version, that will be used as a check to the value obtained below.
 !
       read (nfile, "(A)", iostat=ios) str
+      if (ios /= 0) error stop "Missing first CSF occupation record"
       call prsrcn (str, ncore, iocc, ierr)
+      if (ierr /= 0) error stop "Invalid first CSF occupation record"
       backspace (nfile)                          ! return to the first CSF item
 !             Number of electrons in the peel shells
       electron_count = sum(iocc(ncore+1:orbital_count))

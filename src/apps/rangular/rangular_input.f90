@@ -99,12 +99,12 @@ contains
                 reuse_memory_mib = option_value
                 reuse_selected = .true.
             case ("--help")
-                print "(A)", "rangular [--csf-descriptors FILE] [--header FILE.toml] [--timings NEW_FILE.csv]"
-                print "(A)", "Enter a state to read NAME_desc.parquet and write NAME.mcp.NN."
+                print "(A)", "spin-angular [--csf-descriptors FILE] [--header FILE.toml] [--timings NEW_FILE.csv]"
+                print "(A)", "Enter a state to read NAME_desc.parquet and write spin-angular.NN."
                 print "(A)", "Serial only: --reuse-cache-mib N [--reuse-stats NEW_FILE.csv]; default 0 (off)."
                 stop
             case default
-                error stop "Unknown rangular option; use --help"
+                error stop "Unknown spin-angular option; use --help"
             end select
             argument_index = argument_index + 2
         end do

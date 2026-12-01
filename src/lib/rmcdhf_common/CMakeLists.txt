@@ -6,6 +6,7 @@ add_library(rmcdhf_common STATIC
     build_radial_inhomogeneous_terms.f90
     build_variation_source_term.f90
     calculate_deferred_corrections.f90
+    ci_root_phase.f90
     clear_radial_inhomogeneous_terms.f90
     csf_density_matrix_element.f90
     damp_orbital_update.f90

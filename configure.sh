@@ -3,7 +3,7 @@ set -euo pipefail
 export GRASP="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 build_directory="build"
 # The default command configures every retained ordinary application, including
-# rwfnestimate. Explicit options below may select a smaller or extended scope.
+# wfn-estimate. Explicit options below may select a smaller or extended scope.
 cmake_args=(-DGRASP_BUILD_SERIAL_APPS=ON -DGRASP_ENABLE_MPI=ON
             -DGRASP_JJ2LSJ_OPENMP=ON
             -DGRASP_BUILD_CSFG=OFF)
@@ -24,22 +24,22 @@ show_next_steps() {
     local build_arg python_executable install_prefix
     local build_scope="CUSTOM: compile only the selected program groups listed below"
     local compile_description="Compile the selected program groups"
-    local rwfnestimate_status="not selected"
+    local wfn_estimate_status="not selected"
     build_arg=$(fish_quote "$build_abspath")
     python_executable=$(cache_value Python3_EXECUTABLE)
     if [[ -z "$python_executable" ]]; then
         python_executable=$(cache_value _Python3_EXECUTABLE)
     fi
     install_prefix=$(cache_value CMAKE_INSTALL_PREFIX)
-    if grep -qx rwfnestimate "$build_abspath/f2018-targets.txt"; then
-        rwfnestimate_status="included"
+    if grep -Fxq wfn-estimate "$build_abspath/f2018-targets.txt"; then
+        wfn_estimate_status="included"
     fi
     if [[ $(cache_value GRASP_BUILD_SERIAL_APPS) == ON &&
           $(cache_value GRASP_ENABLE_MPI) == ON &&
           $(cache_value GRASP_JJ2LSJ_OPENMP) == ON &&
           $(cache_value GRASP_BUILD_CSFG) == OFF ]]; then
-        build_scope="ALL NON-CSFG PROGRAMS: serial + MPI + OpenMP"
-        compile_description="Compile ALL non-CSFG programs, including rwfnestimate"
+        build_scope="ALL ENABLED PROGRAMS: serial + MPI + OpenMP"
+        compile_description="Compile all enabled programs, including wfn-estimate"
     fi
     cat <<EOF
 
@@ -49,7 +49,7 @@ Build configuration
   Profile:         $(cache_value GRASP_FORTRAN_PROFILE) ($(cache_value CMAKE_BUILD_TYPE))
   Fortran:         $(cache_value CMAKE_Fortran_COMPILER)
   Build scope:     $build_scope
-  rwfnestimate:    $rwfnestimate_status
+  wfn-estimate:    $wfn_estimate_status
   Serial applications:            $(cache_value GRASP_BUILD_SERIAL_APPS)
   MPI applications:               $(cache_value GRASP_ENABLE_MPI)
   OpenMP: jj2lsj=$(cache_value GRASP_JJ2LSJ_OPENMP)
@@ -94,12 +94,12 @@ show_help() {
         python_option=" -DPython3_EXECUTABLE=$(fish_quote "$shared_python")"
     fi
     cat <<EOF
-Configure ALL non-CSFG programs: serial, MPI and jj2lsj OpenMP.
-This includes rwfnestimate. Compilation is the next step shown after configuration.
+Configure the supported serial, MPI and jj2lsj OpenMP programs.
+This includes wfn-estimate. Compilation is the next step shown after configuration.
 
 Usage: ./configure.sh [options] [-DNAME=VALUE ...]
   --serial          Enable serial applications (already enabled by default)
-  --no-serial       Explicitly omit ordinary serial applications, including rwfnestimate
+  --no-serial       Explicitly omit ordinary serial applications, including wfn-estimate
   --no-mpi          Disable MPI programs (enabled by default)
   --no-openmp       Disable jj2lsj OpenMP support
   --no-csfg         Compatibility option; CSFG source and targets have been removed

@@ -202,7 +202,7 @@ Zstd 为无损算法；等级是压缩速度/体积的取舍，并非保留浮�
 `rmcdhf_mem_mpi` 启动时通过 `SETMCP_MEM` 两遍读取后缓存数据，适合先验证启动解码接口；
 但现有内存版本身不减少磁盘 MCP，且 RAM 要容纳所有角系数。
 它与普通版还有其他代码差异，不能把切换求解器当作已经验证的纯存储优化。
-依据：[SETMCP_MEM](../../src/apps/rmcdhf_mem_mpi/cache_mcp_files.f90)、
+依据：[SETMCP_MEM](../../archive/apps/rmcdhf_mem_mpi/cache_mcp_files.f90)、
 [现有四版本比较](evidence-0007-rmcdhf-memory-variant-comparison.md)。
 
 普通 RCI/RCI_MPI 直接调用 `ONESCALAR/RKCO_GG` 构造角系数，不消费这套 rangular MCP；

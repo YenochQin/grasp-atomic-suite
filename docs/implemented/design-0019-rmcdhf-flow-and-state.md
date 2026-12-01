@@ -4,7 +4,7 @@
 
 状态：依据源码完成普通串行主路径的静态梳理；没有修改计算实现，也没有运行新的物理计算或性能测试。
 范围是 `src/apps/rmcdhf/` 的串行目标及其主要共享库依赖。输入入口核对到 `0f35673`。
-以下保留历史内核简称以便对照上游公式。MPI 路径见 [MPI MCP 说明](design-0020-rmcdhf-mcp-io.md)。
+以下保留历史内核简称以便对照上游公式。MPI 路径见 [MPI 自旋角系数说明](design-0020-rmcdhf-mcp-io.md)。
 strict/diag 独立变体已按用户决定[移除](adr-0002-retire-strict-and-diagnostic-rmcdhf.md)。
 本文是计算与状态导航，不是所有深层例程的完整线程安全证明。
 
@@ -31,10 +31,9 @@ strict/diag 独立变体已按用户决定[移除](adr-0002-retire-strict-and-di
 | 输入或输出 | 作用与主要读写者 |
 | --- | --- |
 | `isodata` | 核与同位素输入，由 `GETSCD → SETISO` 读取。 |
-| `name_desc.parquet` 与配套 TOML | `load_csf_basis_data` 安装 V3 占据和对称块信息，并与 MCP 元数据核对。 |
+| `name_desc.parquet` 与配套 TOML | `load_csf_basis_data` 安装 V3 占据和对称块信息，并与自旋角系数元数据核对。 |
 | `name.initial.wfn` | 径向初猜或续算轨道。 |
-| `S.mcp.30`、`S.mcp.31`、`S.mcp.(32+k)` | 稀疏结构、一电子/二电子角系数及选项元数据；初始化后在矩阵和系数构造中复读。 |
-| 可选 `npol.inp` | `NPOL_INIT` 初始化局域核极化修正，并更新核势数组 `ZZ`；输入契约见[核极化说明](design-0022-rmcdhf-nuclear-polarization.md)。 |
+| `spin-angular.30`、`spin-angular.31`、`spin-angular.(32+k)` | 稀疏结构、一电子/二电子角系数及选项元数据；初始化后在矩阵和系数构造中复读。 |
 | 交互输入 | 优化目标与权重、冻结轨道、改善顺序、求解方法、阻尼、精度和迭代上限。 |
 | `name.wfn` | 写出当前径向轨道，收敛状态见计算摘要。 |
 | EOL 的 `name.mix` | 保存混合结果。 |
@@ -42,7 +41,7 @@ strict/diag 独立变体已按用户决定[移除](adr-0002-retire-strict-and-di
 
 ## 2. 初始化与 EOL 主流程
 
-入口初始化常量和摘要，经 `connect_mcp_files` 和 `load_csf_basis_data` 安装 MCP 与 CSF。
+入口初始化常量和摘要，经 `connect_mcp_files` 和 `load_csf_basis_data` 安装自旋角系数与 CSF。
 随后读取 SCF 设置、写入输入摘要、为 EOL 打开混合输出、初始化阶乘表并进入 SCF。
 核心轨道数不一致时直接 `ERROR STOP`。
 
@@ -50,15 +49,14 @@ strict/diag 独立变体已按用户决定[移除](adr-0002-retire-strict-and-di
 
 ```text
 SETISO → 设置网格默认值及 ACCY → 可选交互修改
-       → SETQIC → RADGRD → NUCPOT → NPOL_INIT → SETRWFA
+       → SETQIC → RADGRD → NUCPOT → SETRWFA
        → GETOLD 或 GETALD → 设置 SCF/轨道改善控制参数
 ```
 
 `ACCY=H**6` 的赋值在交互修改网格之前；改变 H 时需要单独提供期望的 ACCY，
 不能推断它会自动按新 H 重算，详见[公共参数约束](design-0003-shared-grid-parameters.md)。
-核极化初始化失败会停止，尚未进入 SCF。
 
-`GETSCD` 根据 MCP 元数据选择分支：`DIAG=.TRUE.` 时进入 EAL/`GETALD`；
+`GETSCD` 根据自旋角系数元数据选择分支：`DIAG=.TRUE.` 时进入 EAL/`GETALD`；
 `LFORDR=.TRUE.` 时进入 EOL/`GETOLD`；其余路径当前直接设置 `EOL=.TRUE.`，
 原来的 EOL/EAL 提问已注释。当前普通 `rangular` 又将 `DIAG` 设为假，
 因此下图描述这条常用输入链的 EOL 执行过程。
@@ -106,7 +104,7 @@ IF (ABS((WTAEV - WTAEV0)/WTAEV) < 0.001*ACCY) CONVG = .TRUE.
 
 ### MATRIX → SETHAM → MANEIG → NEWCO
 
-[MATRIX](../../src/apps/rmcdhf/solve_hamiltonian_blocks.f90) 复位 MCP 文件位置并逐 block 执行：
+[MATRIX](../../src/apps/rmcdhf/solve_hamiltonian_blocks.f90) 复位自旋角系数文件位置并逐 block 执行：
 
 1. 切换当前 `NCF/NELMNT`，分配并读入 `IROW/IENDC` 等稀疏结构，分配 `EMT`。
 2. `SETHAM` 用当前径向轨道生成矩阵元素；返回后 `MATRIX` 计算对角元素的平均值，
@@ -118,7 +116,7 @@ IF (ABS((WTAEV - WTAEV0)/WTAEV) < 0.001*ACCY) CONVG = .TRUE.
 [SETHAM](../../src/apps/rmcdhf/assemble_hamiltonian_block.f90) 同时包含两类贡献：
 
 - 用 `IQ/FCO/GCO` 等计算角系数的解析对角项，配合 `RINTI/SLATER` 累加。
-- 读 `S.mcp.31` 的一电子标签及贡献列表，或 `S.mcp.(32+k)` 的二电子列表；
+- 读 `spin-angular.31` 的一电子标签及贡献列表，或 `spin-angular.(32+k)` 的二电子列表；
   每个积分标签计算一次对应径向积分，再按 `INDX` 将 `TEGRAL*COEFF` 加入 `EMT`。
 
 不同积分标签的贡献可以落到相同的 `EMT` 元素，因此“积分可独立算”不意味着
@@ -138,7 +136,7 @@ IF (ABS((WTAEV - WTAEV0)/WTAEV) < 0.001*ACCY) CONVG = .TRUE.
 
 | 例程 | 输入 → 产物 | 隐含依赖 |
 | --- | --- | --- |
-| [RINTI](../../src/lib/core/one_electron_radial_integral.f90) | 两个轨道标签及当前径向轨道/核势 → 一电子积分。 | `DPBDT`、`QUAD`；使用共享径向临时数组，核势 `ZZ` 含已启用的 NP 修正。 |
+| [RINTI](../../src/lib/core/one_electron_radial_integral.f90) | 两个轨道标签及当前径向轨道/核势 → 一电子积分。 | `DPBDT`、`QUAD`；使用共享径向临时数组，`ZZ` 保存核库仑势。 |
 | [SLATER](../../src/lib/core/slater_radial_integral.f90) | 四个轨道标签和 k → 二电子径向积分。 | `YZK → QUAD`；读取 `PF/QF` 并写积分工作区。 |
 | [YZK](../../src/lib/core/hartree_yz_functions.f90) | 轨道对、k、径向网格 → 径向积分核。 | 使用 `TA/TB/MTP`；按需填充持久网格幂次缓存，内部含递推。 |
 | [QUAD](../../src/lib/core/radial_quadrature.f90) | `TA` 中被积函数、`MTP`、网格及求积系数 → 标量积分。 | 会将 `TA` 尾部补零，不是仅有一个输出形参的无状态纯函数。 |
@@ -183,10 +181,10 @@ IMPROV
 
 | 例程 | 计算职责与产物 | 主要状态或调用 |
 | --- | --- | --- |
-| [RSCFVU](../../src/apps/rmcdhf/rmcdhf_main.f90)、[GETSCD](../../src/apps/rmcdhf/read_scf_options.f90) | 输入检查、网格/核势/初猜、优化方式与控制参数。 | `SETMCP/SETCSL/SETISO/RADGRD/NUCPOT/NPOL_INIT/SETRWFA`。 |
+| [RSCFVU](../../src/apps/rmcdhf/rmcdhf_main.f90)、[GETSCD](../../src/apps/rmcdhf/read_scf_options.f90) | 输入检查、网格/核势/初猜、优化方式与控制参数。 | `SETMCP/SETCSL/SETISO/RADGRD/NUCPOT/SETRWFA`。 |
 | [SCF](../../src/apps/rmcdhf/run_scf_iterations.f90) | 外层轮次、轨道顺序和追加改善、停止判定及输出。 | `MATRIX/NEWCO/SETLAG/IMPROV/MAXARR/ORBOUT`。 |
 | [SETLAG](../../src/apps/rmcdhf/calculate_lagrange_multipliers.f90) | 首次建立受约束的轨道对，之后计算正交约束乘子。 | `IECC/ECV`；势、积分及当前轨道工作区。 |
-| [SETCOF](../../src/apps/rmcdhf/assemble_orbital_potential_coefficients.f90) | 当前混合系数、占据和角系数 → 当前轨道的 `DA/XA/YA` 及索引列表。 | `FCO/GCO/DSUBRS`、MCP 读取和动态缓冲。 |
+| [SETCOF](../../src/apps/rmcdhf/assemble_orbital_potential_coefficients.f90) | 当前混合系数、占据和角系数 → 当前轨道的 `DA/XA/YA` 及索引列表。 | `FCO/GCO/DSUBRS`、自旋角系数读取和动态缓冲。 |
 | [COFPOT](../../src/apps/rmcdhf/build_orbital_potential.f90) | 汇总当前轨道方程所需势与附加项。 | `SETCOF → YPOT → XPOT → LAGCON → DACON`。 |
 | [YPOT](../../src/apps/rmcdhf/build_direct_radial_potential.f90)、[XPOT](../../src/apps/rmcdhf/build_exchange_radial_potential.f90) | 系数与径向积分核 → 直接势 `YP`、交换项 `XP/XQ`。 | `YZK`、当前径向轨道；调试分支还有输出。 |
 | [LAGCON](../../src/lib/rmcdhf_common/apply_lagrange_constraints.f90)、[DACON](../../src/lib/rmcdhf_common/apply_off_diagonal_integrals.f90)、[DEFCOR](../../src/lib/rmcdhf_common/calculate_deferred_corrections.f90) | 约束项、导数项与延迟修正。 | `orbital_lagrange_multipliers`、`scf_radial_potentials`、`atomic_calculation_state` 的工作数组。 |
@@ -200,7 +198,7 @@ IMPROV
 
 | 状态及定义 | 写入者与消费者 | 生命周期与风险 |
 | --- | --- | --- |
-| [radial_grid_state](../../src/lib/grasp_shared/radial_grid_state.f90)：`N/R/RP/RPOR/H` 等；[nuclear_potential_state](../../src/lib/grasp_shared/nuclear_potential_state.f90)：`ZZ` | `GETSCD/RADGRD/NUCPOT/NPOL_INIT` 初始化；积分、势及方程求解读取。 | 在一次固定网格 SCF 中可只读共享；改变网格还必须考虑依赖网格的缓存。 |
+| [radial_grid_state](../../src/lib/grasp_shared/radial_grid_state.f90)：`N/R/RP/RPOR/H` 等；[nuclear_potential_state](../../src/lib/grasp_shared/nuclear_potential_state.f90)：`ZZ` | `GETSCD/RADGRD/NUCPOT` 初始化；积分、势及方程求解读取。 | 在一次固定网格 SCF 中可只读共享；改变网格还必须考虑依赖网格的缓存。 |
 | [orbital_csf_basis](../../src/lib/grasp_shared/orbital_csf_basis.f90)：量子数、`IQA/NCF`、`E/PED` | CSF 输入设置量子数/占据；`MATRIX` 切换 block；轨道求解更新能量相关量。 | 同时含输入、当前 block 和当前轨道能量，不能将整个模块视为常量。 |
 | [radial_wavefunctions](../../src/lib/grasp_shared/radial_wavefunctions.f90)：`PF/QF/PZ/MF` | 初猜加载；`DAMPOR/ORTHY/ORTHSC` 改写；所有径向积分和势读取。 | 整个 SCF 生命周期；轮内有顺序依赖，轨道之间并非隔离的输出列。 |
 | [eigenstate_expansions](../../src/lib/grasp_shared/eigenstate_expansions.f90)：`EVAL/EVEC`；[block_mean_energies](../../src/lib/grasp_shared/block_mean_energies.f90)：`EAVBLK`；[atomic_calculation_state](../../src/lib/grasp_shared/atomic_calculation_state.f90)：`WT/WEIGHT` | `MATRIX/MANEIG/NEWCO` 等更新；系数、占据数和能量构造读取。 | 随 EOL 对角化更新；block 偏移决定各结果片段，阻尼还读取上一轮结果。 |
@@ -214,7 +212,7 @@ IMPROV
 | [atomic_calculation_state](../../src/lib/grasp_shared/atomic_calculation_state.f90)：`DP/DQ` 与 `ACCY/NSCF/NSIC/NSOLV` 等 | `DEFCOR` 写修正；初始化设置控制参数；`IMPROV` 可能减少 `NSIC`。 | 常数、控制和临时数组混在同一模块；不能整模块按只读处理。 |
 | [orbital_lagrange_multipliers](../../src/lib/grasp_shared/orbital_lagrange_multipliers.f90)：`NEC/IECC/ECV` | `SETLAG` 建立/更新；约束项读取；SCF 收尾释放。 | 轨道对列表及乘子跨轨道调用复用，失败重试还可能重新计算。 |
 | [scf_orbital_order](../../src/lib/grasp_shared/scf_orbital_order.f90)、[fixed_orbital_flags](../../src/lib/grasp_shared/fixed_orbital_flags.f90)、[scf_damping_factors](../../src/lib/grasp_shared/scf_damping_factors.f90)、[scf_orthogonality_control](../../src/lib/grasp_shared/scf_orthogonality_control.f90) | 输入及改善流程维护 `IORDER/LFIX/ODAMP/CDAMP/ORTHST`。 | 决定顺序、冻结、阻尼和正交化方式；需要与波函数提交时序一起保留。 |
-| MCP、混合文件和日志的连接/位置 | `MATRIX/SETHAM/SETCOF` 等读写或复位 MCP；矩阵路径更新混合结果。 | 单元 30 及系数单元 31 以上、混合单元 25 等存在顺序位置；并行调用不能独立控制同一连接。 |
+| 自旋角系数、混合文件和日志的连接/位置 | `MATRIX/SETHAM/SETCOF` 等读写或复位自旋角系数；矩阵路径更新混合结果。 | 单元 30 及系数单元 31 以上、混合单元 25 等存在顺序位置；并行调用不能独立控制同一连接。 |
 
 ### 模块之外的持久状态
 
@@ -235,7 +233,7 @@ IMPROV
 | 候选边界 | 困难程度及原因 | 前置条件 |
 | --- | --- | --- |
 | 固定轨道快照下的一批径向积分 | 中到高；数学输入可固定，但 `TA/TB/MTP`、延迟/积分工作区和 `YZK` 缓存隐式共享。 | 显式工作区或可靠的线程隔离；明确缓存初始化；先分离积分计算与 `EMT` 累加/文件读取。 |
-| `SETHAM` 按积分标签分工 | 高；多个标签散加同一矩阵位置，MCP 顺序读取及缓冲增长也共享。 | 预先解析有界批次、定义输出归并顺序，并控制线程局部累加的内存开销。 |
+| `SETHAM` 按积分标签分工 | 高；多个标签散加同一矩阵位置，自旋角系数顺序读取及缓冲增长也共享。 | 预先解析有界批次、定义输出归并顺序，并控制线程局部累加的内存开销。 |
 | `SPICMV2` 稀疏矩阵乘 | 中到高；直接并行 `ICOL` 循环时，`DMERGE` 对其他分量的散加产生竞争。 | 选用无冲突表示、局部累加归并或其他明确的同步方案；实际带宽和内存代价需测量。 |
 | `SPICMV2` 按向量分工 | 相对清楚，但并行宽度可能不足。 | 不同向量列可分开写；需实测回调的 M，当前 `MANEIG` 设置 `MBLOCK=1`，不能假定每次都有很多向量。 |
 | 独立对称性 block 的 CI | 高；当前矩阵指针、block 上下文、文件位置及 Davidson 持久状态共享。 | 独立矩阵/求解器上下文，加上有序输入输出；还需评估多个大矩阵并存的峰值内存。 |
@@ -245,15 +243,14 @@ IMPROV
 再决定是否深入积分或矩阵乘内核。没有计时证据时，不能把某个深层调用多的例程直接认定为主要热点。
 
 后续验证至少应区分小 block 与 Davidson 路径、单/多根、多 block、冻结轨道、
-阻尼与正交化、失败重试、NP 开关及续算；比较矩阵、能量、轨道、自洽量和迭代轨迹。
+阻尼与正交化、失败重试及续算；比较矩阵、能量、轨道、自洽量和迭代轨迹。
 浮点累加顺序改变可能影响接近阈值时的停止轮次，因此只比较最终能量不足以确认迭代行为保持一致。
 完整 EAL 验证应在定义路径复核后单独安排。
 
 ## 7. 与其他文档的关系
 
 - [rangular 计算流程与共享状态](design-0017-rangular-flow-and-state.md)：角系数、稀疏结构的生成端。
-- [RMCDHF 内存版与普通版对比](../reviews/evidence-0007-rmcdhf-memory-variant-comparison.md)：对应主循环相同，但 MCP 存储、乘子筛选、MPI 乘子公式和径向边界处理存在差异。
-- [核极化接入](design-0022-rmcdhf-nuclear-polarization.md)：`npol.inp`、核势及当前输入输出约定。
+- [RMCDHF 内存版与普通版对比](../reviews/evidence-0007-rmcdhf-memory-variant-comparison.md)：对应主循环相同，但自旋角系数存储、乘子筛选、MPI 乘子公式和径向边界处理存在差异。
 - [已否决变体的移除](adr-0002-retire-strict-and-diagnostic-rmcdhf.md)：普通求解器不继承被否决分支的停止策略或比较时序。
 - [单节点 MPI 诊断计划](../plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md)：实际性能现象及待执行诊断，与本次静态流程梳理互补。
 - [F2018 迁移计划](../plans/plan-0004-f2018-follow-up-validation.md)：标准符合性、接口与状态审计背景；串行正确性和线程安全需分别验证。

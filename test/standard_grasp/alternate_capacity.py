@@ -25,7 +25,6 @@ PROCEDURE_SOURCES = (
     "apps/rwfnestimate/integrate_radial_tail.f90",
     "lib/grasp_shared/radial_wavefunctions.f90",
     "lib/grasp_shared/standard_io_units.f90",
-    "lib/grasp_shared/input_error_handling.f90",
     "lib/grasp_shared/radial_dirac_workspace.f90",
     "lib/core/radial_dirac_coefficients.f90",
     "lib/grasp_shared/radial_difference_coefficients.f90",
@@ -49,6 +48,7 @@ PROCEDURE_SOURCES = (
     "lib/core/weighted_radial_overlap.f90",
     "lib/core/radial_orbital_interpolation.f90",
     "lib/core/radial_wavefunction_format.f90",
+    "lib/grasp_shared/input_error_handling.f90",
     "apps/rwfnestimate/estimate_from_saved_orbitals.f90",
     "apps/rwfnestimate/write_initial_wavefunction_summary.f90",
 )

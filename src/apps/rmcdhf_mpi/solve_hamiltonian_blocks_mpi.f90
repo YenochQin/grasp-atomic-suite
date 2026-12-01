@@ -24,6 +24,7 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use array_memory_management, only: alloc, dalloc
         use scf_damping_factors, only: mixing_damping_factors
+        use ci_root_phase, only: orient_ci_root
         use atomic_calculation_state, only: requested_level_indices
         use mixing_file_format, only: write_mixing_block
         use mpi_io_errors, only: abort_input_mpi
@@ -43,7 +44,7 @@ contains
         ! Procedure interfaces
         use assemble_hamiltonian_block_interface, only: assemble_hamiltonian_block
         use diagonalize_hamiltonian_block_mpi_interface, only: diagonalize_hamiltonian_block_mpi
-        use blas_lapack_interfaces, only: dcopy, ddot, dscal
+        use blas_lapack_interfaces, only: dcopy, ddot
         implicit none (type, external)
 
         ! Arguments
@@ -53,11 +54,12 @@ contains
         integer(int64) :: diagonal_element_index
         integer :: symmetry_block_index, i, &
             block_csf_offset, block_eigenvalue_offset, block_mixing_offset, csf_index, level_index, iofset, &
-            jother, ia, jofset
+            jother, jofset
         integer(int64) :: matrix_entry
         integer, allocatable :: mcp_column_ends(:)
         real(real64), pointer :: cmvl(:)
-        real(real64) :: amax, cdampj, dnfac, evecij, sum, tmp, omcdaj, ovrlap, wa, started
+        real(real64) :: cdampj, tmp, omcdaj, ovrlap, started
+        character(len=len("Schmidt projection")) :: stage
         logical :: first
 
         save first
@@ -164,28 +166,15 @@ contains
 
                     omcdaj = 1.0_real64 - cdampj
 
+                    stage = "damping"
                     ! ...Damp eigenvector and determine the new dominant component
                     do
-                        amax = 0.0_real64
                         do i = 1, csf_count
-                            evecij = omcdaj*csf_mixing_coefficients(i+iofset) + cdampj*cmvl(i + iofset)
-                            csf_mixing_coefficients(i+iofset) = evecij
-                            wa = abs(evecij)
-                            if (wa <= amax) cycle
-                            amax = wa
-                            ia = i
+                            csf_mixing_coefficients(i+iofset) = omcdaj*csf_mixing_coefficients(i+iofset) + cdampj*cmvl(i+iofset)
                         end do
-
-                        ! ...compute the normalization factor
-                        sum = 0.0_real64
-                        do i = 1, csf_count
-                            sum = sum + csf_mixing_coefficients(i+iofset)**2
-                        end do
-                        dnfac = 1.0_real64/sqrt(sum)
-
-                        ! ...Renormalize and invert as necessary
-                        if (csf_mixing_coefficients(ia+iofset) < 0.0_real64) dnfac = -dnfac
-                        call dscal (csf_count, dnfac, csf_mixing_coefficients(iofset+1:iofset+(csf_count)), 1)
+                        call orient_ci_root(csf_mixing_coefficients(iofset+1:iofset+csf_count), symmetry_block_index, &
+                            requested_level_indices(level_index+block_eigenvalue_offset), stage, normalize=.true., &
+                            abort_handler=abort_input_mpi)
 
                         ! ...Schmidt orthogonalise
                         do
@@ -197,6 +186,7 @@ contains
                             if (ovrlap /= 0.0_real64) then          ! So SURE ???
                                 omcdaj = 1.0_real64
                                 cdampj = -ovrlap
+                                stage = "Schmidt projection"
                                 call dcopy (csf_count, csf_mixing_coefficients(jofset+1:jofset+(csf_count)), 1, cmvl(iofset + &
                                     & 1:iofset+(csf_count)), 1)
                                 exit

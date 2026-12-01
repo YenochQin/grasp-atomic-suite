@@ -10,7 +10,6 @@ module calculation_file_units
     integer :: mixing_input_unit
     integer :: mixing_output_unit
     integer :: hyperfine_output_unit
-    integer :: lsj_transition_output_unit = -1
     integer :: one_body_cache_unit = -1
     integer :: two_body_cache_unit = -1
 

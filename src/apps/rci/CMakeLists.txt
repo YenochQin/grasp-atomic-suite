@@ -1,4 +1,4 @@
-add_executable(rci
+add_executable(csfs-interact
     multiply_sparse_hamiltonian.f90
     read_ci_options.f90
     initialize_dense_eigenvectors.f90
@@ -20,6 +20,6 @@ add_executable(rci
     solve_hamiltonian_blocks.f90
     rci_main.f90
 )
-target_sources(rci PRIVATE $<TARGET_OBJECTS:rci_breit_collector>)
-target_link_libraries_Fortran(rci PUBLIC rci_common spin_angular breit_angular_support davidson_eigensolver core grasp_shared)
-install(TARGETS rci DESTINATION bin/)
+target_sources(csfs-interact PRIVATE $<TARGET_OBJECTS:rci_breit_collector>)
+target_link_libraries_Fortran(csfs-interact PUBLIC rci_common spin_angular breit_angular_support davidson_eigensolver core grasp_shared)
+install(TARGETS csfs-interact DESTINATION bin/)

@@ -1,4 +1,4 @@
-add_executable(rangular_mpi
+add_executable(spin-angular_mpi
     rangular_mpi_input.f90
     read_calculation_options.f90
     write_mcp_sparsity_summary_mpi.f90
@@ -12,5 +12,5 @@ add_executable(rangular_mpi
     compute_mcp_angular_coefficients_mpi.f90
     rangular_mpi_main.f90
 )
-target_link_libraries_Fortran(rangular_mpi PUBLIC rangular_support spin_angular breit_angular_support grasp_mpi core grasp_shared)
-install(TARGETS rangular_mpi DESTINATION bin/)
+target_link_libraries_Fortran(spin-angular_mpi PUBLIC rangular_support spin_angular breit_angular_support grasp_mpi core grasp_shared)
+install(TARGETS spin-angular_mpi DESTINATION bin/)

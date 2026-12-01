@@ -6,7 +6,7 @@
 
 - 使用归档的 Zn I 价电子关联 AS1 输入 `e_mr_vv_as1.c`、核参数及 `e_mr_vv_as1.rwfn.inp` 初猜。30 个电子、17 个相对论亚壳层，四个偶宇称块按 J = 0、1、2、3 排列，各有 1,212、3,298、4,765、5,276 个 CSF，总计 14,551。rCSFs 4.1.0 生成的 V3 描述符 SHA-256 为 `e00af37adf67f149b43f8674f7842226f01f27cba2aa6f556003a268340580f5`。将 V3 恢复为 CSF 文本后，与原文件逐字节一致。对转换前后 17 个轨道独立解码，元数据、网格和 P/Q 全部相同。原生初猜 SHA-256 为 `19bdc80476185b5718b64e5f7597948a99cfd90439f3915a220a14f9b2b74df1`。
 - 沿用锌-67 有限 Fermi 核、590 点网格、默认 SCF 选项。前 3 块各选根 1、2，第 4 块选根 1。统计权重归一化后为 (1, 1, 3, 3, 5, 5, 7) / 25。依次变化 `5s,4p,4p-,4f,4f-`，光谱轨道列表为空，迭代上限为 100。串行用完整相互作用生成 MCP，MPI 关闭零阶／一阶分区，为 2 ranks 生成索引分片。各构建从同一初猜独立启动，逐文件核对输入与相应 MCP 的摘要。
-- macOS arm64，GNU Fortran 16.2.0、`f2018-release`（`-O2`）、LP64 OpenBLAS 0.3.34、Open MPI 5.0.11，每个进程的 BLAS 和 OpenMP 线程数均为 1。主对照为 `ce342df0` 与该提交上包含 RCI/Davidson 修复的工作树。候选 Fortran 源码补丁 SHA-256 为 `6d3b6e0888ad85116de1684489a4945f3a9d5cb07524ec06c5186faf8ad8f162`。另用所有权改造前的 `f493c993` 对照两个内存版。串行内存版在参与对照的构建中均使用同一处兼容改动，允许主机缺少 `/proc/meminfo` 时跳过系统内存打印。计量方法独立于这个诊断。[MCP 缓存](../../src/apps/rmcdhf_mem/cache_mcp_files.f90) · [来源清单](../reference/rmcdhf_optional_host_memory_snapshot.json)
+- macOS arm64，GNU Fortran 16.2.0、`f2018-release`（`-O2`）、LP64 OpenBLAS 0.3.34、Open MPI 5.0.11，每个进程的 BLAS 和 OpenMP 线程数均为 1。主对照为 `ce342df0` 与该提交上包含 RCI/Davidson 修复的工作树。候选 Fortran 源码补丁 SHA-256 为 `6d3b6e0888ad85116de1684489a4945f3a9d5cb07524ec06c5186faf8ad8f162`。另用所有权改造前的 `f493c993` 对照两个内存版。串行内存版在参与对照的构建中均使用同一处兼容改动，允许主机缺少 `/proc/meminfo` 时跳过系统内存打印。计量方法独立于这个诊断。[MCP 缓存](../../archive/apps/rmcdhf_mem/cache_mcp_files.f90) · [来源清单](../reference/rmcdhf_optional_host_memory_snapshot.json)
 
 ## 逐轮收敛
 

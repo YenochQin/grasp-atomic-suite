@@ -19,7 +19,7 @@ class AcceptanceTests(unittest.TestCase):
     def test_disabled_targets_and_empty_tests_are_rejected(self) -> None:
         targets, tests = requirements(set())
         with self.assertRaises(ValueError):
-            check_roster(set(), targets | {"rmcdhf_mpi"}, tests)
+            check_roster(set(), targets | {"mcdhf_mpi"}, tests)
         with self.assertRaises(ValueError):
             check_roster(set(), targets, set())
 
@@ -70,7 +70,7 @@ class AcceptanceTests(unittest.TestCase):
                     check_junit(path, {"a"})
 
     def test_openmp_does_not_leak_into_angular_or_shared_libraries(self) -> None:
-        for target in ("rangular", "rangular_mpi", "core", "grasp_shared", "spin_angular"):
+        for target in ("spin-angular", "spin-angular_mpi", "core", "grasp_shared", "spin_angular"):
             command = {"file": "source.f90", "arguments": ["gfortran-15", "-fopenmp", "-c", "source.f90",
                        "-o", f"CMakeFiles/{target}.dir/source.f90.o"]}
             with self.subTest(target=target), self.assertRaises(ValueError):

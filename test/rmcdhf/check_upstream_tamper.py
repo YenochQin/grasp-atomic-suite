@@ -1,0 +1,166 @@
+"""Negative checks for the reviewed provenance chain, on disposable copies."""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+from pathlib import Path
+import shutil
+import tempfile
+
+from check_upstream import main as verify
+from check_upstream import (
+    SPIN_ANGULAR_NAMES_SNAPSHOT,
+    APP_COMMENTS_SNAPSHOT,
+    APP_MODULES_SNAPSHOT,
+    APP_SYMBOLS_SNAPSHOT,
+    AUDITED_NAMES_SNAPSHOT,
+    BASIS_OWNERSHIP_SNAPSHOT,
+    READ_BATCH_SNAPSHOT,
+    CI_ROOT_PHASE_SNAPSHOT,
+    VARIATION_STEP_SNAPSHOT,
+    COULOMB_INITIALIZATION_SNAPSHOT,
+    DIAGNOSTIC_LABELS_SNAPSHOT,
+    MCP_COLUMN_BOUNDS_SNAPSHOT,
+    MPI_MCP_IO_SNAPSHOT,
+    MPI_RUN_LOGGING_SNAPSHOT,
+    MIXING_STREAM_SNAPSHOT,
+    NAMED_MCP_SNAPSHOT,
+    RADIAL_STREAM_SNAPSHOT,
+    REQUIRED_ASF_ROOTS_SNAPSHOT,
+    RUN_TIMER_SNAPSHOT,
+    SERIAL_MCP_IDENTITY_SNAPSHOT,
+    SHARED_PROCEDURES_SNAPSHOT,
+    STATE_INPUT_SNAPSHOT,
+    SPARSE_STORAGE_SNAPSHOT,
+    V3_J_LABELS_SNAPSHOT,
+    read_snapshot,
+    suite_source_path,
+)
+
+
+def main() -> None:
+    root = Path(__file__).resolve().parents[2]
+    manifest = read_snapshot(root / "docs/reference/rmcdhf_upstream_snapshot.json")
+    with tempfile.TemporaryDirectory(prefix="upstream-tamper-") as temporary:
+        work = Path(temporary)
+        migration = read_snapshot(root / "docs/reference/rmcdhf_descriptor_snapshot.json")
+        app_symbols = read_snapshot(root / APP_SYMBOLS_SNAPSHOT)
+        app_modules = read_snapshot(root / APP_MODULES_SNAPSHOT)
+        audited_names = read_snapshot(root / AUDITED_NAMES_SNAPSHOT)
+        mcp_snapshot = read_snapshot(root / MPI_MCP_IO_SNAPSHOT)
+        removed = set(migration["removed"]) | set(app_modules["merged_interfaces"]) | set(mcp_snapshot["removed"])
+        renamed_paths = {name: record["suite_path"] for name, record in app_symbols["files"].items()}
+        renamed_paths.update({
+            name: record["suite_path"] for name, record in audited_names["files"].items() if "suite_path" in record
+        })
+        shared = read_snapshot(root / SHARED_PROCEDURES_SNAPSHOT)
+        renamed_paths.update({
+            name: record["suite_path"] for name, record in shared["files"].items() if "suite_path" in record
+        })
+        paths = [
+            suite_source_path(root, name, renamed_paths)
+            for name in manifest["files"] if name not in removed
+        ]
+        paths += [root / name for name in mcp_snapshot["added"]]
+        phase = json.loads((root / CI_ROOT_PHASE_SNAPSHOT).read_text())
+        paths += [root / name for name in phase["added"]]
+        paths += list((root / "docs/reference").glob("rmcdhf_*.json"))
+        for source in paths:
+            target = work / source.relative_to(root)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+        with contextlib.redirect_stdout(io.StringIO()):
+            verify(work)
+        for relative in ("src/lib/rmcdhf_common/basis_csf_two_j_plus_one.f90", "src/apps/rmcdhf/load_csf_basis_data.f90", "src/apps/rmcdhf/run_scf_iterations.f90", "src/lib/rmcdhf_common/solve_radial_orbital.f90",
+                         "src/lib/rmcdhf_common/direct_angular_coefficient.f90",
+                         "src/apps/rmcdhf/serial_mpi_context.f90",
+                         "src/apps/rmcdhf/connect_mcp_files.f90",
+                         "src/apps/rmcdhf/rmcdhf_main.f90",
+                         "src/apps/rmcdhf/diagonalize_hamiltonian_block.f90",
+                         "src/apps/rmcdhf/CMakeLists.txt",
+                         "src/apps/rmcdhf_mpi/Makefile",
+                         "src/apps/rmcdhf_mpi/read_al_average_options_mpi.f90",
+                         "src/lib/rmcdhf_common/rmcdhf_input_summary.f90",
+                         "docs/reference/rmcdhf_io_units_snapshot.json",
+                         "docs/reference/rmcdhf_app_variable_names_snapshot.json",
+                         "docs/reference/rmcdhf_app_symbols_snapshot.json",
+                         "docs/reference/rmcdhf_app_source_style_snapshot.json",
+                         "docs/reference/rmcdhf_app_modules_snapshot.json",
+                         "docs/reference/rmcdhf_semantic_names_snapshot.json",
+                         AUDITED_NAMES_SNAPSHOT,
+                         DIAGNOSTIC_LABELS_SNAPSHOT,
+                         V3_J_LABELS_SNAPSHOT,
+                         APP_COMMENTS_SNAPSHOT,
+                         MPI_RUN_LOGGING_SNAPSHOT,
+                         MPI_MCP_IO_SNAPSHOT,
+                         RUN_TIMER_SNAPSHOT,
+                         REQUIRED_ASF_ROOTS_SNAPSHOT,
+                         RADIAL_STREAM_SNAPSHOT,
+                         MIXING_STREAM_SNAPSHOT,
+                         SPARSE_STORAGE_SNAPSHOT,
+                         BASIS_OWNERSHIP_SNAPSHOT,
+                         STATE_INPUT_SNAPSHOT,
+                         NAMED_MCP_SNAPSHOT,
+                         COULOMB_INITIALIZATION_SNAPSHOT,
+                         SHARED_PROCEDURES_SNAPSHOT,
+                         SERIAL_MCP_IDENTITY_SNAPSHOT,
+                         MCP_COLUMN_BOUNDS_SNAPSHOT,
+                         CI_ROOT_PHASE_SNAPSHOT,
+                         VARIATION_STEP_SNAPSHOT, READ_BATCH_SNAPSHOT, SPIN_ANGULAR_NAMES_SNAPSHOT,
+                         "src/lib/rmcdhf_common/ci_root_phase.f90",
+                         "src/apps/rmcdhf_mpi/mcp_density_contractions.f90",
+                         "docs/reference/rmcdhf_grasp_mpi_naming_snapshot.json",
+                         "docs/reference/rmcdhf_grasp_shared_naming_snapshot.json",
+                         "docs/reference/rmcdhf_davidson_naming_snapshot.json",
+                         "docs/reference/rmcdhf_kind_alias_cleanup_snapshot.json",
+                         "docs/reference/rmcdhf_csf_queries_snapshot.json",
+                         "docs/reference/rmcdhf_descriptor_snapshot.json",
+                         "docs/reference/rmcdhf_declarations_snapshot.json",
+                         "docs/reference/rmcdhf_numeric_kind_snapshot.json",
+                         "docs/reference/rmcdhf_spacing_snapshot.json",
+                         "docs/reference/rmcdhf_quote_end_snapshot.json",
+                         "docs/reference/rmcdhf_decimal_snapshot.json",
+                         "docs/reference/rmcdhf_parser_style_snapshot.json",
+                         "docs/reference/rmcdhf_operator_style_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_state_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_state2_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_state3_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_debug_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_state4_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_pack_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_pos_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_eigv_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_radial_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_scf_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_memory_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_def_orb_snapshot.json",
+                         "docs/reference/rmcdhf_use_only_orb_label_snapshot.json"):
+            target = work / relative
+            original = target.read_bytes()
+            if relative in (V3_J_LABELS_SNAPSHOT, APP_COMMENTS_SNAPSHOT, MPI_RUN_LOGGING_SNAPSHOT,
+                            MPI_MCP_IO_SNAPSHOT, RUN_TIMER_SNAPSHOT, REQUIRED_ASF_ROOTS_SNAPSHOT,
+                            RADIAL_STREAM_SNAPSHOT, MIXING_STREAM_SNAPSHOT, SPARSE_STORAGE_SNAPSHOT,
+                            BASIS_OWNERSHIP_SNAPSHOT, STATE_INPUT_SNAPSHOT, NAMED_MCP_SNAPSHOT,
+                            COULOMB_INITIALIZATION_SNAPSHOT, SHARED_PROCEDURES_SNAPSHOT, SERIAL_MCP_IDENTITY_SNAPSHOT,
+                            MCP_COLUMN_BOUNDS_SNAPSHOT, CI_ROOT_PHASE_SNAPSHOT, VARIATION_STEP_SNAPSHOT, READ_BATCH_SNAPSHOT,
+                            SPIN_ANGULAR_NAMES_SNAPSHOT):
+                snapshot = json.loads(original)
+                name = next(iter(read_snapshot(target)["files"]))
+                snapshot["files"][name]["after_suite_sha256"] = "0" * 64
+                target.write_text(json.dumps(snapshot))
+            else:
+                target.write_bytes(original + b"\n")
+            try:
+                verify(work)
+            except AssertionError:
+                print(f"Rejected tampering: {relative}")
+            else:
+                raise AssertionError(f"Unreviewed change accepted: {relative}")
+            finally:
+                target.write_bytes(original)
+
+
+if __name__ == "__main__":
+    main()

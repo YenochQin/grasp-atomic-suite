@@ -1,6 +1,6 @@
-# rwfnestimate：径向轨道初猜
+# wfn-estimate：径向轨道初猜
 
-`rwfnestimate` 为 MCDHF 准备初始径向轨道。它可以复用已有径向波函数，或者按
+`wfn-estimate` 为 MCDHF 准备初始径向轨道。它可以复用已有径向波函数，或者按
 Thomas–Fermi、屏蔽氢样或自定义有效核电荷生成初猜。
 
 程序读取 `isodata`，从 `name_header.toml` 取得轨道表和总电子数。可通过 `--header`

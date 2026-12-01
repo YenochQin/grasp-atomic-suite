@@ -22,6 +22,10 @@ add_executable(test.shared_grid_capacity shared_grid_capacity.f90)
 target_link_libraries_Fortran(test.shared_grid_capacity PUBLIC grasp_shared)
 add_test(NAME shared_grid_capacity COMMAND test.shared_grid_capacity)
 
+add_executable(test.transition_rate_cutoff transition_rate_cutoff.f90)
+target_link_libraries_Fortran(test.transition_rate_cutoff PRIVATE transition_common grasp_shared)
+add_test(NAME transition_rate_cutoff COMMAND test.transition_rate_cutoff)
+
 if(TARGET grasp_mpi)
     # Calls the production sparse kernels with rank-local column buffers.
     # The test supplies a checked reduction seam, so no MPI job is launched.
@@ -61,13 +65,15 @@ if(Python3_Interpreter_FOUND)
     find_program(GRASP_TEST_MAKE NAMES gmake make)
     if(GRASP_TEST_MAKE)
         string(JOIN " " make_lapack ${LAPACK_LINKER_FLAGS} ${LAPACK_LIBRARIES} ${BLAS_LINKER_FLAGS} ${BLAS_LIBRARIES})
-        foreach(app rangular rangular_mpi rmcdhf rmcdhf_mpi biorthtransform_mpi rtransition_mpi)
+        foreach(app wfn-estimate spin-angular spin-angular_mpi mcdhf mcdhf_mpi biorthtransform_mpi transition_mpi)
             if(TARGET ${app})
-                add_test(NAME legacy_make_${app} COMMAND "${Python3_EXECUTABLE}"
-                    "${CMAKE_CURRENT_SOURCE_DIR}/test_legacy_make.py" ${app} "${GRASP_TEST_MAKE}"
+                get_target_property(app_source ${app} SOURCE_DIR)
+                cmake_path(GET app_source FILENAME app_directory)
+                add_test(NAME legacy_make_${app_directory} COMMAND "${Python3_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/test_legacy_make.py" ${app_directory} $<TARGET_FILE_NAME:${app}> "${GRASP_TEST_MAKE}"
                     "${Fortran_MODULE_DIRECTORY_root}" "$<TARGET_FILE_DIR:grasp_shared>"
                     "${CMAKE_Fortran_COMPILER}" "${MPI_Fortran_COMPILER}" "${make_lapack}")
-                set_tests_properties(legacy_make_${app} PROPERTIES PROCESSORS 4 TIMEOUT 90 SKIP_RETURN_CODE 77)
+                set_tests_properties(legacy_make_${app_directory} PROPERTIES PROCESSORS 4 TIMEOUT 90 SKIP_RETURN_CODE 77)
             endif()
         endforeach()
     endif()
@@ -141,73 +147,79 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_sample_rmcdhf_mpi.py")
     set_tests_properties(rmcdhf_mpi_sampler PROPERTIES TIMEOUT 30)
-    if(TARGET rwfnestimate AND TARGET rangular AND TARGET rci AND TARGET gj)
+    add_test(NAME rmcdhf_mpi_io_correlation COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/test_correlate_rmcdhf_io.py")
+    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET csfs-interact AND TARGET gj)
         add_test(NAME descriptor_v3_calculations_serial COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/test_v3_calculation_boundaries.py" $<TARGET_FILE_DIR:rangular>)
-        if(TARGET rangular_mpi AND TARGET rci_mpi AND TARGET gj_mpi AND MPIEXEC_EXECUTABLE)
+            "${CMAKE_CURRENT_SOURCE_DIR}/test_v3_calculation_boundaries.py" $<TARGET_FILE_DIR:spin-angular>)
+        if(TARGET spin-angular_mpi AND TARGET csfs-interact_mpi AND TARGET gj_mpi AND MPIEXEC_EXECUTABLE)
             add_test(NAME descriptor_v3_calculations_mpi COMMAND "${Python3_EXECUTABLE}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/test_v3_calculation_boundaries.py" $<TARGET_FILE_DIR:rangular>
+                "${CMAKE_CURRENT_SOURCE_DIR}/test_v3_calculation_boundaries.py" $<TARGET_FILE_DIR:spin-angular>
                 --mpiexec "${MPIEXEC_EXECUTABLE}")
             set_tests_properties(descriptor_v3_calculations_mpi PROPERTIES PROCESSORS 2 TIMEOUT 180)
         endif()
     endif()
-    if(TARGET rwfnestimate AND TARGET rangular AND TARGET rmcdhf_mem AND TARGET rci)
+    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET mcdhf)
+        add_test(NAME serial_mcp_identity COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/test_serial_mcp_identity.py" $<TARGET_FILE_DIR:mcdhf>)
+    endif()
+    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET mcdhf AND TARGET csfs-interact)
         add_test(NAME state_workflow_serial COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:rwfnestimate>)
-        if(TARGET rangular_mpi AND TARGET rmcdhf_mem_mpi AND TARGET rci_mpi AND MPIEXEC_EXECUTABLE)
+            "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:wfn-estimate>)
+        if(TARGET spin-angular_mpi AND TARGET mcdhf_mpi AND TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
             add_test(NAME state_workflow_mpi COMMAND "${Python3_EXECUTABLE}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:rwfnestimate>
+                "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:wfn-estimate>
                 --mpiexec "${MPIEXEC_EXECUTABLE}")
             set_tests_properties(state_workflow_mpi PROPERTIES PROCESSORS 2)
         endif()
     endif()
-    if(TARGET rwfnestimate AND TARGET rangular_mpi AND TARGET rmcdhf_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET wfn-estimate AND TARGET spin-angular_mpi AND TARGET mcdhf_mpi AND MPIEXEC_EXECUTABLE)
         add_executable(test.indexed_mcp f2018/indexed_mcp_roundtrip.f90
             "${PROJECT_SOURCE_DIR}/src/apps/rangular_mpi/write_mcp_sparsity_summary_mpi.f90")
         setup_fortran_modules(test.indexed_mcp)
         target_link_libraries_Fortran(test.indexed_mcp PRIVATE grasp_mpi core grasp_shared)
         add_test(NAME rmcdhf_mcp_paths COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/test_rmcdhf_mcp_paths.py" $<TARGET_FILE_DIR:rwfnestimate>
+            "${CMAKE_CURRENT_SOURCE_DIR}/test_rmcdhf_mcp_paths.py" $<TARGET_FILE_DIR:wfn-estimate>
             --mpiexec "${MPIEXEC_EXECUTABLE}" --probe $<TARGET_FILE:test.indexed_mcp>)
         set_tests_properties(rmcdhf_mcp_paths PROPERTIES PROCESSORS 2 TIMEOUT 180)
     endif()
-    if(TARGET rwfnestimate AND TARGET rci)
+    if(TARGET wfn-estimate AND TARGET csfs-interact)
         add_test(NAME rci_restart_serial COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_rci_restart.py"
-            --rwfnestimate $<TARGET_FILE:rwfnestimate> --rci $<TARGET_FILE:rci>)
+            --rwfnestimate $<TARGET_FILE:wfn-estimate> --rci $<TARGET_FILE:csfs-interact>)
         set_tests_properties(rci_restart_serial PROPERTIES TIMEOUT 120 LABELS "f2018_io;f2018_serial")
     endif()
-    if(TARGET rwfnestimate AND TARGET rci_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET wfn-estimate AND TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
         foreach(ranks IN ITEMS 1 2 4)
             add_test(NAME rci_restart_mpi_${ranks} COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/test_rci_restart.py"
-                --rwfnestimate $<TARGET_FILE:rwfnestimate> --rci $<TARGET_FILE:rci_mpi>
+                --rwfnestimate $<TARGET_FILE:wfn-estimate> --rci $<TARGET_FILE:csfs-interact_mpi>
                 --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG} --ranks ${ranks})
             set_tests_properties(rci_restart_mpi_${ranks} PROPERTIES TIMEOUT 240 PROCESSORS ${ranks}
                 LABELS "f2018_io;f2018_mpi")
         endforeach()
     endif()
-    if(TARGET rangular_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET spin-angular_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME rangular_mpi_descriptors
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_mpi_descriptors.py"
-            --rangular $<TARGET_FILE:rangular_mpi> --rci $<TARGET_FILE:rci_mpi>
+            --rangular $<TARGET_FILE:spin-angular_mpi> --rci $<TARGET_FILE:csfs-interact_mpi>
             --mpiexec "${MPIEXEC_EXECUTABLE}"
             --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
         set_tests_properties(rangular_mpi_descriptors PROPERTIES TIMEOUT 180 PROCESSORS 4
             LABELS "f2018_io;f2018_mpi")
-        if(TARGET rangular)
+        if(TARGET spin-angular)
             add_test(NAME rangular_pair_coefficients
                 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_pair_coefficients.py"
-                --serial $<TARGET_FILE:rangular> --mpi $<TARGET_FILE:rangular_mpi>
+                --serial $<TARGET_FILE:spin-angular> --mpi $<TARGET_FILE:spin-angular_mpi>
                 --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
             set_tests_properties(rangular_pair_coefficients PROPERTIES TIMEOUT 180 PROCESSORS 4
                 LABELS "f2018_io;f2018_mpi")
         endif()
     endif()
-    if(TARGET rci_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME rci_mpi_breit
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rci_breit.py"
-            --rci $<TARGET_FILE:rci_mpi> --mpiexec "${MPIEXEC_EXECUTABLE}"
+            --rci $<TARGET_FILE:csfs-interact_mpi> --mpiexec "${MPIEXEC_EXECUTABLE}"
             --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
         set_tests_properties(rci_mpi_breit PROPERTIES TIMEOUT 120 PROCESSORS 2
             LABELS "f2018_mpi")
@@ -215,64 +227,59 @@ if(Python3_Interpreter_FOUND)
     if(TARGET csf_descriptor_verify)
         add_test(NAME csf_descriptor_input
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_csf_descriptors.py"
-            --rangular $<TARGET_FILE:rangular> --verifier $<TARGET_FILE:csf_descriptor_verify>)
+            --rangular $<TARGET_FILE:spin-angular> --verifier $<TARGET_FILE:csf_descriptor_verify>)
         set_tests_properties(csf_descriptor_input PROPERTIES TIMEOUT 180
             LABELS "f2018_io;f2018_serial"
             ENVIRONMENT "OMP_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
         add_test(NAME rangular_version_comparison
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_compare_rangular_versions.py"
-            --rangular $<TARGET_FILE:rangular> --verifier $<TARGET_FILE:csf_descriptor_verify>)
+            --rangular $<TARGET_FILE:spin-angular> --verifier $<TARGET_FILE:csf_descriptor_verify>)
         set_tests_properties(rangular_version_comparison PROPERTIES TIMEOUT 180
             LABELS "f2018_io;f2018_serial"
             ENVIRONMENT "OMP_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
         add_test(NAME rangular_angular_reuse
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_reuse.py"
-            --rangular $<TARGET_FILE:rangular> --verifier $<TARGET_FILE:csf_descriptor_verify>)
+            --rangular $<TARGET_FILE:spin-angular> --verifier $<TARGET_FILE:csf_descriptor_verify>)
         set_tests_properties(rangular_angular_reuse PROPERTIES TIMEOUT 180
             LABELS "f2018_io;f2018_serial"
             ENVIRONMENT "OMP_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
     endif()
 endif()
 
-# Independent synthetic NP tests; no GRASP preparation tools or atomic data.
-add_subdirectory(npol)
 add_subdirectory(jj2lsj)
 add_subdirectory(standard_grasp)
 add_subdirectory(rwfnestimate)
 add_subdirectory(f2018)
 
 # Analytical EAL weights exercise the former absent-JCUPA dependency.
-foreach(variant rmcdhf rmcdhf_mem rmcdhf_mpi rmcdhf_mem_mpi)
+foreach(variant mcdhf mcdhf_mpi)
     if(TARGET ${variant})
-        set(app "${PROJECT_SOURCE_DIR}/src/apps/${variant}")
-        add_executable(test.descriptor_weights_${variant} descriptor_weights.f90)
-        setup_fortran_modules(test.descriptor_weights_${variant})
-        target_link_libraries_Fortran(test.descriptor_weights_${variant} PRIVATE core grasp_shared)
-        if(variant MATCHES "_mem")
-            target_sources(test.descriptor_weights_${variant} PRIVATE
-                "${app}/read_al_level_weights.f90" "${app}/basis_csf_two_j_plus_one.f90")
-        else()
-            target_link_libraries_Fortran(test.descriptor_weights_${variant} PRIVATE rmcdhf_common)
-        endif()
-        add_test(NAME descriptor_weights_${variant} COMMAND test.descriptor_weights_${variant})
+        get_target_property(app ${variant} SOURCE_DIR)
+        cmake_path(GET app FILENAME app_directory)
+        set(target test.descriptor_weights_${app_directory})
+        add_executable(${target} descriptor_weights.f90)
+        setup_fortran_modules(${target})
+        target_link_libraries_Fortran(${target} PRIVATE rmcdhf_common core grasp_shared)
+        add_test(NAME descriptor_weights_${app_directory} COMMAND ${target})
     endif()
 endforeach()
 if(TARGET csf_descriptor_verify AND Python3_Interpreter_FOUND)
     add_test(NAME native_descriptor_integration COMMAND ${Python3_EXECUTABLE}
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_native_descriptors.py --bin $<TARGET_FILE_DIR:rangular>)
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_native_descriptors.py --bin $<TARGET_FILE_DIR:spin-angular>)
 endif()
 
-foreach(variant rmcdhf rmcdhf_mem rmcdhf_mpi rmcdhf_mem_mpi)
+foreach(variant mcdhf mcdhf_mpi)
     if(TARGET ${variant})
-        set(app "${PROJECT_SOURCE_DIR}/src/apps/${variant}")
-        set(target test.descriptor_input_${variant})
+        get_target_property(app ${variant} SOURCE_DIR)
+        cmake_path(GET app FILENAME app_directory)
+        set(target test.descriptor_input_${app_directory})
         set(mpi_arguments)
         if(variant MATCHES "_mpi$")
             set(loader load_csf_basis_data_mpi)
-            set(angular rangular_mpi)
+            set(angular spin-angular_mpi)
         else()
             set(loader load_csf_basis_data)
-            set(angular rangular)
+            set(angular spin-angular)
         endif()
         add_executable(${target} descriptor_rmcdhf.F90 "${app}/${loader}.f90"
             "${app}/connect_mcp_files.f90")
@@ -286,17 +293,10 @@ foreach(variant rmcdhf rmcdhf_mem rmcdhf_mpi rmcdhf_mem_mpi)
         if(NOT variant MATCHES "_mpi$")
             target_sources(${target} PRIVATE "${app}/serial_mpi_context.f90")
         endif()
-        if(variant MATCHES "mem")
-            target_sources(${target} PRIVATE "${app}/cache_mcp_files.f90" "${app}/rmcdhf_mcp_memory.f90")
-            if(variant STREQUAL "rmcdhf_mem")
-                target_sources(${target} PRIVATE "${app}/query_total_system_memory.f90"
-                    "${app}/query_available_system_memory.f90")
-            endif()
-        endif()
-        add_test(NAME descriptor_input_${variant} COMMAND ${Python3_EXECUTABLE}
+        add_test(NAME descriptor_input_${app_directory} COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/test_rmcdhf_descriptors.py
             --angular $<TARGET_FILE:${angular}> --loader $<TARGET_FILE:${target}> ${mpi_arguments})
-        set_tests_properties(descriptor_input_${variant} PROPERTIES TIMEOUT 180)
+        set_tests_properties(descriptor_input_${app_directory} PROPERTIES TIMEOUT 180)
     endif()
 endforeach()
 
@@ -310,37 +310,37 @@ add_test(NAME descriptor_merge_f2018 COMMAND "${CMAKE_Fortran_COMPILER}"
     "${PROJECT_SOURCE_DIR}/src/lib/core/csf_basis_merging.f90")
 
 if(Python3_Interpreter_FOUND)
-    if(TARGET gj AND TARGET rci)
+    if(TARGET gj AND TARGET csfs-interact)
         add_test(NAME lande_factors_serial COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_lande_factors.py --gj $<TARGET_FILE:gj> --rci $<TARGET_FILE:rci>)
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_lande_factors.py --gj $<TARGET_FILE:gj> --rci $<TARGET_FILE:csfs-interact>)
         set_tests_properties(lande_factors_serial PROPERTIES TIMEOUT 180)
     endif()
-    if(TARGET gj_mpi AND TARGET rci_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET gj_mpi AND TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME lande_factors_mpi COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_lande_factors.py --gj $<TARGET_FILE:gj_mpi> --rci $<TARGET_FILE:rci_mpi>
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_lande_factors.py --gj $<TARGET_FILE:gj_mpi> --rci $<TARGET_FILE:csfs-interact_mpi>
             --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(lande_factors_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
-    if(TARGET isotope AND TARGET rci AND TARGET fical)
+    if(TARGET isotope AND TARGET csfs-interact AND TARGET fical)
         add_test(NAME isotope_shifts_serial COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_isotope_shifts.py --ris $<TARGET_FILE:isotope> --rci $<TARGET_FILE:rci>
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_isotope_shifts.py --ris $<TARGET_FILE:isotope> --rci $<TARGET_FILE:csfs-interact>
             --fical $<TARGET_FILE:fical>)
         set_tests_properties(isotope_shifts_serial PROPERTIES TIMEOUT 180)
     endif()
-    if(TARGET isotope_mpi AND TARGET rci_mpi AND TARGET fical AND MPIEXEC_EXECUTABLE)
+    if(TARGET isotope_mpi AND TARGET csfs-interact_mpi AND TARGET fical AND MPIEXEC_EXECUTABLE)
         add_test(NAME isotope_shifts_mpi COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_isotope_shifts.py --ris $<TARGET_FILE:isotope_mpi> --rci $<TARGET_FILE:rci_mpi>
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_isotope_shifts.py --ris $<TARGET_FILE:isotope_mpi> --rci $<TARGET_FILE:csfs-interact_mpi>
             --fical $<TARGET_FILE:fical> --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(isotope_shifts_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
-    if(TARGET hyperfine AND TARGET rci)
+    if(TARGET hyperfine AND TARGET csfs-interact)
         add_test(NAME hyperfine_constants_serial COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_hyperfine_constants.py --rhfs $<TARGET_FILE:hyperfine> --rci $<TARGET_FILE:rci>)
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_hyperfine_constants.py --rhfs $<TARGET_FILE:hyperfine> --rci $<TARGET_FILE:csfs-interact>)
         set_tests_properties(hyperfine_constants_serial PROPERTIES TIMEOUT 180)
     endif()
-    if(TARGET hyperfine_mpi AND TARGET rci_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET hyperfine_mpi AND TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME hyperfine_constants_mpi COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_hyperfine_constants.py --rhfs $<TARGET_FILE:hyperfine_mpi> --rci $<TARGET_FILE:rci_mpi>
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_hyperfine_constants.py --rhfs $<TARGET_FILE:hyperfine_mpi> --rci $<TARGET_FILE:csfs-interact_mpi>
             --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(hyperfine_constants_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
@@ -355,26 +355,39 @@ if(Python3_Interpreter_FOUND)
             --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(biorthogonal_states_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
-    if(TARGET biorthtransform AND TARGET rtransition AND TARGET rtransition_phase)
+    if(TARGET biorthtransform AND TARGET transition AND TARGET transition_phase)
         add_test(NAME radiative_transitions_serial COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_radiative_transitions.py $<TARGET_FILE:rtransition>)
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_radiative_transitions.py $<TARGET_FILE:transition>)
         add_test(NAME radiative_transitions_phase COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_radiative_transitions.py $<TARGET_FILE:rtransition_phase>)
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_radiative_transitions.py $<TARGET_FILE:transition_phase>)
         set_tests_properties(radiative_transitions_serial radiative_transitions_phase PROPERTIES TIMEOUT 180)
     endif()
-    if(TARGET biorthtransform_mpi AND TARGET rtransition_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET biorthtransform_mpi AND TARGET transition_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME radiative_transitions_mpi COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_radiative_transitions.py $<TARGET_FILE:rtransition_mpi>
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_radiative_transitions.py $<TARGET_FILE:transition_mpi>
             --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(radiative_transitions_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
+    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET mcdhf AND TARGET transition_phase)
+        if(TARGET biorthtransform AND TARGET transition)
+            add_test(NAME multielectron_transition_serial COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/test_multielectron_transition.py --bin $<TARGET_FILE_DIR:transition>)
+            set_tests_properties(multielectron_transition_serial PROPERTIES TIMEOUT 180)
+        endif()
+        if(TARGET biorthtransform_mpi AND TARGET transition_mpi AND MPIEXEC_EXECUTABLE)
+            add_test(NAME multielectron_transition_mpi COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/test_multielectron_transition.py --bin $<TARGET_FILE_DIR:transition_mpi>
+                --mpiexec "${MPIEXEC_EXECUTABLE}")
+            set_tests_properties(multielectron_transition_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
+        endif()
+    endif()
 endif()
 
-if(TARGET biorthtransform AND TARGET rtransition AND TARGET rtransition_phase AND Python3_Interpreter_FOUND)
+if(TARGET biorthtransform AND TARGET transition AND TARGET transition_phase AND Python3_Interpreter_FOUND)
     add_test(NAME descriptor_dual_basis_pipeline COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/test_descriptor_pipeline.py --bin $<TARGET_FILE_DIR:biorthtransform>)
     set_tests_properties(descriptor_dual_basis_pipeline PROPERTIES TIMEOUT 180)
-    if(TARGET biorthtransform_mpi AND TARGET rtransition_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET biorthtransform_mpi AND TARGET transition_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME descriptor_dual_basis_pipeline_mpi COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/test_descriptor_pipeline.py --bin $<TARGET_FILE_DIR:biorthtransform_mpi>
             --mpiexec "${MPIEXEC_EXECUTABLE}" --ci)
@@ -398,15 +411,16 @@ if(TARGET grasp_mpi)
     endforeach()
 endif()
 
-foreach(variant rtransition rtransition_phase rtransition_mpi)
+foreach(variant transition transition_phase transition_mpi)
     if(TARGET ${variant})
-        set(target test.descriptor_merge_${variant})
+        get_target_property(app ${variant} SOURCE_DIR)
+        cmake_path(GET app FILENAME app_directory)
+        set(target test.descriptor_merge_${app_directory})
         add_executable(${target} descriptor_merge.F90)
         setup_fortran_modules(${target})
         target_link_libraries_Fortran(${target} PRIVATE core grasp_shared)
         set(mpi_arguments)
         if(variant MATCHES "_mpi$")
-            set(app "${PROJECT_SOURCE_DIR}/src/apps/${variant}")
             target_sources(${target} PRIVATE
                 "${app}/merge_transition_csf_bases.f90"
                 "${app}/load_initial_transition_basis.f90"
@@ -418,9 +432,9 @@ foreach(variant rtransition rtransition_phase rtransition_mpi)
         else()
             target_link_libraries_Fortran(${target} PRIVATE transition_serial)
         endif()
-        add_test(NAME descriptor_merge_${variant} COMMAND ${Python3_EXECUTABLE}
+        add_test(NAME descriptor_merge_${app_directory} COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/test_descriptor_merge.py $<TARGET_FILE:${target}> ${mpi_arguments})
-        set_tests_properties(descriptor_merge_${variant} PROPERTIES TIMEOUT 60)
+        set_tests_properties(descriptor_merge_${app_directory} PROPERTIES TIMEOUT 60)
     endif()
 endforeach()
 

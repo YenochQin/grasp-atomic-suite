@@ -3,10 +3,28 @@ module read_transition_mixing_coefficients_interface
 
     ! Module interface
     private
-    public :: read_transition_mixing_coefficients
+    public :: open_transition_mixing_pair, read_transition_mixing_coefficients
 contains
 
-    ! Open and read the mixing coefficent files
+    subroutine open_transition_mixing_pair(initial, final, paths, basis_ids, same_state)
+        use calculation_state_files, only: state_files
+        use mixing_file_format, only: mixing_file, open_mixing_input
+        implicit none (type, external)
+        type(mixing_file), intent(out) :: initial, final
+        type(state_files), intent(in) :: paths(2)
+        character(*), intent(in) :: basis_ids(2)
+        logical, intent(in) :: same_state
+
+        call open_mixing_input(initial, paths(1)%mixing, basis_ids(1))
+        if (same_state) then
+            ! Independent block cursors use positional reads on the same connected unit.
+            final = initial
+        else
+            call open_mixing_input(final, paths(2)%mixing, basis_ids(2))
+        end if
+    end subroutine open_transition_mixing_pair
+
+    ! Read the next block for one side of the transition.
     !
     ! Written by Per Jonsson
     subroutine read_transition_mixing_coefficients(input_file, init)
@@ -15,7 +33,8 @@ contains
         use array_memory_management, only: alloc
         use biorthogonal_orbital_sets, only: final_csf_count, initial_csf_count
         use eigenstate_expansions, only: final_hamiltonian_energy_shift, initial_hamiltonian_energy_shift, &
-            final_shifted_eigenvalues, initial_shifted_eigenvalues, final_csf_mixing_coefficients, initial_csf_mixing_coefficients
+            final_shifted_eigenvalues, initial_shifted_eigenvalues, &
+            final_csf_mixing_coefficients, initial_csf_mixing_coefficients
         use selected_level_indices, only: final_level_indices, initial_level_indices, final_level_count, initial_level_count
         use level_symmetry_metadata, only: final_level_parity_signs, initial_level_parity_signs, final_level_two_j_plus_one, &
             initial_level_two_j_plus_one

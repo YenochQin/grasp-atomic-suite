@@ -2,7 +2,7 @@
 
 日期：2026-11-14。基于 `3f82922d2caa4de061c7f62c1b604770d0092847` 的工作树实现。
 范围：普通串行 `rangular` 的 V3 描述符计算链，默认关闭。
-MPI 不启用此缓存；rangular OpenMP 与 CSFG 已移除。实现入口为
+MPI 不启用此缓存。rangular OpenMP 已移除。实现入口为
 [rangular_reuse.f90](../../src/apps/rangular/rangular_reuse.f90)，
 接入点为 [compute_mcp_angular_coefficients.f90](../../src/apps/rangular/compute_mcp_angular_coefficients.f90)。
 
@@ -11,7 +11,7 @@ MPI 不启用此缓存；rangular OpenMP 与 CSFG 已移除。实现入口为
 在新的计算目录内运行已构建的串行程序，交互输入与原版相同：
 
 ```fish
-/path/to/rangular --csf-descriptors /path/to/name_desc.parquet \
+/path/to/spin-angular --csf-descriptors /path/to/name_desc.parquet \
   --header /path/to/name_header.toml \
   --reuse-cache-mib 64 --reuse-stats reuse.csv --timings timings.csv
 ```
@@ -31,15 +31,15 @@ MPI 不启用此缓存；rangular OpenMP 与 CSFG 已移除。实现入口为
    不交换 bra/ket，不按 κ 排序，不重新耦合，不尝试推断相位。
 3. 主量子数 n 不进入键。查询使用哈希加开放寻址，但哈希相等并不足以复用：
    必须逐项比较完整轨道键和原始耦合数组。耦合哈希也只用于索引。
-4. 未命中调用原 `ONESCALAR` / `RKCO_GG(...,CORD,0,1)`，保存未经 MCP 后处理的
+4. 未命中调用原 `ONESCALAR` / `RKCO_GG(...,CORD,0,1)`，保存未经自旋角系数后处理的
    T、V 系数序列及抽象轨道编号；命中只恢复浮点值并映射回当前真实轨道编号。
    保持原贡献顺序和重复项，不对系数求和或重新计算浮点运算。
 5. 调试输出启用、分配失败、预算不足，或内核返回无法映射的轨道时回退原计算。
    不补全输入中缺失的 CSF，不把同族 CSF 合并为一个混合系数。
 
-现有 MCP 截断、F0 排除、轨道标签规范化、稀疏结构、排序与写出流程保持原样。
+现有自旋角系数截断、F0 排除、轨道标签规范化、稀疏结构、排序与写出流程保持原样。
 因此输出仍是普通展开的 `mcp.*`，大小不会因为缓存而变小；下游求解器无需修改。
-所有原有 CSF 对仍被访问，复杂度没有变成 CSFG 的生成元对遍历。
+遍历仍访问所有原有 CSF 对。
 
 ## 内存与统计
 
@@ -62,7 +62,7 @@ MPI 不启用此缓存；rangular OpenMP 与 CSFG 已移除。实现入口为
 | `cache_limit_bytes` | 用户指定预算 |
 
 复用率定义为 `sum(hits)/sum(pairs)`，不能把条目数直接当成整个计算的唯一模式数。
-预算包含每个 CSF 的耦合哈希和桶，但不包含原有 CSF/MCP 数组、Fortran 分配器开销、
+预算包含每个 CSF 的耦合哈希和桶，但不包含原有 CSF/自旋角系数数组、Fortran 分配器开销、
 固定大小局部工作数组或运行库。它是缓存数组预算，不是整个进程的内存上限。
 
 [现有对照程序](../../scripts/compare_rangular_versions.py) 新增
@@ -76,7 +76,7 @@ Linux/macOS 使用针对当前子进程的 `wait4.ru_maxrss` 测量进程峰值 
 
 ```fish
 ../graspkit-tools/.venv/bin/python scripts/compare_rangular_versions.py \
-  --reference /path/to/baseline/rangular --candidate /path/to/candidate/rangular \
+  --reference /path/to/baseline/rangular --candidate /path/to/candidate/spin-angular \
   --csf /path/to/rcsf.inp --descriptors /path/to/name_desc.parquet \
   --header /path/to/name_header.toml \
   --verifier /path/to/csf_descriptor_verify \

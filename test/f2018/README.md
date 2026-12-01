@@ -23,7 +23,7 @@ descriptors and write the current radial and mixing streams. It prepares a
 synthetic finite-nucleus Z=10 `1s^2` descriptor and header with the V3
 `RCSFS_TEST_CLI`, copies the same input bytes to each run directory, runs
 preparation followed by **one SCF iteration**, and compares binary
-wavefunction/mixing/MCP outputs for the two retained original serial RMCDHF variants. Match compiler,
+wavefunction/mixing/MCP outputs for the serial `rmcdhf` solver. Match compiler,
 math library, options and thread counts; the script does not certify the supplied
 binary directories' provenance automatically.
 
@@ -72,15 +72,15 @@ finite values, eigenvalues, explicit residuals and normalization at 1e-12.
 and empty partitions and checks its MCP records. Only this diagnostic test
 compilation poisons local integers (`-finit-integer=-999999`) to catch the former
 uninitialized empty-rank index deterministically. The BLAS contract also checks
-SLAMCH/DLAMCH return types. NP path cases live in `test/npol`, including the
-legacy static-storage configuration that originally returned an empty path.
+SLAMCH/DLAMCH return types. The RMCDHF source checks verify reviewed hashes and
+reject changes to the source or its provenance records.
 
 The rejected strict/diagnostic solvers and their exclusive tests have been removed;
 see [retirement scope](../../docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md).
 
 The current suite also registers:
 
-- `f2018_weights_*`: four production RMCDHF weight readers, with equal, standard,
+- `f2018_weights_*`: the shared RMCDHF weight reader, with equal, standard,
   custom and retry inputs. A test-only integer poison exposes the former undefined
   read extent; no production default initialization is added.
 - `f2018_rk_count_*`: the serial and MPI RCI Slater-integral tabulation routines with a counted SLATER seam,
@@ -118,10 +118,11 @@ Use `f2018-check`/Debug for standard/interface/runtime diagnostics and
 `f2018-audit`/Release for optimized standard/interface/warning diagnostics.
 For Audit, omit `--debug`, use `--profile f2018-audit`, and configure a separate build directory.
 All use automatic local storage; the legacy profile, implicit-SAVE switches and
-the former `check.py --audit` compatibility mode are retired. CSFG targets and
-their dedicated tests have been removed. See [current build policy](../../docs/implemented/design-0002-fortran-build-profiles.md).
-Before those solvers were retired, the strict normalization stage passed both all-target profiles with 74/74
-tests; its two restart cases converge in 11 cycles with unchanged inputs,
+the former `check.py --audit` compatibility mode are retired. See
+[current build policy](../../docs/implemented/design-0002-fortran-build-profiles.md).
+Before the strict and diagnostic solvers were retired, the strict normalization
+stage passed both all-target profiles with 74/74 tests. Its two restart cases
+converge in 11 cycles with unchanged inputs,
 assertions and thresholds. That record, the earlier Linux 71/73 and macOS 64/68
 results remain historical evidence. The matrix/warning stage added one Python
 infrastructure test; the repair batch adds 18 regression entries, giving 93 tests
@@ -141,10 +142,10 @@ The required list covers current programs/tests, not the still-missing F00–F10
 suite. Labels are `f2018_unit`, `f2018_serial`, `f2018_mpi`,
 `f2018_properties`, and `f2018_io`; no real-case test is registered yet.
 
-`configure.sh` defaults to all ordinary serial, MPI and OpenMP applications,
-with CSFG disabled. It updates compatible existing build caches; repeat opt-out
-options when reconfiguring a reduced build. It accepts `--no-serial`, `--no-mpi`, `--no-csfg`, `--no-openmp`,
-`--prefix PATH`, and quoted `-D...` arguments. Targets write modules separately;
+`configure.sh` defaults to all ordinary serial, MPI and OpenMP applications.
+It updates compatible existing build caches. Repeat any `--no-serial`, `--no-mpi`,
+or `--no-openmp` options when reconfiguring a reduced build. The script accepts
+`--prefix PATH` and quoted `-D...` arguments. Targets write modules separately;
 `gj` no longer copies into source `bin/` during a build. Default installation
 is `<build>/install`, or the explicit prefix. Validation does not install.
 
@@ -156,8 +157,8 @@ is `<build>/install`, or the explicit prefix. Validation does not install.
 implementation and its matrix axis were removed on 2026-11-16. Warning budgets
 retain their historical IDs with angular OpenMP disabled (`-a0` where needed).
 The active GNU 16 baseline covers all 16 Check/Audit configurations.
-`GRASP_BUILD_CSFG=OFF` in every active matrix case. Serial/MPI both disabled still
-builds the shared libraries, jj2lsj and their applicable tests. A partial
+With serial and MPI both disabled, CMake still builds the shared libraries,
+jj2lsj and their applicable tests. A partial
 `--case` selection never reports full-matrix acceptance.
 
 ```fish
@@ -169,8 +170,8 @@ set matrix_dir ../temp/tests/suite-gf16-matrix
   --parallel-configs 2 --jobs 3
 ```
 
-This configures, builds and tests every case, checks enabled/disabled target
-groups, checks actual OpenMP flags and CSFG exclusion, and enforces the warning baseline for Check/Audit. Each
+This configures, builds and tests every case, checks the target groups and
+OpenMP flags, and enforces the warning baseline for Check/Audit. Each
 case retains its CTest XML and acceptance summary; `matrix-validate.json`
 reports the full result. MPI execution requires local process communication.
 The run is a correctness regression, not a performance benchmark.
@@ -184,9 +185,9 @@ capture on an older build, use a fresh directory or rebuild with `--clean-first`
 The launcher adds only diagnostic-format flags, preserving numerical options.
 
 The [GNU 16.2 JSON baseline](../../docs/reference/f2018/gfortran16-warning-baseline.json)
-was collected for Suite `0f35673` with GNU Fortran 16.2.1 on Linux x86-64.
-It covers the indexed MPI MCP source and test targets. The earlier 16.2.0
-macOS arm64 observation remains in Git at `0ca7970e`.
+is the reviewed Suite `2224205d` snapshot from GNU Fortran 16.2.1 on Linux x86-64.
+All 16 strict configurations passed, covering 11,040 compilations.
+[Linux budget verification](../../docs/reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) ·
 [Current per-file index](../../docs/reference/f2018/evidence-0019-gnu16-warning-baseline.md)
 The biorthogonal transform entries use the current `biorthtransform` and
 `biorthtransform_mpi` paths and targets with their recorded warning counts and source hashes.
@@ -194,9 +195,12 @@ Diagnostic identity includes target, source, position, warning option and messag
 counts are separate for each configuration. A new diagnostic cannot be offset by
 removing another, or by removing it from another target. The default budget
 accepts 16.2 patch releases, including 16.2.1, and applies the same source,
-target, and warning checks on each. Platform-specific diagnostics can still
-differ and require review when they exceed the budget. The runner records the
-exact compiler version used.
+target, and warning checks on each. The checked-in snapshot is byte-identical
+to the reviewed Linux budget. When reading it at the default path, the checker
+applies the GNU 16.2 patch-series policy. External budgets specify a compatible
+series with `compiler_series` or require their recorded compiler version.
+The runner records the exact compiler version used. Platform-specific diagnostics
+that exceed the budget require review.
 `-w` and `-Wno-*` cannot hide warnings in strict acceptance.
 
 `correctness-review` flags potential uninitialized values, bounds, narrowing,
@@ -245,12 +249,11 @@ without running atomic calculations.
 
 ## Production CI damping branch
 
-`ci_damping.F90` compiles the four retained RMCDHF matrix implementations with controlled
+`ci_damping.F90` compiles the serial and MPI RMCDHF matrix implementations with controlled
 assembly/eigensolver/input seams and the real BLAS library. It checks FIRST,
 nonzero two-root damping/Schmidt orthogonalization, a zero-damping control,
 nonzero block offsets and finite normalized orthogonal outputs. The full MPI
-configuration registers eight tests, with two serial cases and two MPI variants
-at 1/2/4 ranks. The fixture also exercises the MPI IENDC allocation's required
+configuration registers one serial case and MPI cases at 1, 2 and 4 ranks. The fixture also exercises the MPI IENDC allocation's required
 zero lower bound. End-to-end validation uses separate SCF and RCI fixtures.
 
 ## Complete first-sweep comparison
@@ -263,10 +266,7 @@ are normalized, including the legacy seconds line following `Wall time:`. Warnin
 values and stop states remain significant. Every failure leaves a structured
 `comparison.json` and the available input/output logs.
 
-The default comparison exercises both solvers. The current serial memory solver
-also runs on macOS. To compare an older build that requires Linux
-`/proc/meminfo`, use Linux or apply the same host-memory logging change to
-both builds and record that adjustment.
+The comparison runs the serial `rmcdhf` solver in both builds.
 Reference and candidate binary directories must be different. Their compiler,
 math library and flags still need independent verification; executable hashes
 are identities, not an automatic proof of matching build provenance.
@@ -285,7 +285,7 @@ against the analytic sine modes. The production applications pass limits of
 
 ## RCI restart records
 
-`rci_restart_serial` and `rci_restart_mpi_{1,2,4}` use `rwfnestimate` and
+`rci_restart_serial` and `rci_restart_mpi_{1,2,4}` use `wfn-estimate` and
 the production RCI writer to prepare a four-CSF block with two selected roots.
 Each test compares a fresh calculation, a restart with a complete matrix and
 a restart where one file ends cleanly before its matrix block. Each layout

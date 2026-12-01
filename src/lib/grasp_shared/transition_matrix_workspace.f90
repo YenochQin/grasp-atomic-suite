@@ -12,7 +12,7 @@ module transition_matrix_workspace
     integer, pointer :: jja(:), jjb(:)
     integer :: transition_multipole_rank, transition_multipole_type
     integer :: transition_coefficient_capacity
-    real(real64), pointer :: transition_angular_coefficients(:), total_coulomb_probabilities(:), total_babushkin_probabilities(:)
+    real(real64), pointer :: transition_angular_coefficients(:)
     integer, pointer :: transition_bra_csf_indices(:), transition_ket_csf_indices(:)
     integer :: stored_transition_integral_count, transition_integral_count
     integer, pointer :: transition_integral_coefficient_offsets(:), packed_transition_integral_labels(:)

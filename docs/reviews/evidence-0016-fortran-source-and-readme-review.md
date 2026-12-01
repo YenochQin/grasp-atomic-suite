@@ -14,7 +14,7 @@
 
 ## 源码注释
 
-- 四种普通 RMCDHF 的 SCF 循环将旧的 `.rwf` 注释改为说明每轮写入调用方选定的输出路径。命名计算使用 `name.wfn`，空状态名使用 `rwfn.out`。四份导入源码的注释快照已同步。[串行循环](../../src/apps/rmcdhf/run_scf_iterations.f90#L203) · [串行内存版循环](../../src/apps/rmcdhf_mem/run_scf_iterations.f90#L203) · [MPI 循环](../../src/apps/rmcdhf_mpi/run_scf_iterations_mpi.f90#L226) · [MPI 内存版循环](../../src/apps/rmcdhf_mem_mpi/run_scf_iterations_mpi.f90#L226) · [状态路径](../../src/lib/core/calculation_state_files.f90#L32)
+- 四种普通 RMCDHF 的 SCF 循环将旧的 `.rwf` 注释改为说明每轮写入调用方选定的输出路径。命名计算使用 `name.wfn`，空状态名使用 `rwfn.out`。四份导入源码的注释快照已同步。[串行循环](../../src/apps/rmcdhf/run_scf_iterations.f90#L203) · [串行内存版循环](../../archive/apps/rmcdhf_mem/run_scf_iterations.f90#L203) · [MPI 循环](../../src/apps/rmcdhf_mpi/run_scf_iterations_mpi.f90#L226) · [MPI 内存版循环](../../archive/apps/rmcdhf_mem_mpi/run_scf_iterations_mpi.f90#L226) · [状态路径](../../src/lib/core/calculation_state_files.f90#L32)
 
 ## README 与实现的差异
 
@@ -33,7 +33,7 @@
 
 ### MPI 内存版 RMCDHF 的停止条件和输出
 
-应用 README 已说明 rank 0 每轮写径向波函数，轨道自洽和相对加权能量变化可分别触发停止。达到最大迭代次数时也会结束并打印提示，收敛状态应结合迭代报告判断。[MPI 内存版 README](../../src/apps/rmcdhf_mem_mpi/README.md#L13) · [SCF 迭代与停止判断](../../src/apps/rmcdhf_mem_mpi/run_scf_iterations_mpi.f90#L190)
+应用 README 已说明 rank 0 每轮写径向波函数，轨道自洽和相对加权能量变化可分别触发停止。达到最大迭代次数时也会结束并打印提示，收敛状态应结合迭代报告判断。[MPI 内存版 README](../../archive/apps/rmcdhf_mem_mpi/README.md#L13) · [SCF 迭代与停止判断](../../archive/apps/rmcdhf_mem_mpi/run_scf_iterations_mpi.f90#L190)
 
 ### 顶层贡献指南的文件命名
 

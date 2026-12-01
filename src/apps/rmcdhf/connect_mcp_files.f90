@@ -17,12 +17,11 @@ contains
         use mcp_file_metadata, only: mcp_input_units
         use array_memory_management, only: alloc
         use input_error_handling, only: fail_input_io
-        use atomic_calculation_state, only: electron_count
+        use serial_mcp_header, only: read_serial_mcp_header
         use first_order_csf_cutoffs, only: first_order_csf_cutoff
         use mcp_file_metadata, only: max_mcp_file_multipole_rank
         use rmcdhf_mcp_options, only: mcp_diagonal_only, mcp_first_order_perturbation
         use serial_mpi_context, only: mpi_process_count, mpi_rank
-        use orbital_csf_basis, only: csf_count, orbital_count
         use standard_io_units, only: stderr_unit
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
         use integer_format, only: format_integer
@@ -37,9 +36,9 @@ contains
 
         ! Local declarations
         integer :: sparse_input_unit
-        integer :: file_prefix_length, io_status, ios, i, k, text_length, file_mpi_rank, file_mpi_process_count
+        integer :: file_prefix_length, io_status, ios, i, k, text_length
         logical :: found, found1
-        character :: number_text*2, mcp_channel_label*3
+        character :: number_text*2
         character(len=len(file_prefix)+3) :: file_path
 
         file_prefix_length = len_trim(file_prefix)
@@ -48,15 +47,17 @@ contains
         sparse_input_unit = -1
         open(newunit=sparse_input_unit, file=file_path, form="UNFORMATTED", status="OLD", iostat=io_status, &
             position="asis")
-        if (io_status /= 0) call fail_input_io(io_status, sparse_input_unit, "MCP connect_mcp_files open "//trim(file_path))
+        if (io_status /= 0) call fail_input_io(io_status, sparse_input_unit, "spin-angular input open "//trim(file_path))
 
         ! Check each record before using its contents.
 
         read (sparse_input_unit, iostat=ios) core_subshell_count, symmetry_block_count, max_mcp_file_multipole_rank
-        if (ios /= 0) call fail_input_io(ios, sparse_input_unit, "MCP connect_mcp_files global header")
+        if (ios /= 0) call fail_input_io(ios, sparse_input_unit, "spin-angular input global header")
+        if (max_mcp_file_multipole_rank < 0 .or. max_mcp_file_multipole_rank > 67) &
+            call fail_input_io(0, sparse_input_unit, "spin-angular input invalid multipole rank for two-digit channels")
         if (symmetry_block_count>input_symmetry_block_count .or. symmetry_block_count<1) then
             write (stderr_unit, *) "connect_mcp_files: nblock = ", symmetry_block_count
-            call fail_input_io(0, sparse_input_unit, "MCP connect_mcp_files invalid block count")
+            call fail_input_io(0, sparse_input_unit, "spin-angular input invalid block count")
         end if
 
         ! cjb allocate ncfblk(0:*)
@@ -64,9 +65,9 @@ contains
         csf_counts_by_block(0) = 0
 
         read (sparse_input_unit, iostat=ios) (csf_counts_by_block(i),i=1,symmetry_block_count)
-        if (ios /= 0) call fail_input_io(ios, sparse_input_unit, "MCP connect_mcp_files block sizes")
+        if (ios /= 0) call fail_input_io(ios, sparse_input_unit, "spin-angular input block sizes")
         read (sparse_input_unit, iostat=ios) (block_labels(i),i=1,symmetry_block_count)
-        if (ios /= 0) call fail_input_io(ios, sparse_input_unit, "MCP connect_mcp_files block labels")
+        if (ios /= 0) call fail_input_io(ios, sparse_input_unit, "spin-angular input block labels")
 
         ! Look for other mcp files
 
@@ -80,7 +81,7 @@ contains
 
         if (.not.found) then
             write (stderr_unit, *) "The mcp files do not exist"
-            call fail_input_io(0, sparse_input_unit, "MCP connect_mcp_files missing channel file")
+            call fail_input_io(0, sparse_input_unit, "spin-angular input missing channel file")
         end if
 
         ! Open the files; check file headers
@@ -96,26 +97,12 @@ contains
                 file_path = file_prefix(1:file_prefix_length)//"."//number_text(1:2)
                 call open_calculation_file (mcp_input_units(k), file_path, "UNFORMATTED", "OLD", io_status)
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(k), &
-                    "MCP connect_mcp_files open "//trim(file_path))
+                    "spin-angular input open "//trim(file_path))
             end if
 
-            read (mcp_input_units(k), iostat=ios) mcp_channel_label, symmetry_block_count, file_mpi_rank, file_mpi_process_count
-            if (ios /= 0) call fail_input_io(ios, mcp_input_units(k), "MCP connect_mcp_files block or channel header")
-            if (mpi_rank/=file_mpi_rank .or. mpi_process_count/=file_mpi_process_count) then
-                write (stderr_unit, *) "mcp files were generated under different", &
-                    " processor configuration."
-                call fail_input_io(0, mcp_input_units(k), "MCP connect_mcp_files incompatible rank layout")
-            end if
-
-            if (mcp_channel_label /= "MCP") then
-                write (stderr_unit, *) "Not a sorted GRASP92 MCP File;"
-                call fail_input_io(0, mcp_input_units(k), "MCP connect_mcp_files invalid file tag")
-            end if
-
-            read (mcp_input_units(k), iostat=ios) electron_count, csf_count, orbital_count
-            if (ios /= 0) call fail_input_io(ios, mcp_input_units(k), "MCP connect_mcp_files basis dimensions")
+            call read_serial_mcp_header(mcp_input_units(k), k, symmetry_block_count, mpi_rank, mpi_process_count)
             read (mcp_input_units(k), iostat=ios) mcp_diagonal_only, first_order_csf_cutoff, mcp_first_order_perturbation
-            if (ios /= 0) call fail_input_io(ios, mcp_input_units(k), "MCP connect_mcp_files channel flags")
+            if (ios /= 0) call fail_input_io(ios, mcp_input_units(k), "spin-angular input channel flags")
 
         end do
 

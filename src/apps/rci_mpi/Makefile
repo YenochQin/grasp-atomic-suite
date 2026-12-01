@@ -1,5 +1,5 @@
 APP_NAME = rci_mpi
-EXE = $(GRASP)/bin/$(APP_NAME)
+EXE = $(GRASP)/bin/csfs-interact_mpi
 APP_LIBRARIES = rci_common grasp_mpi spin_angular breit_angular_support davidson_eigensolver core grasp_shared
 APP_FC = $(FC_MPI)
 APP_FFLAGS = $(FC_MPIFLAGS)

@@ -13,6 +13,7 @@ from hashlib import sha256
 from pathlib import Path
 import struct
 name=Path(__file__).name
+name={'wfn-estimate': 'rwfnestimate', 'spin-angular': 'rangular', 'mcdhf': 'rmcdhf'}.get(name, name)
 mode=Path(__file__).parent.name
 def record(data): return struct.pack('<i',len(data))+data+struct.pack('<i',len(data))
 def wave():
@@ -67,9 +68,10 @@ class FirstSweepTests(unittest.TestCase):
             converter.write_text("#!" + sys.executable + "\n" + CONVERTER)
             converter.chmod(0o700)
             dirs = [root / 'reference' / (mode if both else 'good'), root / 'candidate' / mode]
-            for directory in dirs:
+            for directory, names in zip(dirs, (('rwfnestimate', 'rangular', 'rmcdhf'),
+                                                ('wfn-estimate', 'spin-angular', 'mcdhf'))):
                 directory.mkdir(parents=True)
-                for name in ('rwfnestimate', 'rangular', 'rmcdhf', 'rmcdhf_mem'):
+                for name in names:
                     binary = directory / name
                     binary.write_text('#!'+sys.executable+'\n'+PRODUCER)
                     binary.chmod(0o700)
@@ -93,12 +95,6 @@ class FirstSweepTests(unittest.TestCase):
                   "Wall time: 9 seconds\n")
         self.assertEqual(normalize(first), normalize(second))
         self.assertNotEqual(normalize(first), normalize(second + "Wall time: unavailable\n"))
-        for template in ("     Free  memory on computer:", "        Free memory on computer"):
-            with self.subTest(template=template):
-                old = f"{template}      6.53 Gb\n"
-                new = f"{template}     10.51 Gb\n"
-                self.assertEqual(normalize(old), normalize(new))
-                self.assertNotEqual(normalize(old), normalize(new.replace("Gb", "Mb")))
 
     def test_changed_science_warning_iteration_or_completion_fails(self) -> None:
         for mode in ('warning', 'energy', 'iteration', 'unfinished'):

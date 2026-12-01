@@ -1,4 +1,4 @@
-EXE=rangular
+EXE=spin-angular
 LIBRARIES="rangular_support spin_angular breit_angular_support core grasp_shared"
 LAPACK=true
 ISMPI=false

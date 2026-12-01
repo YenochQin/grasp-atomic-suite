@@ -18,7 +18,7 @@ sys.path.insert(0, str(SUITE / "scripts"))
 from rdensity.regression import fixture
 from mixing_stream import read_stream
 from test_csf_descriptors import Record, Shell, basic_blocks, write_fixture
-import mcp_compare
+import spin_angular_compare
 
 ARGUMENTS: argparse.Namespace
 
@@ -72,10 +72,10 @@ class MpiDescriptorTests(unittest.TestCase):
 
     @staticmethod
     def outputs(directory: Path) -> dict[str, bytes]:
-        return {str(path.relative_to(directory)): path.read_bytes() for path in directory.glob("[0-9][0-9][0-9]/case.mpi.mcpidx")}
+        return {str(path.relative_to(directory)): path.read_bytes() for path in directory.glob("mpi_*.spin-angular-index")}
 
-    def dataset(self, directory: Path) -> mcp_compare.Dataset:
-        return mcp_compare.Dataset(directory)
+    def dataset(self, directory: Path) -> spin_angular_compare.Dataset:
+        return spin_angular_compare.Dataset(directory)
 
     def test_full_interaction_and_empty_ranks(self) -> None:
         reference_dataset = None
@@ -88,7 +88,7 @@ class MpiDescriptorTests(unittest.TestCase):
                 )
                 self.assertFalse((binary_directory / "rcsf.inp").exists())
                 self.assertEqual(len(self.outputs(text_directory)), ranks)
-                input_comparison = mcp_compare.compare(self.dataset(text_directory), self.dataset(binary_directory),
+                input_comparison = spin_angular_compare.compare(self.dataset(text_directory), self.dataset(binary_directory),
                                                      atol=0.0, rtol=0.0)
                 self.assertEqual(input_comparison["status"], "equal", input_comparison)
                 for rank_index in range(ranks):
@@ -103,7 +103,7 @@ class MpiDescriptorTests(unittest.TestCase):
                 current_dataset = self.dataset(binary_directory)
                 if reference_dataset is None:
                     reference_dataset = self.dataset(text_directory)
-                comparison = mcp_compare.compare(reference_dataset, current_dataset, atol=0.0, rtol=0.0)
+                comparison = spin_angular_compare.compare(reference_dataset, current_dataset, atol=0.0, rtol=0.0)
                 self.assertEqual(comparison["status"], "equal", comparison)
                 self.assertGreater(sum(channel["compared"] for channel in comparison["channels"]), 0)
 
@@ -198,7 +198,7 @@ class MpiDescriptorTests(unittest.TestCase):
         relative_binary = "../inputs/csfs_desc.parquet"
         reference = self.successful_run("relative-text", 2, ["--csf-descriptors", str(self.binary_path)])
         candidate = self.successful_run("relative-binary", 2, ["--csf-descriptors", relative_binary])
-        comparison = mcp_compare.compare(self.dataset(reference), self.dataset(candidate), atol=0.0, rtol=0.0)
+        comparison = spin_angular_compare.compare(self.dataset(reference), self.dataset(candidate), atol=0.0, rtol=0.0)
         self.assertEqual(comparison["status"], "equal", comparison)
 
     def test_invalid_descriptor_stops_mpi_job(self) -> None:

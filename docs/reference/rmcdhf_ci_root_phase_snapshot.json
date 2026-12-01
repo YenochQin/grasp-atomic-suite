@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "previous_manifest_sha256": "280ae236121b6afdd9913759d57b73437183be497f460af013aeba2b2821abf4",
+  "note": "Reject zero CI roots before selecting a phase or normalizing after damping and Schmidt projection.",
+  "files": {
+    "src/appl/rmcdhf/maneig.f90": {
+      "before_suite_sha256": "6dc176b9d700c6d86c27fd0ebda76427ade1abbb13f513d93be164b7edc58f23",
+      "after_suite_sha256": "c415c7ef00082748e2fbc174ca49d24a37339a8dc704c82bd8e6d8bb81d79ccd"
+    },
+    "src/appl/rmcdhf/matrix.f90": {
+      "before_suite_sha256": "66c1a5f579ff7e6fece7d31a4e7482f119388507938f7246ef1a5abfde1bdc90",
+      "after_suite_sha256": "5ba56b0d40b562c1b31b962c72a6ed8dc9a916d5257c3799c32bdfcc22a5bb47"
+    },
+    "src/appl/rmcdhf_mpi/maneigmpi.f90": {
+      "before_suite_sha256": "890aaccd14faff220d38e539ffc2d70605af9efe9d5592963b78175fa7d4e471",
+      "after_suite_sha256": "60926f367b466751a2bfd4c947996eaecde6a37c30623f67cb6b3434cd1ead20"
+    },
+    "src/appl/rmcdhf_mpi/matrixmpi.f90": {
+      "before_suite_sha256": "279e5f48fd4664bc5290883a19f7832842e0c041d573eadddb4aebc4bc684fa4",
+      "after_suite_sha256": "f284f5e96086a24a67acd79c861242c0e3f6f099335d0721fcce1b2192021a3f"
+    }
+  },
+  "added": {
+    "src/lib/rmcdhf_common/ci_root_phase.f90": "65083242f21f9b1f50dcce094d25e53eb83c592a8cc1deb787e3ec17f4c0389b"
+  }
+}

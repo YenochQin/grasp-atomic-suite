@@ -2,12 +2,6 @@
 
 当前生产和诊断构建使用独立配置。旧 GNU 15 迁移时期的建议见[历史方案](../archive/plan-0002-f2018-migration-gnu15.md)。
 
-## 范围
-
-2026-11-16 已移除 CSFG 专用源码、构建入口和测试。`GRASP_BUILD_CSFG=ON` 会明确报错；
-OFF 和 `--no-csfg` 仅保留旧命令兼容性。普通构建检查继续拒绝 CSFG 源文件混入。
-旧验证元数据中的 `csfg=false` 维度保留用于历史告警预算标识，不代表存在可启用的扩展。
-
 ## 三种配置
 
 | 配置 | 构建类型 | 用途与主要选项 |
@@ -34,7 +28,7 @@ Suite 的 Rust reader，运行时直接读取 Parquet 和 TOML。[构建依赖](
 
 ## 使用
 
-`./configure.sh` 默认配置全部保留的非 CSFG 程序：普通串行目标（包括
+`./configure.sh` 默认配置普通串行目标（包括
 `rwfnestimate`）、MPI 目标及 jj2lsj OpenMP 目标。随后执行
 `cmake --build build --parallel 4`，可执行文件统一输出到 `build/bin`。
 同一源码与编译器的已有 `build` 会更新配置，因此旧缓存中的串行关闭状态也会被纠正。
@@ -42,16 +36,16 @@ Suite 的 Rust reader，运行时直接读取 Parquet 和 TOML。[构建依赖](
 这些选项。`--serial` 继续兼容；直接调用 CMake 时仍需设置
 `-DGRASP_BUILD_SERIAL_APPS=ON`。
 
-生产串行 rangular 构建，使用新目录：
+在新目录构建串行 `spin-angular`：
 
 ```fish
 set -gx FC (command -v gfortran)
 $FC -dumpfullversion
-./configure.sh --serial --no-mpi --no-csfg \
+./configure.sh --serial --no-mpi \
     --profile f2018-release --build-dir build-rangular-production \
     -DGRASP_JJ2LSJ_OPENMP=OFF
 cmake --build build-rangular-production \
-    --target rangular csf_descriptor_verify -j4
+    --target spin-angular csf_descriptor_verify -j4
 ```
 
 检查配置可用 `--debug --profile f2018-check`，优化诊断配置用 `--profile f2018-audit`。
@@ -59,7 +53,7 @@ cmake --build build-rangular-production \
 `GRASP_CAPTURE_WARNINGS=ON` 不属于当前生产配置。优先用独立目录。
 
 普通验证矩阵独立覆盖 serial、MPI 和 jj2lsj OpenMP，每种 profile 有 8 种组合，
-三种 profile 共 24 种配置；CSFG 始终关闭。rangular OpenMP 已于 2026-11-16 移除。
+三种 profile 共 24 种配置。rangular OpenMP 已于 2026-11-16 移除。
 当前 [GNU Fortran 16 告警基线](../reference/f2018/evidence-0019-gnu16-warning-baseline.md)覆盖 16 个
 Check/Audit 组合。预算 ID 沿用关闭 angular OpenMP 的历史命名（部分带 `-a0`）。
 生产结果明确标记未采集警告，不能以生产构建
@@ -77,14 +71,14 @@ Linux 基线定位在声明处；新增 Audit 预算为同一警告保留这两�
 
 以下为移除 rangular OpenMP 之前的历史测量。测量环境的 GNU 15 默认目标为通用 x86-64，FMA 默认关闭。对同一 23,459-CSF 二进制输入，
 用相同的 8 个线程交替运行整理前的构建与精简生产构建，每种三次。
-目标是确认 MCP 完全一致并观察耗时，不预设精简会加速。
+目标是确认自旋角系数完全一致并观察耗时，不预设精简会加速。
 
 | 配置 | 三次墙钟 | 中位数 |
 | --- | --- | ---: |
 | 整理前 | 24.945 / 25.910 / 25.274 s | 25.274 s |
 | 精简生产 flags | 24.437 / 25.464 / 25.662 s | 25.464 s |
 
-六次 MCP 与同一基线逐字节一致。两组范围重叠，中位数差约 0.75%，未体现保留额外 flags 的稳定优势；
+六次自旋角系数与同一基线逐字节一致。两组范围重叠，中位数差约 0.75%，未体现保留额外 flags 的稳定优势；
 不把这个小差异当作可靠加速或退化结论。按当前取向采用精简生产配置。
 记录在忽略的 `build-rangular-production/audit/flags-23459-v1/`。
 不同 ISA/编译器默认值仍需重新验证数值与性能；没有据此启用本机专属指令或激进浮点选项。

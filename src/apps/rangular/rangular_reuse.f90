@@ -1,6 +1,6 @@
 ! Support reuse of previously generated angular coefficients for matching CSF pairs.
 ! Exact, order-preserving memoization for the ordinary scalar/Coulomb pair.
-! This module owns no scientific cutoffs and never changes the MCP writer.
+! This module owns no scientific cutoffs and never changes the spin-angular writer.
 module rangular_reuse
     ! Module dependencies
     use iso_fortran_env, only: int64

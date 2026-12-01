@@ -143,8 +143,8 @@
       "suite_path": "src/lib/rmcdhf_common/print_radial_wavefunction.f90"
     },
     "src/appl/rmcdhf/rscfvu.f90": {
-      "after_suite_sha256": "17b7b756f8a5a6ea20a5994f9281bc1f3afdf6407326c481deef4f318f0d7d5b",
-      "before_suite_sha256": "d7782e9f8c01af12ae7bae07a18adc8f0ca2b113f97a980a730fba488a0ec53b"
+      "after_suite_sha256": "1135c19b97f10ea870868656eeeea9712dc6e942ba1db42d69a137212eb4c31d",
+      "before_suite_sha256": "c24dd68e2529f412e2bc04a6c1bc2374559393e569c11f59d75379b4cb9a19b3"
     },
     "src/appl/rmcdhf/setsum.f90": {
       "after_suite_sha256": "fcc51d78e6cb3ac8c6bf08d4061f416f1c131981c18449b4cd73b642a51286b3",
@@ -353,6 +353,6 @@
       "suite_path": "src/lib/rmcdhf_common/rmcdhf_input_summary.f90"
     }
   },
-  "previous_manifest_sha256": "a841041b47cd9786c24a5cae0216a8a13eeba3037af45a4c7754515b3334a7a2",
+  "previous_manifest_sha256": "dc9f1b9cc8e79518ff3655ac58520f09466d1f0ce9ef0a9b05b615b7cdac2133",
   "schema_version": 1
 }

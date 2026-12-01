@@ -53,7 +53,7 @@ def main() -> None:
         ), result.stdout + result.stderr
         text.unlink()
         result = subprocess.run(
-            [str(binaries / "rangular"), "--csf-descriptors", str(parquet)],
+            [str(binaries / "spin-angular"), "--csf-descriptors", str(parquet)],
             cwd=root,
             input="case\ny\n",
             check=False,
@@ -63,19 +63,19 @@ def main() -> None:
             env=os.environ | {"PATH": "/nonexistent", "OPENBLAS_NUM_THREADS": "1"},
         )
         assert result.returncode == 0, result.stdout + result.stderr
-        assert (root / "case.mcp.30").is_file(), result.stdout
-        assert (root / "case.mcp.31").stat().st_size > 0
+        assert (root / "spin-angular.30").is_file(), result.stdout
+        assert (root / "spin-angular.31").stat().st_size > 0
         legacy_parquet = root / "csfs_descriptors.parquet"
         shutil.copyfile(parquet, legacy_parquet)
         rejected = subprocess.run(
-            [binaries / "rangular", "--csf-descriptors", str(legacy_parquet), "--header", str(header)],
+            [binaries / "spin-angular", "--csf-descriptors", str(legacy_parquet), "--header", str(header)],
             cwd=root, input="case\ny\n", capture_output=True, text=True, check=False, timeout=30,
         )
         assert rejected.returncode != 0 and "use a *_desc.parquet" in rejected.stderr, rejected
         shutil.copyfile(parquet, root / "case_descriptors.parquet")
         shutil.copyfile(header, root / "case_header.toml")
         rejected = subprocess.run(
-            [binaries / "rangular"], cwd=root, input="case\ny\n",
+            [binaries / "spin-angular"], cwd=root, input="case\ny\n",
             capture_output=True, text=True, check=False, timeout=30,
         )
         assert rejected.returncode != 0 and "case_desc.parquet" in rejected.stderr, rejected
@@ -86,7 +86,7 @@ def main() -> None:
         shutil.copyfile(root / "legacy" / "rcsf.inp", text)
         header.write_bytes(header.read_bytes() + b"\n")
         result = subprocess.run(
-            [str(binaries / "rangular"), "--csf-descriptors", str(parquet)],
+            [str(binaries / "spin-angular"), "--csf-descriptors", str(parquet)],
             cwd=root,
             input="case\ny\n",
             check=False,

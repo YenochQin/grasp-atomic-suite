@@ -26,7 +26,7 @@ contains
         ! Write a timestamp in the summary header.
         call read_calendar_clock (time_text, date_text)
         call ensure_summary_output()
-        write (summary_output_unit, *) "GENMCP run at ", time_text, " on ", date_text, "."
+        write (summary_output_unit, *) "RANGULAR run at ", time_text, " on ", date_text, "."
         ! Report the electron, orbital, and CSF counts.
         write (summary_output_unit, *)
         call format_integer (electron_count, record, text_length)

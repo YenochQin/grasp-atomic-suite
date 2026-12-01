@@ -1,4 +1,4 @@
-! Find a stored position in the MCP calculation files for restart handling.
+! Find a stored position in the spin-angular calculation files for restart handling.
 module locate_mcp_restart_position_interface
     implicit none (type, external)
 
@@ -31,7 +31,7 @@ contains
         real(real64) :: stored_coefficient
         character :: sort_status_label*8, mcp_channel_label*3
         ! Begin by examining file 30; this is the last to be updated by
-        ! SUBROUTINE MCP
+        ! SUBROUTINE spin-angular
         !
         ! Read and check the character part of the file header
         rewind (mcp_temporary_units(30))

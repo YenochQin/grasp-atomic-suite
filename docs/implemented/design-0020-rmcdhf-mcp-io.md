@@ -1,4 +1,4 @@
-# 普通 RMCDHF MPI 的 MCP 读取与每轮收缩
+# 普通 RMCDHF MPI 的自旋角系数读取与每轮收缩
 
 2026-11-22，基准源码为 Suite `c1377aa0`。`3.4dev1` 的 `rangular_mpi` 和
 `rmcdhf_mpi` 使用相同的带目录格式。普通 MPI 的 EOL 生产验收已完成，冷／热缓存、峰值 RSS 和
@@ -11,9 +11,10 @@ Zn I AS2 已完成目标 XFS 的矩阵分段及逐轮页驻留诊断。Cd I 已�
 
 ## MPI 计算链
 
-直接运行 `rangular_mpi`，各 rank 在工作目录生成一个 `S.mpi.mcpidx`，其中 `S` 是状态名。随后以相同的 rank 数、
-进程布局和描述符基组运行 `rmcdhf_mpi` 或 `rmcdhf_mem_mpi`。同一工作目录连续生成时，各 rank 完成写入后才发布新分片。已有旧 MCP 的计算可用新版本 `rangular_mpi` 重新生成。读取遇到缺失、截断或身份不符的分片时
-通过 MPI 报错。
+直接运行 `rangular_mpi`，各 rank 在配置的临时根目录下生成 `mpi_RRR.spin-angular-index`。
+例如 rank 0 写 `mpi_tmp/mpi_000.spin-angular-index`。同一临时根目录的新计算写完后覆盖相应 rank 的分片。
+随后以相同的 rank 数、进程布局和描述符基组运行 `rmcdhf_mpi`。读取缺失、截断或身份不符的活动分片时通过 MPI 报错。
+[旧文件名兼容方式](design-0034-cache-restart-mcp-names.md)
 
 现行普通 MPI 入口使用 EOL，每个对称块至少选择一个 ASF 根。求解器在首次构造势系数时收缩所需积分组，
 每次混合系数、能级权重和广义占据数更新后重建收缩表。普通和追加更新覆盖所有可变轨道，Lagrange 乘子选中的
@@ -21,21 +22,24 @@ Zn I AS2 已完成目标 XFS 的矩阵分段及逐轮页驻留诊断。Cd I 已�
 使用各调用时的径向函数。收缩阶段按各 rank 的最大稀疏块和目录组数分配工作区，EOL 在下次矩阵装配前释放。
 任一 rank 的工作区分配失败时，MPI 作业报告相关分片和错误。
 
-MPI 内存版读取同一目录，将结构和系数装入原有求解数组。串行计算使用配套的串行 `rangular` 和
-`rmcdhf`／`rmcdhf_mem`。历史对照工具可以读取两种磁盘格式。
+历史 MPI 内存版也读取同一目录，将结构和系数装入原有求解数组。自 `a4f740f3` 起，内存版保留为
+参考源码。串行计算使用配套的 `rangular` 和 `rmcdhf`。历史对照工具可以读取两种磁盘格式。
 
 ## 计数与诊断
 
 - `rangular_mpi --timings timing.csv` 输出每 rank、块和通道的生成、排序及写出时间和记录数。
   当前生成器按块、通道排序，系数排序数组约占每条贡献 20 字节。生成端的临时记录、排序下标与
   块内稀疏位置使用有界的 32 位整数，到达上界时报告错误。全块非零数和三角容量按 64 位计算。
-- `rmcdhf_mpi --mcp-trace` 在各 rank 工作目录写 `S.mcp.io.csv`。`epoch` 随 EOL 密度权重更新递增。
+- `rmcdhf_mpi --spin-angular-trace` 在各 rank 工作目录写 `S.spin-angular.io.csv`。`epoch` 随 EOL 密度权重更新递增。
   结构行记录本地稀疏块读取、行号数及字节。通道行记录读过或跳过的组、贡献数、字节和最大组。
   缓存行记录结构、收缩表、工作区估计和分配大小。阶段行记录矩阵装配、势系数构造、径向计算、
   归约、普通及追加更新、径向求解失败重试和每轮 SCF 墙钟。
+- 矩阵组装和密度收缩默认每个 rank 每批最多读 65,536 条贡献，每条 16 字节，合计 1 MiB。
+  小组和末批按实际条数读取。可通过 `--spin-angular-read-batch=` 指定 1 到 262,144 条（上限为 4 MiB），
+  旧参数名 `--mcp-read-batch=` 同样接受这一范围。
 - `bytes_read` 计应用消费的逻辑记录或流内容，包括已消费的标签和目录，以字节表示。跳过的负载大小单列。设备和页缓存的流量需用目标系统计数器量测。
   矩阵已有的 barrier 和归约分别计时，归约耗时可包含等候较慢 rank 的时间。
-- `rmcdhf_mpi --mcp-verify` 在各 rank 工作目录写 `S.mcp.bits`，记录收缩和、DA/YA/XA 的标签和值、
+- `rmcdhf_mpi --spin-angular-verify` 在各 rank 工作目录写 `S.spin-angular.bits`，记录收缩和、DA/YA/XA 的标签和值、
   矩阵、乘子及径向数组的 IEEE 64 位模式。性能对照时关闭此选项。
 
 ## 带目录格式第 1 版
@@ -49,7 +53,7 @@ MPI 内存版读取同一目录，将结构和系数装入原有求解数组。�
 数据顺序为块、紧凑列终点与稀疏行号、T/V 通道、升序标签组。组目录在数据尾部，每项四个 64 位字段，
 依次为字节位置、字节长度、标签和贡献数。偏移和磁盘计数均为 64 位。每条 16 字节贡献含 32 位本地
 稀疏位置、32 位 CSF 列和原始 IEEE binary64 系数，磁盘次序为列、位置、系数。稀疏列终点与行号也使用
-32 位字段。组负载按最多 65,536 条贡献分段传输，段在磁盘上连续。写完数据与目录后，所有 rank 到达
+32 位字段。生成器按最多 65,536 条贡献分段写入组负载，段在磁盘上连续。写完数据与目录后，所有 rank 到达
 同步点才写完成尾标 `MCPDONE1`。读取验证文件长度、块及组目录边界、位宽和标签。矩阵装配和密度收缩
 使用同一项位置校验。贡献记录的列须归当前 rank 所有，稀疏位置须大于上一局部列的终点并小于或等于本列终点，
 首列的前一终点为零。
@@ -65,9 +69,9 @@ MPI 内存版读取同一目录，将结构和系数装入原有求解数组。�
 
 | 路径 | 两轮势系数路径消费的逻辑字节，两 rank 合计 |
 | --- | ---: |
-| A · 旧 MCP、旧扫描 | 18,000 |
-| B · 旧 MCP、收缩缓存 | 2,176 |
-| C · 带目录 MCP、收缩缓存 | 1,088 |
+| A · 旧自旋角系数、旧扫描 | 18,000 |
+| B · 旧自旋角系数、收缩缓存 | 2,176 |
+| C · 带目录自旋角系数、收缩缓存 | 1,088 |
 
 现行回归使用 5 个 CSF，`0+`、`1−` 两块各取第一个根，等权运行两轮 EOL。两个块均装配矩阵。
 独立参考值来自 `c1377aa0` 的旧 MPI 扫描路径在相同输入和两个 rank 下的求解。逐根核对初始与两轮末的能量，
@@ -77,10 +81,10 @@ MPI 内存版读取同一目录，将结构和系数装入原有求解数组。�
 回归还覆盖空 rank、空通道、跨段组、超过 32 位的文件位置、64 位稀疏统计、基组和分片身份不匹配、
 截断，以及同一 rank 内贡献位置落入相邻列时的拒绝行为。
 
-复跑需要启用 MPI 和 `GRASP_BUILD_SERIAL_APPS=ON`（夹具用 `rwfnestimate` 生成初始轨道），并提供支持 V3 的
+复跑需要启用 MPI 和 `GRASP_BUILD_SERIAL_APPS=ON`（夹具用 `wfn-estimate` 生成初始轨道），并提供支持 V3 的
 `RCSFS_TEST_CLI`。在已配置的构建中运行以下命令。[回归入口](../../test/test_rmcdhf_mcp_paths.py)
 
 ```fish
-cmake --build ../temp/tests/suite-gf16-debug --target rwfnestimate rangular_mpi rmcdhf_mpi test.indexed_mcp
+cmake --build ../temp/tests/suite-gf16-debug --target wfn-estimate spin-angular_mpi mcdhf_mpi test.indexed_mcp
 ctest --test-dir ../temp/tests/suite-gf16-debug -R '^rmcdhf_mcp_paths$' --output-on-failure --no-tests=error
 ```

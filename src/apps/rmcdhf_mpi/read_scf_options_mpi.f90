@@ -175,7 +175,7 @@ contains
         end where
 
         if (mcp_diagonal_only) error stop &
-            "RMCDHF requires ASF roots in every J/parity block. Regenerate diagonal-only MCP with rangular."
+            "RMCDHF requires ASF roots in every J/parity block. Regenerate diagonal-only spin-angular data with rangular."
         extended_optimal_level = .true.
         call read_eol_average_options_mpi (block_labels)
 

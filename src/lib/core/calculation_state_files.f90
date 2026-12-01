@@ -9,10 +9,10 @@ module calculation_state_files
     private
     public :: state_files, state_name_length, read_state_name, read_state_settings, files_for_state
     public :: read_state_entry, read_state_pair, property_state_arguments, resolve_mixing_file
-    public :: named_angular_output
+    public :: named_angular_output, spin_angular_input_prefix
     public :: orbital_input_path, mixing_input_path, ci_mixing_suffix
     public :: natural_orbital_path, isotope_shift_report_path, isotope_shift_input_path
-    public :: lsj_output_stem, lsj_label_path, lsj_label_input_path, transition_report_path
+    public :: lsj_output_stem, lsj_label_path, lsj_label_input_path, transition_csv_path
     public :: descriptor_input_path, descriptor_path
     public :: rci_restart_path
     public :: check_orbital_output
@@ -22,13 +22,14 @@ module calculation_state_files
     integer, parameter :: state_name_length = 127
     character(*), parameter :: orbital_suffix = ".wfn", mixing_suffix = ".mix", ci_mixing_suffix = ".cimix"
     character(*), parameter :: initial_orbital_suffix = ".initial.wfn"
+    character(*), parameter, public :: spin_angular_prefix = "spin-angular"
     character(*), parameter :: descriptor_suffix = "_desc.parquet"
 
     ! Derived types
     type :: state_files
         ! Components
         character(:), allocatable :: descriptors, header, initial_orbitals, orbitals, mixing
-        character(:), allocatable :: mcp, indexed_mcp_prefix, temporary, angular_log, angular_debug
+        character(:), allocatable :: temporary, angular_log, angular_debug
         character(:), allocatable :: estimate_summary, estimate_debug, scf_log, scf_summary, scf_debug
     end type
 contains
@@ -41,8 +42,6 @@ contains
         files%initial_orbitals = trim(name)//initial_orbital_suffix
         files%orbitals         = orbital_input_path(name)
         files%mixing           = mixing_input_path(name, .false.)
-        files%mcp              = trim(name)//".mcp"
-        files%indexed_mcp_prefix = trim(name)//".mpi"
         files%temporary        = trim(name)//".tmp"
         files%angular_log      = trim(name)//".rangular.log"
         files%angular_debug    = trim(name)//".rangular.dbg"
@@ -52,6 +51,24 @@ contains
         files%scf_summary      = trim(name)//".rmcdhf.summary"
         files%scf_debug        = trim(name)//".rmcdhf.dbg"
     end function
+
+    ! Select a complete naming convention from its structure channel; never mix channels.
+    function spin_angular_input_prefix(name) result(prefix)
+        character(*), intent(in) :: name
+        character(:), allocatable :: prefix
+        logical :: exists
+
+        prefix = spin_angular_prefix
+        inquire(file=prefix//".30", exist=exists)
+        if (exists) return
+        inquire(file=trim(name)//".spin-angular.30", exist=exists)
+        if (exists) then
+            prefix = trim(name)//".spin-angular"
+            return
+        end if
+        inquire(file=trim(name)//".mcp.30", exist=exists)
+        if (exists) prefix = trim(name)//".mcp"
+    end function spin_angular_input_prefix
 
     function rci_restart_path(name, rank) result(path)
         character(*), intent(in) :: name
@@ -117,15 +134,15 @@ contains
         call use_legacy_path_if_missing(path, trim(name)//".lsj.lbl")
     end function lsj_label_input_path
 
-    function transition_report_path(initial_state, final_state, from_ci, with_lsj, with_phase) result(path)
+    function transition_csv_path(initial_state, final_state, from_ci, with_phase) result(path)
         character(*), intent(in) :: initial_state, final_state
-        logical, intent(in) :: from_ci, with_lsj, with_phase
+        logical, intent(in) :: from_ci, with_phase
         character(:), allocatable :: path
 
         path = source_report_stem(trim(initial_state)//"."//trim(final_state), from_ci)//".transition"
         if (with_phase) path = path//".phase"
-        if (with_lsj) path = path//".lsj"
-    end function transition_report_path
+        path = path//".csv"
+    end function transition_csv_path
 
     function source_report_stem(name, from_ci) result(stem)
         character(*), intent(in) :: name
@@ -283,12 +300,12 @@ contains
         stem = basename(:dot-1)
         channel = stem(index(stem, ".", back=.true.)+1:)
         select case (basename(dot+1:))
-        case ("mcpidx")
+        case ("spin-angular-index", "mcpidx")
             named_angular_output = .true.
         case ("log", "dbg")
             named_angular_output = channel == "rangular"
         case default
-            if (channel == "mcpidx" .and. index(basename(dot+1:), "part-") == 1) then
+            if ((channel == "spin-angular-index" .or. channel == "mcpidx") .and. index(basename(dot+1:), "part-") == 1) then
                 named_angular_output = .true.
                 return
             end if
@@ -296,7 +313,7 @@ contains
             if (len(channel) == 6) then
                 if (verify(channel(4:), "0123456789") == 0) channel = channel(:3)
             end if
-            named_angular_output = channel == "tmp" .or. channel == "mcp"
+            named_angular_output = channel == "tmp" .or. channel == "spin-angular" .or. channel == "mcp"
         end select
     end function
 

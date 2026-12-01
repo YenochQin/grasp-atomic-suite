@@ -1,0 +1,58 @@
+"""Exercise the serial MCP handoff with two equal-size, differently ordered CSF bases."""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import re
+import shutil
+import tempfile
+
+from mixing_stream import read_stream
+from test_rmcdhf_mcp_paths import ANSWERS, execute, make_basis
+
+
+def run(root: Path, binaries: Path) -> None:
+    original, reordered = root / "original", root / "reordered"
+    for folder in (original, reordered):
+        make_basis(folder, reversed_order=(folder == reordered))
+        execute([str(binaries / "spin-angular")], folder, "case\ny\n", name="angular")
+    execute([str(binaries / "wfn-estimate")], original, "case\ny\n2\n*\n", name="orbitals")
+    command = [str(binaries / "mcdhf")]
+    log = execute(command, original, ANSWERS, name="valid")
+    assert re.findall(r"Iteration number\s+(\d+)", log) == ["1", "2"], log
+    assert "Maximum iterations in SCF Exceeded" in log, log
+    blocks = read_stream(original / "case.mix", original / "case_desc.parquet")
+    assert [(b.two_j, b.parity, b.csf_count, b.roots) for b in blocks] == [(0, 1, 4, [1]), (2, -1, 1, [1])]
+    assert [f"{b.energies[0]:.9f}" for b in blocks] == ["-774.686229925", "-488.684316182"]
+    saved = {name: (original / name).read_bytes() for name in ("case.mix", "case.wfn")}
+
+    def reject(folder: Path, message: str, location: str) -> None:
+        log = execute(command, folder, ANSWERS, name="rejected", failure=message)
+        assert location in log and "Iteration number" not in log and "Enter ASF serial numbers" not in log, log
+        assert all((folder / name).read_bytes() == data for name, data in saved.items())
+
+    work = shutil.copytree(original, root / "wrong-descriptors")
+    for suffix in ("_desc.parquet", "_header.toml"):
+        shutil.copyfile(reordered / f"case{suffix}", work / f"case{suffix}")
+    reject(work, "basis identifier does not match", "case_desc.parquet")
+
+    channels = sorted(original.glob("spin-angular.*"))
+    assert [p.suffix for p in channels] == [".30", ".31", ".32", ".33"]
+    for channel in channels:
+        work = shutil.copytree(original, root / f"foreign-{channel.name}")
+        shutil.copyfile(reordered / channel.name, work / channel.name)
+        # A foreign structure header disagrees with the first coefficient channel.
+        conflict = "spin-angular.31" if channel.suffix == ".30" else channel.name
+        reject(work, "basis identifier differs from .30", f"Input file: {conflict}")
+
+    work = shutil.copytree(original, root / "misnamed")
+    shutil.copyfile(original / "spin-angular.32", work / "spin-angular.33")
+    reject(work, "incorrect channel number", "Input file: spin-angular.33")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binaries", type=Path)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="serial-mcp-") as directory:
+        run(Path(directory), args.binaries.resolve())

@@ -1,4 +1,4 @@
-add_executable(rmcdhf
+add_executable(mcdhf
     serial_mpi_context.f90
     assemble_orbital_potential_coefficients.f90
     load_csf_basis_data.f90
@@ -23,5 +23,5 @@ add_executable(rmcdhf
     run_scf_iterations.f90
     rmcdhf_main.f90
 )
-target_link_libraries_Fortran(rmcdhf PUBLIC rmcdhf_common davidson_eigensolver core grasp_shared)
-install(TARGETS rmcdhf DESTINATION bin/)
+target_link_libraries_Fortran(mcdhf PUBLIC rmcdhf_common davidson_eigensolver core grasp_shared)
+install(TARGETS mcdhf DESTINATION bin/)

@@ -50,8 +50,9 @@ def check_real_fixture(binary: Path, data: Path, work: Path) -> None:
     assert len(re.findall(r"^Wall time: \d+ seconds$", result.stderr, re.MULTILINE)) == 1, result.stderr
     assert result.stderr.splitlines().count("RLEVELS: Execution complete.") == 1, result.stderr
     assert len(real) == 9
-    assert real[0] == ["1", "1", "4", "+", "-1519.3952877", "0.00", "0.00", "3s(2).3p(6).3d(8)3F.4s(2)_3F"]
-    assert real[-1] == ["9", "2", "0", "+", "-1519.1147235", "61576.71", "35869.38", "3s(2).3p(6).3d(8)1S.4s(2)_1S"]
+    expected = [line.split() for line in (data / "test.level").read_text().splitlines()
+                if line.lstrip()[:1].isdigit()]
+    assert real == expected
     unlabelled = work / "unlabelled.mix"
     shutil.copyfile(mixing, unlabelled)
     result = run(binary, stdin=f"{unlabelled}\n\n")
@@ -110,6 +111,40 @@ def check_invalid_files(binary: Path, data: Path, work: Path) -> None:
     assert result.returncode != 0 and "missing.cimix" in result.stderr, result
 
 
+def check_degenerate_symmetries(binary: Path, work: Path) -> None:
+    labelled = work / "symmetries.mix"
+    unlabelled = work / "high-j.cimix"
+    write_stream(labelled, 3, 8, [
+        block(26, 1, [2], -2.0, [0.0]), block(26, -1, [3], -2.0, [0.0]),
+        block(24, 1, [4], -2.0, [0.0]),
+    ])
+    write_stream(unlabelled, 3, 8, [block(102, 1, [1, 2], -2.0, [-0.25, 0.0])])
+    labels = labelled.with_suffix(".mcdhf.lsj.labels")
+    header = " Pos   J   Parity      Energy Total      Comp. of ASF\n"
+    labels.write_text(header + label(1, "23/2", "+", -2.0, "lower_J")
+                      + label(1, "25/2", "-", -2.0, "odd")
+                      + label(1, "25/2", "+", -2.0, "even"), encoding="ascii")
+    ground = ["1", "101/2", "+", "-2.2500000", ".00", ".00"]
+    tied = [
+        ["2", "25/2", "+", "-2.0000000", "54868.66", "even"],
+        ["3", "25/2", "-", "-2.0000000", "54868.66", "odd"],
+        ["4", "23/2", "+", "-2.0000000", "54868.66", "lower_J"],
+    ]
+    high = ["2", "101/2", "+", "-2.0000000", "54868.66"]
+    for files, ordered in (((labelled, unlabelled), [*tied, high]), ((unlabelled, labelled), [high, *tied])):
+        actual = rows(run(binary, *files))
+        assert actual[0] == ["1", *ground]
+        assert len(actual) == 5
+        for number, (row, expected) in enumerate(zip(actual[1:], ordered, strict=True), start=2):
+            assert [row[0], *row[1:6], *row[7:]] == [str(number), *expected]
+            assert float(row[6]) == (54868.66 if number == 2 else 0)
+
+    labels.write_text(header + label(1, "25/2", "+", -2.0, "even").splitlines()[0] + "\n", encoding="ascii")
+    bad = run(binary, unlabelled, labelled)
+    assert bad.returncode != 0 and labels.name in bad.stderr and "cannot read leading LSJ component" in bad.stderr
+    assert "No Pos  J " not in bad.stdout
+
+
 def check_state_selection(binary: Path, work: Path) -> None:
     state = work / "odd-AS_1"
     scf = state.with_suffix(".mix")
@@ -149,6 +184,7 @@ def main() -> None:
         work = Path(directory)
         check_real_fixture(binary, data, work)
         check_multiple_files(binary, work)
+        check_degenerate_symmetries(binary, work)
         check_invalid_files(binary, data, work)
         check_state_selection(binary, work)
 

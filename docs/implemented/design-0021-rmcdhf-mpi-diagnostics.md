@@ -4,7 +4,7 @@
 工作区 grasp `488e875d1a7ec631baf4ad33682798bc795b7435`。
 采样器为此次工作树新增代码；随后按用户要求移除普通 `rmcdhf_mpi` 的核极化入口。
 
-状态：Linux 外部采样器已实现，模拟 `/proc` 回归通过；未取得服务器作业，
+首版状态（2026-11-15）：Linux 外部采样器已实现，模拟 `/proc` 回归通过；未取得服务器作业，
 未在真实 Linux 作业上验证采样开销、rank 覆盖或停顿根因。Fortran 改动仅移除普通 MPI
 的 NP 入口及配套参数，没有修改 SCF 主循环或启动原子计算。本工具落实[诊断计划](../plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md)
 的 D0 首版；D1 内部阶段计时和 D2/D3 对照、优化仍待实施。
@@ -12,17 +12,16 @@
 ## 1. suite 与原版的计算流程是否一致
 
 **普通 `rmcdhf_mpi` 保留原版主要计算流程，但不是逐字节相同的求解器。**
-对应上游目录为 `src/appl/rmcdhf90_mpi/`，不要与 memory、CSFG 或已退役的 orbopt 混比。
+对应上游目录为 `src/appl/rmcdhf90_mpi/`，核查范围限于这个原版 MPI 求解器。
 
-移除 NP 入口后的逐文件比较：116 个映射文件中 99 个完全相同、17 个有差异；116 个上游文件的
-hash 均与导入快照一致。运行 `test/npol/check_upstream.py`，四个普通程序合计
-492 个文件在逆向撤销登记的兼容修改与 NP 入口后通过快照检查。
+移除 NP 入口后的逐文件比较：116 个映射文件中 99 个完全相同、17 个有差异。116 个上游文件的
+哈希均与导入快照一致。四个程序的现行来源校验见 [RMCDHF 校验脚本](../../test/rmcdhf/check_upstream.py)。
 该检查保护来源，不是端到端数值或性能证明，也不覆盖全部共享库。
 
 EOL 主路径仍为：
 
 ```text
-MPI 启动、MCP/CSF/核与网格/初猜输入
+MPI 启动、自旋角系数/CSF/核与网格/初猜输入
   → 初始 MATRIXmpi → NEWCOmpi
   → 每轮 SETLAGmpi
   → 按 IORDER 顺序 IMPROVmpi（跳过冻结轨道）
@@ -36,14 +35,14 @@ MPI 启动、MCP/CSF/核与网格/初猜输入
 [IMPROVmpi](../../src/apps/rmcdhf_mpi/improve_orbital_mpi.f90)、
 [SETLAGmpi](../../src/apps/rmcdhf_mpi/calculate_lagrange_multipliers_mpi.f90)、SETHAM、NEWCOmpi 源文件与原版一致。
 普通 MPI 的停止条件包括自洽量及相对加权能量变化，不能套用串行说明或退役变体的判据。
-SETCOF 仍扫描 MCP 文件；Davidson 的 SPICMVmpi 仍按 rank 分配列并归约完整结果向量。
+SETCOF 仍扫描自旋角系数文件；Davidson 的 SPICMVmpi 仍按 rank 分配列并归约完整结果向量。
 共享库相关路径的显式接口修改没有把它改成 OpenMP 或另一种并行算法。
 
 必须区分以下差异：
 
 | 差异 | 对对照的含义 |
 | --- | --- |
-| GETSCDmpi 核极化初始化已移除 | 2026-11-15 恢复 NUCPOT 后直接 SETRWFMPI；普通 MPI 不再读取 npol.inp，不执行 NP 检查、广播或数组复制。其他求解器的可选 NP 功能保留。 |
+| GETSCDmpi 核库仑势初始化 | 2026-11-15 恢复原版顺序，在 `NUCPOT` 后直接调用 `SETRWFMPI`。 |
 | MATRIXmpi 的 DDOT 改为正确双精度接口 | 原版错误声明为 INTEGER；影响触发 CI 阻尼正交化的分支，不能把修复视为纯排版。 |
 | IENDC 改为 `0:NCF` 分配 | 配合实际零下标访问修复越界；原版未定义行为不应要求复现。 |
 | GETALDWT 用 NCF 取代未初始化的 NCMIN | 修复 EAL 用户自定权重输入分支。 |
@@ -53,7 +52,7 @@ SETCOF 仍扫描 MCP 文件；Davidson 的 SPICMVmpi 仍按 rank 分配列并归
 当前两个已安装二进制的编译器/MPI 链接记录也不同；源码对照不能证明它们使用同一构建配置。
 若后续比较耗时，先统一 GNU Fortran 15、MPI、实际 BLAS 后端、优化选项、线程数和绑定；
 记录二进制 hash、科学输入、各 block 大小、根选择、冻结轨道、网格和停止状态。
-更改 rank 数必须重新生成或验证重分片后的 MCP；SETMCP 会检查 MYID/NPROCS。
+更改 rank 数必须重新生成或验证重分片后的自旋角系数；SETMCP 会检查 MYID/NPROCS。
 
 ## 2. 采样现有单节点 Linux 作业
 
@@ -119,7 +118,7 @@ PSI 的 total 单位为微秒；磁盘字段和读写等待时间按内核定义
 ## 4. 如何用证据决定下一步
 
 目标是回答停顿出现时哪些 rank 在计算、哪些在等待，以及等待是否与存储或内存压力同步。
-待检验的假设包括 MCP 复读/回写等待、页回收或缺页、rank 工作量不均和数学库线程争用；
+待检验的假设包括自旋角系数复读/回写等待、页回收或缺页、rank 工作量不均和数学库线程争用；
 当前没有证据选定其中任何一个为根因。
 
 1. 先验证 rank 覆盖和缺失字段；在可重复输入上比较开关采样的运行，评估扰动。
@@ -130,7 +129,7 @@ PSI 的 total 单位为微秒；磁盘字段和读写等待时间按内核定义
 4. 证据确定主导阶段后，固定初始轨道、输入与迭代控制，再比较不同 rank 数或针对性修改。
    比较能量、轨道、迭代轨迹和停止状态；普通版/memory 版各自使用自身基线。
 
-本次没有性能测量、原子数值结果或加速结论。预期首轮服务器采样能缩小等待类型和涉及文件范围；
+首版没有性能测量、原子数值结果或加速结论。预期首轮服务器采样能缩小等待类型和涉及文件范围；
 它可能因权限、命名空间或短时事件而不足以定位，届时需补充证据，不能直接改算法归因。
 
 ## 5. 本地验证与参考
@@ -138,15 +137,25 @@ PSI 的 total 单位为微秒；磁盘字段和读写等待时间按内核定义
 回归使用临时模拟 `/proc`，覆盖 PID 重用、重新挂靠、读取中退出/替换、权限不足、
 rank 冲突、环境白名单、D/R 栈限频、cgroup 祖先限额、线程/fd/输出限额及退出路径。
 CTest 注册名为 `rmcdhf_mpi_sampler`。采样器首版通过 15 项 Python 回归。
-随后移除普通 MPI 的 NP 入口，在独立 GNU 15 严格检查构建中完成编译与链接；选定 19 项
-CTest 通过，包括本采样器。详见[NP 范围变更验证](design-0022-rmcdhf-nuclear-polarization.md)。未运行科学计算。
+随后恢复普通 MPI 的原版核势入口。在独立 GNU 15 严格检查构建中，选定的 19 项
+CTest 当时全部通过，其中包括本采样器。未运行科学计算。
 
 ```fish
 ../graspkit-tools/.venv/bin/python test/test_sample_rmcdhf_mpi.py
-../graspkit-tools/.venv/bin/python test/npol/check_upstream.py .
+../graspkit-tools/.venv/bin/python test/rmcdhf/check_upstream.py .
 ```
 
 字段定义：[proc_pid_stat](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html)、
 [内核 PSI](https://www.kernel.org/doc/html/latest/accounting/psi.html)、
 [cgroup v2](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html)、
 [磁盘统计](https://www.kernel.org/doc/html/latest/admin-guide/iostats.html)。
+
+## 已有采样的离线分析
+
+[关联脚本](../../scripts/correlate_rmcdhf_io.py) 接受带 `report.json`、逐次 `D-events.jsonl` 的诊断目录；完整回放还需各组的 `samples/metadata.json` 和 `samples/samples.jsonl`。仅有事件时输出 `events_only` 和按阶段、等待位置的计数。完整回放核对原始字节偏移、UTC、PID/TID 和进程启动 tick，按相邻单调时间点计算增量。[Cd I 实测](../reviews/evidence-0040-cd-rmcdhf-d-state.md)
+
+```fish
+python3 scripts/correlate_rmcdhf_io.py "$result_dir" --device "$major_minor" > io-correlation.json
+```
+
+设备号取采样时自旋角系数所在文件系统的 major:minor，可在同一节点和挂载上用 `findmnt -n -o MAJ:MIN -T "$mcp_root"` 查询。新版对照包在求解前保存设备号。脚本按区间终点是否观测到 D 分组；两端均匹配全部 rank 的区间才纳入组均值。进程读盘统计覆盖该进程的全部文件，diskstats 与 I/O PSI 分别覆盖所选设备和整机。缺读数或计数回退时跳过相应指标并保留有效区间数。时间加权队列深度来自 weighted I/O milliseconds，PSI 百分比来自 total 微秒的增量。关联窗口只能说明同期变化。

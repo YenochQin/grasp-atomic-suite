@@ -37,7 +37,7 @@ def verify(binaries: Path, root: Path, mpiexec: str | None) -> None:
     ) -> str:
         binary = binaries / program
         command = [str(binary)]
-        if mpiexec and program != "rwfnestimate":
+        if mpiexec and program != "wfn-estimate":
             command = [mpiexec, "-n", "2", str(binary.with_name(program + "_mpi"))]
         result = subprocess.run(
             command,
@@ -68,22 +68,23 @@ def verify(binaries: Path, root: Path, mpiexec: str | None) -> None:
         shell = Shell(orbital, q, two_j, 1, printed_seniority=1 if q == 3 else None)
         basis(work, [orbital], [Record((shell,), two_j, parity)])
         # Header-only consumers can use the same physical descriptor basis.
-        run("rwfnestimate", work, "case\ny\n2\n*\n")
+        run("wfn-estimate", work, "case\ny\n2\n*\n")
         shutil.copyfile(work / "case.initial.wfn", work / "case.wfn")
         error = f"open j={two_j}/2 shell with occupation {q} exceeds the spin-angular term table"
         for program, answers in [
-            ("rangular", angular_answers),
-            ("rci", "y\ncase\n" + ("n\n" if mpiexec else "") + "n\n" * 6 + "1\n"),
+            ("spin-angular", angular_answers),
+            ("csfs-interact", "y\ncase\n" + ("n\n" if mpiexec else "") + "n\n" * 6 + "1\n"),
             ("gj", "y\ncase\nn\n"),
         ]:
             output = run(program, work, answers, failure=error)
             assert "block 1, CSF 1" in output
-        assert not list(work.rglob("case.mcp*"))
+        assert not list(work.glob("spin-angular.*"))
+        assert not list(work.glob("mpi_*.spin-angular-index"))
         assert not (work / "case.gj").exists()
 
     def check_mcp(work: Path, label: str) -> None:
-        run("rangular", work, angular_answers)
-        files = sorted(work.rglob("case.mpi.mcpidx" if mpiexec else "case.mcp.30"))
+        run("spin-angular", work, angular_answers)
+        files = sorted(work.rglob("mpi_*.spin-angular-index" if mpiexec else "spin-angular.30"))
         assert len(files) == (2 if mpiexec else 1), files
         labels = [path.read_bytes()[200:208] if mpiexec else records(path)[2] for path in files]
         assert all(value == label.encode().ljust(8) for value in labels), files
@@ -128,11 +129,11 @@ def verify(binaries: Path, root: Path, mpiexec: str | None) -> None:
         j_text = f"{two_j}/2" if two_j % 2 else str(two_j // 2)
         sign = "+" if parity == 1 else "-"
         check_mcp(work, f"{j_text:>4}{sign}")
-        run("rwfnestimate", work, "case\ny\n2\n*\n")
+        run("wfn-estimate", work, "case\ny\n2\n*\n")
         shutil.copyfile(work / "case.initial.wfn", work / "case.wfn")
         transverse = "y\ny\n1e-6\n" if name == "n-pair" else "n\nn\n"
         out = run(
-            "rci",
+            "csfs-interact",
             work,
             "y\ncase\n" + ("n\n" if mpiexec else "") + transverse + "n\n" * 4 + "1\n",
         )

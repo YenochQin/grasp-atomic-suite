@@ -1,6 +1,6 @@
-# rci_mpi：并行相对论组态相互作用
+# csfs-interact_mpi：并行相对论组态相互作用
 
-`rci_mpi` 在固定的径向轨道上求解相对论组态相互作用，将哈密顿量组装和稀疏矩阵与向量的乘积
+`csfs-interact_mpi` 在固定的径向轨道上求解相对论组态相互作用，将哈密顿量组装和稀疏矩阵与向量的乘积
 分配给多个 MPI 进程。
 
 新算例读取 `isodata`、`name_desc.parquet`、`name_header.toml` 和 `name.wfn`。
@@ -27,7 +27,7 @@ MPI 构建选用 `grasp_mpi`，旧 Makefile 通过 `FC_MPI` 编译和链接。[R
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`configure_ci_debug_output.f90`](../../lib/rci_common/configure_ci_debug_output.f90) | 为 CI 初始化诊断标志，包括角向输出和调试路径的开关。主流程以这些标志控制后续记录。 |
-| [`connect_ci_restart_file.f90`](connect_ci_restart_file.f90) | 按 rank 打开 `.rci.rankNNN.restart`。续算校验 `R92RS3` 分片的 V3 描述符 SHA-256 和共同的写出批次，再按已保存的自能截止恢复计算。自能开关的应答须与冷启动一致。旧 `R92RES` 和 `R92RS2` 分片需用原输入冷启动重新生成。 |
+| [`connect_ci_restart_file.f90`](connect_ci_restart_file.f90) | 按 rank 打开 `.rci.rankNNN.restart`。续算时校验 `R92RS3` 分片的 V3 描述符 SHA-256 和共同的运行标识，并恢复保存的自能截断。旧 `R92RES`、`R92RS2` 分片须通过冷启动重新生成。 |
 | [`rci_mpi_main.f90`](rci_mpi_main.f90) | 初始化各 rank 的永久输入和临时目录，广播设置、打开分块描述符及本地续算流。并行生成径向积分表后进入分块求解，由 rank 0 写共享报告。 |
 | [`read_ci_mixing_coefficients_mpi.f90`](read_ci_mixing_coefficients_mpi.f90) | rank 0 交互取得目标根编号，广播根数、最大根号及选择列表。各 rank 由相同块维数计算本征向量布局，rank 0 写混合头。 |
 | [`read_ci_options.f90`](read_ci_options.f90) | rank 0 读取非默认速度以及各物理修正选项并广播。若启用零阶优先分区，从描述符头取得每块截止。读取核和径向数据后写本地续算设置。 |
@@ -88,7 +88,7 @@ MPI 构建选用 `grasp_mpi`，旧 Makefile 通过 `FC_MPI` 编译和链接。[R
 | [`tabulate_breit_integrals_1_mpi.f90`](tabulate_breit_integrals_1_mpi.f90) | 分担第 1 类 Breit 积分表计算，MPI 全归约合并分派的打包键与实数结果。 |
 | [`tabulate_breit_integrals_2.f90`](../../lib/rci_common/tabulate_breit_integrals_2.f90) | 针对第二类 Breit 角选择生成各阶的轨道四元组，调用径向内核并保存到第二组积分值和索引表。 |
 | [`tabulate_breit_integrals_2_mpi.f90`](tabulate_breit_integrals_2_mpi.f90) | 分担第 2 类 Breit 积分表计算，MPI 全归约合并分派的打包键与实数结果。 |
-| [`tabulate_self_energy_integrals.f90`](tabulate_self_energy_integrals.f90) | 各 rank 使用读入或续算恢复的主量子数截止，调用[共用自能制表](../../lib/rci_common/self_energy_integral_tabulation.f90)。超过上限的轨道自能项置零。 |
+| [`tabulate_self_energy_integrals.f90`](tabulate_self_energy_integrals.f90) | 由 rank 0 选择主量子数截止并广播，各 rank 调用[共用自能制表](../../lib/rci_common/self_energy_integral_tabulation.f90)。超过上限的轨道自能项置零。 |
 | [`tabulate_slater_integrals.f90`](../../lib/rci_common/tabulate_slater_integrals.f90) | 按多极阶枚举轨道四元组，用三角与对称条件筛选。先确定每阶的表范围，再以规范打包键保存 Coulomb 径向积分。 |
 | [`tabulate_slater_integrals_mpi.f90`](tabulate_slater_integrals_mpi.f90) | 调用 Slater 制表例程计算分派的积分值，用 MPI 整数和实数求和合并键及数值数组。 |
 | [`transverse_radial_integral.f90`](../../lib/rci_common/transverse_radial_integral.f90) | 对指定的轨道乘积应用频率相关的径向核与 Hartree 内积分，再在有限的重叠网格上完成外积分。内部按参数选择允许的近似路径。 |

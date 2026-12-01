@@ -9,7 +9,7 @@
   [Rust 原生 CSF 输入](implemented/design-0001-native-csf-descriptors.md)、[脚本说明](../scripts/README.md)。
 - 容量与网格：[共同参数](implemented/design-0003-shared-grid-parameters.md)；参数容量与运行时网格点数分别核定。
 - 普通计算链：[rangular 流程](implemented/design-0017-rangular-flow-and-state.md) →
-  [rmcdhf 流程](implemented/design-0019-rmcdhf-flow-and-state.md)、[MPI MCP 生产验收](archive/plan-0005-rmcdhf-mcp-production-io.md)。
+  [rmcdhf 流程](implemented/design-0019-rmcdhf-flow-and-state.md)、[MPI 自旋角系数生产验收](archive/plan-0005-rmcdhf-mcp-production-io.md)。
 - 后续验收：[径向网格](plans/plan-0001-radial-grid-validation.md)、[F2018 现代化实施计划](plans/plan-0004-f2018-follow-up-validation.md)。
 
 `implemented/` 保留功能契约，`plans/` 保留未完成工作，`reviews/` 保留独立分析和验证证据，
@@ -20,18 +20,18 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [design-0034-cache-restart-mcp-names.md](implemented/design-0034-cache-restart-mcp-names.md) | 角缓存、RCI 重启和串行/MPI MCP 的现行路径、复用条件及归档文件迁移。 |
+| [design-0034-cache-restart-mcp-names.md](implemented/design-0034-cache-restart-mcp-names.md) | 角缓存、RCI 重启和串行/MPI 自旋角系数的现行路径、复用条件及归档文件迁移。 |
 | [design-0016-inline-output-formats.md](implemented/design-0016-inline-output-formats.md) | 数字标签 `FORMAT` 内联，覆盖共享库和应用的 903 处 `WRITE`、2 处 `PRINT`；源码、预处理和字节对照已验证。 |
 | [design-0006-shared-library-naming.md](implemented/design-0006-shared-library-naming.md) | 共享状态与基础接口库的命名约定、Fortran 调用方迁移和完整模块对照。 |
 | [design-0007-shared-library-procedure-names.md](implemented/design-0007-shared-library-procedure-names.md) | 共享库过程名称迁移表与现行 Fortran 调用入口。 |
 | [design-0001-native-csf-descriptors.md](implemented/design-0001-native-csf-descriptors.md) | 现行 V3 生产 CSF 输入、ABI、MPI、双基组、低内存、错误传播和数值回归。接入设计与验收用例见 [plan-0006 归档](archive/plan-0006-csf-descriptor-v3-integration.md)。 |
-| [design-0018-rangular-angular-reuse.md](implemented/design-0018-rangular-angular-reuse.md) | 已实施，串行专项回归通过；默认关闭的有界 CSF 对缓存；保留顺序、占据/耦合及轨道共享关系，复用原始 T/V 系数，普通 MCP 写出不变；包含命中率、缓存容量与 RSS 测量，MPI 未接入；rangular OpenMP 已移除。 |
+| [design-0018-rangular-angular-reuse.md](implemented/design-0018-rangular-angular-reuse.md) | 已实施，串行专项回归通过；默认关闭的有界 CSF 对缓存；保留顺序、占据/耦合及轨道共享关系，复用原始 T/V 系数，普通自旋角系数写出不变；包含命中率、缓存容量与 RSS 测量，MPI 未接入；rangular OpenMP 已移除。 |
 | [design-0023-rwfnestimate-header-input.md](implemented/design-0023-rwfnestimate-header-input.md) | header 输入说明；保留 header 轨道表、电子数和初猜检查背景；当前仅 header 输入，无旧文本回退。 |
-| [adr-0002-retire-strict-and-diagnostic-rmcdhf.md](implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md) | 已移除被否决变体；删除 strict/diag 两个独立求解器、专用测试、构建/安装入口及当前二进制；普通四种 RMCDHF 和共享库保持原流程。 |
-| [design-0005-program-naming.md](implemented/design-0005-program-naming.md) | 普通程序命名；保留应用目录和可执行文件去掉 90 的命名契约；CSFG 已随后移除，共享库及上游来源命名保留。 |
-| [design-0002-fortran-build-profiles.md](implemented/design-0002-fortran-build-profiles.md) | 现行构建策略；CSFG 已移除；生产默认 -O2，OpenMP 仅保留 jj2lsj；标准/接口/运行时诊断放 Check/Audit；serial、MPI 和 jj2lsj OpenMP 组成 24 个有效配置，16 个诊断配置沿用历史关闭 angular OpenMP 的预算 ID；历史预算范围不代表当前告警验收。 |
-| [rangular 对照工具](../scripts/README.md) | 原生描述符默认和显式输入、历史文本 oracle、阶段计时与 MCP 对照。 |
-| [design-0024-mcp-compare.md](implemented/design-0024-mcp-compare.md) | 已实施，解析器回归通过；2026-11-10，普通 rangular 串行/MPI MCP 解析、结构校验、按 CSF 对比较和 JSON 导出；合成回归与现有文件读回通过，不代表候选 rangular 或物理计算验收。 |
+| [adr-0002-retire-strict-and-diagnostic-rmcdhf.md](implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md) | 已移除被否决变体；删除 strict/diag 两个独立求解器、专用测试、构建/安装入口及当前二进制；现行开发和验收覆盖 `rmcdhf`、`rmcdhf_mpi`。 |
+| [design-0005-program-naming.md](implemented/design-0005-program-naming.md) | 普通 GRASP 应用目录和可执行文件的命名及迁移对照。共享库及上游来源命名保留。 |
+| [design-0002-fortran-build-profiles.md](implemented/design-0002-fortran-build-profiles.md) | 生产默认 `-O2`，OpenMP 用于 jj2lsj。Check/Audit 用于标准、接口和运行时诊断。串行程序、MPI 和 jj2lsj OpenMP 组成 24 个配置，其中 16 个诊断配置沿用关闭 rangular OpenMP 时的告警预算 ID。当前告警验收须以候选版本实测为准。 |
+| [rangular 对照工具](../scripts/README.md) | 原生描述符默认和显式输入、历史文本 oracle、阶段计时与自旋角系数对照。 |
+| [design-0024-mcp-compare.md](implemented/design-0024-mcp-compare.md) | 已实施，解析器回归通过；2026-11-10，普通 rangular 串行/MPI 自旋角系数解析、结构校验、按 CSF 对比较和 JSON 导出；合成回归与现有文件读回通过，不代表候选 rangular 或物理计算验收。 |
 | [design-0017-rangular-flow-and-state.md](implemented/design-0017-rangular-flow-and-state.md) | 现行流程，静态核查完成；2026-11-10，基准 d181bf4；普通串行 rangular 的 block/CSF 对遍历、角系数缓冲与排序、共享工作区和文件状态。未实施 OpenMP，未运行性能或物理验证。 |
 | [design-0019-rmcdhf-flow-and-state.md](implemented/design-0019-rmcdhf-flow-and-state.md) | 现行流程，静态核查完成；2026-11-10，基准 d181bf4；普通串行 rmcdhf 的矩阵/混合系数、径向积分、轨道改善、停止条件及共享状态；标出 EAL 定义路径待复核。未实施 OpenMP，未运行性能或物理验证。 |
 | [design-0021-rmcdhf-mpi-diagnostics.md](implemented/design-0021-rmcdhf-mpi-diagnostics.md) | 外部采样首版已实现，服务器验证待进行；2026-11-15，普通 MPI 原版流程与兼容修复核查；Linux PID 树、D/R 线程、I/O、缺页、PSI 和 cgroup 只读采样。模拟回归通过；真实开销及停顿根因未验证。 |
@@ -47,56 +47,56 @@
 | [design-0029-jj2lsj-postprocessing.md](implemented/design-0029-jj2lsj-postprocessing.md) | 已实施；2026-11-04 分阶段计时、稳定归并排序及 ASF 排序并行；唯一标签和输出按序执行，跨 block 流水线经计时评估暂缓。 |
 | [design-0028-jj2lsj-openmp.md](implemented/design-0028-jj2lsj-openmp.md) | 已实施；2026-11-02 `jj2lsj_omp` 普通 CSF 的 OpenMP LS 行转换，保留默认提前停止与串行 `.lsj.T`；数值/文件回归及 Debug、无 OpenMP 构建通过；Gd I 真实输入兼容性通过，已有单次性能观测。 |
 | [design-0026-rdensity-mpi.md](implemented/design-0026-rdensity-mpi.md) | 已实施；2026-10-09 新增串行/MPI 自然轨道程序；CSF 分工、矩阵归约、解析小模型及 Ni 对照测试。大规模性能与物理收敛仍待验证。 |
-| [design-0003-shared-grid-parameters.md](implemented/design-0003-shared-grid-parameters.md) | 已实施；2026-11-16 使用语义容量名称，由 cal_constants 经 grasp_parameters 转导；CSFG 移除后覆盖 15 个普通网格入口、2 个 RCI 续算入口，默认容量仍为 590/600。 |
+| [design-0003-shared-grid-parameters.md](implemented/design-0003-shared-grid-parameters.md) | `cal_constants` 经 `grasp_parameters` 转导语义容量名称。网格脚本覆盖 15 个普通网格入口和 2 个 RCI 续算入口，默认径向容量为 590/600。 |
 | [design-0014-davidson-eigensolver-migration.md](implemented/design-0014-davidson-eigensolver-migration.md) | Davidson 求解库的目录、静态库、Fortran 文件、模块和变量命名对照。 |
 | [design-0010-mpi-library-naming.md](implemented/design-0010-mpi-library-naming.md) | MPI 支持库的目录、静态库、Fortran 文件和模块命名对照。 |
 | [design-0011-mpi-variable-migration.md](implemented/design-0011-mpi-variable-migration.md) | MPI 支持库的作用域级变量与常量对应表，含通信、输入、目录管理和稀疏矩阵例程。 |
 | [design-0027-rhfs-lande-g.md](implemented/design-0027-rhfs-lande-g.md) | 已实施；串行 RHFS 的加载、矩阵元、ASF 投影及输出链仍存在。仅覆盖该路径，不是 gj/MPI 完整说明。 |
-| [design-0022-rmcdhf-nuclear-polarization.md](implemented/design-0022-rmcdhf-nuclear-polarization.md) | 已实施，普通 MPI 已移除 NP 入口；2026-11-15 普通 rmcdhf_mpi 恢复直接核势初始化；rmcdhf、rmcdhf_mem、rmcdhf_mem_mpi 保留可选 NP。保留 2026-10-24 历史代码验证，物理计算验证未执行。 |
-| [design-0020-rmcdhf-mcp-io.md](implemented/design-0020-rmcdhf-mcp-io.md) | MPI 计算链统一使用目录格式。普通版使用每轮 EOL 收缩，内存版读取相同分片。生产 A/C 的 SCF 数值和墙钟对照已完成。 |
+| [design-0020-rmcdhf-mcp-io.md](implemented/design-0020-rmcdhf-mcp-io.md) | MPI 计算链统一使用目录格式。`rmcdhf_mpi` 使用每轮 EOL 收缩。生产 A/C 的 SCF 数值和墙钟对照已完成。 |
 
 ## 未完成的计划与清单
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 诊断计划，D0 首版已实现；普通/memory MPI 在大规模 CSF 下全程反复 D 状态；记录单节点条件、SETLAG 冻结侧冗余和 Davidson 候选。普通 MPI 已有 MCP 阶段计时。服务器联合采样、扩展性与根因诊断待完成。 |
+| [Plan 0008 · LBL 角系数与 ML 筛选 RCI 矩阵元复用](plans/plan-0008-cross-basis-csf-pair-reuse.md) | rCSFs 已实现 LBL 显式块前缀和共用匹配，Tools 可校验两轮 ML 的子集行号。Suite 角系数和固定轨道矩阵元复用待实施。 |
+| [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | Cd I 的 48-rank D 状态已与矩阵组装、势系数计算对齐。1/4 MiB 读取批量对照与设备归因待实测。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
-| [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。四种 RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存，固定轨道 RCI 已核对 Ni I 双根的稀疏内存与磁盘结果。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。 |
-
-## 实施过程记录
-
-- [2026-11-23 RMCDHF MCP 阶段 3 实施过程](plans/2026-11-23-plan-0005-rmcdhf-mcp-phase3.md)记录基准来源、采样包演进、复跑入口和证据位置。
+| [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | `rangular_omp` 已退役。后续验收按变更和发布需求触发，暂无实际需求的 P2 暂缓。[剩余验收](plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序) · [暂缓的 P2](plans/plan-0004-f2018-follow-up-validation.md#暂缓的-p2-工作)。P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。串行和 MPI RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存。P1 生产规模固定轨道 RCI 验收已完成，覆盖默认存储分支、完整与部分续算，以及单节点 8-rank 默认磁盘运行。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。[三个跃迁入口的计算与输出](plans/plan-0004-f2018-follow-up-validation.md#p2--三个跃迁入口的计算与输出)已合并并通过本机回归。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。[串行自旋角系数基组身份校验](plans/plan-0004-f2018-follow-up-validation.md#p1--串行-mcp-基组身份)已通过。[多电子双正交与 E1 跃迁对照](reviews/evidence-0036-multielectron-biorthogonal-e1.md)已通过。[候选版共享库与部署回归](reviews/evidence-0037-shared-library-deployment.md)在 Linux 目标机通过 72/72 项定向 CTest。Linux 候选 `2224205d` 的 24 组 CTest 共通过 2,364/2,364 项次，16 个严格配置中上轮 28 项边界告警和 isodata 的 `path_length` 均为零。16 组严格告警预算均已通过目标机定向复验。整合版 `b4ca4e49` 在 Linux 通过一组 Audit 默认告警预算和两项 MPI 回归。本机已通过单电子 E3/M2 和 `rlevels` 多文件回归。[整合版 Linux 结果](reviews/evidence-0038-candidate-matrix.md#b4ca4e49-整合版-linux-定向验收) · [预算复验记录](reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) |
 
 ## 分析与验证证据
 
 | 文档 | 范围与状态 |
 | --- | --- |
+| [Cd I 的 48-rank D 状态和采样开销](reviews/evidence-0040-cd-rmcdhf-d-state.md) | 作业 49 的四组数值一致，两次开采样均覆盖所有 rank。 |
 | [Cd I 的 C 版完整 EOL 收敛与作业内存](reviews/evidence-0039-cd-rmcdhf-c-convergence.md) | 作业 46、47 用 48 ranks 生成并复用 C 分片，第 12 轮正常收敛。记录完整能量、最终输出、作业及 step 峰值和有效限额。 |
+| [候选版 Linux 24 配置与严格构建告警](reviews/evidence-0038-candidate-matrix.md) | 三轮 Linux 结果逐组对照。最新候选 `2224205d` 的 28 项边界告警全部消除，2,364 项次 CTest 通过。8 组 Release 通过原矩阵，8 组 Check 和 8 组 Audit 通过已审查预算的定向复验。 |
+| [候选版共享库与 Linux 部署回归](reviews/evidence-0037-shared-library-deployment.md) | MPI 1/2/4 ranks 的空分区、分块与计数故障验证，以及 jj2lsj 的 1/2/4 线程和串行回退。三组定向 CTest 共 72/72。 |
+| [类氦 Ni XXVII 的多电子双正交与 E1 跃迁](reviews/evidence-0036-multielectron-biorthogonal-e1.md) | 独立优化初末态的交叉重叠、两电子态重建和两规范带符号矩阵元；Check、Release 的串行与 2-rank MPI 对照。 |
 | [Cd I 的 rangular_mpi 分段耗时与资源峰值](reviews/evidence-0035-cd-rangular-mcp-generation-resources.md) | 作业 44、45 用 48 ranks 完成 C、A 生成。A/C 的目录空间峰值为 1.702 / 1.772 TiB，逐 rank RSS 最大值同为约 3.132 GiB，记录了 step 内核峰值和采样边界。 |
-| [Cd I 的 RMCDHF MCP 冷态反序复跑](reviews/evidence-0034-cd-rmcdhf-mcp-cold-repeat.md) | 48 ranks 重生成 A/C 分片，再跑冷态 C→A。势系数读盘减少 98.60%，全 SCF 最慢 rank 墙钟缩短 87.12%，一轮 EOL 数值输出一致。 |
+| [Cd I 的 RMCDHF 自旋角系数冷态反序复跑](reviews/evidence-0034-cd-rmcdhf-mcp-cold-repeat.md) | 48 ranks 重生成 A/C 分片，再跑冷态 C→A。势系数读盘减少 98.60%，全 SCF 最慢 rank 墙钟缩短 87.12%，一轮 EOL 数值输出一致。 |
 | [Suite 生成文件的命名、结构与读写关系](reviews/evidence-0033-output-file-formats.md) | 核对 25 个应用目标的输出，详列双正交轨道、混合系数、角缓存和重启文件，以及命名迁移建议。 |
-| [辐射跃迁的选择定则、弱线与相位](reviews/evidence-0028-radiative-transition-lines.md) | 单电子 E1/M1、禁戒和相消弱线、能差与相位，以及 Ni I 九根的 M1/E2 谱线。 |
+| [辐射跃迁的选择定则、弱线与相位](reviews/evidence-0028-radiative-transition-lines.md) | 单电子 E1/M1、E3 两规范及 M2 非零谱线、禁戒和相消弱线、能差与相位，以及 Ni I 九根的 M1/E2 谱线。 |
 | [Landé 因子与混合态身份](reviews/evidence-0029-lande-g-factors.md) | 三个单电子 LS 态、Ni I 九根的 MCDHF 与固定轨道 CI 匹配，以及两个算符在各 rank 的局部矩阵元和归约。 |
 | [密度矩阵、自然轨道与性质输入身份](reviews/evidence-0032-density-natural-orbitals.md) | 单电子统计权重与简并投影、Ni I 九根的串行和 MPI 1/2/4-rank 对照，以及 RIS4 错 J、FICAL 点核回归。 |
 | [同位素质量位移、场位移和两态差](reviews/evidence-0031-isotope-shifts.md) | 单电子解析对照，Ni I 九根 MCDHF 与 CI 的逐线核对，以及角缓存身份、交换同位素和截断报告回归。 |
 | [超精细常数与非对角元相位](reviews/evidence-0030-hyperfine-constants.md) | 单电子 A、B 与 F 分辨能移的解析对照，Ni I 九根 MCDHF 与 CI 的态匹配、符号翻转及五路张量归约。 |
 | [双正交轨道、态向量和角缓存](reviews/evidence-0027-biorthogonal-states-and-cache.md) | 串行与 2-rank MPI 的正逆序及不等维解析对照，错误基组缓存的波函数偏差和重算验证。 |
 | [Zn I 多根 RMCDHF 收敛与逐 rank 内存](reviews/evidence-0026-rmcdhf-zn-multiroot.md) | 四种程序的七根能量、混合系数、径向轨迹及串行／2-rank 峰值 RSS 对照。 |
-| [RMCDHF MCP 阶段 3 实测与续跑](reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md) | Zn I AS2 在服务器 XFS 和本机同盘 Btrfs、XFS 的 A/C 实测，以及页驻留诊断与外部 Rust 静态库复用。 |
-| [多 J 块 MCP 容量与读写成本](reviews/evidence-0017-rangular-mcp-io.md) | 串行与双进程文件字节对照，48-rank 历史作业的容量和读写核算，以及面向 RMCDHF 的分块积分目录、每次密度更新后的流式收缩和验收方法。 |
+| [RMCDHF 自旋角系数阶段 3 实测与续跑](reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md) | Zn I AS2 在服务器 XFS 和本机同盘 Btrfs、XFS 的 A/C 实测，以及页驻留诊断与外部 Rust 静态库复用。[复跑入口与归档位置](reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md#换机与继续测量) |
+| [多 J 块自旋角系数容量与读写成本](reviews/evidence-0017-rangular-mcp-io.md) | 串行与双进程文件字节对照，48-rank 历史作业的容量和读写核算，以及面向 RMCDHF 的分块积分目录、每次密度更新后的流式收缩和验收方法。 |
 | [evidence-0016-fortran-source-and-readme-review.md](reviews/evidence-0016-fortran-source-and-readme-review.md) | 已修复审查列出的 Fortran 命名、注释及 README 问题，记录串行和 MPI 回归及 macOS 内存探测限制。 |
 | [evidence-0015-fortran-alias-audit.md](reviews/evidence-0015-fortran-alias-audit.md) | Fortran 导入重命名与旧命名兼容入口已清除，含迁移对照、旧接口拒绝验证及运行结果比较。 |
 | [evidence-0014-native-csf-descriptor-validation.md](reviews/evidence-0014-native-csf-descriptor-validation.md) | 原生 CSF 输入迁移的功能回归、构建矩阵及告警门禁边界。2026-11-28 在 Suite `5e5cfe6d` 上完成 [V3 专项验收](reviews/evidence-0014-native-csf-descriptor-validation.md#v3-专项验收2026-11-28)，40/40 项 CTest 通过。 |
 | [evidence-0012-fortls-fortitude-audit.md](reviews/evidence-0012-fortls-fortitude-audit.md) | 迁移前工具审查；基准 5806884；保留原静态扫描及解析边界。之后生产 CSF reader 已替换，不能将旧风险与计数当作当前状态。 |
 | [evidence-0013-fortls-fortitude-rescan.md](reviews/evidence-0013-fortls-fortitude-rescan.md) | 工具对照证据；保留 S1–S4 后的解析器/编译器对照与检查边界；旧计数和 CSF 输入风险已由后续修改覆盖，不能直接作为当前执行清单。 |
-| [evidence-0011-rmcdhf-mcp-precontraction.md](reviews/evidence-0011-rmcdhf-mcp-precontraction.md) | 已完成依赖与预收缩分析；普通 RMCDHF 的矩阵/势两条 MCP 消费路径；EOL 动态密度限制、全冻结积分收缩为 H_fixed、角向模板和迭代期收缩缓存。数学可行性与现行支持分开，未改代码或运行收缩/SCF 实验。 |
-| [evidence-0010-rangular-mpi-mcp-storage.md](reviews/evidence-0010-rangular-mpi-mcp-storage.md) | 已完成源码分析与文件压缩实验；普通 MCP 的 rank/通道拆分、记录布局、临时峰值及 RMCDHF 读取约束；已有串行样本 Zstd 无损缩减 49.6%–64.5%，逐文件 SHA-256 一致。容器、分块压缩和冗余列号消除均未实施，生产 MPI/SCF 性能待测。 |
-| [evidence-0009-rangular-reuse-benchmark.md](reviews/evidence-0009-rangular-reuse-benchmark.md) | 已完成输出与性能对照；独立构建修改前基准，两组数据各三轮，文本/描述符 MCP 零容差及字节一致；合成样本命中 99.93%、整程 1.21×，现有 14,551-CSF 样本几乎不命中、慢约 37%；默认保持关闭。 |
+| [evidence-0011-rmcdhf-mcp-precontraction.md](reviews/evidence-0011-rmcdhf-mcp-precontraction.md) | 已完成依赖与预收缩分析；普通 RMCDHF 的矩阵/势两条自旋角系数消费路径；EOL 动态密度限制、全冻结积分收缩为 H_fixed、角向模板和迭代期收缩缓存。数学可行性与现行支持分开，未改代码或运行收缩/SCF 实验。 |
+| [evidence-0010-rangular-mpi-mcp-storage.md](reviews/evidence-0010-rangular-mpi-mcp-storage.md) | 已完成源码分析与文件压缩实验；普通自旋角系数的 rank/通道拆分、记录布局、临时峰值及 RMCDHF 读取约束；已有串行样本 Zstd 无损缩减 49.6%–64.5%，逐文件 SHA-256 一致。容器、分块压缩和冗余列号消除均未实施，生产 MPI/SCF 性能待测。 |
+| [evidence-0009-rangular-reuse-benchmark.md](reviews/evidence-0009-rangular-reuse-benchmark.md) | 已完成输出与性能对照；独立构建修改前基准，两组数据各三轮，文本/描述符自旋角系数零容差及字节一致；合成样本命中 99.93%、整程 1.21×，现有 14,551-CSF 样本几乎不命中、慢约 37%；默认保持关闭。 |
 | [evidence-0008-rwfnestimate-nan-diagnosis.md](reviews/evidence-0008-rwfnestimate-nan-diagnosis.md) | 根因已复现并修复，物理优化待验证；Ni/Zn 首次 h/i 的搜索上界变负，导致 SETPOT/TAIL 警告及 NaN 误报成功；记录数值链、suite 迁移、上游恢复；同步命名迁移及退役更新后，Release 全量 66/66 通过。 |
 | [evidence-0005-rangular-mpi-openmp-benchmark.md](reviews/evidence-0005-rangular-mpi-openmp-benchmark.md) | 已完成单机性能与输出对照；基于 c5f36d2，M4 上 14,551 CSFs、33 次 Release 运行；8 并发 MPI 4.06 秒、OpenMP 10.56 秒；描述符主要加快输入，整程收益较小；串行/线程字节一致，MPI 零容差等价。 |
 | [evidence-0006-rangular-mpi-openmp-x86-diagnosis.md](reviews/evidence-0006-rangular-mpi-openmp-x86-diagnosis.md) | 已完成 x86 性能诊断；基于 c47f4d4，23,459 CSFs 三轮：OMP 8 线程中位数 27.06 秒、MPI 8 进程 13.49 秒；38,461,197 项贡献零差异。隔离阶段探针确认并行范围、逐列批次等待和串行结果处理的限制；未修改生产计算代码。 |
-| [evidence-0004-rangular-mpi-descriptor-benchmark.md](reviews/evidence-0004-rangular-mpi-descriptor-benchmark.md) | 已完成 MPI 描述符测量；同一 8-rank 程序、23,459 CSFs 复核三轮：输入含广播中位数 0.411→0.061 秒，整程 12.565→12.162 秒，约减少 3.2%；96 个 MCP 文件与原 MPI 输出一致。 |
-| [evidence-0007-rmcdhf-memory-variant-comparison.md](reviews/evidence-0007-rmcdhf-memory-variant-comparison.md) | 已完成源码对比，数值影响待验证；基准 db39505；四种普通 RMCDHF 的 MCP 缓存、乘子轨道对筛选、MPI 乘子公式和径向边界差异。不能视为纯存储切换；未运行原子计算或性能基准。 |
+| [evidence-0004-rangular-mpi-descriptor-benchmark.md](reviews/evidence-0004-rangular-mpi-descriptor-benchmark.md) | 已完成 MPI 描述符测量；同一 8-rank 程序、23,459 CSFs 复核三轮：输入含广播中位数 0.411→0.061 秒，整程 12.565→12.162 秒，约减少 3.2%；96 个自旋角系数文件与原 MPI 输出一致。 |
+| [evidence-0007-rmcdhf-memory-variant-comparison.md](reviews/evidence-0007-rmcdhf-memory-variant-comparison.md) | 已完成源码对比，数值影响待验证；基准 db39505；四种普通 RMCDHF 的自旋角系数缓存、乘子轨道对筛选、MPI 乘子公式和径向边界差异。不能视为纯存储切换；未运行原子计算或性能基准。 |
 | [evidence-0003-jj2lsj-postprocessing-validation.md](reviews/evidence-0003-jj2lsj-postprocessing-validation.md) | 已完成验证；AS4 稳定排序及整理约 9.60→0.045 s，总耗时单次约减少 2.1%；AS4/AS1 输出一致，标签异步化经计时评估暂缓。 |
 | [evidence-0002-jj2lsj-gd-i-validation.md](reviews/evidence-0002-jj2lsj-gd-i-validation.md) | 已完成验证；六套 Gd I 输入的 18 个输出文件一致；两个代表案例的 994,894 个 LS 系数在 4/8 线程下与串行逐位一致，包含真实提前停止路径。 |
 | [evidence-0001-radial-grid-methodology-review.md](reviews/evidence-0001-radial-grid-methodology-review.md) | 已完成审查；源码审查和最小例程诊断已完成，文档建议已落实。旧 P 配置等问题描述有指定历史版本。 |
@@ -105,10 +105,9 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [evidence-0019-gnu16-warning-baseline.md](reference/f2018/evidence-0019-gnu16-warning-baseline.md) | GNU Fortran 16.2.1 Linux x86-64 复采，覆盖 16 个普通 Check/Audit 配置及带目录 MCP 目标。逐条正确性复核仍在 F2018 后续验收范围内。 |
+| [evidence-0019-gnu16-warning-baseline.md](reference/f2018/evidence-0019-gnu16-warning-baseline.md) | 仓库默认预算来自 Linux x86-64、GNU Fortran 16.2.1 上已签收的 `2224205d`。索引涵盖 16 个 Check/Audit 配置的 774 个源文件。 |
 | [evidence-0018-gnu15-warning-baseline.md](reference/f2018/evidence-0018-gnu15-warning-baseline.md) | GNU Fortran 15.3.0 的历史告警记录，包含当时 24 个配置的编译覆盖与诊断。 |
 | [design-0032-lande-g-theory.md](reference/design-0032-lande-g-theory.md) | 理论参考；概念、ASF 与 LS 近似的参考草稿，不能划为功能实施计划。算符规范与系数尚未完整独立核对。 |
-| [design-0033-nuclear-polarization-parameters.md](reference/design-0033-nuclear-polarization-parameters.md) | 参数参考；2026-10-24 核对 Flambaum 2021 的 E1/E2 强度、50 keV 修正极化率、截断参数与原子单位换算；记录拟合系数内部差异，未建立生产核素参数库或物理精度结论。 |
 
 ## 历史背景
 
@@ -116,7 +115,7 @@
 | --- | --- |
 | [应用共用 Fortran 过程迁库计划](archive/plan-0007-shared-application-procedures.md) | 五步迁移已完成。覆盖 126 组应用副本，以及跨家族的径向网格、轨道重叠、混合块、调试输出与文件服务。第五步通过 25 项串行和 MPI 回归以及 Rust CTest。排除 `rmcdhf_mem` 和 `rmcdhf_mem_mpi`。 |
 | [CSF 描述符 V3 接入计划](archive/plan-0006-csf-descriptor-v3-integration.md) | 四步接入已完成，2026-11-28 归档。保留逐轨道累计耦合码设计及验收用例。 |
-| [Plan 0005 · RMCDHF MPI 的 MCP 生产验收](archive/plan-0005-rmcdhf-mcp-production-io.md) | 普通 MPI 的 EOL 路径已完成生产验收，2026-11-30 结项。Cd I 在 48 ranks 上完成 12 轮收敛，生成和求解均在实测 498.05 GiB 限额内。扩展对照、串行链和更低内存配额按需验证。 |
+| [Plan 0005 · RMCDHF MPI 的自旋角系数生产验收](archive/plan-0005-rmcdhf-mcp-production-io.md) | 普通 MPI 的 EOL 路径已完成生产验收，2026-11-30 结项。Cd I 在 48 ranks 上完成 12 轮收敛，生成和求解均在实测 498.05 GiB 限额内。扩展对照、串行链和更低内存配额按需验证。 |
 | [普通 GRASP 导入](archive/2026-11-08-plan-0002-standard-grasp-integration.md) | 保存原始程序来源、接入范围及历史构建记录。 |
 | [GNU 15 迁移方案](archive/plan-0002-f2018-migration-gnu15.md) | 保留数值夹具与验收协议，旧构建和目标按原版本阅读。 |
 | [jj2lsj 后处理方案](archive/design-0030-jj2lsj-postprocessing-pipeline.md) | 稳定排序、计时和 ASF 排序已实施，跨块流水线经计时后暂缓。 |
@@ -125,9 +124,7 @@
 | [evidence-0021-v1-0-1-dev-1-optimization-summary.md](archive/evidence-0021-v1-0-1-dev-1-optimization-summary.md) | 历史分支总结；HFSGG 与 DIAGA3/4 保留。RECOP2 独立快速预检查未保留，已修正原文误记；旧计时未复测。 |
 | [evidence-0022-v1-1-1-dev-1-optimization-summary.md](archive/evidence-0022-v1-1-1-dev-1-optimization-summary.md) | 历史分支总结；RIS 主要优化仍存在；历史耗时、测试名称和测试覆盖不代表当前数值验收。 |
 
-补充历史资料包括 [orbopt 实验结果](archive/orbopt/evidence-0024-orbopt-as2-diagnostics.md)、
-[GRASPG 上游说明](reference/graspg/evidence-0020-graspg-upstream-readme.md)
-和 [GRASPG 源码清单](reference/graspg/source-manifest.json)。
+另见 [orbopt 实验结果](archive/orbopt/evidence-0024-orbopt-as2-diagnostics.md)。
 
 ## 验证边界与维护
 
@@ -137,9 +134,10 @@
 [test/CMakeLists.txt](../test/CMakeLists.txt)和[求解器测试说明](../test/rmcdhf/README.md)。
 
 已完成的 USE ONLY、格式整理、大小写/首批改名、模块化、输入/数值修复和 F2018 分批报告可从 Git 历史追溯。现行契约见
-[兼容性说明](implemented/design-0004-f2018-compatibility.md)、[原生输入说明](implemented/design-0001-native-csf-descriptors.md)和[核极化说明](implemented/design-0022-rmcdhf-nuclear-polarization.md)。
+[兼容性说明](implemented/design-0004-f2018-compatibility.md)和[原生输入说明](implemented/design-0001-native-csf-descriptors.md)。
 测试引用的来源快照、告警基线和仍供后续工作使用的清单继续保留。
 
 后续计划完成时，将仍适用的接口、操作方式及验证限制并入现行说明，删除重复的过程记录并同步引用。
 仅当报告包含独立数值证据、未解决事项或必要历史背景时继续保留；写明日期和源码基准。
+保留已退役文档的编号 `evidence-0020`、`design-0022` 和 `design-0033`。
 本机日志、大型输入/输出和环境不纳入文档提交。

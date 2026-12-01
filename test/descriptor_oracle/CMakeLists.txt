@@ -3,7 +3,7 @@ add_library(csf_text_oracle STATIC csf_text_oracle_coupling_data.f90 cslh.f90 lo
     prsrsl.f90 prsrcn.f90 parsjl.f90)
 setup_fortran_modules(csf_text_oracle)
 target_link_libraries_Fortran(csf_text_oracle PRIVATE core grasp_shared)
-if(TARGET rangular)
+if(TARGET spin-angular)
     add_executable(csf_descriptor_verify csf_descriptor_verify.f90)
     setup_fortran_modules(csf_descriptor_verify)
     set_target_properties(csf_descriptor_verify PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")

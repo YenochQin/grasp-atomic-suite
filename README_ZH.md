@@ -19,12 +19,13 @@ reader 源码已内置于本仓库，随 suite 编译为 `build/lib/libcsf_descr
 .
 ├── configure.sh              # CMake out-of-source 配置入口
 ├── CMakeLists.txt            # CMake 总构建文件
+├── archive/apps/             # rmcdhf_mem 和 rmcdhf_mem_mpi 的历史源码
 ├── src/
 │   ├── apps/
 │   │   ├── gj/               # Landé g_J 独立计算程序
 │   │   ├── rdensity/         # 串行/MPI 径向电子密度与自然轨道
 │   │   ├── hyperfine/             # 相对论超精细结构程序
-│   │   ├── rmcdhf{,_mem,_mpi,_mem_mpi}/ # 从 grasp 新复制，支持可选 NP
+│   │   ├── rmcdhf{,_mpi}/         # 原版 GRASP 串行及 MPI 求解器
 │   │   └── isotope/             # 相对论同位素位移程序
 │   └── lib/
 │       ├── grasp_shared/     # 共享状态、容量和基础接口
@@ -48,16 +49,16 @@ reader 源码已内置于本仓库，随 suite 编译为 `build/lib/libcsf_descr
 
 ## 主要程序
 
-| 程序 | 源码目录 | CMake 目标 | 说明 |
+| 程序 | 源码目录 | CMake 目标及可执行文件 | 说明 |
 | --- | --- | --- | --- |
-| 普通 GRASP 计算链 | `src/apps/rangular*`、`rwfnestimate`、`rci*`、`biorthtransform*`、`rtransition*` | `rangular{,_mpi}`、`rwfnestimate`、`rci{,_mpi}`、`biorthtransform{,_mpi}`、`rtransition{,_phase,_mpi}` | 十个目标复用 Suite 共享库与集中容量参数。[导入记录](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md) |
-| `jj2lsj_omp` | `src/apps/jj2lsj` | `jj2lsj_omp` | 普通 CSF 的 OpenMP jj–LS 转换，按 LS 行并行并保留原截断顺序；见[构建、运行和验证说明](docs/implemented/design-0028-jj2lsj-openmp.md)。与 `jj2lsj_csfg` 分开。 |
+| 普通 GRASP 计算链 | `src/apps/rangular*`、`rwfnestimate`、`rci*`、`biorthtransform*`、`rtransition*` | `spin-angular{,_mpi}`、`wfn-estimate`、`csfs-interact{,_mpi}`、`biorthtransform{,_mpi}`、`transition{,_phase,_mpi}` | 十个目标复用 Suite 共享库与集中容量参数。[导入记录](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md) |
+| `jj2lsj_omp` | `src/apps/jj2lsj` | `jj2lsj_omp` | 普通 CSF 的 OpenMP jj–LS 转换，按 LS 行并行并保留原截断顺序；见[构建、运行和验证说明](docs/implemented/design-0028-jj2lsj-openmp.md)。 |
 | `rlevels` | `src/apps/rlevels` | 从 RMCDHF `.mix` 和 RCI `.cimix` 生成能级表，可附加 `jj2lsj` 标签。见[用法和输出格式](docs/implemented/design-0025-rlevels.md)。 |
 | `gj` | `src/apps/gj` | `gj`, `gj_mpi` | 从 RHFS 计算链路中拆出的 Landé `g_J` 因子程序，读取 `isodata`、该状态的 CSF 描述符文件对、`name.mix/name.cimix`、`name.wfn`，输出 `name.gj/name.cigj`。 |
 | `hyperfine` | `src/apps/hyperfine` | `hyperfine`, `hyperfine_mpi` | 相对论超精细结构程序，计算超精细常数和相关矩阵元，输出 `name.hyperfine/name.cihyperfine` 与 `name.hyperfine.off-diagonal/name.cihyperfine.off-diagonal`。 |
 | `rdensity` | `src/apps/rdensity` | `rdensity`、`rdensity_mpi` | 径向电子密度与按 `2J+1` 平均的自然轨道，详见[迁移与验证说明](docs/implemented/design-0026-rdensity-mpi.md)。 |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | 相对论同位素位移程序，计算正常质量位移、特殊质量位移和场位移电子因子，按混合系数来源输出电子因子报告及中间角向数据。 |
-| 原版 RMCDHF + 可选 NP | `src/apps/rmcdhf`、`rmcdhf_mem`、`rmcdhf_mpi`、`rmcdhf_mem_mpi` | `rmcdhf`、`rmcdhf_mem`、`rmcdhf_mpi`、`rmcdhf_mem_mpi` | 从工作区 grasp 新复制，保留原版求解流程；普通 `rmcdhf_mpi` 不启用 NP，其余三个可读取 `npol.inp`。详见[NP 接口与来源](docs/implemented/design-0022-rmcdhf-nuclear-polarization.md)。 |
+| 原版 RMCDHF | `src/apps/rmcdhf`、`src/apps/rmcdhf_mpi` | `mcdhf`、`mcdhf_mpi` | Suite 开发与验收覆盖的串行和 MPI 求解器。见[求解流程及来源](docs/implemented/design-0019-rmcdhf-flow-and-state.md)。 |
 
 已否决的 strict/diag 独立求解器及专用测试、运行入口均已[移除](docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md)。
 
@@ -93,9 +94,10 @@ Cargo 始终使用 `--locked`，默认允许下载缺失的依赖。设置
 默认安装前缀为 `<build>/install`；可用 `--prefix PATH` 或 `-DCMAKE_INSTALL_PREFIX=PATH` 指定独立位置。
 普通构建不安装，也不覆盖源码 `bin/`。
 
-`configure.sh` 默认传入 `-DGRASP_ENABLE_MPI=ON`。如果检测到 MPI Fortran，安装后会得到 `bin/gj_mpi`、`bin/hyperfine_mpi`、`bin/isotope_mpi`、新复制的 `rmcdhf_mpi`、`rmcdhf_mem_mpi`以及对应库文件。
+`configure.sh` 默认传入 `-DGRASP_ENABLE_MPI=ON`。如果检测到 MPI Fortran，安装后会得到 `bin/gj_mpi`、`bin/hyperfine_mpi`、`bin/isotope_mpi`、`bin/mcdhf_mpi` 以及对应库文件。
+旧命令及对应的 CMake 目标见[程序命名说明](docs/implemented/design-0005-program-naming.md)。
 
-同时构建四个原版 RMCDHF 和性质计算程序：
+以下命令同时构建串行和 MPI 版 RMCDHF 及性质计算程序。
 
 ```fish
 cmake -S . -B build-all -DGRASP_ENABLE_MPI=ON -DGRASP_BUILD_SERIAL_APPS=ON \
@@ -162,20 +164,22 @@ CMake 会自动查找 BLAS/LAPACK，并要求 GNU Fortran 15 或更新版本。
 
 所有应用在交互读取状态名时都显示 `Name of state:`。双正交变换和跃迁程序分别标明初态与末态，FICAL 分别标明上态与下态。MPI 版本仅由 rank 0 询问。支持命令行状态名的程序可直接传入状态名。[公共状态输入实现](src/lib/core/calculation_state_files.f90)
 
-在计算目录依次执行 `rwfnestimate`、`rangular`、`rmcdhf`，在每步的 `Name of state:` 提示输入相同状态名，例如 `Zn_odd_AS1`。第一步直接读取 `Zn_odd_AS1_header.toml`，后续步骤沿用同一前缀，计算文件在各步间直接交接。
+在计算目录依次执行 `wfn-estimate`、`spin-angular`、`mcdhf`，在每步的 `Name of state:` 提示输入相同状态名，例如 `Zn_odd_AS1`。第一步直接读取 `Zn_odd_AS1_header.toml`，后续步骤沿用同一前缀，计算文件在各步间直接交接。
 
 | 步骤 | 按状态名读取 | 按状态名写出 |
 | --- | --- | --- |
-| `rwfnestimate` | `name_header.toml` | 初猜轨道 `name.initial.wfn` |
-| `rangular` | `name_desc.parquet` 和配套头文件 | 角系数 `name.mcp.NN`、`name.rangular.log` |
-| `rmcdhf`、`rmcdhf_mem` | 同一描述符文件对、初猜轨道和 MCP | 优化轨道 `name.wfn`、OL/EOL 混合系数 `name.mix`、`name.rmcdhf.summary`、`name.rmcdhf.log` |
-| `rci` | 同一描述符文件对和 `name.wfn` | CI 混合系数 `name.cimix`、`name.cisum`、`name.cilog`、`name.rci.restart` |
+| `wfn-estimate` | `name_header.toml` | 初猜轨道 `name.initial.wfn` |
+| `spin-angular` | `name_desc.parquet` 和配套头文件 | 角系数 `spin-angular.NN`、`name.rangular.log` |
+| `mcdhf` | 同一描述符文件对、初猜轨道和自旋角系数 | 优化轨道 `name.wfn`、OL/EOL 混合系数 `name.mix`、`name.rmcdhf.summary`、`name.rmcdhf.log` |
+| `csfs-interact` | 同一描述符文件对和 `name.wfn` | CI 混合系数 `name.cimix`、`name.cisum`、`name.cilog`、`name.rci.restart` |
 
-MPI 版本由 rank 0 询问状态名。`rangular_mpi` 在每个 rank 的临时目录写入 `name.mpi.mcpidx`，随后用相同基组和 rank 布局运行 `rmcdhf_mpi` 或 `rmcdhf_mem_mpi`。旧文件的复用和恢复方式见[命名迁移](docs/implemented/design-0034-cache-restart-mcp-names.md)。描述符和轨道位于永久 I/O 目录，角系数程序和 SCF 的日志位于启动目录。`isodata` 和适用的 `npol.inp` 按目录共用。`rci` 沿用先询问默认设置、再询问状态名的顺序。供 `gj` 等性质程序使用的状态名应控制在 23 个字符以内。[MPI MCP 格式和验收](docs/implemented/design-0020-rmcdhf-mcp-io.md)
+MPI 版本由 rank 0 询问状态名。`spin-angular_mpi` 直接在对应 rank 的临时根目录写入 `mpi_RRR.spin-angular-index`，例如 `mpi_tmp/mpi_000.spin-angular-index`。随后用相同基组和 rank 布局运行 `mcdhf_mpi`。旧文件的复用和恢复方式见[命名迁移](docs/implemented/design-0034-cache-restart-mcp-names.md)。描述符和轨道位于永久 I/O 目录，角系数程序和 SCF 的日志位于启动目录。`isodata` 提供计算目录共用的核与同位素数据。`csfs-interact` 沿用先询问默认设置、再询问状态名的顺序。供 `gj` 等性质程序使用的状态名应控制在 23 个字符以内。[MPI 自旋角系数格式和验收](docs/implemented/design-0020-rmcdhf-mcp-io.md)
 
-RMCDHF 和 RCI 的串行与 MPI 版本都要求为 CSF 基组中的每个 `J/Parity` 块选择至少一个有效 ASF 根。每块输入一行根编号。空行、`0` 或其他无效选择会终止运行并指出对应的块。RMCDHF 将选中的各根纳入共同的轨道优化。选择多个根时，还需输入 EOL 权重选项。旧的仅对角 (E)AL MCP 数据需要用 Suite 对应的 `rangular` 程序重新生成角系数。
+Suite 的 RMCDHF 通过 `isodata` 初始化核库仑势。旧的 `npol.inp` 对计算已无影响。
 
-每个工作目录共用一套 MCP。应先完成本基组的 RMCDHF，再在同一目录为下一基组生成角系数。并行计算不同基组时，分别使用独立的工作目录和 MPI scratch 目录。下游程序读取 `.wfn` 轨道文件、`.mix` 的 RMCDHF 系数或 `.cimix` 的 RCI 系数。
+RMCDHF 和 RCI 的串行与 MPI 版本都要求为 CSF 基组中的每个 `J/Parity` 块选择至少一个有效 ASF 根。每块输入一行根编号。空行、`0` 或其他无效选择会终止运行并指出对应的块。RMCDHF 将选中的各根纳入共同的轨道优化。选择多个根时，还需输入 EOL 权重选项。旧的仅对角 (E)AL 自旋角系数数据需要用 Suite 对应的 `spin-angular` 程序重新生成角系数。
+
+每个工作目录共用一套自旋角系数。应先完成本基组的 RMCDHF，再在同一目录为下一基组生成角系数。并行计算不同基组时，分别使用独立的工作目录和 MPI scratch 目录。下游程序读取 `.wfn` 轨道文件、`.mix` 的 RMCDHF 系数或 `.cimix` 的 RCI 系数。
 
 在每个 `Name of state:` 提示处输入计算目录中的非空文件名前缀。状态名允许 `-` 和 `_`，禁止点号、目录分隔符、空白和控制字符。
 `Y`、`N` 等单字母也是普通状态名。双态计算按提示顺序给出两个前缀，公共读取模块会在应用使用前校验两者。
@@ -195,7 +199,8 @@ RMCDHF 和 RCI 的串行与 MPI 版本都要求为 CSF 基组中的每个 `J/Par
 - `rdensity` 写 `name.mcdhf.natural-orbitals`（MCDHF）或 `name.ci.natural-orbitals`（CI），另写 `name.density` 或 `name.cidensity`。
 - `jj2lsj_omp`：`name.mcdhf.lsj.labels` 或 `name.ci.lsj.labels`。
 - `isotope`：`name.mcdhf.isotope-shift` 或 `name.ci.isotope-shift`，并可能生成 `name.isotope.one-body.angular.cache` 和 `name.isotope.two-body.angular.cache`。
-- `rtransition` 写 `初态.末态.mcdhf.transition` 或 `初态.末态.ci.transition`，有标签时另写 `.transition.lsj`，相位版在 `.transition` 后加 `.phase`。
+- `transition` 和 `transition_mpi` 写 `初态.末态.mcdhf.transition.csv` 或 `初态.末态.ci.transition.csv`。
+  `transition_phase` 写 `.transition.phase.csv`，增加两列带符号矩阵元。
 
 `gj_mpi` 接受状态名和 `--nonci` 或 `--ci`。从计算目录运行，并将
 `suite_bin` 设为构建目录下 `bin` 的绝对路径。CI 模式读取 `name.cimix`。
@@ -276,7 +281,7 @@ ctest --test-dir build-all --output-on-failure
 需先将旧生成文件移出源码目录。
 
 参数列表、调用顺序和验证见[公共参数说明](docs/implemented/design-0003-shared-grid-parameters.md)。
-本仓库的脚本布局按需修改集中容量配置和十五个独立网格入口。显式修改 `working_tolerance` 还覆盖
+本仓库的脚本布局按需修改集中容量配置和脚本登记的网格入口。显式修改 `working_tolerance` 还覆盖
 串行和 MPI 两个 RCI 续算入口。
 参数调整的具体数值、原因、测试数据及验收标准见
 [径向网格参数调整与验证规程](docs/plans/plan-0001-radial-grid-validation.md)。
@@ -306,18 +311,6 @@ ctest --test-dir build-all --output-on-failure
 
 本仓库采用 [MIT License](LICENSE)。
 
-## GRASPG / CSFG 扩展
+## GRASP2018 文献引用
 
-2026-11-16 已移除 CSFG 专用源码、目标和测试，普通程序使用的共享库保留。
-`GRASP_BUILD_CSFG=ON` 会报错；`--no-csfg` 和 `GRASP_BUILD_CSFG=OFF` 仅作为旧构建命令的兼容写法保留。
-来源见 [GRASPG 源码清单](docs/reference/graspg/source-manifest.json)。
-
-### 来源与文献引用
-
-CSFG 实现源自上游 [compas/graspg](https://github.com/compas/graspg)。本仓库曾对其进行迁移、
-集成和适配；GRASPG 实现与 CSFG 方法归功于原作者。使用这些程序开展研究时，
-请引用 GRASPG 软件论文、CSFG 方法论文以及其基础 GRASP2018 程序包：
-
-1. Ran Si, Yanting Li, Kai Wang, Chongyang Chen, Gediminas Gaigalas, Michel Godefroid, and Per Jönsson. “Graspg – An extension to Grasp2018 based on configuration state function generators.” *Computer Physics Communications* **312**, 109604 (2025). [DOI: 10.1016/j.cpc.2025.109604](https://doi.org/10.1016/j.cpc.2025.109604).
-2. Yanting Li et al. “Reducing the computational load – atomic multiconfiguration calculations based on configuration state function generators.” *Computer Physics Communications* **283**, 108562 (2023). [DOI: 10.1016/j.cpc.2022.108562](https://doi.org/10.1016/j.cpc.2022.108562).
-3. C. Froese Fischer, G. Gaigalas, P. Jönsson, and J. Bieroń. “GRASP2018—A Fortran 95 version of the General Relativistic Atomic Structure Package.” *Computer Physics Communications* **237**, 184–187 (2019). [DOI: 10.1016/j.cpc.2018.10.032](https://doi.org/10.1016/j.cpc.2018.10.032).
+C. Froese Fischer, G. Gaigalas, P. Jönsson, and J. Bieroń. “GRASP2018—A Fortran 95 version of the General Relativistic Atomic Structure Package.” *Computer Physics Communications* **237**, 184–187 (2019). [DOI: 10.1016/j.cpc.2018.10.032](https://doi.org/10.1016/j.cpc.2018.10.032).

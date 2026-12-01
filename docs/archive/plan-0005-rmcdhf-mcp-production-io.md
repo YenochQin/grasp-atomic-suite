@@ -13,7 +13,11 @@
 磁盘采样峰值、逐 rank RSS 和 Slurm step 内存峰值。两套算例均使用单节点 48 ranks。Cd I 的 C 版已
 完成正常收敛验收，并核对了本节点配置下生成和求解的作业层、step 层内存峰值与有效限额。
 两版生成时间差作为作业 44、45 的实测值保留。
-[11 月 23 日的实施记录](../plans/2026-11-23-plan-0005-rmcdhf-mcp-phase3.md) · [Zn I 作业 14、15 与本机对照](../reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md) · [Cd I 作业 40、41](../reviews/evidence-0034-cd-rmcdhf-mcp-cold-repeat.md) · [Cd I 作业 44、45](../reviews/evidence-0035-cd-rangular-mcp-generation-resources.md) · [Cd I 作业 46、47](../reviews/evidence-0039-cd-rmcdhf-c-convergence.md)
+[Zn I 作业 14、15 与本机对照](../reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md) ·
+[Zn I 复跑入口与归档位置](../reviews/evidence-0025-rmcdhf-mcp-phase3-benchmark.md#换机与继续测量) ·
+[Cd I 作业 40、41](../reviews/evidence-0034-cd-rmcdhf-mcp-cold-repeat.md) ·
+[Cd I 作业 44、45](../reviews/evidence-0035-cd-rangular-mcp-generation-resources.md) ·
+[Cd I 作业 46、47](../reviews/evidence-0039-cd-rmcdhf-c-convergence.md)
 
 | 作业与输入 | 结果及其适用范围 |
 | --- | --- |

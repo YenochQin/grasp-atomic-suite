@@ -49,7 +49,6 @@ METADATA = (
 )
 RUN_TIMESTAMP = re.compile(r"(Date and Time:|Finish Date and Time:) \d{4}-\d{2}-\d{2} "
                            r"\d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{4}")
-FREE_MEMORY = re.compile(r"(\s*(?:Free  memory on computer:|Free memory on computer))\s+\d+\.\d{2} Gb")
 
 
 def solver_inputs(iteration_limit: int) -> str:
@@ -75,12 +74,12 @@ def normalize(text: str) -> str:
             result.append("<wall seconds>\n")
         elif timestamp:
             result.append(f"{timestamp[1]} <date/time metadata>\n")
-        elif memory := FREE_MEMORY.fullmatch(line.rstrip("\n")):
-            result.append(f"{memory[1]} <free memory metadata> Gb\n")
         elif any(re.fullmatch(pattern, line) for pattern in METADATA):
             result.append("<date/time metadata>\n")
-        elif line.strip() == "Output files: sweep.mcp.30, sweep.mcp.31, ...":
-            result.append(line.replace("sweep.mcp.", "mcp."))
+        elif line.strip() in ("Output files: sweep.mcp.30, sweep.mcp.31, ...",
+                              "Output files: sweep.spin-angular.30, sweep.spin-angular.31, ...",
+                              "Output files: spin-angular.30, spin-angular.31, ..."):
+            result.append(line.replace("sweep.", "").replace("spin-angular.", "mcp."))
         else:
             result.append(line)
         wall_time = line.strip() == "Wall time:"
@@ -94,26 +93,31 @@ def check_diagnostics(text: str) -> None:
         raise ValueError("Runtime failure diagnostic")
 
 
-def run(binary: Path, stdin: str, work: Path) -> dict[str, object]:
-    (work / f"{binary.name}.stdin").write_text(stdin)
+def executable_path(bindir: Path, program: str) -> Path:
+    current_name = {"rwfnestimate": "wfn-estimate", "rangular": "spin-angular", "rmcdhf": "mcdhf"}[program]
+    current = bindir / current_name
+    return current if current.is_file() else bindir / program
+
+
+def run(binary: Path, program: str, stdin: str, work: Path) -> dict[str, object]:
+    (work / f"{program}.stdin").write_text(stdin)
     try:
         result = subprocess.run([str(binary)], input=stdin, text=True, capture_output=True,
                                 cwd=work, env=os.environ | THREADS, timeout=90)
     except subprocess.TimeoutExpired as error:
         for name, data in (("stdout", error.stdout), ("stderr", error.stderr)):
-            (work / f"{binary.name}.{name}.log").write_bytes(data.encode() if isinstance(data, str) else data or b"")
+            (work / f"{program}.{name}.log").write_bytes(data.encode() if isinstance(data, str) else data or b"")
         raise RuntimeError(f"{binary.name} timed out: {work}") from error
     for name, data in (("stdout", result.stdout), ("stderr", result.stderr)):
-        (work / f"{binary.name}.{name}.log").write_text(data)
+        (work / f"{program}.{name}.log").write_text(data)
     for data in (result.stdout, result.stderr):
         check_diagnostics(data)
     if result.returncode:
         raise RuntimeError(f"{binary.name} exited {result.returncode}: {work}")
     combined = result.stdout + result.stderr
-    program = "RMCDHF" if binary.name.startswith("rmcdhf") else binary.name.upper()
-    if f"{program}: Execution complete." not in combined:
+    if f"{program.upper()}: Execution complete." not in combined:
         raise ValueError(f"{binary.name}: missing completion marker")
-    if binary.name.startswith("rmcdhf"):
+    if program == "rmcdhf":
         if re.findall(r"Iteration number\s+(\d+)", combined) != ["1"]:
             raise ValueError("Expected exactly one SCF iteration")
         if combined.count("Maximum iterations in SCF Exceeded.") != 1:
@@ -122,12 +126,15 @@ def run(binary: Path, stdin: str, work: Path) -> dict[str, object]:
 
 
 def check_binary_files(work: Path) -> dict[str, Path]:
-    actual = {p.name for pattern in ("mcp.*", "sweep.mcp.*") for p in work.glob(pattern)}
-    legacy = set(MCP_RECORD_SIZES)
-    named = {f"sweep.{name}" for name in legacy}
-    if actual not in (legacy, named):
-        raise ValueError(f"Incomplete/unexpected MCP file set: {sorted(actual)}")
-    paths = {name: work / (f"sweep.{name}" if actual == named and name in legacy else name) for name in BINARY_FILES}
+    patterns = ("mcp.*", "sweep.mcp.*", "sweep.spin-angular.*", "spin-angular.*")
+    actual = {p.name for pattern in patterns for p in work.glob(pattern)}
+    for prefix in ("spin-angular", "sweep.spin-angular", "sweep.mcp", "mcp"):
+        channel_paths = {name: work / (prefix + name[3:]) for name in MCP_RECORD_SIZES}
+        if actual == {p.name for p in channel_paths.values()}:
+            break
+    else:
+        raise ValueError(f"Incomplete/unexpected spin-angular file set: {sorted(actual)}")
+    paths = {name: channel_paths.get(name, work / name) for name in BINARY_FILES}
     for name in BINARY_FILES:
         path = paths[name]
         if not path.is_file() or not path.stat().st_size:
@@ -172,7 +179,7 @@ def exercise(bindir: Path, solver: str, work: Path, inputs: Path, input_hashes: 
         shutil.copyfile(inputs / name, work / name)
     runs = {}
     for binary, stdin in (("rwfnestimate", "sweep\ny\n2\n*\n"), ("rangular", "sweep\ny\n"), (solver, solver_inputs(1))):
-        runs[binary] = run(bindir / binary, stdin, work)
+        runs[binary] = run(executable_path(bindir, binary), binary, stdin, work)
     binaries = check_binary_files(work)
     texts = {}
     for name in sorted(NATIVE_TEXT_FILES):
@@ -199,15 +206,15 @@ def main() -> int:
     parser.add_argument("--reference-bindir", type=Path, required=True)
     parser.add_argument("--candidate-bindir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--solvers", nargs="+", choices=("rmcdhf", "rmcdhf_mem"), default=["rmcdhf", "rmcdhf_mem"],
-                        help="Explicit partial scope is recorded; the default requires both solvers")
+    parser.add_argument("--solvers", nargs="+", choices=("rmcdhf",), default=["rmcdhf"],
+                        help="Compare the serial rmcdhf solver")
     args = parser.parse_args()
     output = args.output.resolve()
     reference, candidate = args.reference_bindir.resolve(), args.candidate_bindir.resolve()
     if reference == candidate:
         parser.error("Reference and candidate must be independent build directories")
     output.mkdir(parents=True, exist_ok=False)
-    report: dict = {"status": "running", "solvers": args.solvers, "full_serial_scope": set(args.solvers)=={"rmcdhf","rmcdhf_mem"},
+    report: dict = {"status": "running", "solvers": args.solvers, "full_serial_scope": "rmcdhf" in args.solvers,
                     "threads": THREADS, "results": {}}
     try:
         inputs = output / "inputs"
@@ -216,7 +223,7 @@ def main() -> int:
             "sweep.c": sha256(CSF.encode()), "scf_stdin": sha256(solver_inputs(1).encode())
         }
         report["executables"] = {
-            side: {name: sha256((bindir/name).read_bytes()) for name in ["rwfnestimate", "rangular", *args.solvers]}
+            side: {name: sha256(executable_path(bindir, name).read_bytes()) for name in ["rwfnestimate", "rangular", *args.solvers]}
             for side, bindir in (("reference", reference), ("candidate", candidate))}
         for solver in args.solvers:
             old = exercise(reference, solver, output / solver / "reference", inputs, input_hashes)

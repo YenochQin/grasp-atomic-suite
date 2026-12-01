@@ -1,5 +1,5 @@
 APP_NAME = rmcdhf
-EXE = $(GRASP)/bin/$(APP_NAME)
+EXE = $(GRASP)/bin/mcdhf
 APP_LIBRARIES = rmcdhf_common davidson_eigensolver core grasp_shared
 APP_FC = $(FC)
 APP_FFLAGS = $(FC_FLAGS)
