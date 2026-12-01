@@ -10,7 +10,7 @@
 `name.mcp.NN` 通道。输出包括 `name.wfn`、SCF 摘要和日志，
 以及 OL/EOL 计算的 `name.mix`。
 
-[串行版本与状态文件](../../../src/apps/rmcdhf/README.md) · [MCP 存储及实现差异](../../../docs/reviews/evidence-0007-rmcdhf-memory-variant-comparison.md)
+[串行版本与状态文件](../../../src/apps/mcdhf/README.md) · [MCP 存储及实现差异](../../../docs/reviews/evidence-0007-rmcdhf-memory-variant-comparison.md)
 
 ## 计算流程
 

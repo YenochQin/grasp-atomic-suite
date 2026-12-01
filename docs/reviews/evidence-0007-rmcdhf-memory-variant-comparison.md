@@ -26,9 +26,9 @@ MPI 两版有 113 个共同文件，其中 97 个相同、16 个不同。每个 
 17 个文件，包含缓存模块、加载/读取例程、内存查询及接口文件。
 文件统计包含接口文件，不能直接解释为算法差异数量。
 
-依据：[串行 SCF](../../src/apps/rmcdhf/run_scf_iterations.f90)、
+依据：[串行 SCF](../../src/apps/mcdhf/run_scf_iterations.f90)、
 [内存版串行 SCF](../../archive/apps/rmcdhf_mem/run_scf_iterations.f90)、
-[MPI SCF](../../src/apps/rmcdhf_mpi/run_scf_iterations_mpi.f90)、
+[MPI SCF](../../src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90)、
 [内存版 MPI SCF](../../archive/apps/rmcdhf_mem_mpi/run_scf_iterations_mpi.f90)。
 
 ## MCP 存储与读取
@@ -84,9 +84,9 @@ FULLI = ABS(UCF(LI)-DBLE(NKJ(LI)+1)) < EPS
 此外，两类版本的嵌套遍历顺序不同，所列轨道对的顺序也可能不同。
 筛选条件差异会改变实际建立的乘子集合，不能归因于缓存或浮点舍入。
 
-依据：[普通版 SETLAG](../../src/apps/rmcdhf/calculate_lagrange_multipliers.f90)、
+依据：[普通版 SETLAG](../../src/apps/mcdhf/calculate_lagrange_multipliers.f90)、
 [内存版 SETLAG](../../archive/apps/rmcdhf_mem/calculate_lagrange_multipliers.f90)、
-[普通版 SETLAGMPI](../../src/apps/rmcdhf_mpi/calculate_lagrange_multipliers_mpi.f90)、
+[普通版 SETLAGMPI](../../src/apps/mcdhf_mpi/calculate_lagrange_multipliers_mpi.f90)、
 [内存版 SETLAGMPI](../../archive/apps/rmcdhf_mem_mpi/calculate_lagrange_multipliers_mpi.f90)。
 
 ## MPI 拉格朗日乘子公式选择
@@ -114,7 +114,7 @@ QDIF = ABS((UCFJ - UCFM)/MAX(UCFJ,UCFM))
 也存在同样的公式分支差异，也不能把 MPI 两版的全部迭代差异都归为归约舍入。
 静态对比本身不裁定哪种处理在某个体系中更合适。
 
-依据：[普通 MPI 公式](../../src/apps/rmcdhf_mpi/calculate_lagrange_multipliers_mpi.f90)、
+依据：[普通 MPI 公式](../../src/apps/mcdhf_mpi/calculate_lagrange_multipliers_mpi.f90)、
 [内存 MPI 公式](../../archive/apps/rmcdhf_mem_mpi/calculate_lagrange_multipliers_mpi.f90)，
 以及上一节的两个串行 `SETLAG`。
 
@@ -144,9 +144,9 @@ IF (TTHIS + TLAST <= EPS) THEN
 当 `N < NNNP` 时，不能假定普通版总能靠 `NNNP-1` 条件继续运行。
 普通版没有报错也不足以证明轨道尾部已充分衰减。
 
-依据：[普通串行 IN](../../src/lib/rmcdhf_common/integrate_radial_inward.f90)、
+依据：[普通串行 IN](../../src/lib/mcdhf_common/integrate_radial_inward.f90)、
 [内存串行 IN](../../archive/apps/rmcdhf_mem/integrate_radial_inward.f90)、
-[普通 MPI IN](../../src/lib/rmcdhf_common/integrate_radial_inward.f90)、
+[普通 MPI IN](../../src/lib/mcdhf_common/integrate_radial_inward.f90)、
 [内存 MPI IN](../../archive/apps/rmcdhf_mem_mpi/integrate_radial_inward.f90)。
 
 ## 资源开销和异常处理
@@ -171,7 +171,7 @@ IF (TTHIS + TLAST <= EPS) THEN
 依据：[缓存分配](../../archive/apps/rmcdhf_mem/cache_mcp_files.f90)、
 [系统总内存查询](../../archive/apps/rmcdhf_mem/query_total_system_memory.f90)、
 [系统空闲内存查询](../../archive/apps/rmcdhf_mem/query_available_system_memory.f90)、
-[普通 SETMCP](../../src/apps/rmcdhf/connect_mcp_files.f90)、
+[普通 SETMCP](../../src/apps/mcdhf/connect_mcp_files.f90)、
 [内存 SETMCP](../../archive/apps/rmcdhf_mem/connect_mcp_files.f90)。
 
 ## 验证范围与后续对照

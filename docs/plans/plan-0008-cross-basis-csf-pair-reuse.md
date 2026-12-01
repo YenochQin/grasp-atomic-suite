@@ -29,17 +29,17 @@ rCSFs 的 `match-csfs --manifest … --json` 校验并输出相邻 LBL 层的块
 
 ### LBL 自旋角系数
 
-复用条件是共同 CSF 的壳层身份、耦合和相位一致，已占据轨道的角量子数与标签可映射，且角系数阈值、相互作用规则以及所用 T/V(k) 通道的覆盖范围兼容。LBL 更新径向轨道的 P/Q 数值本身不影响纯角系数。若两层的最大多极阶数不同，逐通道证明旧对在新增阶上为零，或补算未覆盖的阶。遇到 bra/ket 顺序翻转时，只有已验证的标签与相位变换才可使用，否则重算该对。逐层前缀使共同对的相对顺序天然一致。[生成内核](../../src/apps/rangular/compute_mcp_angular_coefficients.f90) · [现有串行块内缓存](../implemented/design-0018-rangular-angular-reuse.md)
+复用条件是共同 CSF 的壳层身份、耦合和相位一致，已占据轨道的角量子数与标签可映射，且角系数阈值、相互作用规则以及所用 T/V(k) 通道的覆盖范围兼容。LBL 更新径向轨道的 P/Q 数值本身不影响纯角系数。若两层的最大多极阶数不同，逐通道证明旧对在新增阶上为零，或补算未覆盖的阶。遇到 bra/ket 顺序翻转时，只有已验证的标签与相位变换才可使用，否则重算该对。逐层前缀使共同对的相对顺序天然一致。[生成内核](../../src/apps/spin-angular/compute_mcp_angular_coefficients.f90) · [现有串行块内缓存](../implemented/design-0018-rangular-angular-reuse.md)
 
 旧层完整输出可作为输入。由旧稀疏位置还原 CSF 对，重映射轨道标签、矩阵位置与通道，保留带符号值、重复贡献及无显式系数的对角结构。前缀块的前 m 列下三角全部属于旧层，覆盖与选项校验通过后可整段跳过成对生成内核，其余列按原规则生成。串行输出完整的新通道，MPI 按目标列归属生成完整的新分片和批次标识。按块、列或积分标签分批读写，计入旧数据读入、排序和完整输出的实际成本。[成对比较语义](../implemented/design-0024-mcp-compare.md#比较语义) · [MPI 索引分片](../../src/lib/mpi/mpi_indexed_mcp.f90)
 
 ### ML 固定轨道 RCI
 
-首个可验收范围为固定轨道、全相互作用、常规 Dirac–Coulomb 装配。核对实际读入的径向轨道（含顺序、相位与 P/Q）、网格、核模型、物理常数、算符选项、数值阈值及装配约定。Tools 的 ML 流程在每轮 RCI 前准备轨道，来源文件名相同仍需核对当轮有效输入。启用依赖预计算混合系数的筛选时，首版走全量装配。[ML 计算入口](https://github.com/YenochQin/graspkit-tools/blob/2626fa18ce9d5594a908aa4b6b7fb407d956962f/ml_CSFs_selection_scripts/initialization_tools/generate_run_script.py#L456) · [RCI 装配与筛选](../../src/apps/rci/assemble_hamiltonian_block.f90)
+首个可验收范围为固定轨道、全相互作用、常规 Dirac–Coulomb 装配。核对实际读入的径向轨道（含顺序、相位与 P/Q）、网格、核模型、物理常数、算符选项、数值阈值及装配约定。Tools 的 ML 流程在每轮 RCI 前准备轨道，来源文件名相同仍需核对当轮有效输入。启用依赖预计算混合系数的筛选时，首版走全量装配。[ML 计算入口](https://github.com/YenochQin/graspkit-tools/blob/2626fa18ce9d5594a908aa4b6b7fb407d956962f/ml_CSFs_selection_scripts/initialization_tools/generate_run_script.py#L456) · [RCI 装配与筛选](../../src/apps/csfs-interact/assemble_hamiltonian_block.f90)
 
-从完整旧矩阵按映射读取共同部分 H[C,C]，重排到本轮位置，计算 H[C,N]、H[N,N]。沿用 `.rci.restart` 对**源基组**的身份校验，在独立的跨基组复用入口读取合格的源行。校验源记录、完整性与计算设置后，重新构造目标块头、对角与能量位移、稀疏行和目标 rank 分片。目标作业在完整 H 上重新求解各根。旧混合系数最多可作为投影初猜，首轮验收使用相同求解器设置与全量装配对照。[续算记录读取器](../../src/lib/rci_common/rci_restart_records.f90) · [MPI 块装配与平均能量](../../src/apps/rci_mpi/assemble_ci_matrix_from_restart.f90)
+从完整旧矩阵按映射读取共同部分 H[C,C]，重排到本轮位置，计算 H[C,N]、H[N,N]。沿用 `.rci.restart` 对**源基组**的身份校验，在独立的跨基组复用入口读取合格的源行。校验源记录、完整性与计算设置后，重新构造目标块头、对角与能量位移、稀疏行和目标 rank 分片。目标作业在完整 H 上重新求解各根。旧混合系数最多可作为投影初猜，首轮验收使用相同求解器设置与全量装配对照。[续算记录读取器](../../src/lib/csfs-interact_common/rci_restart_records.f90) · [MPI 块装配与平均能量](../../src/apps/csfs-interact_mpi/assemble_ci_matrix_from_restart.f90)
 
-**带修正的生产 ML 配置单独验收。** Breit 路径按当前整块 CSF 判定共同满壳层，并单列闭壳层能量位移。增删 CSF 可以改变此分类和对角元的存储分解。对每块重新判定分类与位移，只有能还原到同一物理矩阵元、又能按目标约定写回时才允许复用，首版对分类变化的块全量重算。逐项核对横向光子频率设置、核质量与质量位移、真空极化和自能参数，计入目标块的对角修正。生产 ML 所用组合通过对照后才声明支持。[Breit 分类及写出](../../src/apps/rci_mpi/assemble_hamiltonian_block.f90) · [轨道自能积分](../../src/lib/rci_common/self_energy_integral_tabulation.f90)
+**带修正的生产 ML 配置单独验收。** Breit 路径按当前整块 CSF 判定共同满壳层，并单列闭壳层能量位移。增删 CSF 可以改变此分类和对角元的存储分解。对每块重新判定分类与位移，只有能还原到同一物理矩阵元、又能按目标约定写回时才允许复用，首版对分类变化的块全量重算。逐项核对横向光子频率设置、核质量与质量位移、真空极化和自能参数，计入目标块的对角修正。生产 ML 所用组合通过对照后才声明支持。[Breit 分类及写出](../../src/apps/csfs-interact_mpi/assemble_hamiltonian_block.f90) · [轨道自能积分](../../src/lib/csfs-interact_common/self_energy_integral_tabulation.f90)
 
 ## 4. 实施顺序与验收
 

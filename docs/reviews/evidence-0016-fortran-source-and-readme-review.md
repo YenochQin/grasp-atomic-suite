@@ -9,12 +9,12 @@
 ## 文件名和标识符
 
 - 审查确认，串行和 MPI 双正交程序均在 `prepare_biorthogonal_subshells` 中检查初、末态轨道顺序。[串行检查](../../src/apps/biorthtransform/prepare_biorthogonal_subshells.f90#L190) · [MPI 检查](../../src/apps/biorthtransform_mpi/prepare_biorthogonal_subshells.f90#L190)
-- 串行和 MPI 的 `tabulate_slater_integrals` 将原 `n` 和 `key` 改为 `slater_integral_count` 和 `orbital_index_base`。基数仍为 `orbital_count + 1`。串行主程序和 MPI 归约包装过程中的计数名称也已同步。[串行 Slater 积分表](../../src/lib/rci_common/tabulate_slater_integrals.f90#L27) · [MPI Slater 积分表](../../src/lib/rci_common/tabulate_slater_integrals.f90#L27) · [MPI 归约](../../src/apps/rci_mpi/tabulate_slater_integrals_mpi.f90#L27)
-- `rwfnestimate` 将原 `b1` 至 `b4` 改为表示当前点及沿积分方向前三个已知点的权重名称。声明旁说明这些权重作用于径向大、小分量采样值，导数权重来自 `starting_step_weights`。[径向传播常量](../../src/apps/rwfnestimate/integrate_homogeneous_radial_segment.f90#L34)
+- 串行和 MPI 的 `tabulate_slater_integrals` 将原 `n` 和 `key` 改为 `slater_integral_count` 和 `orbital_index_base`。基数仍为 `orbital_count + 1`。串行主程序和 MPI 归约包装过程中的计数名称也已同步。[串行 Slater 积分表](../../src/lib/csfs-interact_common/tabulate_slater_integrals.f90#L27) · [MPI Slater 积分表](../../src/lib/csfs-interact_common/tabulate_slater_integrals.f90#L27) · [MPI 归约](../../src/apps/csfs-interact_mpi/tabulate_slater_integrals_mpi.f90#L27)
+- `rwfnestimate` 将原 `b1` 至 `b4` 改为表示当前点及沿积分方向前三个已知点的权重名称。声明旁说明这些权重作用于径向大、小分量采样值，导数权重来自 `starting_step_weights`。[径向传播常量](../../src/apps/wfn-estimate/integrate_homogeneous_radial_segment.f90#L34)
 
 ## 源码注释
 
-- 四种普通 RMCDHF 的 SCF 循环将旧的 `.rwf` 注释改为说明每轮写入调用方选定的输出路径。命名计算使用 `name.wfn`，空状态名使用 `rwfn.out`。四份导入源码的注释快照已同步。[串行循环](../../src/apps/rmcdhf/run_scf_iterations.f90#L203) · [串行内存版循环](../../archive/apps/rmcdhf_mem/run_scf_iterations.f90#L203) · [MPI 循环](../../src/apps/rmcdhf_mpi/run_scf_iterations_mpi.f90#L226) · [MPI 内存版循环](../../archive/apps/rmcdhf_mem_mpi/run_scf_iterations_mpi.f90#L226) · [状态路径](../../src/lib/core/calculation_state_files.f90#L32)
+- 四种普通 RMCDHF 的 SCF 循环将旧的 `.rwf` 注释改为说明每轮写入调用方选定的输出路径。命名计算使用 `name.wfn`，空状态名使用 `rwfn.out`。四份导入源码的注释快照已同步。[串行循环](../../src/apps/mcdhf/run_scf_iterations.f90#L203) · [串行内存版循环](../../archive/apps/rmcdhf_mem/run_scf_iterations.f90#L203) · [MPI 循环](../../src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90#L226) · [MPI 内存版循环](../../archive/apps/rmcdhf_mem_mpi/run_scf_iterations_mpi.f90#L226) · [状态路径](../../src/lib/core/calculation_state_files.f90#L32)
 
 ## README 与实现的差异
 

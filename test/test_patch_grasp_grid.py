@@ -51,9 +51,9 @@ def fixture(root: Path) -> None:
     for relative in grid.SUITE_GRID_FILES:
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        block = FINITE if "/rci" in relative else POINT_AND_FINITE
+        block = FINITE if "/csfs-interact" in relative else POINT_AND_FINITE
         text = block + "      working_tolerance = transformed_grid_step**6\n"
-        if "/rmcdhf" in relative:
+        if "/mcdhf" in relative:
             text += (
                 "      IF (NDEF /= 0) THEN\n"
                 "         WRITE (*,*) 'Revise the default ACCY = ', working_tolerance\n"
@@ -524,7 +524,7 @@ class PatchGridTests(unittest.TestCase):
         for entry in grid.SUITE_GRID_FILES:
             self.assertIn(b"radial_point_count = 1179", output[entry])
             self.assertIn(b"transformed_grid_step = 2.5d-2", output[entry])
-            if "/rci" not in entry:
+            if "/csfs-interact" not in entry:
                 self.assertIn(b"radial_point_count = MIN(220,max_radial_points)", output[entry])
         backup = grid.apply(root, changes, Path(self.temporary.name) / "suite-backup")
         self.assertEqual(grid.plan(root, settings), [])
@@ -561,7 +561,7 @@ class PatchGridTests(unittest.TestCase):
         )
         self.assertNotIn(grid.SUITE_EXPORT_FILE, {c.relative for c in changes})
         for change in changes:
-            if "/rmcdhf" in change.relative:
+            if "/mcdhf" in change.relative:
                 self.assertEqual(change.after.lower().count(b"working_tolerance = 1d-10"), 2)
         backup = grid.apply(root, changes, Path(self.temporary.name) / "real-backup")
         self.assertEqual(grid.plan(root, settings), [])
@@ -744,7 +744,7 @@ class PatchGridTests(unittest.TestCase):
             self.assertIn("radial_point_count = 1179", output[relative])
             self.assertIn("transformed_grid_step = 2.5d-2", output[relative])
             self.assertIn("! max_radial_points = 590 is a historical comment", output[relative])
-            if "/rci" not in relative:
+            if "/csfs-interact" not in relative:
                 self.assertIn("radial_point_count = MIN(220,max_radial_points)", output[relative])
                 self.assertIn("transformed_grid_step = 0.0625D0", output[relative])
         self.assertIn("max_radial_points = 1990", output[grid.SUITE_CONFIG_FILE])
@@ -763,7 +763,7 @@ class PatchGridTests(unittest.TestCase):
         rmcdhf_text = next(
             change.after.decode()
             for change in reconfigured
-            if change.relative == "src/apps/rmcdhf/read_scf_options.f90"
+            if change.relative == "src/apps/mcdhf/read_scf_options.f90"
         )
         self.assertEqual(rmcdhf_text.count("working_tolerance = 1d-10"), 2)
         restoration = grid.restore_plan(backup, self.root)

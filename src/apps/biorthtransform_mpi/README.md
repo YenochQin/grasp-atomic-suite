@@ -7,7 +7,7 @@
 和 `name.mix` 或 `name.cimix`。变换产物写入 `biorth/<初态>/<末态>/<mcdhf|ci>/`，由两侧轨道和混合流以及完成清单组成。同态跃迁直接用原始轨道和混合流。 [路径与校验规则](../../../docs/reviews/evidence-0033-output-file-formats.md#有序态对交接与跃迁报告)
 各 rank 在各自的工作目录保存可选的 `name.biorth.angular.cache`。rank 0 写出共享产物并发布清单。
 
-[串行版本](../biorthtransform/README.md) · [rtransition_mpi](../rtransition_mpi/README.md)
+[串行版本](../biorthtransform/README.md) · [rtransition_mpi](../transition_mpi/README.md)
 
 ## 计算流程
 

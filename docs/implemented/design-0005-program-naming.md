@@ -12,11 +12,11 @@ CSF 列、稀疏矩阵位置及角系数。三个跃迁实现使用各积分及�
 | --- | --- |
 | `jj2lsj/ls_jj_coefficients_table_2.f90` | [jj2lsj/ls_jj_coefficients_f6.f90](../../src/apps/jj2lsj/ls_jj_coefficients_f6.f90) |
 | `jj2lsj/ls_jj_coefficients_table_3.f90` | [jj2lsj/ls_jj_coefficients_f7.f90](../../src/apps/jj2lsj/ls_jj_coefficients_f7.f90) |
-| `rangular_mpi/open_temporary_mcp_channel.f90` | [rangular_mpi/open_temporary_mcp_channels.f90](../../src/apps/rangular_mpi/open_temporary_mcp_channels.f90) |
+| `rangular_mpi/open_temporary_mcp_channel.f90` | [spin-angular_mpi/open_temporary_mcp_channels.f90](../../src/apps/spin-angular_mpi/open_temporary_mcp_channels.f90) |
 | `ris4/fical.f90` | [ris4/isotope_shift_transition_main.f90](../../src/apps/isotope/isotope_shift_transition_main.f90) |
 | `rmcdhf_mem/rmcdhf_main.f90` | [rmcdhf_mem/rmcdhf_mem_main.f90](../../archive/apps/rmcdhf_mem/rmcdhf_mem_main.f90) |
 | `rmcdhf_mem_mpi/rmcdhf_mpi_main.f90` | [rmcdhf_mem_mpi/rmcdhf_mem_mpi_main.f90](../../archive/apps/rmcdhf_mem_mpi/rmcdhf_mem_mpi_main.f90) |
-| `rtransition_phase/rtransition_main.f90` | [rtransition_phase/rtransition_phase_main.f90](../../src/apps/rtransition_phase/rtransition_phase_main.f90) |
+| `rtransition_phase/rtransition_main.f90` | [transition_phase/rtransition_phase_main.f90](../../src/apps/transition_phase/rtransition_phase_main.f90) |
 
 该阶段沿用当时的可执行目标和命令，包括 `fical`。`rangular_mpi` 的通道打开过程改为复数
 `open_temporary_mcp_channels`，所在模块为 `open_temporary_mcp_channels_interface`。
@@ -55,7 +55,7 @@ RCI 的 Coulomb 和 Breit 路径各自生成的混合系数文件也逐字节一
 
 | 原名称 | 现名称 |
 | --- | --- |
-| `rscfvu.f90` | [rmcdhf_main.f90](../../src/apps/rmcdhf/rmcdhf_main.f90) |
+| `rscfvu.f90` | [rmcdhf_main.f90](../../src/apps/mcdhf/rmcdhf_main.f90) |
 | `setcof`、`setcof_i` | `assemble_orbital_potential_coefficients`、`assemble_orbital_potential_coefficients_interface` |
 | `bndinv`、`bndinv_i` | `invert_banded_matrix`、`invert_banded_matrix_interface` |
 | `rmcdhf_mem_c` | `rmcdhf_mcp_memory` |
@@ -63,7 +63,7 @@ RCI 的 Coulomb 和 Breit 路径各自生成的混合系数文件也逐字节一
 | `mrgcsl` | `merge_transition_csf_bases` |
 
 Fortran 源码调用方需更新 `USE`、过程调用和回调绑定，再重新编译。
-RCI 在链接时选择应用自己的 [Breit 系数收集过程 `collect_breit_angular_coefficient`](../../src/lib/rci_common/collect_breit_angular_coefficient.f90)。
+RCI 在链接时选择应用自己的 [Breit 系数收集过程 `collect_breit_angular_coefficient`](../../src/lib/csfs-interact_common/collect_breit_angular_coefficient.f90)。
 串行和 MPI 的 Breit 径向积分系数由共享模块过程
 [`calculate_breit_radial_integral_coefficients`](../../src/lib/breit_angular_support/breit_radial_integral_coefficients.f90) 计算。
 [RMCDHF 来源清单](../reference/rmcdhf_app_symbols_snapshot.json)记录当前路径与历史源码键的对应关系。
@@ -114,24 +114,28 @@ GNU Fortran 15.3.0 的干净 Release 和 Check 构建均启用串行、MPI 和 j
 已改造的普通程序采用功能名称，去掉旧 `90` 标记；语言标准由 `f2018-release/check/audit` 构建配置表明。
 文件仍使用编译器识别的 `.f90` / `.F90` 扩展名。
 
+本次更名的五组应用，其源码目录、CMake 目标和可执行文件使用相同名称。相应的共享源码位于
+`src/lib/spin-angular_support`、`src/lib/csfs-interact_common`、`src/lib/mcdhf_common`。
+链接这些库时使用的目标名分别为 `rangular_support`、`rci_common`、`rmcdhf_common`。
+
 | 原 `src/appl` 目录 | 当前 `src/apps` 目录 | 当前 CMake 应用目标及可执行文件 |
 | --- | --- | --- |
 | `gj90` | `gj` | **`gj`、`gj_mpi`**，原名 `gj90`、`gj90_mpi` |
 | `rhfs90` | `hyperfine` | `hyperfine`、`hyperfine_mpi`，此前为 `rhfs`、`rhfs_mpi` |
 | `ris4` | `isotope` | `isotope`、`isotope_mpi`，此前为 `ris4`、`ris4_mpi` |
 | `jj2lsj90` | `jj2lsj` | `jj2lsj_omp` |
-| `rangular90` | `rangular` | `spin-angular` |
-| `rangular90_mpi` | `rangular_mpi` | `spin-angular_mpi` |
-| `rwfnestimate90` | `rwfnestimate` | `wfn-estimate` |
-| `rci90` | `rci` | `csfs-interact` |
-| `rci90_mpi` | `rci_mpi` | `csfs-interact_mpi` |
-| `rmcdhf` | `rmcdhf` | `mcdhf` |
-| `rmcdhf_mpi` | `rmcdhf_mpi` | `mcdhf_mpi` |
+| `rangular90` | `spin-angular` | `spin-angular` |
+| `rangular90_mpi` | `spin-angular_mpi` | `spin-angular_mpi` |
+| `rwfnestimate90` | `wfn-estimate` | `wfn-estimate` |
+| `rci90` | `csfs-interact` | `csfs-interact` |
+| `rci90_mpi` | `csfs-interact_mpi` | `csfs-interact_mpi` |
+| `rmcdhf` | `mcdhf` | `mcdhf` |
+| `rmcdhf_mpi` | `mcdhf_mpi` | `mcdhf_mpi` |
 | `rbiotransform90` | `biorthtransform` | `biorthtransform` |
 | `rbiotransform90_mpi` | `biorthtransform_mpi` | `biorthtransform_mpi` |
-| `rtransition90` | `rtransition` | `transition` |
-| `rtransition90_mpi` | `rtransition_mpi` | `transition_mpi` |
-| `rtransition90_phase` | `rtransition_phase` | `transition_phase` |
+| `rtransition90` | `transition` | `transition` |
+| `rtransition90_mpi` | `transition_mpi` | `transition_mpi` |
+| `rtransition90_phase` | `transition_phase` | `transition_phase` |
 
 2026-12-01 更新了上表五组 Suite 应用。CMake 目标与可执行文件使用同一个新名称，
 例如 `cmake --build build --target spin-angular_mpi`。源码和传统 Makefile 仍位于表中所列目录。

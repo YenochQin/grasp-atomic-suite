@@ -10,7 +10,7 @@
 程序将 `name.wfn`、SCF 摘要和 OL/EOL 计算的 `name.mix` 写入永久 I/O 目录，
 SCF 日志写入启动目录。
 
-[角系数程序](../../../src/apps/rangular_mpi/README.md) · [MCP 存储及实现差异](../../../docs/reviews/evidence-0007-rmcdhf-memory-variant-comparison.md)
+[角系数程序](../../../src/apps/spin-angular_mpi/README.md) · [MCP 存储及实现差异](../../../docs/reviews/evidence-0007-rmcdhf-memory-variant-comparison.md)
 
 各 rank 从同一目录格式装入内存。 [MPI MCP 格式](../../../docs/implemented/design-0020-rmcdhf-mcp-io.md)
 
