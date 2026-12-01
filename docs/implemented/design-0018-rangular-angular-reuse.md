@@ -11,7 +11,7 @@ MPI 不启用此缓存。rangular OpenMP 已移除。实现入口为
 在新的计算目录内运行已构建的串行程序，交互输入与原版相同：
 
 ```fish
-/path/to/rangular --csf-descriptors /path/to/name_desc.parquet \
+/path/to/spin-angular --csf-descriptors /path/to/name_desc.parquet \
   --header /path/to/name_header.toml \
   --reuse-cache-mib 64 --reuse-stats reuse.csv --timings timings.csv
 ```
@@ -76,7 +76,7 @@ Linux/macOS 使用针对当前子进程的 `wait4.ru_maxrss` 测量进程峰值 
 
 ```fish
 ../graspkit-tools/.venv/bin/python scripts/compare_rangular_versions.py \
-  --reference /path/to/baseline/rangular --candidate /path/to/candidate/rangular \
+  --reference /path/to/baseline/rangular --candidate /path/to/candidate/spin-angular \
   --csf /path/to/rcsf.inp --descriptors /path/to/name_desc.parquet \
   --header /path/to/name_header.toml \
   --verifier /path/to/csf_descriptor_verify \

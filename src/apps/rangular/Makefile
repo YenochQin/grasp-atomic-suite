@@ -1,5 +1,5 @@
 APP_NAME = rangular
-EXE = $(GRASP)/bin/$(APP_NAME)
+EXE = $(GRASP)/bin/spin-angular
 APP_LIBRARIES = rangular_support spin_angular breit_angular_support core grasp_shared
 APP_FC = $(FC)
 APP_FFLAGS = $(FC_FLAGS)

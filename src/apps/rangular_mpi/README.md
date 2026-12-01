@@ -1,6 +1,6 @@
-# rangular_mpi：并行 MCDHF 角系数
+# spin-angular_mpi：并行 MCDHF 角系数
 
-`rangular_mpi` 将 Dirac–Coulomb 哈密顿量的角系数和稀疏结构计算分配给多个 MPI 进程。
+`spin-angular_mpi` 将 Dirac–Coulomb 哈密顿量的角系数和稀疏结构计算分配给多个 MPI 进程。
 程序读取 `name_desc.parquet` 和配套的 `name_header.toml`。启用零阶优先分区时，
 从头文件的 `[block_info].zero_order_counts` 取得各块的零阶 CSF 数。
 
@@ -44,7 +44,7 @@
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`connect_mcp_files.f90`](connect_mcp_files.f90) | 从轨道的最大 `2j` 确定 V 通道数并分配临时通道单元。 |
-| [`locate_mcp_restart_position.f90`](../../lib/rangular_support/locate_mcp_restart_position.f90) | 扫描自旋角系数记录以定位已完成的 CSF 对，根据已保留记录恢复矩阵位置和各积分通道计数。正常的 `rangular` 和 `rangular_mpi` 主程序把续算标志初始化为假。 |
+| [`locate_mcp_restart_position.f90`](../../lib/rangular_support/locate_mcp_restart_position.f90) | 扫描自旋角系数记录以定位已完成的 CSF 对，根据已保留记录恢复矩阵位置和各积分通道计数。正常的 `rangular` 和 `spin-angular_mpi` 主程序把续算标志初始化为假。 |
 | [`open_mcp_outputs_mpi.f90`](open_mcp_outputs_mpi.f90) | rank 0 读入零阶分区并集体确认成功，向所有 rank 广播限制标志及各块截止位置，再初始化本 rank 的目录分片。 |
 | [`rangular_summary_file.f90`](../../lib/rangular_support/rangular_summary_file.f90) | 把路径关联到摘要输出单元，检查打开状态。摘要内容由输入汇总例程写入。 |
 | [`open_temporary_mcp_channels.f90`](open_temporary_mcp_channels.f90) | 按块号和通道编号拼接临时文件路径，在计算前连接存放稀疏结构及未排序系数的单元。 |

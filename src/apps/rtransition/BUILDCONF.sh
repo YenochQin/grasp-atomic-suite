@@ -1,10 +1,8 @@
-EXE=rtransition
+EXE=transition
 LIBRARIES="transition_serial transition_common davidson_eigensolver spin_angular breit_angular_support core grasp_shared"
 LAPACK=true
 ISMPI=false
 FILES="
-write_transition_probability.f90
-calculate_oscillator_strengths.f90
 rtransition_main.f90
 
 # Implementation not compiled in the original makefile

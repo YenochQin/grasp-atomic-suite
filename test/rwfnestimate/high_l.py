@@ -105,7 +105,7 @@ def main() -> None:
     # Static, spin-zero finite nuclei generated with upstream rnucleus.
     shutil.copyfile(Path(__file__).parent / "fixtures" / f"{args.element}.isodata",
                     directory / "isodata")
-    log = run(bindir / "rwfnestimate", directory, "case\ny\n2\n*\n")
+    log = run(bindir / "wfn-estimate", directory, "case\ny\n2\n*\n")
     assert "RWFNESTIMATE: Execution complete." in log
     for error in (
         "Unable to compute",

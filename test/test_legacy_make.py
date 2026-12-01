@@ -7,11 +7,13 @@ import sys
 import tempfile
 
 
-def check(app: str, make: str, modules: Path, archives: Path, fc: str, mpifc: str, lapack: str) -> None:
+def check(app: str, executable: str, make: str, modules: Path, archives: Path, fc: str, mpifc: str, lapack: str) -> None:
     lib = Path(__file__).resolve().parents[1] / "src/lib"
     original = lib.parent / "apps" / app
     # Regeneration must keep every application source that CMake compiles.
-    config = (original / "BUILDCONF.sh").read_text().split('FILES="', 1)[1].split('"', 1)[0]
+    build_config = (original / "BUILDCONF.sh").read_text()
+    assert f"EXE={executable}\n" in build_config
+    config = build_config.split('FILES="', 1)[1].split('"', 1)[0]
     sources = re.sub(r"#[^\n]*", "", config).split()
     cmake_sources = re.findall(r"^\s+(\w+\.f90)$", (original / "CMakeLists.txt").read_text(), re.M)
     assert sources == cmake_sources, (app, sources, cmake_sources)
@@ -45,13 +47,13 @@ def check(app: str, make: str, modules: Path, archives: Path, fc: str, mpifc: st
             subprocess.run(command, cwd=src, check=True)
             assert all(not (src / f"{name}.mod").exists() for name in retired[app])
             assert marker.read_bytes() == b"keep"
-        assert (installed.parent / "bin" / app).is_file()
+        assert (installed.parent / "bin" / executable).is_file()
         subprocess.run([*command, "-q"], cwd=src, check=True)
 
 
 if __name__ == "__main__":
-    app, make, modules, archives, fc, mpifc, lapack = sys.argv[1:]
+    app, executable, make, modules, archives, fc, mpifc, lapack = sys.argv[1:]
     version = subprocess.run([make, "--version"], capture_output=True, text=True)
     if "GNU Make" not in version.stdout:
         sys.exit(77)
-    check(app, make, Path(modules), Path(archives), fc, mpifc, lapack)
+    check(app, executable, make, Path(modules), Path(archives), fc, mpifc, lapack)

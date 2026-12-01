@@ -1,6 +1,6 @@
-# rangular：MCDHF 角系数
+# spin-angular：MCDHF 角系数
 
-`rangular` 按对称性块生成 Dirac–Coulomb 哈密顿量的一电子和二电子角系数及稀疏矩阵结构。
+`spin-angular` 按对称性块生成 Dirac–Coulomb 哈密顿量的一电子和二电子角系数及稀疏矩阵结构。
 MCDHF 在优化轨道时将这些系数与径向积分结合，组装哈密顿量。
 
 程序读取 `name_desc.parquet` 和配套的 `name_header.toml`。`spin-angular.30` 保存矩阵结构，
@@ -46,7 +46,7 @@ MCDHF 在优化轨道时将这些系数与径向积分结合，组装哈密顿�
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`connect_mcp_files.f90`](connect_mcp_files.f90) | 从轨道的最大 `2j` 确定 V 通道数。把闭核数、块大小与标签写入结构文件，并在各通道的 `MC2` 公共头写入 rank 布局、基组尺寸、通道号及 V3 描述符 SHA-256。 |
-| [`locate_mcp_restart_position.f90`](../../lib/rangular_support/locate_mcp_restart_position.f90) | 扫描自旋角系数记录以定位已完成的 CSF 对，根据已保留记录恢复矩阵位置和各积分通道计数。正常的 `rangular` 和 `rangular_mpi` 主程序把续算标志初始化为假。 |
+| [`locate_mcp_restart_position.f90`](../../lib/rangular_support/locate_mcp_restart_position.f90) | 扫描自旋角系数记录以定位已完成的 CSF 对，根据已保留记录恢复矩阵位置和各积分通道计数。正常的 `spin-angular` 和 `rangular_mpi` 主程序把续算标志初始化为假。 |
 | [`open_mcp_outputs.f90`](open_mcp_outputs.f90) | 调用 `connect_mcp_files` 写通道头，再读取相互作用选项并将对角／一阶设置写入各通道。 |
 | [`rangular_summary_file.f90`](../../lib/rangular_support/rangular_summary_file.f90) | 把路径关联到摘要输出单元，检查打开状态。摘要内容由输入汇总例程写入。 |
 | [`open_temporary_mcp_channels.f90`](open_temporary_mcp_channels.f90) | 按块号和通道编号拼接临时文件路径，在计算前连接存放稀疏结构及未排序系数的单元。 |

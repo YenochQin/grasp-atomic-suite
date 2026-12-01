@@ -9,6 +9,7 @@
 ## 有序态对交接与跃迁报告
 
 核查时，两个 `biorthtransform` 和三个 `rtransition` 已使用同一套路径约定。
+下表保留核查时的文件名。当前跃迁参数使用 [CSV 路径](../../src/apps/rtransition/README.md#跃迁-csv)。
 
 | 项目 | 当前路径及行为 |
 | --- | --- |
@@ -112,7 +113,7 @@
 在同一目录先做 `A→B` 再做 `A→C` 时，旧写入器会替换 `A.bw` 和同来源的 `A.bm` 或 `A.cbm`。
 两次旋转可以使用相同的 A 基组摘要。轨道先写、系数后写，途中失败也可能留下混合批次。
 旧同态入口用 `S_CP.bm` 或 `S_CP.cbm` 逐字节复制原流。串行及相位版正常收尾会删除副本，MPI 版会保留。
-[迁移后的同态读取](../../src/apps/rtransition/calculate_oscillator_strengths.f90)
+[迁移后的同态读取](../../src/lib/transition_common/transition_strengths.f90)
 
 ## 迁移前的求解器和角积分程序文件
 

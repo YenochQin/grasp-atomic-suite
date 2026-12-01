@@ -180,16 +180,16 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
     launcher = [mpiexec, "-n", "2"]
     template = root / "template"
     make_basis(template)
-    execute([str(binaries / "rwfnestimate")], template, "case\ny\n2\n*\n", name="orbitals")
+    execute([str(binaries / "wfn-estimate")], template, "case\ny\n2\n*\n", name="orbitals")
     indexed = shutil.copytree(template, root / "indexed")
-    execute([*launcher, str(binaries / "rangular_mpi")], indexed, "case\nn\n", name="angular")
+    execute([*launcher, str(binaries / "spin-angular_mpi")], indexed, "case\nn\n", name="angular")
     raw = {}
     for rank in ("000", "001"):
         shard = indexed / f"mpi_{rank}.spin-angular-index"
         assert not list((indexed / rank).glob("*.spin-angular-index"))
         raw[rank] = indexed_blocks(shard)
 
-    solver = str(binaries / "rmcdhf_mpi")
+    solver = str(binaries / "mcdhf_mpi")
     stages = set()
     total_reads = 0
     retained_bits = {}

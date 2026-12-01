@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import math
 import shutil
 import struct
@@ -17,6 +18,7 @@ from test_descriptor_pipeline import execute
 
 C = 137.035999139
 KAYSERS = 2 * 109737.31568508
+SMALL_GAP = 2.0**-33  # Ha, smaller than the resolution of the LSJ label energies.
 AU_RATE = (9.10938356e-28 / 1.054571800e-27) * (
     4.803204673e-10**2 / 1.054571800e-27
 ) ** 2
@@ -83,7 +85,7 @@ def fixture(work: Path, case: str) -> None:
     (work / "isodata").write_text(ISOTOPE)
     a, b = WEAK if case == "weak" else (1.0, 0.0)
     energy = -0.3125 if case == "half-gap" else -0.5
-    odd_energy = {"half-gap": -0.1275, "degenerate": -0.125}.get(case, -0.13)
+    odd_energy = {"half-gap": -0.1275, "degenerate": -0.125, "small-gap": -0.125 - SMALL_GAP}.get(case, -0.13)
     even_rows = [
         f"  {ns}s ( 1)\n      1/2\n       1/2+\n"
         for ns in ((2, 1) if case == "donor" else (1, 2))
@@ -131,6 +133,7 @@ def fixture(work: Path, case: str) -> None:
 
 class Line(NamedTuple):
     energy: float
+    wavelength: float
     rate: float
     gf: float
     strength: float
@@ -144,45 +147,54 @@ class Level(NamedTuple):
     parity: str
 
 
+CSV_COLUMNS = (
+    "upper_file upper_pos upper_j upper_parity lower_file lower_pos lower_j lower_parity energy "
+    "transition_rate_C gf_C line_strength_C transition_rate_B gf_B line_strength_B transition_type "
+    "wavelength_vacuum_angstrom wavelength_air_angstrom"
+).split()
+
+
 def read_report(path: Path, signed: bool) -> dict[tuple[Level, Level, str, str], Line]:
+    phase_columns = ["matrix_element_C", "matrix_element_B"] if signed else []
     result = {}
-    multipole = ""
-    preceding = ""
-    for raw in path.read_text().splitlines():
-        cols = raw.split()
-        if not cols:
-            continue
-        if cols[0] in ("Electric", "Magnetic"):
-            multipole = cols[0][0] + cols[2].split(")")[0]
-            preceding = ""
-            continue
-        if cols[0] in ("f1", "f2", "f") and cols[1] != "=":
-            upper = Level(cols[0], int(cols[1]), cols[2], cols[3])
-            lower = Level(cols[4], int(cols[5]), cols[6], cols[7])
-            energy = float(cols[8])
-            gauge = cols[9]
-            assert gauge == ("C" if multipole.startswith("E") else "M"), raw
-            values = cols[10:]
-        elif cols[0] == "B":
-            assert preceding == "C", raw
-            gauge, values = "B", cols[1:]
-        else:
-            continue
-        fields = [float(x.replace("D", "E")) for x in values]
-        assert len(fields) == (4 if signed else 3) and all(
-            map(math.isfinite, [energy, *fields])
-        ), raw
-        key = (upper, lower, multipole, gauge)
-        assert key not in result, raw
-        result[key] = Line(energy, *fields[:3], fields[3] if signed else None)
-        preceding = gauge
+    with path.open(newline="") as stream:
+        reader = csv.DictReader(stream)
+        assert reader.fieldnames == CSV_COLUMNS + phase_columns
+        for row in reader:
+            assert None not in row and None not in row.values(), row
+            assert row["wavelength_air_angstrom"] == ""
+            upper, lower = (
+                Level(row[f"{prefix}_file"], int(row[f"{prefix}_pos"]), row[f"{prefix}_j"], row[f"{prefix}_parity"])
+                for prefix in ("upper", "lower")
+            )
+            energy = float(row["energy"])
+            wavelength = float(row["wavelength_vacuum_angstrom"])
+            multipole = row["transition_type"]
+            properties = ("transition_rate", "gf", "line_strength")
+            if multipole.startswith("M"):
+                assert all(row[f"{column}_C"] == "" for column in properties)
+                if signed:
+                    assert row["matrix_element_C"] == ""
+                gauges = (("M", "B"),)
+            else:
+                assert multipole.startswith("E")
+                gauges = (("C", "C"), ("B", "B"))
+            for gauge, column_suffix in gauges:
+                fields = [float(row[f"{column}_{column_suffix}"]) for column in properties]
+                if signed:
+                    fields.append(float(row[f"matrix_element_{column_suffix}"]))
+                assert all(map(math.isfinite, [energy, wavelength, *fields])), row
+                key = (upper, lower, multipole, gauge)
+                assert key not in result, row
+                result[key] = Line(energy, wavelength, *fields[:3], fields[3] if signed else None)
     return result
 
 
 def read_lines(path: Path, reverse: bool, signed: bool) -> dict[tuple[int, str], Line]:
     first, last = ("f1", "f2") if reverse else ("f2", "f1")
     result = {}
-    for (upper, lower, multipole, gauge), line in read_report(path, signed).items():
+    lines = read_report(path, signed)
+    for (upper, lower, multipole, gauge), line in lines.items():
         assert upper == Level(first, 1, "3/2", "-")
         assert multipole in ("E1", "M1")
         assert lower == Level(
@@ -201,6 +213,14 @@ def close(
     )
 
 
+def close_line(actual: Line, expected: Line, *, rel: float = 1e-6) -> None:
+    for value, reference in zip(actual, expected, strict=True):
+        if value is None or reference is None:
+            assert value is reference
+        else:
+            close(value, reference, rel=rel)
+
+
 def check_lines(lines: dict[tuple[int, str], Line], case: str) -> None:
     wanted = set(REFERENCE)
     if case == "degenerate":
@@ -209,6 +229,7 @@ def check_lines(lines: dict[tuple[int, str], Line], case: str) -> None:
     for (root, gauge), line in lines.items():
         gap = (0.005 if gauge == "M" else 0.375) / (2 if case == "half-gap" else 1)
         close(line.energy, gap * KAYSERS, rel=0, absolute=0.0051)
+        close(line.wavelength, 1e8 / (gap * KAYSERS), rel=0, absolute=0.0051)
         magnetic_factor = 4 * C * C if gauge == "M" else 1.0
         # Upper 2p_3/2 statistical weight is four for both dipoles.
         close(
@@ -235,8 +256,8 @@ def check_lines(lines: dict[tuple[int, str], Line], case: str) -> None:
 
 
 def regression(root: Path, binary: Path, launcher: list[str]) -> None:
-    signed = binary.name == "rtransition_phase"
-    report_suffix = ".mcdhf.transition.phase" if signed else ".mcdhf.transition"
+    signed = binary.name == "transition_phase"
+    report_suffix = ".mcdhf.transition.phase.csv" if signed else ".mcdhf.transition.csv"
     bio = binary.with_name("biorthtransform_mpi" if launcher else "biorthtransform")
 
     def transition(
@@ -245,7 +266,10 @@ def regression(root: Path, binary: Path, launcher: list[str]) -> None:
         first, last = ("right", "left") if reverse else ("left", "right")
         answers = f"y\nn\n{first}\n{last}\nE1,M1\n" + ("y\n" if restricted else "n\n")
         execute(binary, work, answers, launcher, native=True)
-        return read_lines(work / f"{first}.{last}{report_suffix}", reverse, signed)
+        report = work / f"{first}.{last}{report_suffix}"
+        assert not report.with_suffix("").exists()
+        assert not report.with_suffix(".lsj").exists()
+        return read_lines(report, reverse, signed)
 
     all_lines = {}
     for case in ("strong", "weak", "flip", "half-gap", "degenerate", "donor"):
@@ -280,7 +304,10 @@ def regression(root: Path, binary: Path, launcher: list[str]) -> None:
     reverse_answers = "y\nn\nright\nleft\nE1,M1\nn\n"
     execute(binary, work, reverse_answers, launcher, native=True, failure="Cannot lock biorthogonal results")
     execute(bio, work, "y\nn\nright\nleft\ny\n", launcher, native=True)
-    assert transition(work, reverse=True) == strong
+    reverse = transition(work, reverse=True)
+    assert reverse.keys() == strong.keys()
+    for key, line in reverse.items():
+        close_line(line, strong[key])
 
     # Reuse the initial state with a different final prefix in the same directory.
     for suffix in ("_desc.parquet", "_header.toml", ".mix", ".wfn"):
@@ -351,14 +378,13 @@ def regression(root: Path, binary: Path, launcher: list[str]) -> None:
     # E3 has the correct parity for s -> p but violates the J triangle.
     execute(binary, work, "y\nn\nleft\nright\nE3\n", launcher, native=True)
     report = work / ("left.right" + report_suffix)
-    assert "Electric 2**( 3)-pole" in report.read_text()
     assert not read_lines(report, False, signed)
     for cache in work.rglob("4.left.right.rtransition.*.angular.cache"):
         cache.unlink()
     execute(
         binary,
         work,
-        "n\nn\nn\nleft\nright\nn\nE1,M1\nn\nKays\nn\nn\n",
+        "n\nn\nn\nleft\nright\nn\nE1,M1\nn\nn\n",
         launcher,
         native=True,
     )
@@ -385,7 +411,7 @@ def higher_multipoles(work: Path, binary: Path, launcher: list[str]) -> None:
     norm_4f = 1 / math.sqrt(2**9 * math.factorial(8))
     e3 = math.sqrt(8 / 7) * 2 * norm_4f * math.factorial(8) / 1.25**9
     m2 = math.sqrt(4 / 5) * 1.5 * 2 / math.sqrt(24) * math.factorial(5) / 1.5**6
-    signed = binary.name == "rtransition_phase"
+    signed = binary.name == "transition_phase"
     suffix = ".phase" if signed else ""
     reference_elements = {}
     for case, scale, phase in (("full", 1, 1), ("half", 0.5, 1), ("flip", 1, -1)):
@@ -396,7 +422,7 @@ def higher_multipoles(work: Path, binary: Path, launcher: list[str]) -> None:
         ]
         write_stream(work / "atom.mix", 1, 3, blocks, work / "atom_desc.parquet")
         execute(binary, work, "y\nn\natom\natom\nE3,M2\nn\n", launcher, native=True)
-        report = work / f"atom.atom.mcdhf.transition{suffix}"
+        report = work / f"atom.atom.mcdhf.transition{suffix}.csv"
         lines = read_report(report, signed)
         lower = Level("f", 1, "1/2", "+")
         expected = {
@@ -447,24 +473,26 @@ def nickel(work: Path, binary: Path, launcher: list[str]) -> None:
         ("test_header.toml", f"{state}_header.toml"),
     ):
         shutil.copyfile(data / source, work / target)
-    signed = binary.name == "rtransition_phase"
-    report_suffix = ".mcdhf.transition.phase" if signed else ".mcdhf.transition"
+    signed = binary.name == "transition_phase"
+    report_suffix = ".mcdhf.transition.phase.csv" if signed else ".mcdhf.transition.csv"
     report = work / f"{state}.{state}{report_suffix}"
     execute(binary, work, f"y\nn\n{state}\n{state}\nM1,E2\nn\nn\n", launcher, native=True)
     lines = read_report(report, signed)
     assert not (work / "biorth").exists()
     assert not list(work.glob(f"{state}_CP.*"))
-    lsj_report = report.with_name(report.name + ".lsj")
-    assert "3s(2).3p(6).3d(8)3F.4s(2)_3F" in lsj_report.read_text()
+    assert not report.with_suffix("").exists()
+    assert not report.with_suffix(".lsj").exists()
     if signed:
-        phase_reports = {path: path.read_bytes() for path in (report, lsj_report)}
+        phase_csv = report.read_bytes()
         execute(
-            binary.with_name("rtransition"), work, f"y\nn\n{state}\n{state}\nM1,E2\nn\nn\n", launcher, native=True
+            binary.with_name("transition"), work, f"y\nn\n{state}\n{state}\nM1,E2\nn\nn\n", launcher, native=True
         )
-        ordinary_report = work / f"{state}.{state}.mcdhf.transition"
-        assert read_report(ordinary_report, False).keys() == lines.keys()
-        assert ordinary_report.with_name(ordinary_report.name + ".lsj").is_file()
-        assert all(path.read_bytes() == content for path, content in phase_reports.items())
+        ordinary_report = work / f"{state}.{state}.mcdhf.transition.csv"
+        ordinary = read_report(ordinary_report, False)
+        assert ordinary == {key: line._replace(element=None) for key, line in lines.items()}
+        assert not ordinary_report.with_suffix("").exists()
+        assert not ordinary_report.with_suffix(".lsj").exists()
+        assert report.read_bytes() == phase_csv
     assert {g: sum(k[-1] == g for k in lines) for g in ("M", "C", "B")} == {
         "M": 14,
         "C": 25,
@@ -506,39 +534,46 @@ def nickel(work: Path, binary: Path, launcher: list[str]) -> None:
     execute(binary, work, ci_answers, launcher, native=True)
     ci_report = work / report.name.replace(".mcdhf.", ".ci.")
     assert read_report(ci_report, signed) == lines
+    assert not ci_report.with_suffix("").exists()
+    assert not ci_report.with_suffix(".lsj").exists()
 
 
-def check_lsj_level_counts(work: Path, binary: Path, launcher: list[str]) -> None:
-    def level(position: int, j: str, parity: str, energy: float, label: str) -> str:
-        return (
-            f"{position:3d} {j:>4}     {parity}        {energy:16.9f}\n"
-            f"{1.0:19.8f}{' ':17s}{label}\n"
-        )
+def check_small_gap(work: Path, binary: Path, launcher: list[str]) -> None:
+    fixture(work, "small-gap")
+    bio = binary.with_name("biorthtransform_mpi" if launcher else "biorthtransform")
+    execute(bio, work, "y\nn\nleft\nright\ny\n", launcher, native=True)
+    for state in ("left", "right"):
+        (work / f"{state}.mcdhf.lsj.labels").write_text("Stale labels from another calculation\n")
 
-    header = " Pos   J   Parity      Energy Total      Comp. of ASF\n"
-    initial = [
-        level(1, "1/2", "+", -0.5, "initial-1s"),
-        level(2, "1/2", "+", -0.5, "initial-2s"),
-        level(1, "1/2", "-", -0.13, "initial-2p"),
-    ]
-    final = [level(1, "3/2", "-", -0.125, "final-2p")]
-    answers = "y\nn\nleft\nright\nE1,M1\nn\n"
-    for state, levels in (("left", initial), ("right", final)):
-        labels = work / f"{state}.mcdhf.lsj.labels"
-        for wrong in (levels + [levels[-1]], levels[:-1]):
-            labels.write_text(header + "".join(wrong))
-            execute(
-                binary, work, answers, launcher, native=True,
-                failure=f"LSJ label level count mismatch: expected {len(levels)}, read {len(wrong)}",
-            )
-            output = (work / f"{binary.name}.stdout").read_text()
-            assert "Cannot read LSJ labels: " in output and labels.name in output
-        labels.write_text(header + "".join(levels))
+    signed = binary.name == "transition_phase"
+    suffix = ".mcdhf.transition.phase" if signed else ".mcdhf.transition"
+    forward_lines: dict[tuple[int, str], Line] = {}
+    for reverse in (False, True):
+        first, last = ("right", "left") if reverse else ("left", "right")
+        if reverse:
+            execute(bio, work, "y\nn\nright\nleft\ny\n", launcher, native=True)
+        report = work / f"{first}.{last}{suffix}.csv"
+        old_reports = (report.with_suffix(""), report.with_suffix(".lsj"))
+        for old_report in old_reports:
+            old_report.write_bytes(b"archived report\n")
+        execute(binary, work, f"y\nn\n{first}\n{last}\nE1,M1\nn\n", launcher, native=True)
+        baseline = read_lines(report, reverse, signed)
+        assert set(baseline) == set(REFERENCE)
+        if reverse:
+            for key, line in baseline.items():
+                close_line(line, forward_lines[key])
+        else:
+            forward_lines = baseline
+        for key, line in baseline.items():
+            wavenumber = (SMALL_GAP if key[1] == "M" else 0.375) * KAYSERS
+            close(line.energy, wavenumber, rel=1e-6)
+            close(line.wavelength, 1e8 / wavenumber, rel=1e-6)
 
-    execute(binary, work, answers, launcher, native=True)
-    phase = ".phase" if binary.name == "rtransition_phase" else ""
-    report = (work / f"left.right.mcdhf.transition{phase}.lsj").read_text()
-    assert "initial-1s" in report and "final-2p" in report
+        # In nondefault mode the radial-grid answer follows the multipole settings directly.
+        options = f"n\nn\nn\n{first}\n{last}\nn\nE1,M1\nn\nn\n"
+        execute(binary, work, options, launcher, native=True)
+        assert read_lines(report, reverse, signed) == baseline
+        assert all(old_report.read_bytes() == b"archived report\n" for old_report in old_reports)
 
 
 def main() -> None:
@@ -552,7 +587,7 @@ def main() -> None:
         root = args.output.resolve() if args.output else Path(tmp)
         root.mkdir(exist_ok=True)
         regression(root, args.binary.resolve(), launcher)
-        check_lsj_level_counts(root / "strong", args.binary.resolve(), launcher)
+        check_small_gap(root / "small-gap", args.binary.resolve(), launcher)
         nickel(root / "ni", args.binary.resolve(), launcher)
         higher_multipoles(root / "multipoles", args.binary.resolve(), launcher)
 

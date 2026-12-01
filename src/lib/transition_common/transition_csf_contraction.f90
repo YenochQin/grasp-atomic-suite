@@ -1,9 +1,9 @@
-module write_transition_csf_weights_interface
+module transition_csf_contraction
     implicit none (type, external)
 
     ! Module interface
     private
-    public :: write_transition_csf_weights
+    public :: contract_transition_amplitudes
 contains
 
     !   This routine calculates  the CSF Coulomb, Babuskin, and magnetic
@@ -11,7 +11,7 @@ contains
     !   energy OMEGA.
     !
     !   Modified for different initial and final state orbitals
-    subroutine write_transition_csf_weights &
+    subroutine contract_transition_amplitudes &
         & (coulomb_or_magnetic_amplitude,babushkin_amplitude,initial_level_index,final_level_index)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -37,21 +37,18 @@ contains
         integer, intent(in) :: initial_level_index, final_level_index
 
         ! Local constants
-        integer, parameter :: nca=65536
+        real(real64), parameter :: eps = 1.0e-10_real64
 
         ! Local declarations
-        integer :: ja, jb, m, nclr, ncup, ncount, nfi, ipar, jpar, &
+        integer :: ja, jb, m, nclr, ncup, ipar, jpar, &
             ia, ib, j
         real(real64) :: coulomb_single_particle_element, babushkin_single_particle_element, magnetic_single_particle_element, &
-            & eps, mixing_coefficient_product, coeff, contr
+            & mixing_coefficient_product, coeff, contr
         character(:), allocatable :: jlabi, jlabj
         character(len=4) :: jpari, jparj
 
-        eps = 1.0e-10_real64
         coulomb_or_magnetic_amplitude = 0.0_real64
         babushkin_amplitude = 0.0_real64
-        ncount = 0
-        nfi = 0
         ! start
         !
         !    J/pi labels for levels
@@ -83,18 +80,12 @@ contains
             do j = nclr,ncup
                 ia = transition_bra_csf_indices(j)
                 ib = transition_ket_csf_indices(j)
-                !        IB = MOD (IA,NCA)
-                !        IA = IA/NCA
-                !
                 ! Check on consistency
                 if (ia > initial_csf_count .or. ib > final_csf_count) cycle
-                ! Observ that IA and IB refer to the merged list
-                ! whereas EVECII and EVECFF refers to the initial and
-                ! final state lists. Therefore we have IB -> IB-NCFII
+                ! Angular records store bra and ket indices relative to their own blocks.
                 mixing_coefficient_product &
                     & =initial_csf_mixing_coefficients(ia+(initial_level_index-1)*initial_csf_count)*                          &
                     final_csf_mixing_coefficients(ib+(final_level_index-1)*final_csf_count)
-                ! :           EVECFF(IB-NCFII+(LEV2-1)*NCFFF)
                 coeff = transition_angular_coefficients(j)
                 if (abs(mixing_coefficient_product) > eps) then
                     if (transition_multipole_type == 0) then
@@ -107,7 +98,8 @@ contains
                             .gt. matrix_element_screening_cutoff)) then
                             write (*,'(i5,2x,d12.5,i5,2x,d12.5,2(1x,1i2,1a2),1p,d15.6,1x,d15.6,1x,1a,1x,d15.6)') &
                                 ia, initial_csf_mixing_coefficients(ia+(initial_level_index-1)*initial_csf_count),       &
-                                ib, final_csf_mixing_coefficients(ib+(final_level_index-1)*final_csf_count),                 &
+                                ib, final_csf_mixing_coefficients(ib+ &
+                                    (final_level_index-1)*final_csf_count),     &
                                 orbital_principal_n(ja),orbital_symmetry_labels(ja),orbital_principal_n(jb), &
                                 & orbital_symmetry_labels(jb),coeff,coulomb_single_particle_element,"C",  &
                                 coulomb_single_particle_element*coeff*mixing_coefficient_product
@@ -124,7 +116,8 @@ contains
                         if (rmcdhf_debug_flags(18) .and. (abs(contr) > matrix_element_screening_cutoff)) then
                             write (*,'(i5,2x,d12.5,i5,2x,d12.5,2(1x,1i2,1a2),1p,d15.6,1x,d15.6,1x,1a,1x,d15.6)') &
                                 ia, initial_csf_mixing_coefficients(ia+(initial_level_index-1)*initial_csf_count),       &
-                                ib, final_csf_mixing_coefficients(ib-(final_level_index-1)*final_csf_count),                 &
+                                ib, final_csf_mixing_coefficients(ib+ &
+                                    (final_level_index-1)*final_csf_count),     &
                                 orbital_principal_n(ja),orbital_symmetry_labels(ja),orbital_principal_n(jb), &
                                 & orbital_symmetry_labels(jb),coeff,magnetic_single_particle_element," ",   &
                                 contr
@@ -134,8 +127,5 @@ contains
                 end if
             end do
         end do
-        return
-        write (*,'("Upper level ",i3,2a,10x," Lower level",i3,2a)') &
-            final_level_indices(final_level_index), jlabj, jparj, initial_level_index, jlabi, jpari
-    end subroutine write_transition_csf_weights
-end module write_transition_csf_weights_interface
+    end subroutine contract_transition_amplitudes
+end module transition_csf_contraction

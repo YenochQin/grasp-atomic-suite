@@ -603,6 +603,18 @@ def main(root: Path) -> None:
         reviewed_migration |= batch_update["files"]
         predecessor = snapshot
 
+    executable_names = read_snapshot(root / "docs/reference/rmcdhf_executable_names_snapshot.json")
+    assert executable_names["schema_version"] == 1
+    assert executable_names["previous_manifest_sha256"] == hashlib.sha256((root / predecessor).read_bytes()).hexdigest()
+    assert set(executable_names["files"]) == {
+        f"src/appl/{solver}/{filename}"
+        for solver in ACTIVE_SOLVERS
+        for filename in ("BUILDCONF.sh", "CMakeLists.txt", "Makefile")
+    }
+    for name, record in executable_names["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= executable_names["files"]
+
     actual = {
         path
         for name in ACTIVE_SOLVERS

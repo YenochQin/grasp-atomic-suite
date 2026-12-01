@@ -13,14 +13,14 @@
 
 | 程序 | CSF 输入 |
 | --- | --- |
-| `rangular`、`rangular_mpi` | 输入状态名后读取 `name_desc.parquet` 和 `name_header.toml`；`--csf-descriptors FILE.parquet --header FILE.toml` 可显式指定输入路径 |
-| `rmcdhf`、`rmcdhf_mpi` | 同一状态的描述符文件对、`name.initial.wfn` 和对应自旋角系数；输出 `name.wfn` 及 OL/EOL 的 `name.mix` |
-| `rci{,_mpi}`、`gj{,_mpi}`、`hyperfine{,_mpi}`、`isotope{,_mpi}`、`rdensity{,_mpi}`、JJ2LSJ | 状态名 `name` 对应 `name_desc.parquet` + `name_header.toml` |
-| `biorthtransform{,_mpi}`、`rtransition{,_mpi,_phase}` | 初态、末态分别提供上述状态名对应的两套文件 |
-| `rwfnestimate` | `name_header.toml` 或 `--header FILE.toml`；只读轨道表和含 core 的 `header_info.electron_count`，写出初猜 `name.initial.wfn` |
+| `spin-angular`、`spin-angular_mpi` | 输入状态名后读取 `name_desc.parquet` 和 `name_header.toml`；`--csf-descriptors FILE.parquet --header FILE.toml` 可显式指定输入路径 |
+| `mcdhf`、`mcdhf_mpi` | 同一状态的描述符文件对、`name.initial.wfn` 和对应自旋角系数；输出 `name.wfn` 及 OL/EOL 的 `name.mix` |
+| `csfs-interact{,_mpi}`、`gj{,_mpi}`、`hyperfine{,_mpi}`、`isotope{,_mpi}`、`rdensity{,_mpi}`、JJ2LSJ | 状态名 `name` 对应 `name_desc.parquet` + `name_header.toml` |
+| `biorthtransform{,_mpi}`、`transition{,_mpi,_phase}` | 初态、末态分别提供上述状态名对应的两套文件 |
+| `wfn-estimate` | `name_header.toml` 或 `--header FILE.toml`；只读轨道表和含 core 的 `header_info.electron_count`，写出初猜 `name.initial.wfn` |
 
-三步使用同一状态名选择描述符和轨道。串行 `rangular` 在工作目录写出 `spin-angular.NN`。
-`rangular_mpi` 在每个 rank 的临时根目录写 `mpi_RRR.spin-angular-index`，`rmcdhf_mpi` 以相同基组和 rank 布局读取。
+三步使用同一状态名选择描述符和轨道。串行 `spin-angular` 在工作目录写出 `spin-angular.NN`。
+`spin-angular_mpi` 在每个 rank 的临时根目录写 `mpi_RRR.spin-angular-index`，`mcdhf_mpi` 以相同基组和 rank 布局读取。
 旧 MPI 角系数需用当前生成器重新生成。[MPI 自旋角系数格式和验收](design-0020-rmcdhf-mcp-io.md)
 状态名 `name` 对应 `name_desc.parquet` 和 `name_header.toml`。
 串行与 MPI 的自旋角系数位置、日志及状态名输入见[状态名计算流程](../../README_ZH.md#输入与输出)。
@@ -28,10 +28,10 @@
 [端到端回归](../../test/test_state_workflow.py) 在同一目录使用两个状态名，分别验证串行和 MPI 的 RMCDHF 到 RCI 流程。回归还检查无效状态名在写出前被拒绝。
 
 直接指定 Parquet 时，省略 `--header` 会从文件名推导。`name_desc.parquet` 和 `name.parquet` 均对应
-`name_header.toml`。MPI rangular 的相对路径以
+`name_header.toml`。`spin-angular_mpi` 的相对路径以
 serial I/O 目录为基准。其他应用原有状态名及 MPI CPATH 长度限制仍然有效。
 
-`rwfnestimate` 的 header-only 检查不证明 payload 合法。旧 header 没有电子数时，需要重新生成
+`wfn-estimate` 的 header-only 检查只覆盖 header。旧 header 没有电子数时，需要重新生成
 配套产物，不能修改 header 后继续搭配旧 Parquet：注释、空白及换行变化也会改变绑定哈希。
 完整 CSF reader 要求声明电子数，读取每条 CSF 时核对其物理量。
 
@@ -41,7 +41,7 @@ serial I/O 目录为基准。其他应用原有状态名及 MPI CPATH 长度限�
 零基逻辑 `start_row` 和 `length`。读取器按块序号定位涉及的 row group，截取对应行，可跳块或重读。
 旧 V3 文件须从 CSF 文本或生成输入重建。
 
-`rangular_mpi` 和新启动的 `rci_mpi` 通过标准输入询问
+`spin-angular_mpi` 和新启动的 `csfs-interact_mpi` 通过标准输入询问
 `Use zero-first partition from descriptor header? (y/n)`。回答 `y` 时，rank 0 读取
 `[block_info].zero_order_counts`，按显式块顺序广播为 `ICCUT`。每个计数必须为正且
 不超过该块总数。普通读入允许筛选后的块含零个零阶 CSF；这种基组回答 `n` 时可计算完整相互作用。缺少计数的基组可用 `rcsfs zero-first`
@@ -147,7 +147,7 @@ ctest --test-dir build-native --output-on-failure
 ```fish
 rcsfs convert original.c Zn_odd_AS1_desc.parquet
 # 在 Name of state 提示处输入 Zn_odd_AS1
-/path/to/suite/build-native/bin/rangular
+/path/to/suite/build-native/bin/spin-angular
 ```
 
 ## 退役及产物身份

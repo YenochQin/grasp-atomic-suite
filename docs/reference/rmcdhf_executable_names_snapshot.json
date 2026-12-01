@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "description": "Rename the serial and MPI MCDHF applications, including the CMake targets and legacy build outputs.",
+  "previous_manifest_sha256": "c1546da02d5ac566abb123f45a674aee8a170218bb633e274fbc15bb5f02f284",
+  "files": {
+    "src/appl/rmcdhf/BUILDCONF.sh": {
+      "before_suite_sha256": "526e561151ab931272c6f220dfd208d9cbfce20b8ddfd2ea21167a84a43fc88c",
+      "after_suite_sha256": "ed66a035813ff714103fd1cb6aad967c45844e86a48cb9b09741bdc5d843236d"
+    },
+    "src/appl/rmcdhf/CMakeLists.txt": {
+      "before_suite_sha256": "e794aa4364584146bfd08f5656c458b15f3014aa46732e6de0f1d8cdebfb3c0a",
+      "after_suite_sha256": "4592671b00480fb5f59965024966200f8bf46eec7229698c4a625b8790b1f74c"
+    },
+    "src/appl/rmcdhf/Makefile": {
+      "before_suite_sha256": "b64dbc718a05d8dc8ff8e36239985a056830914246117e09ba511fb506d85377",
+      "after_suite_sha256": "d2ccd69d79c418be157cea1e9216f26cd403d4bcd7a45ecfb6204e627777c47e"
+    },
+    "src/appl/rmcdhf_mpi/BUILDCONF.sh": {
+      "before_suite_sha256": "5fb4f2108a2afbd7aabae1e8afeec9ed45db13483ee4c4d9c14180b538027cef",
+      "after_suite_sha256": "993c5d10da39ad6baaa50b53d4ae0e1505b1dd47a90a91d969635e58535f2eae"
+    },
+    "src/appl/rmcdhf_mpi/CMakeLists.txt": {
+      "before_suite_sha256": "e802f4f9f0376cbed3bbe2acd46f62c572614f6541daab482af960e9ce3fb172",
+      "after_suite_sha256": "bb6fbac8cb2fa769761672b2b6ea9b98b3827dc0880c207258a8388a7fd6d8dd"
+    },
+    "src/appl/rmcdhf_mpi/Makefile": {
+      "before_suite_sha256": "6ad5b0cd680f9ca60a970665bb531536d0e70f936a6b925b875796f323a45b9f",
+      "after_suite_sha256": "a5f9ecddf665a1b6b23b196a386858bdf4e393d6d9dd1883d1babe6bd711d119"
+    }
+  }
+}

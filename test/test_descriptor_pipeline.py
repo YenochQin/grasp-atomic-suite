@@ -46,7 +46,7 @@ def execute(
         result.returncode == 0 and "Execution complete" in result.stdout + result.stderr
     ), result.stdout + result.stderr
     if native:
-        if binary.name.startswith(("biorthtransform", "rtransition")):
+        if binary.name.startswith(("biorthtransform", "transition")):
             assert result.stderr.count("Name of state:") == 2, result.stderr
             assert result.stderr.index("Initial state") < result.stderr.index("Final state"), result.stderr
         else:
@@ -107,7 +107,7 @@ def pipeline(
         (rci_work / "case.mix").rename(rci_work / "case.m")
         (rci_work / "case.cimix").rename(rci_work / "case.cm")
     execute(
-        binaries / ("rci" + suffix),
+        binaries / (("csfs-interact" if native else "rci") + suffix),
         rci_work,
         "y\ncase\n" + ("n\n" if launcher and native else "") + "n\nn\nn\nn\nn\nn\n1\n",
         launcher,
@@ -135,16 +135,16 @@ def pipeline(
             outputs[program + "." + extension] = path.read_bytes()
     execute(binaries / ("gj" + suffix), rci_work, "y\ncase\ny\n", launcher, native=native)
     outputs["gj.cgj"] = (rci_work / ("case.cigj" if native else "case.cgj")).read_bytes()
-    for program in (
-        ("rtransition_mpi",) if launcher else ("rtransition", "rtransition_phase")
-    ):
+    transition = "transition" if native else "rtransition"
+    for program in ((transition + "_mpi",) if launcher else (transition, transition + "_phase")):
         destination = root / program
         shutil.copytree(work, destination)
         execute(binaries / program, destination, f"y\n{ci_answer}\nleft\nright\nE1\n", launcher, native=native)
         name = transition_name
         if native:
-            phase = ".phase" if program == "rtransition_phase" else ""
-            name = f"left.right.{'ci' if ci else 'mcdhf'}.transition{phase}"
+            phase = ".phase" if program == "transition_phase" else ""
+            name = f"left.right.{'ci' if ci else 'mcdhf'}.transition{phase}.csv"
+            assert not (destination / Path(name).with_suffix("")).exists()
         assert (destination / name).stat().st_size > 0
         if native:
             assert not (destination / "SLASK").exists()

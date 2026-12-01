@@ -1,6 +1,6 @@
-# rci_mpi：并行相对论组态相互作用
+# csfs-interact_mpi：并行相对论组态相互作用
 
-`rci_mpi` 在固定的径向轨道上求解相对论组态相互作用，将哈密顿量组装和稀疏矩阵与向量的乘积
+`csfs-interact_mpi` 在固定的径向轨道上求解相对论组态相互作用，将哈密顿量组装和稀疏矩阵与向量的乘积
 分配给多个 MPI 进程。
 
 新算例读取 `isodata`、`name_desc.parquet`、`name_header.toml` 和 `name.wfn`。

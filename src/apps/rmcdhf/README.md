@@ -1,6 +1,6 @@
-# rmcdhf：多组态 Dirac–Hartree–Fock
+# mcdhf：多组态 Dirac–Hartree–Fock
 
-`rmcdhf` 通过自洽场（SCF）迭代优化径向轨道及组态态函数的混合系数。
+`mcdhf` 通过自洽场（SCF）迭代优化径向轨道及组态态函数的混合系数。
 在组装哈密顿量和构造轨道方程时，程序按需从磁盘读取自旋角系数数据。
 
 输入包括 `isodata`、`name_desc.parquet`、`name_header.toml`、`rwfnestimate` 生成的

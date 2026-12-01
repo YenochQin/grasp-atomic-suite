@@ -1,6 +1,6 @@
-# rci：相对论组态相互作用
+# csfs-interact：相对论组态相互作用
 
-`rci` 在固定的径向轨道上按对称性块组装相对论哈密顿量，求出选定能级的能量和混合系数。
+`csfs-interact` 在固定的径向轨道上按对称性块组装相对论哈密顿量，求出选定能级的能量和混合系数。
 可选修正包括横向 Breit 相互作用、质量位移、真空极化及自能估计。
 
 程序读取 `isodata`、`name_desc.parquet`、`name_header.toml` 和轨道优化得到的 `name.wfn`，

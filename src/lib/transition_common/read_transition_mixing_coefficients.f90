@@ -33,7 +33,8 @@ contains
         use array_memory_management, only: alloc
         use biorthogonal_orbital_sets, only: final_csf_count, initial_csf_count
         use eigenstate_expansions, only: final_hamiltonian_energy_shift, initial_hamiltonian_energy_shift, &
-            final_shifted_eigenvalues, initial_shifted_eigenvalues, final_csf_mixing_coefficients, initial_csf_mixing_coefficients
+            final_shifted_eigenvalues, initial_shifted_eigenvalues, &
+            final_csf_mixing_coefficients, initial_csf_mixing_coefficients
         use selected_level_indices, only: final_level_indices, initial_level_indices, final_level_count, initial_level_count
         use level_symmetry_metadata, only: final_level_parity_signs, initial_level_parity_signs, final_level_two_j_plus_one, &
             initial_level_two_j_plus_one

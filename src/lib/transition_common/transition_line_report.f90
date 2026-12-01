@@ -1,0 +1,92 @@
+module transition_line_report
+    use, intrinsic :: iso_fortran_env, only: real64
+    use radiative_line_strengths, only: radiative_line, gauge_strengths
+    implicit none (type, external)
+    private
+    public :: open_transition_csv, close_transition_csv, write_transition_line
+
+    integer :: csv_output_unit
+    ! Match the column order of GraspKit TransitionLoader's standard report table.
+    character(*), parameter :: csv_header = &
+        'upper_file,upper_pos,upper_j,upper_parity,lower_file,lower_pos,lower_j,lower_parity,energy,' // &
+        'transition_rate_C,gf_C,line_strength_C,transition_rate_B,gf_B,line_strength_B,transition_type,' // &
+        'wavelength_vacuum_angstrom,wavelength_air_angstrom'
+    character(*), parameter :: phase_columns = ',matrix_element_C,matrix_element_B'
+contains
+    subroutine open_transition_csv(name, from_ci, signed_elements, directory)
+        use calculation_state_files, only: transition_csv_path
+        character(*), intent(in) :: name(2)
+        logical, intent(in) :: from_ci, signed_elements
+        character(*), intent(in), optional :: directory
+        character(:), allocatable :: path
+
+        path = transition_csv_path(name(1), name(2), from_ci, signed_elements)
+        if (present(directory)) path = trim(directory)//'/'//path
+        open(newunit=csv_output_unit, file=path, status='replace', action='write', decimal='point')
+        write(csv_output_unit, '(2a)') csv_header, trim(merge(phase_columns, repeat(' ', len(phase_columns)), signed_elements))
+    end subroutine open_transition_csv
+
+    subroutine close_transition_csv()
+        close(csv_output_unit)
+    end subroutine close_transition_csv
+
+    subroutine write_transition_line(line, i, j, same_state, signed_elements)
+        use angular_symmetry_labels, only: format_j_label, parity_labels
+        use level_symmetry_metadata, only: initial_level_two_j_plus_one, final_level_two_j_plus_one, &
+            initial_level_parity_signs, final_level_parity_signs
+        use selected_level_indices, only: initial_level_indices, final_level_indices
+        use transition_matrix_workspace, only: transition_multipole_rank
+        type(radiative_line), intent(in) :: line
+        integer, intent(in) :: i, j
+        logical, intent(in) :: same_state, signed_elements
+        integer :: upper, lower, level(2), weight(2), parity(2)
+        character(2) :: file_label(2)
+        character(:), allocatable :: upper_j, lower_j
+        character(3) :: multipole
+        character(78) :: coulomb_csv, b_csv
+        character(50) :: phase_csv
+
+        if (.not. line%passes_cutoff) return
+        level = [initial_level_indices(i), final_level_indices(j)]
+        weight = [initial_level_two_j_plus_one(i), final_level_two_j_plus_one(j)]
+        parity = ([initial_level_parity_signs(i), final_level_parity_signs(j)] + 3)/2
+        file_label = ['f1', 'f2']
+        if (same_state) file_label = 'f '
+        upper = merge(1, 2, line%initial_upper)
+        lower = 3 - upper
+        upper_j = format_j_label(weight(upper))
+        lower_j = format_j_label(weight(lower))
+        phase_csv = ''
+        if (line%electric) then
+            coulomb_csv = csv_strength_columns(line%primary)
+            b_csv = csv_strength_columns(line%babushkin)
+            if (signed_elements) write(phase_csv, '(2(",",es0.16e3))') &
+                signed_element(line%primary), signed_element(line%babushkin)
+        else
+            ! Magnetic lines use the B columns and are identified by transition_type.
+            coulomb_csv = ',,,'
+            b_csv = csv_strength_columns(line%primary)
+            if (signed_elements) write(phase_csv, '(",,",es0.16e3)') signed_element(line%primary)
+        end if
+        write(multipole, '(a,i0)') merge('E', 'M', line%electric), transition_multipole_rank
+        ! Leave the air wavelength empty, as in GraspKit's standard report table.
+        write(csv_output_unit, '(2(a,",",i0,2(",",a),","),es0.16e3,",",3a,",",es0.16e3,",",a)') &
+            trim(file_label(upper)), level(upper), trim(adjustl(upper_j)), trim(adjustl(parity_labels(parity(upper)))), &
+            trim(file_label(lower)), level(lower), trim(adjustl(lower_j)), trim(adjustl(parity_labels(parity(lower)))), &
+            line%wavenumber, trim(coulomb_csv), trim(b_csv), trim(multipole), line%vacuum_wavelength, trim(phase_csv)
+    end subroutine write_transition_line
+
+    pure real(real64) function signed_element(gauge) result(element)
+        type(gauge_strengths), intent(in) :: gauge
+
+        element = sqrt(gauge%strength)
+        if (gauge%amplitude < 0.0_real64) element = -element
+    end function signed_element
+
+    pure function csv_strength_columns(gauge) result(fields)
+        type(gauge_strengths), intent(in) :: gauge
+        character(78) :: fields
+
+        write(fields, '(3(es0.16e3,","))') gauge%rate, gauge%gf, gauge%strength
+    end function csv_strength_columns
+end module transition_line_report

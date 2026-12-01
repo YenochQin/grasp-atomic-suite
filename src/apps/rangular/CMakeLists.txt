@@ -1,4 +1,4 @@
-add_executable(rangular
+add_executable(spin-angular
     rangular_reuse.f90
     rangular_input.f90
     try_allocate_sort_buffers.f90
@@ -14,6 +14,6 @@ add_executable(rangular
     open_temporary_mcp_channels.f90
     rangular_main.f90
 )
-target_link_libraries_Fortran(rangular PUBLIC rangular_support spin_angular breit_angular_support core grasp_shared)
-install(TARGETS rangular DESTINATION bin/)
-setup_fortran_modules(rangular)
+target_link_libraries_Fortran(spin-angular PUBLIC rangular_support spin_angular breit_angular_support core grasp_shared)
+install(TARGETS spin-angular DESTINATION bin/)
+setup_fortran_modules(spin-angular)

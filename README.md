@@ -49,9 +49,9 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 
 ## Programs
 
-| Program | Source directory | CMake targets | Purpose |
+| Program | Source directory | CMake targets and executables | Purpose |
 | --- | --- | --- | --- |
-| Ordinary GRASP calculation chain | `src/apps/rangular*`, `rwfnestimate`, `rci*`, `biorthtransform*`, `rtransition*` | `rangular{,_mpi}`, `rwfnestimate`, `rci{,_mpi}`, `biorthtransform{,_mpi}`, `rtransition{,_phase,_mpi}` | Ten targets reuse the suite libraries and central capacities. See the [import record](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md). |
+| Ordinary GRASP calculation chain | `src/apps/rangular*`, `rwfnestimate`, `rci*`, `biorthtransform*`, `rtransition*` | `spin-angular{,_mpi}`, `wfn-estimate`, `csfs-interact{,_mpi}`, `biorthtransform{,_mpi}`, `transition{,_phase,_mpi}` | Ten targets reuse the suite libraries and central capacities. See the [import record](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md). |
 | `jj2lsj_omp` | `src/apps/jj2lsj` | `jj2lsj_omp` | Ordinary-CSF jj–LS conversion with OpenMP LS rows and ordered truncation; [build, runtime controls and validation](docs/implemented/design-0028-jj2lsj-openmp.md). |
 | `rlevels` | `src/apps/rlevels` | Energy tables from RMCDHF `.mix` and RCI `.cimix` files with optional `jj2lsj` labels. [Usage and output format](docs/implemented/design-0025-rlevels.md). |
 | `gj` | `src/apps/gj` | `gj`, `gj_mpi` | Standalone Landé `g_J` calculator extracted from the RHFS path. It reads `isodata`, the state's CSF descriptor pair, `name.mix/name.cimix`, and `name.wfn`, then writes `name.gj/name.cigj`. |
@@ -59,12 +59,12 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 | `rdensity` | `src/apps/rdensity` | `rdensity`, `rdensity_mpi` | Radial electron densities and statistically averaged natural orbitals; see [implementation and validation](docs/implemented/design-0026-rdensity-mpi.md). |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | Relativistic isotope-shift program. It computes normal mass shift, specific mass shift, and field-shift electronic factors, writing source-specific isotope-shift reports and angular intermediate data. |
 | `fical` | `src/apps/isotope` | `fical` | Standalone [line isotope-shift postprocessor](src/apps/isotope/README.md#fical) for pairs of RIS4 reports. |
-| GRASP RMCDHF | `src/apps/rmcdhf`, `src/apps/rmcdhf_mpi` | `rmcdhf`, `rmcdhf_mpi` | Serial and MPI solvers covered by Suite development and acceptance tests. See the [solver flow and source references](docs/implemented/design-0019-rmcdhf-flow-and-state.md). |
+| GRASP RMCDHF | `src/apps/rmcdhf`, `src/apps/rmcdhf_mpi` | `mcdhf`, `mcdhf_mpi` | Serial and MPI solvers covered by Suite development and acceptance tests. See the [solver flow and source references](docs/implemented/design-0019-rmcdhf-flow-and-state.md). |
 
 The rejected strict/diagnostic RMCDHF variants have been [removed](docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md), together with their dedicated tests and runtime entry points.
 
 `./configure.sh` enables all supported applications by default: serial,
-MPI and jj2lsj OpenMP, including `rwfnestimate`. MPI requires a compatible
+MPI and jj2lsj OpenMP, including `wfn-estimate`. MPI requires a compatible
 Fortran MPI environment. Direct CMake configuration still requires
 `-DGRASP_BUILD_SERIAL_APPS=ON` to include ordinary serial applications.
 `OMP_NUM_THREADS` selects the OpenMP thread count; transformation-file modes in
@@ -105,7 +105,8 @@ The default install prefix is `<build>/install`; use `--prefix PATH` or
 install or overwrite source `bin/`. Use `f2018-check` or `f2018-audit` to run
 [strict acceptance on GNU Fortran 16](test/f2018/README.md).
 
-The resulting executables are in `<build>/bin`, including `rwfnestimate`, `rmcdhf`, `rmcdhf_mpi`, MPI property programs, `rangular`, `rangular_mpi` and `jj2lsj_omp`.
+The resulting executables are in `<build>/bin`, including `wfn-estimate`, `mcdhf`, `mcdhf_mpi`, MPI property programs, `spin-angular`, `spin-angular_mpi` and `jj2lsj_omp`.
+For the previous command names and the corresponding CMake targets, see the [program naming guide](docs/implemented/design-0005-program-naming.md).
 Explicit `--no-serial`, `--no-mpi` or `--no-openmp`
 options select a smaller build; `--serial` remains accepted for compatibility.
 
@@ -167,20 +168,20 @@ that need two states label them as initial/final or, for FICAL, upper/lower.
 MPI reads the answer on rank 0. Supported command-line forms continue to
 accept a state directly. [Shared state input](src/lib/core/calculation_state_files.f90)
 
-Run `rwfnestimate`, `rangular` and `rmcdhf` in the calculation directory and
+Run `wfn-estimate`, `spin-angular` and `mcdhf` in the calculation directory and
 enter the same name at each `Name of state:` prompt. For example, the state
 `Zn_odd_AS1` uses `Zn_odd_AS1_desc.parquet` and `Zn_odd_AS1_header.toml`.
 
 | Step | State files read | State files written |
 | --- | --- | --- |
-| `rwfnestimate` | `name_header.toml` | `name.initial.wfn` (initial radial orbitals) |
-| `rangular` | `name_desc.parquet` and its header | `spin-angular.NN`, `name.rangular.log` |
-| `rmcdhf` | Same descriptor pair, `name.initial.wfn`, `spin-angular.NN` | `name.wfn` (optimized orbitals), `name.mix` (OL/EOL mixing), `name.rmcdhf.summary`, `name.rmcdhf.log` |
-| `rci` | Same descriptor pair and `name.wfn` | `name.cimix` (CI mixing), `name.cisum`, `name.cilog`, `name.rci.restart` |
+| `wfn-estimate` | `name_header.toml` | `name.initial.wfn` (initial radial orbitals) |
+| `spin-angular` | `name_desc.parquet` and its header | `spin-angular.NN`, `name.rangular.log` |
+| `mcdhf` | Same descriptor pair, `name.initial.wfn`, `spin-angular.NN` | `name.wfn` (optimized orbitals), `name.mix` (OL/EOL mixing), `name.rmcdhf.summary`, `name.rmcdhf.log` |
+| `csfs-interact` | Same descriptor pair and `name.wfn` | `name.cimix` (CI mixing), `name.cisum`, `name.cilog`, `name.rci.restart` |
 
-MPI uses the same state name for the inputs. Each `rangular_mpi` rank writes
+MPI uses the same state name for the inputs. Each `spin-angular_mpi` rank writes
 `mpi_RRR.spin-angular-index` directly in its configured scratch root, such as
-`mpi_tmp/mpi_000.spin-angular-index` for rank 0. Run `rmcdhf_mpi` with the same
+`mpi_tmp/mpi_000.spin-angular-index` for rank 0. Run `mcdhf_mpi` with the same
 basis and rank layout. For existing caches, restart files and spin-angular coefficient data, see
 [file naming and migration](docs/implemented/design-0034-cache-restart-mcp-names.md).
 The descriptor and radial files live in the permanent I/O directory, and the
@@ -198,7 +199,7 @@ per block. A blank line, a zero, or another invalid selection stops the run and
 identifies the affected block. RMCDHF includes each selected root in the shared
 orbital optimization and reads the EOL weight option when multiple roots are
 selected. For legacy diagonal-only (E)AL spin-angular coefficient data, regenerate the angular
-coefficients with the corresponding Suite `rangular` program.
+coefficients with the corresponding Suite `spin-angular` program.
 
 Spin-angular coefficient data belongs to the working directory. Finish the SCF run for a basis
 before generating another basis there, or use separate work and MPI scratch
@@ -227,8 +228,9 @@ Common output files:
 - `rdensity`: `name.mcdhf.natural-orbitals` (MCDHF) or `name.ci.natural-orbitals` (CI), with `name.density` or `name.cidensity`.
 - `isotope`: `name.mcdhf.isotope-shift` or `name.ci.isotope-shift`, with optional `name.isotope.one-body.angular.cache` and `name.isotope.two-body.angular.cache`.
 - `jj2lsj_omp`: `name.mcdhf.lsj.labels` or `name.ci.lsj.labels`.
-- `rtransition` writes `initial.final.mcdhf.transition` or `initial.final.ci.transition`,
-  with optional `.transition.lsj` reports. The phase executable adds `.phase` after `.transition`.
+- `transition` and `transition_mpi` write `initial.final.mcdhf.transition.csv` or
+  `initial.final.ci.transition.csv`. `transition_phase` writes `.transition.phase.csv`
+  with two additional signed matrix element columns.
 
 `gj_mpi` accepts a state name with `--nonci` or `--ci`. Run it from the
 calculation directory and set `suite_bin` to the absolute path of the build's

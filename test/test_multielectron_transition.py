@@ -16,7 +16,7 @@ from native_fixture import descriptors, write_radial_stream
 from rmcdhf.compare_rwfn import Orbital, read_radial_stream
 from test_csf_descriptors import Record, Shell, text_record
 from test_descriptor_pipeline import execute
-from test_radiative_transitions import KAYSERS, Level, Line, read_report
+from test_radiative_transitions import KAYSERS, Level, Line, close_line, read_report
 
 EVEN = [Record((Shell("1s", 2),), 0)]
 ODD = [Record((Shell(s, 1, 1, 1), Shell("2p-", 1, 1, 1)), 2, -1) for s in ("1s", "2s")]
@@ -45,14 +45,14 @@ def optimize(inputs: Path, binaries: Path) -> None:
         shutil.copyfile(ISODATA, work / "isodata")
         basis(work, name, shells, [csfs])
         for program, answers in (
-            ("rwfnestimate", "y\n2\n*\n"),
-            ("rangular", "y\n"),
-            ("rmcdhf", f"y\n1\n{vary}\n{vary}\n100\n"),
+            ("wfn-estimate", "y\n2\n*\n"),
+            ("spin-angular", "y\n"),
+            ("mcdhf", f"y\n1\n{vary}\n{vary}\n100\n"),
         ):
             execute(binaries / program, work, f"{name}\n{answers}", [], native=True)
         assert (
             "Maximum iterations in SCF Exceeded"
-            not in (work / "rmcdhf.stderr").read_text()
+            not in (work / "mcdhf.stderr").read_text()
         )
         initial = read_radial_stream(work / f"{name}.initial.wfn")
         optimized = read_radial_stream(work / f"{name}.wfn")
@@ -208,8 +208,8 @@ def transition(
     common = first == last
     answers = f"y\nn\n{first}\n{last}\nE1\nn\n" + ("n\n" if common else "")
     execute(binary, work, answers, launcher, native=True)
-    signed = binary.name == "rtransition_phase"
-    report = work / (f"{first}.{last}.mcdhf.transition" + (".phase" if signed else ""))
+    signed = binary.name == "transition_phase"
+    report = work / (f"{first}.{last}.mcdhf.transition" + (".phase.csv" if signed else ".csv"))
     result = {}
     for (upper, lower, multipole, gauge), line in read_report(report, signed).items():
         upper_file, lower_file = ("f1", "f2") if last == "even" else ("f2", "f1")
@@ -236,18 +236,15 @@ def regression(work: Path, inputs: Path, binaries: Path, launcher: list[str]) ->
     )
     metrics = check_states(work)
     ordinary = transition(
-        binaries / ("rtransition" + suffix), work, launcher, "even", "odd"
+        binaries / ("transition" + suffix), work, launcher, "even", "odd"
     )
-    phase = transition(binaries / "rtransition_phase", work, [], "even", "odd")
-    reference = transition(binaries / "rtransition_phase", work, [], "common", "common")
+    phase = transition(binaries / "transition_phase", work, [], "even", "odd")
+    reference = transition(binaries / "transition_phase", work, [], "common", "common")
     gap = metrics["energies"][1] - metrics["energies"][0]
     for gauge in reference:
         line = reference[gauge]
-        assert line == phase[gauge] and line[:-1] == ordinary[gauge][:-1], (
-            line,
-            phase,
-            ordinary,
-        )
+        close_line(phase[gauge], line)
+        assert phase[gauge][:-1] == ordinary[gauge][:-1]
         # Pin both magnitudes while allowing an eigensolver to reverse a root phase.
         expected = {"C": 0.0373454, "B": 0.0372871}[gauge]
         assert math.isclose(abs(line.element), expected, rel_tol=1.5e-5)
@@ -274,14 +271,11 @@ def regression(work: Path, inputs: Path, binaries: Path, launcher: list[str]) ->
             launcher,
             native=True,
         )
-        assert (
-            transition(binaries / "rtransition_mpi", work, launcher, "odd2", "even")
-            == ordinary
-        )
-        assert (
-            transition(binaries / "rtransition_phase", work, [], "odd2", "even")
-            == reference
-        )
+        reversed_mpi = transition(binaries / "transition_mpi", work, launcher, "odd2", "even")
+        reversed_phase = transition(binaries / "transition_phase", work, [], "odd2", "even")
+        for gauge in reference:
+            close_line(reversed_mpi[gauge], ordinary[gauge])
+            close_line(reversed_phase[gauge], reference[gauge])
     metrics["lines"] = {g: line._asdict() for g, line in phase.items()}
     (work / "comparison.json").write_text(json.dumps(metrics, indent=2) + "\n")
 

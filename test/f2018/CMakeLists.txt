@@ -43,19 +43,20 @@ add_test(NAME f2018_davidson_early COMMAND test.f2018_davidson early)
 add_test(NAME f2018_davidson_cluster COMMAND test.f2018_davidson cluster)
 set_tests_properties(f2018_davidson_contracts f2018_davidson_early f2018_davidson_cluster PROPERTIES TIMEOUT 30)
 # Use the production block loader and eigensolver with small storage thresholds.
-foreach(variant rci rci_mpi)
+foreach(variant csfs-interact csfs-interact_mpi)
     if(NOT TARGET ${variant})
         continue()
     endif()
-    set(app "${PROJECT_SOURCE_DIR}/src/apps/${variant}")
-    set(target test.f2018_storage_${variant})
+    get_target_property(app ${variant} SOURCE_DIR)
+    cmake_path(GET app FILENAME app_directory)
+    set(target test.f2018_storage_${app_directory})
     add_executable(${target} rci_storage.F90
         "${app}/diagonalize_hamiltonian_block.f90"
         "${app}/initialize_dense_eigenvectors.f90" "${app}/initialize_sparse_eigenvectors.f90"
         "${app}/multiply_sparse_hamiltonian.f90" "${app}/multiply_restart_hamiltonian.f90")
     set_property(TARGET ${target} PROPERTY Fortran_MODULE_DIRECTORY "${Fortran_MODULE_DIRECTORY_root}/${target}")
     target_link_libraries_Fortran(${target} PRIVATE rci_common core davidson_eigensolver grasp_shared)
-    if(variant STREQUAL "rci_mpi")
+    if(variant STREQUAL "csfs-interact_mpi")
         target_compile_definitions(${target} PRIVATE CHECK_MPI)
         target_link_libraries_Fortran(${target} PRIVATE grasp_mpi)
         foreach(ranks 1 2 4)
@@ -288,7 +289,7 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_input_precision.py
         ${CMAKE_Fortran_COMPILER} "${Fortran_MODULE_DIRECTORY_root}/grasp_shared")
     set_tests_properties(f2018_input_precision PROPERTIES TIMEOUT 60)
-    if(TARGET rmcdhf)
+    if(TARGET mcdhf)
         set(app "${PROJECT_SOURCE_DIR}/src/apps/rmcdhf")
         set(target test.mcp_io_rmcdhf)
         add_executable(${target} mcp_reader_io.F90 mcp_angular_doubles.f90

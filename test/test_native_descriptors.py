@@ -53,7 +53,7 @@ def main() -> None:
         ), result.stdout + result.stderr
         text.unlink()
         result = subprocess.run(
-            [str(binaries / "rangular"), "--csf-descriptors", str(parquet)],
+            [str(binaries / "spin-angular"), "--csf-descriptors", str(parquet)],
             cwd=root,
             input="case\ny\n",
             check=False,
@@ -68,14 +68,14 @@ def main() -> None:
         legacy_parquet = root / "csfs_descriptors.parquet"
         shutil.copyfile(parquet, legacy_parquet)
         rejected = subprocess.run(
-            [binaries / "rangular", "--csf-descriptors", str(legacy_parquet), "--header", str(header)],
+            [binaries / "spin-angular", "--csf-descriptors", str(legacy_parquet), "--header", str(header)],
             cwd=root, input="case\ny\n", capture_output=True, text=True, check=False, timeout=30,
         )
         assert rejected.returncode != 0 and "use a *_desc.parquet" in rejected.stderr, rejected
         shutil.copyfile(parquet, root / "case_descriptors.parquet")
         shutil.copyfile(header, root / "case_header.toml")
         rejected = subprocess.run(
-            [binaries / "rangular"], cwd=root, input="case\ny\n",
+            [binaries / "spin-angular"], cwd=root, input="case\ny\n",
             capture_output=True, text=True, check=False, timeout=30,
         )
         assert rejected.returncode != 0 and "case_desc.parquet" in rejected.stderr, rejected
@@ -86,7 +86,7 @@ def main() -> None:
         shutil.copyfile(root / "legacy" / "rcsf.inp", text)
         header.write_bytes(header.read_bytes() + b"\n")
         result = subprocess.run(
-            [str(binaries / "rangular"), "--csf-descriptors", str(parquet)],
+            [str(binaries / "spin-angular"), "--csf-descriptors", str(parquet)],
             cwd=root,
             input="case\ny\n",
             check=False,

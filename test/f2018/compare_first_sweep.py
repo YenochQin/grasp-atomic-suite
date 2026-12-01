@@ -93,26 +93,31 @@ def check_diagnostics(text: str) -> None:
         raise ValueError("Runtime failure diagnostic")
 
 
-def run(binary: Path, stdin: str, work: Path) -> dict[str, object]:
-    (work / f"{binary.name}.stdin").write_text(stdin)
+def executable_path(bindir: Path, program: str) -> Path:
+    current_name = {"rwfnestimate": "wfn-estimate", "rangular": "spin-angular", "rmcdhf": "mcdhf"}[program]
+    current = bindir / current_name
+    return current if current.is_file() else bindir / program
+
+
+def run(binary: Path, program: str, stdin: str, work: Path) -> dict[str, object]:
+    (work / f"{program}.stdin").write_text(stdin)
     try:
         result = subprocess.run([str(binary)], input=stdin, text=True, capture_output=True,
                                 cwd=work, env=os.environ | THREADS, timeout=90)
     except subprocess.TimeoutExpired as error:
         for name, data in (("stdout", error.stdout), ("stderr", error.stderr)):
-            (work / f"{binary.name}.{name}.log").write_bytes(data.encode() if isinstance(data, str) else data or b"")
+            (work / f"{program}.{name}.log").write_bytes(data.encode() if isinstance(data, str) else data or b"")
         raise RuntimeError(f"{binary.name} timed out: {work}") from error
     for name, data in (("stdout", result.stdout), ("stderr", result.stderr)):
-        (work / f"{binary.name}.{name}.log").write_text(data)
+        (work / f"{program}.{name}.log").write_text(data)
     for data in (result.stdout, result.stderr):
         check_diagnostics(data)
     if result.returncode:
         raise RuntimeError(f"{binary.name} exited {result.returncode}: {work}")
     combined = result.stdout + result.stderr
-    program = binary.name.upper()
-    if f"{program}: Execution complete." not in combined:
+    if f"{program.upper()}: Execution complete." not in combined:
         raise ValueError(f"{binary.name}: missing completion marker")
-    if binary.name == "rmcdhf":
+    if program == "rmcdhf":
         if re.findall(r"Iteration number\s+(\d+)", combined) != ["1"]:
             raise ValueError("Expected exactly one SCF iteration")
         if combined.count("Maximum iterations in SCF Exceeded.") != 1:
@@ -174,7 +179,7 @@ def exercise(bindir: Path, solver: str, work: Path, inputs: Path, input_hashes: 
         shutil.copyfile(inputs / name, work / name)
     runs = {}
     for binary, stdin in (("rwfnestimate", "sweep\ny\n2\n*\n"), ("rangular", "sweep\ny\n"), (solver, solver_inputs(1))):
-        runs[binary] = run(bindir / binary, stdin, work)
+        runs[binary] = run(executable_path(bindir, binary), binary, stdin, work)
     binaries = check_binary_files(work)
     texts = {}
     for name in sorted(NATIVE_TEXT_FILES):
@@ -218,7 +223,7 @@ def main() -> int:
             "sweep.c": sha256(CSF.encode()), "scf_stdin": sha256(solver_inputs(1).encode())
         }
         report["executables"] = {
-            side: {name: sha256((bindir/name).read_bytes()) for name in ["rwfnestimate", "rangular", *args.solvers]}
+            side: {name: sha256(executable_path(bindir, name).read_bytes()) for name in ["rwfnestimate", "rangular", *args.solvers]}
             for side, bindir in (("reference", reference), ("candidate", candidate))}
         for solver in args.solvers:
             old = exercise(reference, solver, output / solver / "reference", inputs, input_hashes)

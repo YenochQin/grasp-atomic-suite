@@ -81,10 +81,10 @@ Zn I AS2 已完成目标 XFS 的矩阵分段及逐轮页驻留诊断。Cd I 已�
 回归还覆盖空 rank、空通道、跨段组、超过 32 位的文件位置、64 位稀疏统计、基组和分片身份不匹配、
 截断，以及同一 rank 内贡献位置落入相邻列时的拒绝行为。
 
-复跑需要启用 MPI 和 `GRASP_BUILD_SERIAL_APPS=ON`（夹具用 `rwfnestimate` 生成初始轨道），并提供支持 V3 的
+复跑需要启用 MPI 和 `GRASP_BUILD_SERIAL_APPS=ON`（夹具用 `wfn-estimate` 生成初始轨道），并提供支持 V3 的
 `RCSFS_TEST_CLI`。在已配置的构建中运行以下命令。[回归入口](../../test/test_rmcdhf_mcp_paths.py)
 
 ```fish
-cmake --build ../temp/tests/suite-gf16-debug --target rwfnestimate rangular_mpi rmcdhf_mpi test.indexed_mcp
+cmake --build ../temp/tests/suite-gf16-debug --target wfn-estimate spin-angular_mpi mcdhf_mpi test.indexed_mcp
 ctest --test-dir ../temp/tests/suite-gf16-debug -R '^rmcdhf_mcp_paths$' --output-on-failure --no-tests=error
 ```

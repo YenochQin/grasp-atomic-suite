@@ -1,17 +1,18 @@
-# rtransition_mpi：并行辐射跃迁
+# transition_mpi：并行辐射跃迁
 
-`rtransition_mpi` 将角系数和跃迁振幅计算分配给多个 MPI 进程，给出电、磁多极跃迁的
+`transition_mpi` 将角系数和跃迁振幅计算分配给多个 MPI 进程，给出电、磁多极跃迁的
 能量、跃迁率、振子强度和线强度。
 
 程序读取 `isodata`、初态和末态的描述符文件对，以及 `biorth/<初态>/<末态>/<mcdhf|ci>/` 中的两侧轨道和混合流。同态时直接读取原始 `.wfn` 与 `.mix` 或 `.cimix`。
-`A.B.mcdhf.transition` 和 `A.B.ci.transition` 分别保存两种来源的主报告。两侧标签可用时另写对应的 `.transition.lsj`。共享报告由 rank 0 写入启动目录。 [路径与校验规则](../../../docs/reviews/evidence-0033-output-file-formats.md#有序态对交接与跃迁报告)
+rank 0 在启动目录生成唯一的跃迁参数文件 `A.B.mcdhf.transition.csv` 或 `A.B.ci.transition.csv`。
+[常规跃迁表格式](../rtransition/README.md#跃迁-csv) · [路径与校验规则](../../../docs/reviews/evidence-0033-output-file-formats.md#有序态对交接与跃迁报告)
 
 [并行双正交变换程序](../biorthtransform_mpi/README.md) · [串行跃迁程序](../rtransition/README.md)
 
 ## 计算流程
 
 1. 广播初末态、CI 模式与多极设置，协调基组合并。各 rank 关联自己的角记录，使用同一频率和径向网格获得单电子径向矩阵元。[MPI 主程序](rtransition_mpi_main.f90) · [多极径向内核](../../lib/transition_common/single_particle_transition_element.f90)
-2. 局部角系数与各态混合系数及径向积分收缩，形成电跃迁两个规范或磁跃迁振幅的局部和。程序在对振幅平方前对各 rank 求和，rank 0 用总振幅计算线强和跃迁率。[振幅归约](calculate_oscillator_strengths.f90) · [辐射参数](write_transition_probability.f90)
+2. 局部角系数与各态混合系数及径向积分收缩，形成电跃迁两个规范或磁跃迁振幅的局部和。程序在对振幅平方前对各 rank 求和，rank 0 用总振幅计算线强和跃迁率。[MPI 振幅归约](rtransition_mpi_main.f90) · [辐射参数](../../lib/transition_common/radiative_line_strengths.f90)
 
 ## 逐文件计算与数据流程
 
@@ -21,9 +22,7 @@
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`load_final_lsj_labels.f90`](../../lib/transition_common/load_final_lsj_labels.f90) | 将末态 LSJ 标签文件的标签和级记录装入末态标签数组，供配对时使用。 |
 | [`load_final_transition_basis.f90`](load_final_transition_basis.f90) | 加载末态描述符，保存电子数、闭核、块前缀和轨道编码。安装用于合并的另一套 CSF 数据。 |
-| [`load_initial_lsj_labels.f90`](../../lib/transition_common/load_initial_lsj_labels.f90) | 打开初态 LSJ 标签文件并读入根编号、LSJ 标签和相关能量字段，供可选谱线输出匹配。 |
 | [`load_initial_transition_basis.f90`](load_initial_transition_basis.f90) | 加载初态描述符，保存其闭核、块前缀、轨道、占据和累计耦合数组，以便载入另一态后仍能访问原始 CSF。 |
 | [`map_merged_orbitals.f90`](../../lib/transition_common/map_merged_orbitals.f90) | 对合并后的轨道表逐项匹配原初、末态轨道，建立公共索引到两套径向数组槽位的映射。 |
 | [`merge_transition_basis_records.f90`](merge_transition_basis_records.f90) | 调用共享基组合并器，在内存中统一轨道、重映射占据与耦合。无法合并时打印两态名和错误原因并终止。 |
@@ -33,15 +32,15 @@
 | [`read_multipole_options.f90`](read_multipole_options.f90) | 把 `E1`、`M2` 等词元解析成同时编码阶数和宇称的整数，拒绝不可识别的输入，并读取 M1/E2 是否限于异 $J$ 态。 |
 | [`mpi_calculation_state.f90`](../../lib/mpi/mpi_calculation_state.f90) | 读取初态与末态状态名，按顺序交给文件加载和跨态输出路径解析。 |
 | [`read_transition_mixing_coefficients.f90`](../../lib/transition_common/read_transition_mixing_coefficients.f90) | 读取已定位的初、末态混合块，分别提取各级编号、对称性、平均能量、本征值和 CSF 向量。 |
-| [`read_transition_options.f90`](read_transition_options.f90) | 设置核和径向网格、选择电／磁多极、能量单位、阈值和输出模式，装入两态双正交轨道并检查跨态径向重叠。 |
-| [`rtransition_mpi_main.f90`](rtransition_mpi_main.f90) | 由 rank 0 取得状态名和设置并广播，准备初末基组与轨道，各 rank 在本地临时目录处理角数据。归约跃迁振幅后由 rank 0 在启动目录写报告。 |
+| [`read_transition_options.f90`](read_transition_options.f90) | 设置核和径向网格，选择电／磁多极，装入两态双正交轨道并检查跨态径向重叠。 |
+| [`rtransition_mpi_main.f90`](rtransition_mpi_main.f90) | 由 rank 0 取得状态名和设置并广播，准备初末基组与轨道，各 rank 在本地临时目录处理角数据。归约跃迁振幅后由 rank 0 在启动目录写 CSV。 |
 
 ### 矩阵与角向系数
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`sort_transition_angular_coefficients.f90`](../../lib/transition_common/sort_transition_angular_coefficients.f90) | 生成排序索引和各积分标签的起止位置，对相同初末轨道对归组，保存每组的 CSF 对与角因子记录。 |
-| [`write_transition_angular_coefficients.f90`](write_transition_angular_coefficients.f90) | 遍历指定初末对称块的 CSF 对，按所选多极的秩、宇称生成单电子张量角系数。按打包轨道对排序保存供积分收缩。 |
+| [`transition_angular_generation.f90`](../../lib/transition_common/transition_angular_generation.f90) | 遍历指定初末对称块的 CSF 对，按所选多极的秩、宇称生成单电子张量角系数。按打包轨道对排序保存供积分收缩。 |
 
 ### 径向积分与轨道
 
@@ -55,20 +54,18 @@
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`calculate_oscillator_strengths.f90`](calculate_oscillator_strengths.f90) | 逐多极将局部角数据与同一对能级的径向积分、混合向量收缩，分别对 Coulomb／磁振幅和 Babushkin 振幅求和。由 rank 0 使用归约后的振幅写物理结果。 |
-| [`write_transition_csf_weights.f90`](write_transition_csf_weights.f90) | 按轨道积分分组求单电子径向矩阵元，把每条角系数乘以初、末态相应 CSF 混合系数的乘积，累加到级间振幅，按需打印主要贡献。 |
+| [`transition_strengths.f90`](../../lib/transition_common/transition_strengths.f90) | 遍历多极和初末态对称块，读取两侧混合系数及角记录。 |
+| [`transition_level_pairs.f90`](../../lib/transition_common/transition_level_pairs.f90) | 应用能级选择规则，恢复块偏移求能级差并收缩振幅。MPI 在此归约振幅，由根进程生成谱线。 |
+| [`transition_csf_contraction.f90`](../../lib/transition_common/transition_csf_contraction.f90) | 按轨道积分分组求单电子径向矩阵元，把每条角系数乘以初、末态相应 CSF 混合系数的乘积，累加到级间振幅，按需打印主要贡献。 |
 
 ### 存储与输出
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`check_transition_mixing_coefficients.f90`](../../lib/transition_common/check_transition_mixing_coefficients.f90) | 将已读进的两态维数、恢复偏移后的本征值、级和 CSF 系数完整打印供诊断。 |
-| [`open_transition_angular_cache.f90`](open_transition_angular_cache.f90) | 核对块头和末尾完成记录中的初末态描述符摘要、多极代码、J 筛选及进程布局。旧格式、截断或身份不符的角缓存会重算。[共享格式](../../lib/transition_common/transition_angular_cache.f90) |
-| [`read_transition_angular_coefficients.f90`](read_transition_angular_coefficients.f90) | 读取指定块／多极的积分数、打包轨道对、每组的贡献边界及系数，检查并扩充工作数组后交给振幅计算。 |
-| [`transition_input_summary.f90`](../../lib/transition_common/transition_input_summary.f90) | 由初、末态名及混合来源构造并打开跃迁报告，启用标签时建立对应的 LSJ 报告。 |
-| [`transition_lsj_probability.f90`](../../lib/transition_common/transition_lsj_probability.f90) | 把级编号映射为初末 LSJ 标签，配合频率或波长及两规范的强度，写出可选的带标签谱线记录。 |
-| [`write_transition_level_energies.f90`](write_transition_level_energies.f90) | 把本征值加回块平均位移后列出两态各级总能量，按 Hartree、cm⁻¹ 与 eV 生成可比较的能级数据。 |
-| [`write_transition_probability.f90`](write_transition_probability.f90) | 把振幅平方并乘频率、角动量简并度及单位因子，生成 Einstein `A`、加权振子强度 `gf` 和线强度。按能量差确定上、下能级顺序并累计各规范总概率。 |
+| [`transition_angular_cache.f90`](../../lib/transition_common/transition_angular_cache.f90) | 核对块头和末尾完成记录中的初末态描述符摘要、多极代码、J 筛选及进程布局。旧格式、截断或身份不符的角缓存会重算。 |
+| [`radiative_line_strengths.f90`](../../lib/transition_common/radiative_line_strengths.f90) | 按多极阶、频率和上下能级简并度计算各规范的 A、gf 与 S，并应用跃迁率阈值。 |
+| [`transition_line_report.f90`](../../lib/transition_common/transition_line_report.f90) | 按发射方向写 CSV。相位入口在表尾记录带符号矩阵元。 |
 
 ### 支持例程
 

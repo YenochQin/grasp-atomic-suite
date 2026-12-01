@@ -1,4 +1,4 @@
-EXE=rci_mpi
+EXE=csfs-interact_mpi
 LIBRARIES="rci_common grasp_mpi spin_angular breit_angular_support davidson_eigensolver core grasp_shared"
 LAPACK=true
 ISMPI=true

@@ -36,7 +36,7 @@ Suite 的 Rust reader，运行时直接读取 Parquet 和 TOML。[构建依赖](
 这些选项。`--serial` 继续兼容；直接调用 CMake 时仍需设置
 `-DGRASP_BUILD_SERIAL_APPS=ON`。
 
-生产串行 rangular 构建，使用新目录：
+在新目录构建串行 `spin-angular`：
 
 ```fish
 set -gx FC (command -v gfortran)
@@ -45,7 +45,7 @@ $FC -dumpfullversion
     --profile f2018-release --build-dir build-rangular-production \
     -DGRASP_JJ2LSJ_OPENMP=OFF
 cmake --build build-rangular-production \
-    --target rangular csf_descriptor_verify -j4
+    --target spin-angular csf_descriptor_verify -j4
 ```
 
 检查配置可用 `--debug --profile f2018-check`，优化诊断配置用 `--profile f2018-audit`。

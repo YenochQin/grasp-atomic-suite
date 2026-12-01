@@ -20,6 +20,7 @@
         "f2018_isodata_input",
         "f2018_strict_warning_boundaries",
         "shared_grid_capacity",
+        "transition_rate_cutoff",
         "rdensity_natural_orbitals",
         "grasp_grid_patcher",
         "f2018_rmcdhf_provenance",
@@ -74,14 +75,14 @@
         "hyperfine",
         "rdensity",
         "isotope",
-        "rwfnestimate",
-        "rangular",
+        "wfn-estimate",
+        "spin-angular",
         "csf_descriptor_verify",
-        "rci",
+        "csfs-interact",
         "biorthtransform",
-        "rtransition",
-        "rtransition_phase",
-        "rmcdhf"
+        "transition",
+        "transition_phase",
+        "mcdhf"
       ],
       "tests": [
         "biorthogonal_states_serial",
@@ -116,11 +117,11 @@
         "hyperfine_mpi",
         "rdensity_mpi",
         "isotope_mpi",
-        "rangular_mpi",
-        "rci_mpi",
+        "spin-angular_mpi",
+        "csfs-interact_mpi",
         "biorthtransform_mpi",
-        "rtransition_mpi",
-        "rmcdhf_mpi"
+        "transition_mpi",
+        "mcdhf_mpi"
       ],
       "tests": [
         "biorthogonal_states_mpi",

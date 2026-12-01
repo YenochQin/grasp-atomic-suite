@@ -1,4 +1,5 @@
 add_library(transition_serial STATIC
+    transition_serial_driver.f90
     calculate_biorthogonal_overlap.f90
     load_final_transition_basis.f90
     load_initial_transition_basis.f90
@@ -10,7 +11,6 @@ add_library(transition_serial STATIC
     read_transition_options.f90
     write_transition_angular_coefficients.f90
     write_transition_csf_weights.f90
-    write_transition_level_energies.f90
 )
 target_link_libraries_Fortran(transition_serial PUBLIC transition_common spin_angular breit_angular_support core grasp_shared)
 install_transition_libraries(transition_serial transition_common)

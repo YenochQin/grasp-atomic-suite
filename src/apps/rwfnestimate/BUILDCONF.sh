@@ -1,4 +1,4 @@
-EXE=rwfnestimate
+EXE=wfn-estimate
 LIBRARIES="spin_angular core grasp_shared"
 LAPACK=true
 FILES="

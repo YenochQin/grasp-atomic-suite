@@ -12,7 +12,7 @@ module calculation_state_files
     public :: named_angular_output, spin_angular_input_prefix
     public :: orbital_input_path, mixing_input_path, ci_mixing_suffix
     public :: natural_orbital_path, isotope_shift_report_path, isotope_shift_input_path
-    public :: lsj_output_stem, lsj_label_path, lsj_label_input_path, transition_report_path
+    public :: lsj_output_stem, lsj_label_path, lsj_label_input_path, transition_csv_path
     public :: descriptor_input_path, descriptor_path
     public :: rci_restart_path
     public :: check_orbital_output
@@ -134,15 +134,15 @@ contains
         call use_legacy_path_if_missing(path, trim(name)//".lsj.lbl")
     end function lsj_label_input_path
 
-    function transition_report_path(initial_state, final_state, from_ci, with_lsj, with_phase) result(path)
+    function transition_csv_path(initial_state, final_state, from_ci, with_phase) result(path)
         character(*), intent(in) :: initial_state, final_state
-        logical, intent(in) :: from_ci, with_lsj, with_phase
+        logical, intent(in) :: from_ci, with_phase
         character(:), allocatable :: path
 
         path = source_report_stem(trim(initial_state)//"."//trim(final_state), from_ci)//".transition"
         if (with_phase) path = path//".phase"
-        if (with_lsj) path = path//".lsj"
-    end function transition_report_path
+        path = path//".csv"
+    end function transition_csv_path
 
     function source_report_stem(name, from_ci) result(stem)
         character(*), intent(in) :: name

@@ -49,16 +49,16 @@ reader 源码已内置于本仓库，随 suite 编译为 `build/lib/libcsf_descr
 
 ## 主要程序
 
-| 程序 | 源码目录 | CMake 目标 | 说明 |
+| 程序 | 源码目录 | CMake 目标及可执行文件 | 说明 |
 | --- | --- | --- | --- |
-| 普通 GRASP 计算链 | `src/apps/rangular*`、`rwfnestimate`、`rci*`、`biorthtransform*`、`rtransition*` | `rangular{,_mpi}`、`rwfnestimate`、`rci{,_mpi}`、`biorthtransform{,_mpi}`、`rtransition{,_phase,_mpi}` | 十个目标复用 Suite 共享库与集中容量参数。[导入记录](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md) |
+| 普通 GRASP 计算链 | `src/apps/rangular*`、`rwfnestimate`、`rci*`、`biorthtransform*`、`rtransition*` | `spin-angular{,_mpi}`、`wfn-estimate`、`csfs-interact{,_mpi}`、`biorthtransform{,_mpi}`、`transition{,_phase,_mpi}` | 十个目标复用 Suite 共享库与集中容量参数。[导入记录](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md) |
 | `jj2lsj_omp` | `src/apps/jj2lsj` | `jj2lsj_omp` | 普通 CSF 的 OpenMP jj–LS 转换，按 LS 行并行并保留原截断顺序；见[构建、运行和验证说明](docs/implemented/design-0028-jj2lsj-openmp.md)。 |
 | `rlevels` | `src/apps/rlevels` | 从 RMCDHF `.mix` 和 RCI `.cimix` 生成能级表，可附加 `jj2lsj` 标签。见[用法和输出格式](docs/implemented/design-0025-rlevels.md)。 |
 | `gj` | `src/apps/gj` | `gj`, `gj_mpi` | 从 RHFS 计算链路中拆出的 Landé `g_J` 因子程序，读取 `isodata`、该状态的 CSF 描述符文件对、`name.mix/name.cimix`、`name.wfn`，输出 `name.gj/name.cigj`。 |
 | `hyperfine` | `src/apps/hyperfine` | `hyperfine`, `hyperfine_mpi` | 相对论超精细结构程序，计算超精细常数和相关矩阵元，输出 `name.hyperfine/name.cihyperfine` 与 `name.hyperfine.off-diagonal/name.cihyperfine.off-diagonal`。 |
 | `rdensity` | `src/apps/rdensity` | `rdensity`、`rdensity_mpi` | 径向电子密度与按 `2J+1` 平均的自然轨道，详见[迁移与验证说明](docs/implemented/design-0026-rdensity-mpi.md)。 |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | 相对论同位素位移程序，计算正常质量位移、特殊质量位移和场位移电子因子，按混合系数来源输出电子因子报告及中间角向数据。 |
-| 原版 RMCDHF | `src/apps/rmcdhf`、`src/apps/rmcdhf_mpi` | `rmcdhf`、`rmcdhf_mpi` | Suite 开发与验收覆盖的串行和 MPI 求解器。见[求解流程及来源](docs/implemented/design-0019-rmcdhf-flow-and-state.md)。 |
+| 原版 RMCDHF | `src/apps/rmcdhf`、`src/apps/rmcdhf_mpi` | `mcdhf`、`mcdhf_mpi` | Suite 开发与验收覆盖的串行和 MPI 求解器。见[求解流程及来源](docs/implemented/design-0019-rmcdhf-flow-and-state.md)。 |
 
 已否决的 strict/diag 独立求解器及专用测试、运行入口均已[移除](docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md)。
 
@@ -94,7 +94,8 @@ Cargo 始终使用 `--locked`，默认允许下载缺失的依赖。设置
 默认安装前缀为 `<build>/install`；可用 `--prefix PATH` 或 `-DCMAKE_INSTALL_PREFIX=PATH` 指定独立位置。
 普通构建不安装，也不覆盖源码 `bin/`。
 
-`configure.sh` 默认传入 `-DGRASP_ENABLE_MPI=ON`。如果检测到 MPI Fortran，安装后会得到 `bin/gj_mpi`、`bin/hyperfine_mpi`、`bin/isotope_mpi`、`bin/rmcdhf_mpi` 以及对应库文件。
+`configure.sh` 默认传入 `-DGRASP_ENABLE_MPI=ON`。如果检测到 MPI Fortran，安装后会得到 `bin/gj_mpi`、`bin/hyperfine_mpi`、`bin/isotope_mpi`、`bin/mcdhf_mpi` 以及对应库文件。
+旧命令及对应的 CMake 目标见[程序命名说明](docs/implemented/design-0005-program-naming.md)。
 
 以下命令同时构建串行和 MPI 版 RMCDHF 及性质计算程序。
 
@@ -163,20 +164,20 @@ CMake 会自动查找 BLAS/LAPACK，并要求 GNU Fortran 15 或更新版本。
 
 所有应用在交互读取状态名时都显示 `Name of state:`。双正交变换和跃迁程序分别标明初态与末态，FICAL 分别标明上态与下态。MPI 版本仅由 rank 0 询问。支持命令行状态名的程序可直接传入状态名。[公共状态输入实现](src/lib/core/calculation_state_files.f90)
 
-在计算目录依次执行 `rwfnestimate`、`rangular`、`rmcdhf`，在每步的 `Name of state:` 提示输入相同状态名，例如 `Zn_odd_AS1`。第一步直接读取 `Zn_odd_AS1_header.toml`，后续步骤沿用同一前缀，计算文件在各步间直接交接。
+在计算目录依次执行 `wfn-estimate`、`spin-angular`、`mcdhf`，在每步的 `Name of state:` 提示输入相同状态名，例如 `Zn_odd_AS1`。第一步直接读取 `Zn_odd_AS1_header.toml`，后续步骤沿用同一前缀，计算文件在各步间直接交接。
 
 | 步骤 | 按状态名读取 | 按状态名写出 |
 | --- | --- | --- |
-| `rwfnestimate` | `name_header.toml` | 初猜轨道 `name.initial.wfn` |
-| `rangular` | `name_desc.parquet` 和配套头文件 | 角系数 `spin-angular.NN`、`name.rangular.log` |
-| `rmcdhf` | 同一描述符文件对、初猜轨道和自旋角系数 | 优化轨道 `name.wfn`、OL/EOL 混合系数 `name.mix`、`name.rmcdhf.summary`、`name.rmcdhf.log` |
-| `rci` | 同一描述符文件对和 `name.wfn` | CI 混合系数 `name.cimix`、`name.cisum`、`name.cilog`、`name.rci.restart` |
+| `wfn-estimate` | `name_header.toml` | 初猜轨道 `name.initial.wfn` |
+| `spin-angular` | `name_desc.parquet` 和配套头文件 | 角系数 `spin-angular.NN`、`name.rangular.log` |
+| `mcdhf` | 同一描述符文件对、初猜轨道和自旋角系数 | 优化轨道 `name.wfn`、OL/EOL 混合系数 `name.mix`、`name.rmcdhf.summary`、`name.rmcdhf.log` |
+| `csfs-interact` | 同一描述符文件对和 `name.wfn` | CI 混合系数 `name.cimix`、`name.cisum`、`name.cilog`、`name.rci.restart` |
 
-MPI 版本由 rank 0 询问状态名。`rangular_mpi` 直接在对应 rank 的临时根目录写入 `mpi_RRR.spin-angular-index`，例如 `mpi_tmp/mpi_000.spin-angular-index`。随后用相同基组和 rank 布局运行 `rmcdhf_mpi`。旧文件的复用和恢复方式见[命名迁移](docs/implemented/design-0034-cache-restart-mcp-names.md)。描述符和轨道位于永久 I/O 目录，角系数程序和 SCF 的日志位于启动目录。`isodata` 提供计算目录共用的核与同位素数据。`rci` 沿用先询问默认设置、再询问状态名的顺序。供 `gj` 等性质程序使用的状态名应控制在 23 个字符以内。[MPI 自旋角系数格式和验收](docs/implemented/design-0020-rmcdhf-mcp-io.md)
+MPI 版本由 rank 0 询问状态名。`spin-angular_mpi` 直接在对应 rank 的临时根目录写入 `mpi_RRR.spin-angular-index`，例如 `mpi_tmp/mpi_000.spin-angular-index`。随后用相同基组和 rank 布局运行 `mcdhf_mpi`。旧文件的复用和恢复方式见[命名迁移](docs/implemented/design-0034-cache-restart-mcp-names.md)。描述符和轨道位于永久 I/O 目录，角系数程序和 SCF 的日志位于启动目录。`isodata` 提供计算目录共用的核与同位素数据。`csfs-interact` 沿用先询问默认设置、再询问状态名的顺序。供 `gj` 等性质程序使用的状态名应控制在 23 个字符以内。[MPI 自旋角系数格式和验收](docs/implemented/design-0020-rmcdhf-mcp-io.md)
 
 Suite 的 RMCDHF 通过 `isodata` 初始化核库仑势。旧的 `npol.inp` 对计算已无影响。
 
-RMCDHF 和 RCI 的串行与 MPI 版本都要求为 CSF 基组中的每个 `J/Parity` 块选择至少一个有效 ASF 根。每块输入一行根编号。空行、`0` 或其他无效选择会终止运行并指出对应的块。RMCDHF 将选中的各根纳入共同的轨道优化。选择多个根时，还需输入 EOL 权重选项。旧的仅对角 (E)AL 自旋角系数数据需要用 Suite 对应的 `rangular` 程序重新生成角系数。
+RMCDHF 和 RCI 的串行与 MPI 版本都要求为 CSF 基组中的每个 `J/Parity` 块选择至少一个有效 ASF 根。每块输入一行根编号。空行、`0` 或其他无效选择会终止运行并指出对应的块。RMCDHF 将选中的各根纳入共同的轨道优化。选择多个根时，还需输入 EOL 权重选项。旧的仅对角 (E)AL 自旋角系数数据需要用 Suite 对应的 `spin-angular` 程序重新生成角系数。
 
 每个工作目录共用一套自旋角系数。应先完成本基组的 RMCDHF，再在同一目录为下一基组生成角系数。并行计算不同基组时，分别使用独立的工作目录和 MPI scratch 目录。下游程序读取 `.wfn` 轨道文件、`.mix` 的 RMCDHF 系数或 `.cimix` 的 RCI 系数。
 
@@ -198,7 +199,8 @@ RMCDHF 和 RCI 的串行与 MPI 版本都要求为 CSF 基组中的每个 `J/Par
 - `rdensity` 写 `name.mcdhf.natural-orbitals`（MCDHF）或 `name.ci.natural-orbitals`（CI），另写 `name.density` 或 `name.cidensity`。
 - `jj2lsj_omp`：`name.mcdhf.lsj.labels` 或 `name.ci.lsj.labels`。
 - `isotope`：`name.mcdhf.isotope-shift` 或 `name.ci.isotope-shift`，并可能生成 `name.isotope.one-body.angular.cache` 和 `name.isotope.two-body.angular.cache`。
-- `rtransition` 写 `初态.末态.mcdhf.transition` 或 `初态.末态.ci.transition`，有标签时另写 `.transition.lsj`，相位版在 `.transition` 后加 `.phase`。
+- `transition` 和 `transition_mpi` 写 `初态.末态.mcdhf.transition.csv` 或 `初态.末态.ci.transition.csv`。
+  `transition_phase` 写 `.transition.phase.csv`，增加两列带符号矩阵元。
 
 `gj_mpi` 接受状态名和 `--nonci` 或 `--ci`。从计算目录运行，并将
 `suite_bin` 设为构建目录下 `bin` 的绝对路径。CI 模式读取 `name.cimix`。

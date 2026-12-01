@@ -1,6 +1,6 @@
-# rmcdhf_mpi：并行 MCDHF
+# mcdhf_mpi：并行 MCDHF
 
-`rmcdhf_mpi` 将 MCDHF 哈密顿量和轨道方程的计算分配给多个 MPI 进程。
+`mcdhf_mpi` 将 MCDHF 哈密顿量和轨道方程的计算分配给多个 MPI 进程。
 每个 rank 在迭代中从磁盘读取自己的自旋角系数通道。
 
 使用与 `rangular_mpi` 相同的基组、进程数和临时目录布局，并在永久 I/O 目录提供

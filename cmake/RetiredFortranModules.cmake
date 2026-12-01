@@ -8,11 +8,16 @@ function(retire_fortran_modules former_targets)
     endforeach()
 endfunction()
 
-function(retire_moved_lsj_modules)
+function(retire_transition_text_modules)
     retire_fortran_modules("rtransition;rtransition_phase;transition_serial;rtransition_mpi"
         load_final_lsj_labels_interface load_initial_lsj_labels_interface write_lsj_transition_probability_interface
     )
-    retire_fortran_modules("transition_common" write_lsj_transition_probability_interface)
+    retire_fortran_modules("transition_common"
+        write_lsj_transition_probability_interface load_final_lsj_labels_interface load_initial_lsj_labels_interface
+        transition_input_summary transition_lsj_label_reader transition_lsj_labels transition_lsj_probability
+        transition_spectral_format
+    )
+    retire_fortran_modules("transition_serial" write_transition_level_energies_interface)
 endfunction()
 
 # Plan 0007, step 3.
@@ -40,6 +45,7 @@ retire_fortran_modules("rangular;rangular_mpi;rtransition;rtransition_mpi"
     write_input_summary_interface
 )
 retire_fortran_modules("rtransition;rtransition_mpi;rtransition_phase"
+    write_transition_probability_interface
     build_transition_bessel_functions_interface check_transition_mixing_coefficients_interface
     map_merged_orbitals_interface read_transition_mixing_coefficients_interface
     resize_transition_coefficient_arrays_interface resize_transition_integral_arrays_interface
@@ -49,6 +55,7 @@ retire_fortran_modules("rtransition;rtransition_mpi;rtransition_phase"
     single_particle_transition_element_interface
 )
 retire_fortran_modules("rtransition;rtransition_phase"
+    calculate_oscillator_strengths_interface write_input_summary_interface
     calculate_biorthogonal_overlap_interface load_final_transition_basis_interface load_initial_transition_basis_interface
     merge_transition_basis_records_interface merge_transition_csf_bases_interface
     open_transition_angular_cache_interface read_final_radial_wavefunctions_interface
@@ -108,5 +115,8 @@ retire_fortran_modules("biorthtransform;biorthtransform_mpi"
     read_final_radial_wavefunctions_interface read_initial_radial_wavefunctions_interface sort_biorthogonal_mcp_interface
 )
 retire_fortran_modules("rtransition_mpi"
+    calculate_oscillator_strengths_interface open_transition_angular_cache_interface
+    read_transition_angular_coefficients_interface write_transition_angular_coefficients_interface
+    write_transition_csf_weights_interface write_transition_level_energies_interface
     read_final_radial_wavefunctions_interface read_initial_radial_wavefunctions_interface sort_transition_angular_coefficients_interface
 )

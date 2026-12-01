@@ -1,4 +1,4 @@
-add_executable(rci_mpi
+add_executable(csfs-interact_mpi
     multiply_sparse_hamiltonian.f90
     tabulate_breit_integrals_1_mpi.f90
     tabulate_breit_integrals_2_mpi.f90
@@ -21,6 +21,6 @@ add_executable(rci_mpi
     solve_hamiltonian_blocks.f90
     rci_mpi_main.f90
 )
-target_sources(rci_mpi PRIVATE $<TARGET_OBJECTS:rci_breit_collector>)
-target_link_libraries_Fortran(rci_mpi PUBLIC rci_common grasp_mpi spin_angular breit_angular_support davidson_eigensolver core grasp_shared)
-install(TARGETS rci_mpi DESTINATION bin/)
+target_sources(csfs-interact_mpi PRIVATE $<TARGET_OBJECTS:rci_breit_collector>)
+target_link_libraries_Fortran(csfs-interact_mpi PUBLIC rci_common grasp_mpi spin_angular breit_angular_support davidson_eigensolver core grasp_shared)
+install(TARGETS csfs-interact_mpi DESTINATION bin/)

@@ -1,5 +1,5 @@
 APP_NAME = rwfnestimate
-EXE = $(GRASP)/bin/$(APP_NAME)
+EXE = $(GRASP)/bin/wfn-estimate
 APP_LIBRARIES = spin_angular breit_angular_support core grasp_shared
 APP_FC = $(FC)
 APP_FFLAGS = $(FC_FLAGS)
