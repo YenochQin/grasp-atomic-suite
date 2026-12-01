@@ -61,9 +61,20 @@ def read_snapshot(path: Path) -> dict:
     return snapshot
 
 
+def current_source_path(root: Path, recorded_path: str) -> Path:
+    """Locate a source recorded under an earlier Suite directory name."""
+    path = Path(recorded_path)
+    directories = {
+        Path("src/apps/rmcdhf"): Path("src/apps/mcdhf"),
+        Path("src/apps/rmcdhf_mpi"): Path("src/apps/mcdhf_mpi"),
+        Path("src/lib/rmcdhf_common"): Path("src/lib/mcdhf_common"),
+    }
+    return root / directories.get(path.parent, path.parent) / path.name
+
+
 def suite_source_path(root: Path, upstream_path: str, renamed_paths: dict[str, str]) -> Path:
     # Historical snapshot keys keep the original source directory and filenames.
-    return root / renamed_paths.get(upstream_path, upstream_path.replace("src/appl/", "src/apps/", 1))
+    return current_source_path(root, renamed_paths.get(upstream_path, upstream_path.replace("src/appl/", "src/apps/", 1)))
 
 
 def reverse_reviewed_edits(text: str, path: Path, edits: list[dict[str, str | int]]) -> str:
@@ -297,7 +308,7 @@ def main(root: Path) -> None:
     for name, record in migration["removed"].items():
         assert name in expected
         assert record["before_suite_sha256"] == reviewed_fortran[name]["after_suite_sha256"]
-        assert not (root / name).exists(), f"Retired text loader restored: {name}"
+        assert not current_source_path(root, name).exists(), f"Retired text loader restored: {name}"
         del expected[name]
     for name, record in migration["files"].items():
         assert name in expected
@@ -477,7 +488,7 @@ def main(root: Path) -> None:
             f"Audited names snapshot has a different predecessor: {name}"
         if "suite_path" in record:
             former = suite_source_path(root, name, renamed_paths)
-            updated = root / record["suite_path"]
+            updated = current_source_path(root, record["suite_path"])
             assert former.parent == updated.parent and former.suffix == updated.suffix == ".f90", record["suite_path"]
             renamed_paths[name] = record["suite_path"]
     reviewed_migration |= audited_names["files"]
@@ -525,7 +536,7 @@ def main(root: Path) -> None:
     assert shared["schema_version"] == 1
     assert shared["previous_manifest_sha256"] == hashlib.sha256((root / predecessor).read_bytes()).hexdigest()
     previous = reviewed_files | reviewed_migration
-    shared_folder = root / "src/lib/rmcdhf_common"
+    shared_folder = root / "src/lib/mcdhf_common"
     shared_paths = set()
     for name, record in shared["files"].items():
         assert name in expected and name in previous
@@ -533,7 +544,7 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == previous[name]["after_suite_sha256"], name
         if "suite_path" in record:
             former = suite_source_path(root, name, renamed_paths)
-            updated = root / record["suite_path"]
+            updated = current_source_path(root, record["suite_path"])
             assert not former.exists(), f"Duplicate ordinary RMCDHF implementation: {former}"
             assert updated.parent == shared_folder and former.suffix == updated.suffix == ".f90"
             renamed_paths[name] = record["suite_path"]
@@ -615,9 +626,22 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= executable_names["files"]
 
+    directories = read_snapshot(root / "docs/reference/rmcdhf_source_directory_snapshot.json")
+    assert directories["schema_version"] == 1
+    assert directories["previous_manifest_sha256"] == hashlib.sha256(
+        (root / "docs/reference/rmcdhf_executable_names_snapshot.json").read_bytes()
+    ).hexdigest()
+    assert set(directories["files"]) == {
+        f"src/appl/{solver}/{filename}"
+        for solver in ACTIVE_SOLVERS for filename in ("BUILDCONF.sh", "Makefile")
+    }
+    for name, record in directories["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= directories["files"]
+
     actual = {
         path
-        for name in ACTIVE_SOLVERS
+        for name in ("mcdhf", "mcdhf_mpi")
         for path in (root / "src/apps" / name).iterdir()
         if path.suffix in (".f90", ".sh", ".txt") or path.name == "Makefile"
     }
@@ -627,12 +651,12 @@ def main(root: Path) -> None:
     for path, count in Counter(expected_paths.values()).items():
         expected_count = 2 if path in shared_paths else 1
         assert count == expected_count, f"Unexpected source mapping count: {path}"
-    assert paths.isdisjoint(root / name for name in added)
-    paths.update(root / name for name in added)
+    assert paths.isdisjoint(current_source_path(root, name) for name in added)
+    paths.update(current_source_path(root, name) for name in added)
     assert actual == paths, (actual - paths, paths - actual)
     for name, digest in added.items():
         reviewed = reviewed_migration.get(name, {}).get("after_suite_sha256", digest)
-        assert hashlib.sha256((root / name).read_bytes()).hexdigest() == reviewed, f"Unreviewed new app source: {name}"
+        assert hashlib.sha256(current_source_path(root, name).read_bytes()).hexdigest() == reviewed, f"Unreviewed new app source: {name}"
     for relative, record in expected.items():
         path = expected_paths[relative]
         if relative in reviewed_migration:

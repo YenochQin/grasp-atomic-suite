@@ -24,7 +24,7 @@
 
 旧 `R92RES` 文件缺少基组摘要，Suite 会拒绝续算。请用原有输入冷启动 RCI 生成 `R92RS2` 文件。
 新格式将 64 字符摘要追加到第二条顺序无格式记录的四个计数字段之后。续算要求原 V3 描述符、
-相同的顺序记录 ABI 和完整的 MPI 分片集合。[RCI 续算记录](../../src/lib/rci_common/rci_restart_records.f90)
+相同的顺序记录 ABI 和完整的 MPI 分片集合。[RCI 续算记录](../../src/lib/csfs-interact_common/rci_restart_records.f90)
 
 串行自旋角系数的每个通道均使用 `MC2` 公共头，记录自身通道号和已验证的 V3 Parquet SHA-256。
 旧 `MCP` 公共头缺少身份字段，升级后须用原描述符和相互作用选项运行 `rangular` 重新生成整套通道。

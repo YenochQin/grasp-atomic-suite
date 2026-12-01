@@ -188,9 +188,9 @@ endif()
 message("* GRASP_BUILD_SERIAL_APPS:        ${GRASP_BUILD_SERIAL_APPS}")
 
 add_subdirectory("src/lib/biorthogonal_common")
-add_subdirectory("src/lib/rangular_support")
-add_subdirectory("src/lib/rci_common")
-add_subdirectory("src/lib/rmcdhf_common")
+add_subdirectory("src/lib/spin-angular_support")
+add_subdirectory("src/lib/csfs-interact_common")
+add_subdirectory("src/lib/mcdhf_common")
 add_subdirectory("src/lib/transition_common")
 
 # GRASP application programs
@@ -203,17 +203,17 @@ add_subdirectory("src/apps/rlevels")
 # add_subdirectory("src/apps/rhfszeeman95")
 
 if(GRASP_BUILD_SERIAL_APPS)
-    foreach(app rangular rwfnestimate rci biorthtransform
-                rtransition rtransition_phase)
+    foreach(app spin-angular wfn-estimate csfs-interact biorthtransform
+                transition transition_phase)
         add_subdirectory("src/apps/${app}")
     endforeach()
-    add_subdirectory("src/apps/rmcdhf")
+    add_subdirectory("src/apps/mcdhf")
 endif()
 if(TARGET grasp_mpi)
-    foreach(app rangular_mpi rci_mpi biorthtransform_mpi rtransition_mpi)
+    foreach(app spin-angular_mpi csfs-interact_mpi biorthtransform_mpi transition_mpi)
         add_subdirectory("src/apps/${app}")
     endforeach()
-    add_subdirectory("src/apps/rmcdhf_mpi")
+    add_subdirectory("src/apps/mcdhf_mpi")
 endif()
 
 # Reject stale opt-in requests after the CSFG source and targets were removed.

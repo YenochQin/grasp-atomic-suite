@@ -25,7 +25,7 @@ reader 源码已内置于本仓库，随 suite 编译为 `build/lib/libcsf_descr
 │   │   ├── gj/               # Landé g_J 独立计算程序
 │   │   ├── rdensity/         # 串行/MPI 径向电子密度与自然轨道
 │   │   ├── hyperfine/             # 相对论超精细结构程序
-│   │   ├── rmcdhf{,_mpi}/         # 原版 GRASP 串行及 MPI 求解器
+│   │   ├── mcdhf{,_mpi}/          # 原版 GRASP 串行及 MPI 求解器
 │   │   └── isotope/             # 相对论同位素位移程序
 │   └── lib/
 │       ├── grasp_shared/     # 共享状态、容量和基础接口
@@ -51,14 +51,14 @@ reader 源码已内置于本仓库，随 suite 编译为 `build/lib/libcsf_descr
 
 | 程序 | 源码目录 | CMake 目标及可执行文件 | 说明 |
 | --- | --- | --- | --- |
-| 普通 GRASP 计算链 | `src/apps/rangular*`、`rwfnestimate`、`rci*`、`biorthtransform*`、`rtransition*` | `spin-angular{,_mpi}`、`wfn-estimate`、`csfs-interact{,_mpi}`、`biorthtransform{,_mpi}`、`transition{,_phase,_mpi}` | 十个目标复用 Suite 共享库与集中容量参数。[导入记录](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md) |
+| 普通 GRASP 计算链 | `src/apps/spin-angular*`、`wfn-estimate`、`csfs-interact*`、`biorthtransform*`、`transition*` | `spin-angular{,_mpi}`、`wfn-estimate`、`csfs-interact{,_mpi}`、`biorthtransform{,_mpi}`、`transition{,_phase,_mpi}` | 十个目标复用 Suite 共享库与集中容量参数。[导入记录](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md) |
 | `jj2lsj_omp` | `src/apps/jj2lsj` | `jj2lsj_omp` | 普通 CSF 的 OpenMP jj–LS 转换，按 LS 行并行并保留原截断顺序；见[构建、运行和验证说明](docs/implemented/design-0028-jj2lsj-openmp.md)。 |
 | `rlevels` | `src/apps/rlevels` | 从 RMCDHF `.mix` 和 RCI `.cimix` 生成能级表，可附加 `jj2lsj` 标签。见[用法和输出格式](docs/implemented/design-0025-rlevels.md)。 |
 | `gj` | `src/apps/gj` | `gj`, `gj_mpi` | 从 RHFS 计算链路中拆出的 Landé `g_J` 因子程序，读取 `isodata`、该状态的 CSF 描述符文件对、`name.mix/name.cimix`、`name.wfn`，输出 `name.gj/name.cigj`。 |
 | `hyperfine` | `src/apps/hyperfine` | `hyperfine`, `hyperfine_mpi` | 相对论超精细结构程序，计算超精细常数和相关矩阵元，输出 `name.hyperfine/name.cihyperfine` 与 `name.hyperfine.off-diagonal/name.cihyperfine.off-diagonal`。 |
 | `rdensity` | `src/apps/rdensity` | `rdensity`、`rdensity_mpi` | 径向电子密度与按 `2J+1` 平均的自然轨道，详见[迁移与验证说明](docs/implemented/design-0026-rdensity-mpi.md)。 |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | 相对论同位素位移程序，计算正常质量位移、特殊质量位移和场位移电子因子，按混合系数来源输出电子因子报告及中间角向数据。 |
-| 原版 RMCDHF | `src/apps/rmcdhf`、`src/apps/rmcdhf_mpi` | `mcdhf`、`mcdhf_mpi` | Suite 开发与验收覆盖的串行和 MPI 求解器。见[求解流程及来源](docs/implemented/design-0019-rmcdhf-flow-and-state.md)。 |
+| 原版 RMCDHF | `src/apps/mcdhf`、`src/apps/mcdhf_mpi` | `mcdhf`、`mcdhf_mpi` | Suite 开发与验收覆盖的串行和 MPI 求解器。见[求解流程及来源](docs/implemented/design-0019-rmcdhf-flow-and-state.md)。 |
 
 已否决的 strict/diag 独立求解器及专用测试、运行入口均已[移除](docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md)。
 

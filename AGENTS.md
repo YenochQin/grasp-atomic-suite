@@ -37,7 +37,7 @@ pointing to the files at those revisions.
 
 ### Shared libraries and retained programs
 
-The Suite maintains and tests `rmcdhf` and `rmcdhf_mpi`. The historical
+The Suite maintains and tests `mcdhf` and `mcdhf_mpi`. The historical
 `rmcdhf_mem` and `rmcdhf_mem_mpi` sources are in `archive/apps/`, outside
 the build, grid patcher, development plans, and acceptance tests.
 The rejected `rmcdhf_orbopt*`,
@@ -100,7 +100,7 @@ set; compilation is a separate step from applying the patch.
 ## Coding Style & Naming Conventions
 Under `src/lib/` and `src/apps/`, indent Fortran by four spaces per level. Use comments to group module dependencies, explicit interfaces, arguments, and important declarations. Use structured control flow with unlabeled statements and unnamed constructs.
 
-Use lowercase snake_case for application source files and Fortran symbols. Keep application procedure definitions in modules so a single set of dummy declarations supplies the explicit interface. Use the implementation filename for migrated modules that retain their established `*_interface` module name. Serial and MPI alternatives can share a module name when each executable selects one implementation. Ordinary program directories and targets use lowercase functional names like `rangular`, `rhfs`, and `gj`; use the build profile to identify the Fortran standard. For renamed paths and executable names, see [program naming](docs/implemented/design-0005-program-naming.md).
+Use lowercase snake_case for application source files and Fortran symbols. Keep application procedure definitions in modules so a single set of dummy declarations supplies the explicit interface. Use the implementation filename for migrated modules that retain their established `*_interface` module name. Serial and MPI alternatives can share a module name when each executable selects one implementation. Ordinary program directories and targets use lowercase functional names like `spin-angular`, `rhfs`, and `gj`; use the build profile to identify the Fortran standard. For renamed paths and executable names, see [program naming](docs/implemented/design-0005-program-naming.md).
 
 ## Testing Guidelines
 CI uses the CMake workflow. Run tests covering the affected programs, using a

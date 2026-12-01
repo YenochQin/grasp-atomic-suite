@@ -175,7 +175,7 @@ if(Python3_Interpreter_FOUND)
     endif()
     if(TARGET wfn-estimate AND TARGET spin-angular_mpi AND TARGET mcdhf_mpi AND MPIEXEC_EXECUTABLE)
         add_executable(test.indexed_mcp f2018/indexed_mcp_roundtrip.f90
-            "${PROJECT_SOURCE_DIR}/src/apps/rangular_mpi/write_mcp_sparsity_summary_mpi.f90")
+            "${PROJECT_SOURCE_DIR}/src/apps/spin-angular_mpi/write_mcp_sparsity_summary_mpi.f90")
         setup_fortran_modules(test.indexed_mcp)
         target_link_libraries_Fortran(test.indexed_mcp PRIVATE grasp_mpi core grasp_shared)
         add_test(NAME rmcdhf_mcp_paths COMMAND "${Python3_EXECUTABLE}"

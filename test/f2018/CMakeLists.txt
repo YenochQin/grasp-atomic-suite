@@ -159,7 +159,7 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(f2018_interp_contracts PROPERTIES TIMEOUT 60)
     foreach(variant rmcdhf rmcdhf_mpi)
         set(target test.f2018_weights_${variant})
-        set(app "${PROJECT_SOURCE_DIR}/src/lib/rmcdhf_common")
+        set(app "${PROJECT_SOURCE_DIR}/src/lib/mcdhf_common")
         add_executable(${target} level_weights.f90 level_weights_doubles.f90 "${app}/read_al_level_weights.f90")
         set_property(TARGET ${target} PROPERTY Fortran_MODULE_DIRECTORY "${Fortran_MODULE_DIRECTORY_root}/${target}")
         target_link_libraries_Fortran(${target} PRIVATE core grasp_shared)
@@ -178,12 +178,12 @@ endif()
 
 # Exercise the actual MATRIX entry points with controlled assembly/eigensolver
 # seams. Each executable has its own production modules and saved FIRST state.
-foreach(variant rmcdhf rmcdhf_mpi)
-    if(variant MATCHES "_mpi$" AND NOT TARGET grasp_mpi)
+foreach(suffix IN ITEMS "" "_mpi")
+    set(variant "rmcdhf${suffix}")
+    if(suffix AND NOT TARGET grasp_mpi)
         continue()
     endif()
-    set(directory ${variant})
-    set(app "${PROJECT_SOURCE_DIR}/src/apps/${directory}")
+    set(app "${PROJECT_SOURCE_DIR}/src/apps/mcdhf${suffix}")
     set(matrix solve_hamiltonian_blocks)
     if(variant MATCHES "_mpi$")
         set(matrix solve_hamiltonian_blocks_mpi)
@@ -233,7 +233,7 @@ if(TARGET grasp_mpi AND Python3_Interpreter_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/check_worker_output.py ${CMAKE_Fortran_COMPILER}
         ${MPI_Fortran_COMPILER} ${MPIEXEC_EXECUTABLE})
     set_tests_properties(f2018_worker_output PROPERTIES TIMEOUT 90 PROCESSORS 2)
-    set(angular_app "${PROJECT_SOURCE_DIR}/src/apps/rangular_mpi")
+    set(angular_app "${PROJECT_SOURCE_DIR}/src/apps/spin-angular_mpi")
     add_executable(test.f2018_sparse_empty_rank sparse_empty_rank.f90
         "${angular_app}/write_mcp_sparsity.f90" "${angular_app}/write_mcp_sparsity_summary_mpi.f90")
     set_property(TARGET test.f2018_sparse_empty_rank PROPERTY Fortran_MODULE_DIRECTORY
@@ -290,7 +290,7 @@ if(Python3_Interpreter_FOUND)
         ${CMAKE_Fortran_COMPILER} "${Fortran_MODULE_DIRECTORY_root}/grasp_shared")
     set_tests_properties(f2018_input_precision PROPERTIES TIMEOUT 60)
     if(TARGET mcdhf)
-        set(app "${PROJECT_SOURCE_DIR}/src/apps/rmcdhf")
+        set(app "${PROJECT_SOURCE_DIR}/src/apps/mcdhf")
         set(target test.mcp_io_rmcdhf)
         add_executable(${target} mcp_reader_io.F90 mcp_angular_doubles.f90
             "${app}/connect_mcp_files.f90" "${app}/serial_mpi_context.f90"

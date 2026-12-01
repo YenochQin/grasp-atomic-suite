@@ -3,7 +3,7 @@
 核查日期：2026-11-10。源码基准：`d181bf4c14c6aecf55f5549cc1faebabd75cb095`。
 
 状态：依据源码完成普通串行主路径的静态梳理；没有修改计算实现，也没有运行新的物理计算或性能测试。
-范围是 `src/apps/rmcdhf/` 的串行目标及其主要共享库依赖。输入入口核对到 `0f35673`。
+范围是 `src/apps/mcdhf/` 的串行目标及其主要共享库依赖。输入入口核对到 `0f35673`。
 以下保留历史内核简称以便对照上游公式。MPI 路径见 [MPI 自旋角系数说明](design-0020-rmcdhf-mcp-io.md)。
 strict/diag 独立变体已按用户决定[移除](adr-0002-retire-strict-and-diagnostic-rmcdhf.md)。
 本文是计算与状态导航，不是所有深层例程的完整线程安全证明。
@@ -25,8 +25,8 @@ strict/diag 独立变体已按用户决定[移除](adr-0002-retire-strict-and-di
 径向积分、矩阵、混合系数和势随 SCF 迭代变化。源码同时保留 EAL 路径，
 但当前普通输入链通常进入 EOL，具体条件见下一节。
 
-[构建定义](../../src/apps/rmcdhf/CMakeLists.txt)链接 `davidson_eigensolver`、`core` 和 `grasp_shared`。
-[串行入口](../../src/apps/rmcdhf/rmcdhf_main.f90)使用 [serial_mpi_context](../../src/apps/rmcdhf/serial_mpi_context.f90) 提供的单进程布局。
+[构建定义](../../src/apps/mcdhf/CMakeLists.txt)链接 `davidson_eigensolver`、`core` 和 `grasp_shared`。
+[串行入口](../../src/apps/mcdhf/rmcdhf_main.f90)使用 [serial_mpi_context](../../src/apps/mcdhf/serial_mpi_context.f90) 提供的单进程布局。
 
 | 输入或输出 | 作用与主要读写者 |
 | --- | --- |
@@ -45,7 +45,7 @@ strict/diag 独立变体已按用户决定[移除](adr-0002-retire-strict-and-di
 随后读取 SCF 设置、写入输入摘要、为 EOL 打开混合输出、初始化阶乘表并进入 SCF。
 核心轨道数不一致时直接 `ERROR STOP`。
 
-[GETSCD](../../src/apps/rmcdhf/read_scf_options.f90) 的物理数据初始化顺序为：
+[GETSCD](../../src/apps/mcdhf/read_scf_options.f90) 的物理数据初始化顺序为：
 
 ```text
 SETISO → 设置网格默认值及 ACCY → 可选交互修改
@@ -82,7 +82,7 @@ graph TD
 
 ### 停止条件与更新次序
 
-[SCF](../../src/apps/rmcdhf/run_scf_iterations.f90) 每轮先完成顺序轨道改善，再按
+[SCF](../../src/apps/mcdhf/run_scf_iterations.f90) 每轮先完成顺序轨道改善，再按
 `NSIC` 上限追加改善当前最不自洽的轨道；`MAXARR` 返回无候选或
 `SCNSTY(K)<=ACCY` 时设置 `CONVG=.TRUE.`。随后写轨道，EOL 分支重建矩阵和权重。
 
@@ -104,7 +104,7 @@ IF (ABS((WTAEV - WTAEV0)/WTAEV) < 0.001*ACCY) CONVG = .TRUE.
 
 ### MATRIX → SETHAM → MANEIG → NEWCO
 
-[MATRIX](../../src/apps/rmcdhf/solve_hamiltonian_blocks.f90) 复位自旋角系数文件位置并逐 block 执行：
+[MATRIX](../../src/apps/mcdhf/solve_hamiltonian_blocks.f90) 复位自旋角系数文件位置并逐 block 执行：
 
 1. 切换当前 `NCF/NELMNT`，分配并读入 `IROW/IENDC` 等稀疏结构，分配 `EMT`。
 2. `SETHAM` 用当前径向轨道生成矩阵元素；返回后 `MATRIX` 计算对角元素的平均值，
@@ -113,7 +113,7 @@ IF (ABS((WTAEV - WTAEV0)/WTAEV) < 0.001*ACCY) CONVG = .TRUE.
 
 若某 block 的 `NEVBLK=0`，则消费并跳过它的系数记录，不执行该 block 的矩阵构造和求本征态步骤。
 
-[SETHAM](../../src/apps/rmcdhf/assemble_hamiltonian_block.f90) 同时包含两类贡献：
+[SETHAM](../../src/apps/mcdhf/assemble_hamiltonian_block.f90) 同时包含两类贡献：
 
 - 用 `IQ/FCO/GCO` 等计算角系数的解析对角项，配合 `RINTI/SLATER` 累加。
 - 读 `spin-angular.31` 的一电子标签及贡献列表，或 `spin-angular.(32+k)` 的二电子列表；
@@ -122,14 +122,14 @@ IF (ABS((WTAEV - WTAEV0)/WTAEV) < 0.001*ACCY) CONVG = .TRUE.
 不同积分标签的贡献可以落到相同的 `EMT` 元素，因此“积分可独立算”不意味着
 “矩阵可无同步地独立写”。文件当前位置、读取缓冲和矩阵累加也属于该阶段的数据依赖。
 
-[MANEIG](../../src/apps/rmcdhf/diagonalize_hamiltonian_block.f90) 的路径不能一概称为 Davidson：
+[MANEIG](../../src/apps/mcdhf/diagonalize_hamiltonian_block.f90) 的路径不能一概称为 Davidson：
 
 - `NCF=1` 为直接处理的特殊情况。
 - 当前阈值 `N1000=4000`；`NCF<=4000` 由 `INIEST2` 得到结果，不调用大矩阵 Davidson。
 - 较大 block 在初次对角化时用 `INIEST2` 建初猜，后续可复用现有本征向量，
   再调用 `GDVD`，通过回调 `SPICMV2` 计算稀疏矩阵与向量乘积。
 
-[NEWCO](../../src/apps/rmcdhf/update_scf_mixing.f90) 使用新混合系数归一化权重、
+[NEWCO](../../src/apps/mcdhf/update_scf_mixing.f90) 使用新混合系数归一化权重、
 计算平均能量 `WTAEV`、有效占据数 `UCF` 和 CSF 权重，供下一轮势与轨道方程使用。
 
 ### 积分内核和矩阵乘回调
@@ -163,17 +163,17 @@ IMPROV
   若 ORTHST，则 ORTHY：同 kappa 轨道正交化
 ```
 
-[IMPROV](../../src/apps/rmcdhf/improve_orbital.f90) 中，`SOLVE` 失败时若当前方法不是 2，
+[IMPROV](../../src/apps/mcdhf/improve_orbital.f90) 中，`SOLVE` 失败时若当前方法不是 2，
 会改为方法 2，执行 `ORTHSC/SETLAG` 后重试；方法 2 仍失败则 `ERROR STOP`。
 方法切换与重试不是只影响局部数组：约束、轨道状态及控制量也可能变化。
 
-[SOLVE](../../src/lib/rmcdhf_common/solve_radial_orbital.f90) 从 `ESTIM/EIGEN` 得到能量估计，
+[SOLVE](../../src/lib/mcdhf_common/solve_radial_orbital.f90) 从 `ESTIM/EIGEN` 得到能量估计，
 设置势与方程系数，经 `START/OUT/IN` 作起始、向外和向内积分，
 按方法处理齐次/非齐次解及变分项，再匹配、求范数、数节点并由 `NEWE` 更新能量，直至成功或报告失败。
 `OUT/IN` 和积分核中的网格递推有前后点依赖，不能把所有网格点当作独立任务。
 
-[DAMPOR](../../src/lib/rmcdhf_common/damp_orbital_update.f90) 将结果写回 `PF/QF/PZ/MF`；
-[ORTHY](../../src/lib/rmcdhf_common/orthogonalize_same_kappa_orbitals.f90) 还可能改写同 kappa 的其他轨道。
+[DAMPOR](../../src/lib/mcdhf_common/damp_orbital_update.f90) 将结果写回 `PF/QF/PZ/MF`；
+[ORTHY](../../src/lib/mcdhf_common/orthogonalize_same_kappa_orbitals.f90) 还可能改写同 kappa 的其他轨道。
 因此按 `IORDER` 后处理的轨道会读取此前已经更新的轨道。
 若改为所有轨道使用同一轮旧快照并同时求解，就改变了迭代算法，需要另外验证收敛行为。
 
@@ -181,15 +181,15 @@ IMPROV
 
 | 例程 | 计算职责与产物 | 主要状态或调用 |
 | --- | --- | --- |
-| [RSCFVU](../../src/apps/rmcdhf/rmcdhf_main.f90)、[GETSCD](../../src/apps/rmcdhf/read_scf_options.f90) | 输入检查、网格/核势/初猜、优化方式与控制参数。 | `SETMCP/SETCSL/SETISO/RADGRD/NUCPOT/SETRWFA`。 |
-| [SCF](../../src/apps/rmcdhf/run_scf_iterations.f90) | 外层轮次、轨道顺序和追加改善、停止判定及输出。 | `MATRIX/NEWCO/SETLAG/IMPROV/MAXARR/ORBOUT`。 |
-| [SETLAG](../../src/apps/rmcdhf/calculate_lagrange_multipliers.f90) | 首次建立受约束的轨道对，之后计算正交约束乘子。 | `IECC/ECV`；势、积分及当前轨道工作区。 |
-| [SETCOF](../../src/apps/rmcdhf/assemble_orbital_potential_coefficients.f90) | 当前混合系数、占据和角系数 → 当前轨道的 `DA/XA/YA` 及索引列表。 | `FCO/GCO/DSUBRS`、自旋角系数读取和动态缓冲。 |
-| [COFPOT](../../src/apps/rmcdhf/build_orbital_potential.f90) | 汇总当前轨道方程所需势与附加项。 | `SETCOF → YPOT → XPOT → LAGCON → DACON`。 |
-| [YPOT](../../src/apps/rmcdhf/build_direct_radial_potential.f90)、[XPOT](../../src/apps/rmcdhf/build_exchange_radial_potential.f90) | 系数与径向积分核 → 直接势 `YP`、交换项 `XP/XQ`。 | `YZK`、当前径向轨道；调试分支还有输出。 |
-| [LAGCON](../../src/lib/rmcdhf_common/apply_lagrange_constraints.f90)、[DACON](../../src/lib/rmcdhf_common/apply_off_diagonal_integrals.f90)、[DEFCOR](../../src/lib/rmcdhf_common/calculate_deferred_corrections.f90) | 约束项、导数项与延迟修正。 | `orbital_lagrange_multipliers`、`scf_radial_potentials`、`atomic_calculation_state` 的工作数组。 |
-| [IMPROV](../../src/apps/rmcdhf/improve_orbital.f90)、[CONSIS](../../src/lib/rmcdhf_common/evaluate_radial_self_consistency.f90) | 求候选轨道、计算自洽差异、阻尼与更新。 | 普通版 `CONSIS` 在归一化前执行。 |
-| [SOLVE](../../src/lib/rmcdhf_common/solve_radial_orbital.f90)、[OUT](../../src/lib/rmcdhf_common/integrate_radial_outward.f90)、[IN](../../src/lib/rmcdhf_common/integrate_radial_inward.f90)、[NEWE](../../src/lib/rmcdhf_common/update_trial_orbital_energy.f90) | 径向方程积分、边界匹配、节点控制和能量迭代。 | `radial_dirac_workspace/scf_radial_potentials/atomic_calculation_state/scf_iteration_state`；当前轨道能量 `E(J)`。 |
+| [RSCFVU](../../src/apps/mcdhf/rmcdhf_main.f90)、[GETSCD](../../src/apps/mcdhf/read_scf_options.f90) | 输入检查、网格/核势/初猜、优化方式与控制参数。 | `SETMCP/SETCSL/SETISO/RADGRD/NUCPOT/SETRWFA`。 |
+| [SCF](../../src/apps/mcdhf/run_scf_iterations.f90) | 外层轮次、轨道顺序和追加改善、停止判定及输出。 | `MATRIX/NEWCO/SETLAG/IMPROV/MAXARR/ORBOUT`。 |
+| [SETLAG](../../src/apps/mcdhf/calculate_lagrange_multipliers.f90) | 首次建立受约束的轨道对，之后计算正交约束乘子。 | `IECC/ECV`；势、积分及当前轨道工作区。 |
+| [SETCOF](../../src/apps/mcdhf/assemble_orbital_potential_coefficients.f90) | 当前混合系数、占据和角系数 → 当前轨道的 `DA/XA/YA` 及索引列表。 | `FCO/GCO/DSUBRS`、自旋角系数读取和动态缓冲。 |
+| [COFPOT](../../src/apps/mcdhf/build_orbital_potential.f90) | 汇总当前轨道方程所需势与附加项。 | `SETCOF → YPOT → XPOT → LAGCON → DACON`。 |
+| [YPOT](../../src/apps/mcdhf/build_direct_radial_potential.f90)、[XPOT](../../src/apps/mcdhf/build_exchange_radial_potential.f90) | 系数与径向积分核 → 直接势 `YP`、交换项 `XP/XQ`。 | `YZK`、当前径向轨道；调试分支还有输出。 |
+| [LAGCON](../../src/lib/mcdhf_common/apply_lagrange_constraints.f90)、[DACON](../../src/lib/mcdhf_common/apply_off_diagonal_integrals.f90)、[DEFCOR](../../src/lib/mcdhf_common/calculate_deferred_corrections.f90) | 约束项、导数项与延迟修正。 | `orbital_lagrange_multipliers`、`scf_radial_potentials`、`atomic_calculation_state` 的工作数组。 |
+| [IMPROV](../../src/apps/mcdhf/improve_orbital.f90)、[CONSIS](../../src/lib/mcdhf_common/evaluate_radial_self_consistency.f90) | 求候选轨道、计算自洽差异、阻尼与更新。 | 普通版 `CONSIS` 在归一化前执行。 |
+| [SOLVE](../../src/lib/mcdhf_common/solve_radial_orbital.f90)、[OUT](../../src/lib/mcdhf_common/integrate_radial_outward.f90)、[IN](../../src/lib/mcdhf_common/integrate_radial_inward.f90)、[NEWE](../../src/lib/mcdhf_common/update_trial_orbital_energy.f90) | 径向方程积分、边界匹配、节点控制和能量迭代。 | `radial_dirac_workspace/scf_radial_potentials/atomic_calculation_state/scf_iteration_state`；当前轨道能量 `E(J)`。 |
 
 ## 5. 共享状态及生命周期
 

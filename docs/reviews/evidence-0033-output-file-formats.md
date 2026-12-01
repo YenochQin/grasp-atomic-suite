@@ -9,7 +9,7 @@
 ## 有序态对交接与跃迁报告
 
 核查时，两个 `biorthtransform` 和三个 `rtransition` 已使用同一套路径约定。
-下表保留核查时的文件名。当前跃迁参数使用 [CSV 路径](../../src/apps/rtransition/README.md#跃迁-csv)。
+下表保留核查时的文件名。当前跃迁参数使用 [CSV 路径](../../src/apps/transition/README.md#跃迁-csv)。
 
 | 项目 | 当前路径及行为 |
 | --- | --- |
@@ -57,7 +57,7 @@
 三个跃迁程序以同一对描述符和这两套变换产物计算矩阵元。MPI 版在启动目录由 rank 0
 写共享产物，角缓存和排序临时文件使用各 rank 的工作目录。迁移后的入口位于
 `src/apps/biorthtransform/` 和 `src/apps/biorthtransform_mpi/`。
-[跃迁输入](../../src/apps/rtransition/README.md)
+[跃迁输入](../../src/apps/transition/README.md)
 
 | 迁移前文件 | 数据与生命周期 |
 | --- | --- |
@@ -119,18 +119,18 @@
 
 | 应用 | 迁移前文件 | 内容与依赖 |
 | --- | --- | --- |
-| `rwfnestimate` | `S.initial.wfn`、非默认设置下的 `S.rwfnestimate.summary.txt`、可选 `S.rwfnestimate.dbg` | 初猜轨道走 `RAD--WFN`，供四个 RMCDHF 入口读取。摘要和调试为文本。 [程序入口](../../src/apps/rwfnestimate/rwfnestimate_main.f90) |
-| `rangular` | `mcp.30`、`mcp.31`、`mcp.(32+k)`、`S.tmp.NN`、`S.rangular.log`、可选 `S.rangular.dbg`、非默认路径的 `fort.24`、可选计时和复用统计 CSV | `mcp.30` 保存块信息和稀疏列结构，`mcp.31` 保存一电子 T 系数，`mcp.(32+k)` 保存秩 `k` 的二电子 V 系数。稀疏结构、积分组及其系数使用顺序无格式记录，排序前记录在临时通道。两个串行 RMCDHF 程序读取这套文件。 [通道头](../../src/apps/rangular/connect_mcp_files.f90) · [系数记录](../../src/apps/rangular/sort_mcp_coefficients.f90) |
+| `rwfnestimate` | `S.initial.wfn`、非默认设置下的 `S.rwfnestimate.summary.txt`、可选 `S.rwfnestimate.dbg` | 初猜轨道走 `RAD--WFN`，供四个 RMCDHF 入口读取。摘要和调试为文本。 [程序入口](../../src/apps/wfn-estimate/rwfnestimate_main.f90) |
+| `rangular` | `mcp.30`、`mcp.31`、`mcp.(32+k)`、`S.tmp.NN`、`S.rangular.log`、可选 `S.rangular.dbg`、非默认路径的 `fort.24`、可选计时和复用统计 CSV | `mcp.30` 保存块信息和稀疏列结构，`mcp.31` 保存一电子 T 系数，`mcp.(32+k)` 保存秩 `k` 的二电子 V 系数。稀疏结构、积分组及其系数使用顺序无格式记录，排序前记录在临时通道。两个串行 RMCDHF 程序读取这套文件。 [通道头](../../src/apps/spin-angular/connect_mcp_files.f90) · [系数记录](../../src/apps/spin-angular/sort_mcp_coefficients.f90) |
 | `rangular_mpi` | 各 rank 的 `mcp.mcpidx`、发布暂存文件 `mcp.mcpidx.part-<批次>`、`S.tmp<RRR>.NN`、`S.rangular.log`、可选 `S.rangular.dbg`、`fort.24` 和 `<前缀>.rank<RRR>.csv` | `mcp.mcpidx` 已有 `GMCPIDX1` 头、基组摘要、rank 布局、64 位块及组目录、稀疏索引和分组系数，尾标为 `MCPDONE1`。两个 MPI RMCDHF 程序按相同基组、批次和布局读取分片。 [MPI MCP 格式](../implemented/design-0020-rmcdhf-mcp-io.md) · [分片实现](../../src/lib/mpi/mpi_indexed_mcp.f90) |
 | `rmcdhf`、`rmcdhf_mem`、`rmcdhf_mpi`、`rmcdhf_mem_mpi` | `S.wfn`、OL/EOL 的 `S.mix`、`S.rmcdhf.log`、`S.rmcdhf.summary`、可选 `S.rmcdhf.dbg` | 轨道和系数分别为 `RAD--WFN` 和 `CSF--MIX`。应答、计算设置、结果摘要及调试均为文本。 [通用命名](../../src/lib/core/calculation_state_files.f90) · [SCF 链](../implemented/design-0019-rmcdhf-flow-and-state.md) |
-| RMCDHF 附加输出 | `mcp.io.csv`、`mcp.bits`、`fort.96`～`fort.98` | 普通 `rmcdhf_mpi` 提供各 rank 的 MCP I/O CSV 和浮点位模式文本对照。最后三项是串行稀疏矩阵调试文本。 [MCP 诊断](../../src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90) · [矩阵调试](../../src/apps/rmcdhf/write_hamiltonian_records.f90) |
-| `rci`、`rci_mpi` | `S.cimix`、`S.csum`、`S.clog`、`rci.res` 或各 rank 的 `rci<RRR>.res` | `.cimix` 为 `CSF--MIX`，`.csum`、`.clog` 为文本摘要和交互日志。`R92RES` 重启文件使用顺序无格式记录，保存基组计数、核模型、Hamiltonian 选项、网格及轨道，以及逐块的稀疏矩阵和闭壳层 Breit 位移。 [串行重启入口](../../src/apps/rci/connect_ci_restart_file.f90) · [MPI 重启入口](../../src/apps/rci_mpi/connect_ci_restart_file.f90) · [重启读取器](../../src/lib/rci_common/rci_restart_records.f90) |
+| RMCDHF 附加输出 | `mcp.io.csv`、`mcp.bits`、`fort.96`～`fort.98` | 普通 `rmcdhf_mpi` 提供各 rank 的 MCP I/O CSV 和浮点位模式文本对照。最后三项是串行稀疏矩阵调试文本。 [MCP 诊断](../../src/apps/mcdhf_mpi/rmcdhf_mcp_io.f90) · [矩阵调试](../../src/apps/mcdhf/write_hamiltonian_records.f90) |
+| `rci`、`rci_mpi` | `S.cimix`、`S.csum`、`S.clog`、`rci.res` 或各 rank 的 `rci<RRR>.res` | `.cimix` 为 `CSF--MIX`，`.csum`、`.clog` 为文本摘要和交互日志。`R92RES` 重启文件使用顺序无格式记录，保存基组计数、核模型、Hamiltonian 选项、网格及轨道，以及逐块的稀疏矩阵和闭壳层 Breit 位移。 [串行重启入口](../../src/apps/csfs-interact/connect_ci_restart_file.f90) · [MPI 重启入口](../../src/apps/csfs-interact_mpi/connect_ci_restart_file.f90) · [重启读取器](../../src/lib/csfs-interact_common/rci_restart_records.f90) |
 
 ## 迁移前的跃迁、能级和属性文件
 
 | 应用 | 迁移前文件 | 内容与依赖 |
 | --- | --- | --- |
-| `rtransition`、`rtransition_mpi`、`rtransition_phase` | `A.B.t` / `A.B.ct`，两侧 LSJ 标签可用时另有 `A.B.t.lsj` / `A.B.ct.lsj` | 主报告按多极类型分段，记录上下能级、`J`、宇称、能差或波长、规范、跃迁率、振子强度及线强。LSJ 报告附能级标签。相位版沿用主报告名并增加带符号的矩阵元列，同目录运行普通版和相位版可能共用路径。 [报告命名](../../src/lib/transition_common/transition_input_summary.f90) · [相位列](../../src/apps/rtransition_phase/README.md) |
+| `rtransition`、`rtransition_mpi`、`rtransition_phase` | `A.B.t` / `A.B.ct`，两侧 LSJ 标签可用时另有 `A.B.t.lsj` / `A.B.ct.lsj` | 主报告按多极类型分段，记录上下能级、`J`、宇称、能差或波长、规范、跃迁率、振子强度及线强。LSJ 报告附能级标签。相位版沿用主报告名并增加带符号的矩阵元列，同目录运行普通版和相位版可能共用路径。 [报告命名](../../src/lib/transition_common/transition_input_summary.f90) · [相位列](../../src/apps/transition_phase/README.md) |
 | 三个 `rtransition` 的缓存与临时文件 | `A.B.+1T`、`A.B.-1T` 等，`fort.93`，同态的 `S_CP.bm` / `S_CP.cbm` | `±nT` 按多极算符保存顺序无格式角系数，按两侧对称块和径向积分标签分组。尾记录 `RADKT001` 绑定有序的两侧基组、算符、`J` 筛选和 rank 布局。`fort.93` 是排序前临时记录，`_CP` 是混合流副本。 [缓存实现](../../src/lib/transition_common/transition_angular_cache.f90) · [缓存负载](../../src/lib/transition_common/sort_transition_angular_coefficients.f90) |
 | `rdensity`、`rdensity_mpi` | `S.d` / `S.cd`、`S.nw`、可选 `rdensity.dbg` | 密度文本按能级分组，记录 `r`、`r²ρ(r)`、`ρ(r)`。`.nw` 是按 `2J+1` 加权平均的自然轨道，使用 `RAD--WFN`。占据数和旋转矩阵写 stdout。同名 CI 与 MCDHF 会共用 `.nw` 路径。 [密度和自然轨道写出](../../src/apps/rdensity/density_calculation.f90) |
 | `gj`、`gj_mpi` | `S.gj` / `S.cgj` | 定宽文本，含核自旋、核矩，及每根的 `J`、宇称、`g_J`、`Δg_J` 和总 `g_J`。 [写入器](../../src/apps/gj/write_lande_g_factors.f90) |
@@ -145,7 +145,7 @@
 `S_desc.parquet`、`S_header.toml`、`isodata` 和 `disks`
 在这里作为计算输入统计。 [摘要与日志回退](../../src/lib/grasp_shared/calculation_file_units.f90) ·
 [调试回退](../../src/lib/grasp_shared/debug_output_settings.f90) ·
-[角积分入口](../../src/apps/rangular/rangular_main.f90)
+[角积分入口](../../src/apps/spin-angular/rangular_main.f90)
 
 ## 后续迁移顺序
 

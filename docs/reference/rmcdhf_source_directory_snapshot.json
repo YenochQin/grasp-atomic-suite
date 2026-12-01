@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "previous_manifest_sha256": "b90fe6b65fe3ba1a1d9e8b70ea4376d47256790ca50b7607940b7c4bfb250215",
+  "files": {
+    "src/appl/rmcdhf/Makefile": {
+      "before_suite_sha256": "d2ccd69d79c418be157cea1e9216f26cd403d4bcd7a45ecfb6204e627777c47e",
+      "after_suite_sha256": "aa074f720af7c85d045c6e9f5d9e94241fca287be6c855669298c7215ca45b76"
+    },
+    "src/appl/rmcdhf/BUILDCONF.sh": {
+      "before_suite_sha256": "ed66a035813ff714103fd1cb6aad967c45844e86a48cb9b09741bdc5d843236d",
+      "after_suite_sha256": "bc128e6b81efdfd2a8be65a75d9b6bcefcf1b7afc4a32f82875e77521389591f"
+    },
+    "src/appl/rmcdhf_mpi/Makefile": {
+      "before_suite_sha256": "a5f9ecddf665a1b6b23b196a386858bdf4e393d6d9dd1883d1babe6bd711d119",
+      "after_suite_sha256": "799c8659c7de544a5455db371ffab4b1803fc849ea00ac8f5575d090646e61af"
+    },
+    "src/appl/rmcdhf_mpi/BUILDCONF.sh": {
+      "before_suite_sha256": "993c5d10da39ad6baaa50b53d4ae0e1505b1dd47a90a91d969635e58535f2eae",
+      "after_suite_sha256": "b80eab45f4e10c6154a7cb2dc3ff09376bb98af0824dae7a8d179665c422cfd5"
+    }
+  }
+}

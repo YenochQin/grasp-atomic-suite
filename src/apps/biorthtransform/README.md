@@ -7,7 +7,7 @@
 和 `name.mix` 或 `name.cimix`。变换产物写入 `biorth/<初态>/<末态>/<mcdhf|ci>/`，由两侧轨道和混合流以及完成清单组成。同态跃迁直接用原始轨道和混合流。 [路径与校验规则](../../../docs/reviews/evidence-0033-output-file-formats.md#有序态对交接与跃迁报告)
 可选的 `name.biorth.angular.cache` 保存角向数据。复用时校验块头及完成记录中的基组摘要、κ 分组和所选 J。身份不匹配时重算。关闭保存时，通过临时文件传递重算的角记录。
 
-[rtransition](../rtransition/README.md) · [rtransition_phase](../rtransition_phase/README.md) · [MPI 版本](../biorthtransform_mpi/README.md)
+[rtransition](../transition/README.md) · [rtransition_phase](../transition_phase/README.md) · [MPI 版本](../biorthtransform_mpi/README.md)
 
 串行和 MPI 版的旧 Makefile 都从 `GRASP` 指定的 Suite 构建目录或安装前缀读取静态库和 Fortran 模块。用 `FC` 或 `FC_MPI` 选择与库兼容的编译器，用 `LAPACK_LIBS` 提供 LP64 BLAS/LAPACK 参数。[共享构建规则](../../lib/legacy-application.mk)
 
