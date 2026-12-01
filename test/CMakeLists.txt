@@ -85,7 +85,7 @@ if(Python3_Interpreter_FOUND)
         if(variant STREQUAL "mpi" AND NOT TARGET grasp_mpi)
             continue()
         endif()
-        set(target test.ris4_cache_${variant})
+        set(target test.isotope_cache_${variant})
         add_executable(${target} ris4/cache_io.F90
             "${PROJECT_SOURCE_DIR}/src/apps/isotope/open_isotope_shift_angular_cache.f90"
 )
@@ -98,19 +98,19 @@ if(Python3_Interpreter_FOUND)
             target_link_libraries(${target} PRIVATE MPI::MPI_Fortran)
             set(cache_mpi_arguments "${MPIEXEC_EXECUTABLE}")
         endif()
-        add_test(NAME ris4_cache_${variant} COMMAND ${Python3_EXECUTABLE}
+        add_test(NAME isotope_cache_${variant} COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/ris4/check_cache_io.py
             $<TARGET_FILE:${target}> ${cache_mpi_arguments})
-        set_tests_properties(ris4_cache_${variant} PROPERTIES TIMEOUT 180)
+        set_tests_properties(isotope_cache_${variant} PROPERTIES TIMEOUT 180)
         if(variant STREQUAL "mpi")
-            set_tests_properties(ris4_cache_${variant} PROPERTIES PROCESSORS 2)
+            set_tests_properties(isotope_cache_${variant} PROPERTIES PROCESSORS 2)
         endif()
     endforeach()
     if(TARGET isotope)
-        add_test(NAME ris4_cache_reuse_serial
+        add_test(NAME isotope_cache_reuse_serial
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ris4/cache_reuse.py"
                 $<TARGET_FILE:isotope> "${PROJECT_SOURCE_DIR}/data")
-        set_tests_properties(ris4_cache_reuse_serial PROPERTIES TIMEOUT 60)
+        set_tests_properties(isotope_cache_reuse_serial PROPERTIES TIMEOUT 60)
     endif()
     add_test(NAME fical_mixed_mass_shift_units
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ris4/fical_units.py"
@@ -143,11 +143,11 @@ if(Python3_Interpreter_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/test_mcp_compare.py")
     set_tests_properties(mcp_compare PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77
         ENVIRONMENT "FC=${CMAKE_Fortran_COMPILER}")
-    add_test(NAME rmcdhf_mpi_sampler
+    add_test(NAME mcdhf_mpi_sampler
         COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_sample_rmcdhf_mpi.py")
-    set_tests_properties(rmcdhf_mpi_sampler PROPERTIES TIMEOUT 30)
-    add_test(NAME rmcdhf_mpi_io_correlation COMMAND "${Python3_EXECUTABLE}"
+    set_tests_properties(mcdhf_mpi_sampler PROPERTIES TIMEOUT 30)
+    add_test(NAME mcdhf_mpi_io_correlation COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_correlate_rmcdhf_io.py")
     if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET csfs-interact AND TARGET gj)
         add_test(NAME descriptor_v3_calculations_serial COMMAND "${Python3_EXECUTABLE}"
@@ -178,50 +178,50 @@ if(Python3_Interpreter_FOUND)
             "${PROJECT_SOURCE_DIR}/src/apps/spin-angular_mpi/write_mcp_sparsity_summary_mpi.f90")
         setup_fortran_modules(test.indexed_mcp)
         target_link_libraries_Fortran(test.indexed_mcp PRIVATE grasp_mpi core grasp_shared)
-        add_test(NAME rmcdhf_mcp_paths COMMAND "${Python3_EXECUTABLE}"
+        add_test(NAME mcdhf_mcp_paths COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_rmcdhf_mcp_paths.py" $<TARGET_FILE_DIR:wfn-estimate>
             --mpiexec "${MPIEXEC_EXECUTABLE}" --probe $<TARGET_FILE:test.indexed_mcp>)
-        set_tests_properties(rmcdhf_mcp_paths PROPERTIES PROCESSORS 2 TIMEOUT 180)
+        set_tests_properties(mcdhf_mcp_paths PROPERTIES PROCESSORS 2 TIMEOUT 180)
     endif()
     if(TARGET wfn-estimate AND TARGET csfs-interact)
-        add_test(NAME rci_restart_serial COMMAND "${Python3_EXECUTABLE}"
+        add_test(NAME csfs-interact_restart_serial COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_rci_restart.py"
             --rwfnestimate $<TARGET_FILE:wfn-estimate> --rci $<TARGET_FILE:csfs-interact>)
-        set_tests_properties(rci_restart_serial PROPERTIES TIMEOUT 120 LABELS "f2018_io;f2018_serial")
+        set_tests_properties(csfs-interact_restart_serial PROPERTIES TIMEOUT 120 LABELS "f2018_io;f2018_serial")
     endif()
     if(TARGET wfn-estimate AND TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
         foreach(ranks IN ITEMS 1 2 4)
-            add_test(NAME rci_restart_mpi_${ranks} COMMAND "${Python3_EXECUTABLE}"
+            add_test(NAME csfs-interact_restart_mpi_${ranks} COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/test_rci_restart.py"
                 --rwfnestimate $<TARGET_FILE:wfn-estimate> --rci $<TARGET_FILE:csfs-interact_mpi>
                 --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG} --ranks ${ranks})
-            set_tests_properties(rci_restart_mpi_${ranks} PROPERTIES TIMEOUT 240 PROCESSORS ${ranks}
+            set_tests_properties(csfs-interact_restart_mpi_${ranks} PROPERTIES TIMEOUT 240 PROCESSORS ${ranks}
                 LABELS "f2018_io;f2018_mpi")
         endforeach()
     endif()
     if(TARGET spin-angular_mpi AND MPIEXEC_EXECUTABLE)
-        add_test(NAME rangular_mpi_descriptors
+        add_test(NAME spin-angular_mpi_descriptors
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_mpi_descriptors.py"
             --rangular $<TARGET_FILE:spin-angular_mpi> --rci $<TARGET_FILE:csfs-interact_mpi>
             --mpiexec "${MPIEXEC_EXECUTABLE}"
             --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
-        set_tests_properties(rangular_mpi_descriptors PROPERTIES TIMEOUT 180 PROCESSORS 4
+        set_tests_properties(spin-angular_mpi_descriptors PROPERTIES TIMEOUT 180 PROCESSORS 4
             LABELS "f2018_io;f2018_mpi")
         if(TARGET spin-angular)
-            add_test(NAME rangular_pair_coefficients
+            add_test(NAME spin-angular_pair_coefficients
                 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_pair_coefficients.py"
                 --serial $<TARGET_FILE:spin-angular> --mpi $<TARGET_FILE:spin-angular_mpi>
                 --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
-            set_tests_properties(rangular_pair_coefficients PROPERTIES TIMEOUT 180 PROCESSORS 4
+            set_tests_properties(spin-angular_pair_coefficients PROPERTIES TIMEOUT 180 PROCESSORS 4
                 LABELS "f2018_io;f2018_mpi")
         endif()
     endif()
     if(TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
-        add_test(NAME rci_mpi_breit
+        add_test(NAME csfs-interact_mpi_breit
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rci_breit.py"
             --rci $<TARGET_FILE:csfs-interact_mpi> --mpiexec "${MPIEXEC_EXECUTABLE}"
             --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
-        set_tests_properties(rci_mpi_breit PROPERTIES TIMEOUT 120 PROCESSORS 2
+        set_tests_properties(csfs-interact_mpi_breit PROPERTIES TIMEOUT 120 PROCESSORS 2
             LABELS "f2018_mpi")
     endif()
     if(TARGET csf_descriptor_verify)
@@ -231,16 +231,16 @@ if(Python3_Interpreter_FOUND)
         set_tests_properties(csf_descriptor_input PROPERTIES TIMEOUT 180
             LABELS "f2018_io;f2018_serial"
             ENVIRONMENT "OMP_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
-        add_test(NAME rangular_version_comparison
+        add_test(NAME spin-angular_version_comparison
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_compare_rangular_versions.py"
             --rangular $<TARGET_FILE:spin-angular> --verifier $<TARGET_FILE:csf_descriptor_verify>)
-        set_tests_properties(rangular_version_comparison PROPERTIES TIMEOUT 180
-            LABELS "f2018_io;f2018_serial"
+        set_tests_properties(spin-angular_version_comparison PROPERTIES TIMEOUT 180
+            LABELS "f2018_io;f2018_properties;f2018_serial"
             ENVIRONMENT "OMP_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
-        add_test(NAME rangular_angular_reuse
+        add_test(NAME spin-angular_reuse
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_reuse.py"
             --rangular $<TARGET_FILE:spin-angular> --verifier $<TARGET_FILE:csf_descriptor_verify>)
-        set_tests_properties(rangular_angular_reuse PROPERTIES TIMEOUT 180
+        set_tests_properties(spin-angular_reuse PROPERTIES TIMEOUT 180
             LABELS "f2018_io;f2018_serial"
             ENVIRONMENT "OMP_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
     endif()

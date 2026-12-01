@@ -86,5 +86,5 @@ Zn I AS2 已完成目标 XFS 的矩阵分段及逐轮页驻留诊断。Cd I 已�
 
 ```fish
 cmake --build ../temp/tests/suite-gf16-debug --target wfn-estimate spin-angular_mpi mcdhf_mpi test.indexed_mcp
-ctest --test-dir ../temp/tests/suite-gf16-debug -R '^rmcdhf_mcp_paths$' --output-on-failure --no-tests=error
+ctest --test-dir ../temp/tests/suite-gf16-debug -R '^mcdhf_mcp_paths$' --output-on-failure --no-tests=error
 ```

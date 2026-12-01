@@ -85,7 +85,7 @@ cmake -S . -B "$build_dir" \
     -DGRASP_FORTRAN_PROFILE=f2018-release \
     -DCMAKE_BUILD_TYPE=Release
 cmake --build "$build_dir" --parallel 4
-ctest --test-dir "$build_dir" -R rwfnestimate --output-on-failure
+ctest --test-dir "$build_dir" -R wfn-estimate --output-on-failure
 ```
 
 `rwfnestimate` 通过 `libcore` 链接现有的 `libcsf_descriptor.a`，复用 Rust 的 TOML
@@ -94,9 +94,9 @@ ctest --test-dir "$build_dir" -R rwfnestimate --output-on-failure
 
 ## 维护测试
 
-- `rwfnestimate_Ni_high_l`、`rwfnestimate_Zn_high_l`：默认有限核网格上，各生成
+- `wfn-estimate_Ni_high_l`、`wfn-estimate_Zn_high_l`：默认有限核网格上，各生成
   `n<=10, l<=6` 的 88 个 TF 轨道；检查有限性、正束缚能、归一化和首次 h/i 无节点。
-- `rwfnestimate_header_input` 比较默认与显式 header 路径下的 TF、氢样和自定义 Z 输出；
+- `wfn-estimate_header_input` 比较默认与显式 header 路径下的 TF、氢样和自定义 Z 输出；
   覆盖空 core、纯 core、长轨道行、长路径、Unicode 和空格、TOML 语法及输入错误。
   测试也检查 header 哈希，并验证损坏的配套 Parquet 不影响初猜。
 - 测试核数据为静态、零自旋的 Ni-58 和 Zn-64，保存于

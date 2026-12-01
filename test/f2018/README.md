@@ -23,7 +23,7 @@ descriptors and write the current radial and mixing streams. It prepares a
 synthetic finite-nucleus Z=10 `1s^2` descriptor and header with the V3
 `RCSFS_TEST_CLI`, copies the same input bytes to each run directory, runs
 preparation followed by **one SCF iteration**, and compares binary
-wavefunction/mixing/MCP outputs for the serial `rmcdhf` solver. Match compiler,
+wavefunction/mixing/MCP outputs for the serial `mcdhf` solver. Match compiler,
 math library, options and thread counts; the script does not certify the supplied
 binary directories' provenance automatically.
 
@@ -266,15 +266,15 @@ are normalized, including the legacy seconds line following `Wall time:`. Warnin
 values and stop states remain significant. Every failure leaves a structured
 `comparison.json` and the available input/output logs.
 
-The comparison runs the serial `rmcdhf` solver in both builds.
+The comparison runs the serial `mcdhf` solver in both builds.
 Reference and candidate binary directories must be different. Their compiler,
 math library and flags still need independent verification; executable hashes
 are identities, not an automatic proof of matching build provenance.
 
 ## RCI Davidson storage paths
 
-The `f2018_rci_{sparse,disk}_serial` tests and the
-`f2018_rci_{sparse,dense,disk}_mpi_{1,2,4}` tests run the RCI block solver
+The `f2018_csfs-interact_{sparse,disk}_serial` tests and the
+`f2018_csfs-interact_{sparse,dense,disk}_mpi_{1,2,4}` tests run the RCI block solver
 on the same 12-column symmetric tridiagonal matrix. Each rank writes its
 own restart records. The fixture supplies a leading-block limit of three,
 uses a zero memory limit for disk, and stores explicit zero entries to select
@@ -285,7 +285,7 @@ against the analytic sine modes. The production applications pass limits of
 
 ## RCI restart records
 
-`rci_restart_serial` and `rci_restart_mpi_{1,2,4}` use `rwfnestimate` and
+`csfs-interact_restart_serial` and `csfs-interact_restart_mpi_{1,2,4}` use `rwfnestimate` and
 the production RCI writer to prepare a four-CSF block with two selected roots.
 Each test compares a fresh calculation, a restart with a complete matrix and
 a restart where one file ends cleanly before its matrix block. Each layout

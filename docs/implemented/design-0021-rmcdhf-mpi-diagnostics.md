@@ -136,7 +136,7 @@ PSI 的 total 单位为微秒；磁盘字段和读写等待时间按内核定义
 
 回归使用临时模拟 `/proc`，覆盖 PID 重用、重新挂靠、读取中退出/替换、权限不足、
 rank 冲突、环境白名单、D/R 栈限频、cgroup 祖先限额、线程/fd/输出限额及退出路径。
-CTest 注册名为 `rmcdhf_mpi_sampler`。采样器首版通过 15 项 Python 回归。
+CTest 注册名为 `mcdhf_mpi_sampler`。采样器首版通过 15 项 Python 回归。
 随后恢复普通 MPI 的原版核势入口。在独立 GNU 15 严格检查构建中，选定的 19 项
 CTest 当时全部通过，其中包括本采样器。未运行科学计算。
 

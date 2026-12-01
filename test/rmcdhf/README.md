@@ -18,7 +18,7 @@ Use CTest to run the registered regressions.
 
 ```fish
 ctest --test-dir build-gf16 \
-  -R 'f2018_first_sweep_driver|f2018_ci_damping_rmcdhf' --output-on-failure
+  -R 'f2018_first_sweep_driver|f2018_ci_damping_mcdhf' --output-on-failure
 ```
 
 These small software fixtures do not establish physical or active-space convergence.
