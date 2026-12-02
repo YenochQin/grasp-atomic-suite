@@ -184,7 +184,10 @@ def run(root: Path, args: argparse.Namespace) -> None:
         log = execute([*cmd, *options], work, answers, name="resume" if restart else "ci")
         return work, log
 
-    def prep(name: str, source: Path, old_basis: Path, target: Path, *extra: str, negative: str = "") -> Path:
+    def prep(
+        name: str, source: Path, old_basis: Path, target: Path, *extra: str,
+        negative: str = "", source_header: Path | None = None, target_header: Path | None = None,
+    ) -> Path:
         package = root / name
         files = sorted(source.rglob("case.rci*.restart"))
         cmd = [
@@ -195,11 +198,11 @@ def run(root: Path, args: argparse.Namespace) -> None:
             "--source",
             str(old_basis),
             "--source-header",
-            str(old_basis.with_name(old_basis.name.replace("_desc.parquet", "_header.toml"))),
+            str(source_header or old_basis.with_name(old_basis.name.replace("_desc.parquet", "_header.toml"))),
             "--target",
             str(target),
             "--target-header",
-            str(target.with_name(target.name.replace("_desc.parquet", "_header.toml"))),
+            str(target_header or target.with_name(target.name.replace("_desc.parquet", "_header.toml"))),
             "--source-restart",
             *map(str, files),
             "--output",
@@ -416,6 +419,12 @@ def run(root: Path, args: argparse.Namespace) -> None:
                     option + "-full", following, 0, [], wave=ni_wave, flags=changed_flags, roots="1-2\n"
                 )
                 report[option] = compare_runs(full, fallback)
+                if option == "frequency":
+                    verify = [sys.executable, str(SUITE / "scripts/prepare_rci_matrix.py"), "verify-source",
+                              "--source", str(following), "--source-restart", str(target / "case.rci.restart"), "--mixing"]
+                    subprocess.run([*verify, str(target / "case.cimix")], check=True)
+                    mixed = subprocess.run([*verify, str(full / "case.cimix")], text=True, capture_output=True)
+                    assert mixed.returncode and "mixing checksum mismatch" in mixed.stderr, mixed.stderr
             altered = shutil.copytree(package, root / "altered-self-energy")
             blockfile = altered / "block-1.bin"
             data = bytearray(blockfile.read_bytes())
@@ -528,7 +537,15 @@ def run(root: Path, args: argparse.Namespace) -> None:
         (prev, idx1), (following, idx2) = sampled
         source, _ = solve("ml-source", prev, 0, ["--save-matrix-source"])
         extra = ["--pool", str(pool), "--source-indices", str(idx1), "--target-indices", str(idx2)]
-        package = prep("ml-package", source, prev, following, *extra)
+        # Keep only Parquet files in this directory. Both headers must follow the explicit CLI arguments.
+        data = root / "sampled-descriptors"
+        data.mkdir()
+        for path in (prev, following):
+            (data / path.name).symlink_to(path)
+        package = prep(
+            "ml-package", source, data / prev.name, data / following.name, *extra,
+            source_header=root / "previous_header.toml", target_header=root / "next_header.toml",
+        )
         target, log = solve("ml-target", following, 2, ["--reuse-matrix", str(package)])
         counts(log, (12, 8))
         reference, _ = solve("ml-full", following, 2, [])

@@ -15,6 +15,7 @@ program rangular_mpi_main
     use, intrinsic :: iso_fortran_env, only: output_unit
     use calculation_file_units, only: angular_log_unit, summary_output_unit
     use debug_output_settings, only: angular_debug_unit
+    use mpi_reuse_checksum, only: verify_mpi_block_rows
     use mpi_indexed_mcp, only: indexed_mcp, finish_indexed_mcp, mpi_spin_angular_prefix
     use mpi_csf_collectives, only: allocate_descriptor_arrays
     use iso_fortran_env, only: int64
@@ -137,7 +138,8 @@ program rangular_mpi_main
         ! Open the temporary spin-angular channels for this symmetry block.
         call open_temporary_mcp_channels (symmetry_block_index, max_coulomb_multipole_rank, files%temporary//block_label_text)
         ! Generate this symmetry block’s spin-angular data.
-        call open_lbl_block(input_options%lbl_directory, indexed_output%basis_id, symmetry_block_index, csf_count, lbl_prefix)
+        call open_lbl_block(input_options%lbl_directory, indexed_output%basis_id, symmetry_block_index, csf_count, &
+            lbl_prefix, verify_mpi_block_rows)
         call compute_spin_angular_coefficients_mpi (symmetry_block_index, is_restart, indexed_output, lbl_prefix)
         if (len(input_options%lbl_directory) > 0) call finish_lbl_block(lbl_prefix, symmetry_block_index, mpi_rank)
     end do

@@ -312,6 +312,23 @@ def exercise(
         (15 if angular else 14, 13 if angular else 14),
     )
     final_result = check(last_control, last)
+    if ranks and not angular:
+        # Tools writes a short relative symlink to an external scratch base in disks.
+        work = root / "relative-retry"
+        work.mkdir()
+        external = root / "external"
+        scratch = external / "mpi_tmp"
+        scratch.mkdir(parents=True)
+        (work / ".rci-scratch").symlink_to(external, target_is_directory=True)
+        (work / "disks").write_text(f"'{work}'\n" + "'.rci-scratch/mpi_tmp'\n" * ranks)
+        for attempt in (1, 2):
+            run(work, "last", f"retry-{attempt}")
+            result = execute([sys.executable, str(SUITE / "scripts/prepare_rci_matrix.py"), "verify-source",
+                              "--source", str(work / "case_desc.parquet"), "--mixing", str(work / "case.cimix"),
+                              "--source-restart", *map(str, sorted(scratch.glob("*/*.restart")))],
+                             work, f"verify-{attempt}")
+            assert result.returncode == 0, result.stdout
+            assert (work / "case.cimix").read_bytes() == (last_control / "case.cimix").read_bytes()
     return {
         "file_limit_bytes": limit,
         "partial_numeric_files": partial,

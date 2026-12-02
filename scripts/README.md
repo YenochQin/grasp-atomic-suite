@@ -44,7 +44,7 @@ printf 'atom\ny\n' | spin-angular --lbl-reuse ../AS1-to-AS2
 popd
 ```
 
-MPI 源的 `--source-output` 指向已收齐全部平铺分片及其完成记录的目录。目标 `spin-angular_mpi` 接受相同的 `--lbl-reuse`，所有 rank 须能读取该目录；相对路径按作业启动目录解析。MPI 的交互问题是是否采用 zero-first 分区，全相互作用回答 `n`。目标按自己的 rank 数分配列。
+MPI 源的 `--source-output` 指向已收齐全部平铺分片及其完成记录的目录。目标 `spin-angular_mpi` 接受相同的 `--lbl-reuse`，所有 rank 须能读取该目录；相对路径按作业启动目录解析。MPI 的交互问题是是否采用 zero-first 分区，全相互作用回答 `n`。目标按自己的 rank 数分配列。LBL 和 RCI 复用相同的 MPI 校验方式。rank 0 顺序读取整块，核对已发布的 SHA-256，同时为每个 rank 生成其负责行或列的摘要。其余 rank 只读取块头、行列目录及自己的载荷进行校验，空分片只需校验元数据。
 
 [准备程序](prepare_lbl_angular.py) 调用 `rcsfs match-csfs` 读取并验证两组实际描述符和 header。省略 `--manifest` 时按精确行匹配提取同序前缀；重复对称块可传入 `--block 旧块=新块`（从 0 开始）。程序校验源文件后用临时 SQLite 文件将积分组转为稀疏列，写出各块校验和和 `provenance.json`，全部成功后才发布新的输出目录。各块使用准备主机的字节序。保持已发布目录只读，保留源层普通角系数文件和完成记录以便追溯。
 
@@ -52,7 +52,7 @@ MPI 源的 `--source-output` 指向已收齐全部平铺分片及其完成记录
 
 ## 固定轨道的 RCI 子矩阵复用
 
-`csfs-interact` 和 `csfs-interact_mpi` 可在两次固定轨道、全相互作用的 RCI 计算间复用共同 CSF 的主子矩阵。支持 Dirac–Coulomb、Breit、真空极化、正常与比质量位移，以及写入矩阵对角元的自能。源层使用 `--save-matrix-source`，正常完成冷启动后，每个普通 `.restart` 文件旁会出现 `.restart.source`。它记录基组、生成批次、rank 布局、筛选阈值、工作精度及文件 SHA-256。带修正的冷启动还写出 `.restart.settings`，记录各块的满壳层分类及实际逐轨道自能积分，其 SHA-256 写入完成记录。准备程序要求全部源分片及其配套文件。
+`csfs-interact` 和 `csfs-interact_mpi` 可在两次固定轨道、全相互作用的 RCI 计算间复用共同 CSF 的主子矩阵。支持 Dirac–Coulomb、Breit、真空极化、正常与比质量位移，以及写入矩阵对角元的自能。源层使用 `--save-matrix-source`，正常完成冷启动后，每个普通 `.restart` 文件旁会出现 `.restart.source`。它记录基组、生成批次、rank 布局、筛选阈值、工作精度及分片 SHA-256。第 2 版完成记录还在 rank 0 绑定最终 `.cimix` 的 SHA-256。第 1 版可继续用于准备子矩阵，验证本轮完成状态需要重新冷启动并封存。带修正的冷启动还写出 `.restart.settings`，记录各块的满壳层分类及实际逐轨道自能积分，其 SHA-256 写入完成记录。准备程序要求全部源分片及其配套文件。
 
 以下纯 Coulomb 串行示例从计算目录运行。两个单块算例各自已有 `case_desc.parquet`、`case_header.toml`、`case.wfn` 和 `isodata`，并选取第一根。`suite`、`tools_root` 分别指向 Suite 和 GraspKit Tools 的源码目录，两个有绑定的 NPY 来自同一全池。
 
@@ -83,7 +83,7 @@ Tools 生成的生产 ML 作业可通过 `server_settings.rci_matrix_preparer` �
 
 **中断与恢复。** LBL 或 RCI 源文件写出中断后，可在本轮目录使用相同输入与保存来源的选项冷启动重试。若中断的是准备程序，向同一尚未发布的 `--output` 路径重新运行即可。进程被强制停止后，私有暂存目录或 MPI 角系数的 `.part-*` 文件可能保留；读取器从正式发布路径读取。
 
-Tools 启用跨轮矩阵复用且要求跳过已完成步骤时，使用以下检查核对混合文件的完成签名、基组、块目录和文件长度，以及全部源分片的完成记录、批次、修正元数据和实际文件 SHA-256。任一检查失败就重跑 RCI。手工核验示例（MPI 分片位于各编号目录）：
+Tools 启用跨轮矩阵复用且要求跳过已完成步骤时，使用以下检查核对混合文件的完成签名、基组、块目录、文件长度及 rank 0 封存的混合文件 SHA-256，以及全部源分片的完成记录、批次、修正元数据和实际文件 SHA-256。任一检查失败就重跑 RCI。手工核验示例（MPI 分片位于各编号目录）：
 
 ```fish
 python "$suite/scripts/prepare_rci_matrix.py" verify-source \

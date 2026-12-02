@@ -11,6 +11,7 @@ add_library(grasp_mpi STATIC
     mpi_runtime.f90
     mpi_run_logging.f90
     mpi_utilities.f90
+    mpi_reuse_checksum.f90
     mpi_work_paths.f90
     mpi_calculation_state.f90
     mpi_initial_eigenvectors.f90

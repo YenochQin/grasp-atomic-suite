@@ -3,7 +3,7 @@ module rci_matrix_reuse
     use iso_c_binding, only: c_null_char
     use iso_fortran_env, only: int8, int32, int64, real64, error_unit
     use ieee_arithmetic, only: ieee_is_finite
-    use state_file_services, only: file_sha256
+    use state_file_services, only: file_sha256, verify_block_rows, verify_block_payload
     use csf_descriptor_reader, only: loaded_csf_basis_id
     use atomic_calculation_state, only: working_tolerance
     use orbital_csf_basis, only: orbital_count
@@ -25,7 +25,7 @@ module rci_matrix_reuse
     type :: reuse_block
         logical :: report = .false.
         integer :: unit = -1, next_entry = 1
-        integer(int64) :: data_position, reused = 0, calculated = 0
+        integer(int64) :: data_position = 1, reused = 0, calculated = 0
         integer(int8), allocatable :: common(:)
         integer(int64), allocatable :: offsets(:)
         type(matrix_entry), allocatable :: entries(:)
@@ -119,19 +119,23 @@ contains
         self_energy_ready(block) = all(ieee_is_finite(orbital_self_energy(:,block)))
     end subroutine
 
-    subroutine seal_matrix_source(path, rank, ranks, generation)
-        character(*), intent(in) :: path
+    subroutine seal_matrix_source(path, mixing_path, rank, ranks, generation)
+        character(*), intent(in) :: path, mixing_path
         integer, intent(in) :: rank, ranks
         integer(int64), intent(in) :: generation
         integer :: unit, block
-        character(64) :: digest, settings_digest
+        character(64) :: digest, settings_digest, mixing_digest
         character(:), allocatable :: signature
         if (.not. save_matrix_source .or. .not. eligible) return
         if (file_sha256(path//c_null_char, digest) /= 0) error stop "Cannot hash completed RCI restart"
-        signature = "GRASP-RCI-DC-1"
+        ! Rank zero owns the finalized mixing stream. The shared generation binds its receipt to every shard.
+        if (rank == 0) then
+            if (file_sha256(mixing_path//c_null_char, mixing_digest) /= 0) error stop "Cannot hash completed CI mixing stream"
+        end if
+        signature = "GRASP-RCI-DC-2"
         if (correction_flags /= 0) then
             if (.not. all(recorded .and. self_energy_ready)) error stop "Incomplete RCI correction metadata"
-            signature = "GRASP-RCI-CORR-1"
+            signature = "GRASP-RCI-CORR-2"
             open(newunit=unit,file=path//".settings",form="unformatted",access="stream",status="replace",action="write")
             write(unit) "GRCIOPS1", loaded_csf_basis_id, generation, correction_flags, principal_cutoff, &
                 int(size(full_shells,1),int32), int(size(full_shells,2),int32)
@@ -147,26 +151,31 @@ contains
         write(unit,'(2(es25.17e3,1x))') rci_element_cutoff, working_tolerance
         write(unit,'(a)') digest
         if (correction_flags /= 0) write(unit,'(a)') settings_digest
+        if (rank == 0) write(unit,'(a)') mixing_digest
         write(unit,'(a)') "complete"
         close(unit)
     end subroutine
 
-    subroutine open_reuse_block(index, size, cache)
+    subroutine open_reuse_block(index, size, cache, verify_rows)
         integer, intent(in) :: index, size
         type(reuse_block), intent(out) :: cache
+        procedure(verify_block_rows), optional :: verify_rows
+        logical :: valid
         character(24) :: number
         character(:), allocatable :: path, reason
         if (.not. allocated(directory)) return
         cache%report = len(directory) /= 0
-        if (.not. eligible) return
-        if (correction_flags /= 0) then
+        if (eligible .and. correction_flags /= 0) then
             if (include_transverse_interaction) full_shells(:,index) = int(breit_core_orbital_occupations(:orbital_count),int8)
             recorded(index) = .true.
         end if
         if (.not. cache%report) return
         write(number,'(i0)') index
         path = directory//"/block-"//trim(number)
-        reason = read_block_header(path,index,size,cache)
+        reason = "target is ineligible for matrix reuse"
+        if (eligible) reason = read_block_header(path,index,size,cache)
+        valid = verify_block_payload(path, len(reason) == 0, cache%data_position, cache%offsets, 12, verify_rows)
+        if (.not. valid .and. len(reason) == 0) reason = "missing or damaged matrix package"
         if (len(reason) > 0) then
             if (cache%unit /= -1) close(cache%unit)
             cache%unit = -1
@@ -180,7 +189,7 @@ contains
         type(reuse_block), intent(inout) :: cache
         character(:), allocatable :: reason
         character(8) :: magic
-        character(64) :: expected, actual, basis_id, expected_header
+        character(64) :: basis_id, expected_header
         integer :: unit, status
         integer(int32) :: dimensions(2), options(2)
         integer(int8) :: expected_shells(orbital_count)
@@ -189,13 +198,6 @@ contains
         real(real64) :: cutoff, accuracy
 
         reason = "missing or damaged matrix package"
-        open(newunit=unit,file=path//".sha256",action="read",status="old",iostat=status)
-        if (status /= 0) return
-        read(unit,'(a)',iostat=status) expected
-        close(unit)
-        if (status /= 0) return
-        if (file_sha256(path//".bin"//c_null_char,actual) /= 0) return
-        if (actual /= expected) return
         open(newunit=unit,file=path//".bin",form="unformatted",access="stream",status="old",action="read",iostat=status)
         if (status /= 0) return
         cache%unit = unit

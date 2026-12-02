@@ -21,7 +21,7 @@ program rci_main
     use yes_no_input, only: read_yes_no
 
     use rci_matrix_reuse, only: parse_matrix_reuse_options, bind_matrix_run, seal_matrix_source, save_matrix_source
-    use calculation_state_files, only: rci_restart_path
+    use calculation_state_files, only: rci_restart_path, ci_mixing_suffix
 
     ! Procedure interfaces
     use configure_ci_debug_output_interface, only: configure_ci_debug_output
@@ -136,7 +136,7 @@ program rci_main
         write (output_unit, *) "Calling solve_hamiltonian_blocks..."
 
         call solve_hamiltonian_blocks (core_subshell_count, max_orbital_two_j)
-        call seal_matrix_source(matrix_path, mpi_rank, mpi_process_count, matrix_generation)
+        call seal_matrix_source(matrix_path, trim(name)//ci_mixing_suffix, mpi_rank, mpi_process_count, matrix_generation)
 
         if (prerun_stage /= 1) exit
         prerun_stage = 2

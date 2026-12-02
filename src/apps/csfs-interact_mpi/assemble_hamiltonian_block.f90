@@ -16,13 +16,12 @@ contains
     ! Block version by Xinghong He. Last revision: 15 Jun 1998
     subroutine assemble_hamiltonian_block (mpi_rank, mpi_process_count, symmetry_block_index, &
         & closed_shell_breit_shift,first_local_csf_column, initial_stored_element_count, &
-        inverse_nuclear_mass,slf_en)
+        inverse_nuclear_mass,slf_en,cache)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use grasp_parameters, only: orbital_index_radix
         ! cjb iso_fortran_env :: output_unit, error_unit
         use, intrinsic :: iso_fortran_env, only: error_unit, output_unit
-        use breit_core_occupations, only: breit_core_orbital_occupations
         use breit_integral_tables, only: breit_integral_counts
         use angular_coefficient_buffer_state, only: angular_coefficient_count, angular_coefficient_labels, angular_coefficients
         use coulomb_integral_table, only: coulomb_integral_count
@@ -45,8 +44,7 @@ contains
         use radial_wavefunctions, only: max_orbitals
         use distributed_slater_integrals, only: local_slater_integral_values, rk_local_count
         use rci_prerun_settings, only: prerun_one_body_weight_cutoff, prerun_two_body_weight_cutoff, prerun_stage, prerun_csf_count
-        use rci_matrix_reuse, only: rci_element_cutoff, reuse_block, open_reuse_block, load_reuse_row, &
-            take_reused_element, finish_reuse_block
+        use rci_matrix_reuse, only: rci_element_cutoff, reuse_block, load_reuse_row, take_reused_element
         use ci_restart_units, only: restart_matrix_unit
         use scf_previous_eigenvectors, only: previous_csf_mixing_coefficients
         use angular_coefficient_buffer, only: manage_angular_coefficient_buffer
@@ -62,7 +60,6 @@ contains
 
         ! Module dependencies
         use integer_format, only: format_integer
-        use subshell_occupation_class, only: classify_subshell_occupation
 
         ! Procedure interfaces
         use kinetic_energy_integral_interface, only: kinetic_energy_integral
@@ -83,6 +80,7 @@ contains
         integer, intent(in) :: mpi_rank, mpi_process_count
         real(real64)        :: closed_shell_breit_shift, inverse_nuclear_mass
         real(real64) :: slf_en(*)
+        type(reuse_block), intent(inout) :: cache
 
         ! Local declarations
         real(real64) :: shell_coefficients(max_orbitals)
@@ -98,9 +96,8 @@ contains
         ! cjb CUTOFF = 1.0D-12 below
         integer :: ipi, csf_index, inc1, inc2, kt, ipt, include_closed_shell_terms, coulomb_one_body_coefficient_count, &
             & coulomb_two_body_coefficient_count, &
-            i, j, nmcbp, closed_shell_contribution_count, ic, nelc, irstart, ket_csf_index, orbital_index, ket_orbital_index,  &
+            i, nmcbp, closed_shell_contribution_count, ic, nelc, irstart, ket_csf_index, orbital_index, ket_orbital_index,  &
             itype, iia
-        type(reuse_block) :: cache
         logical :: reuse_row
         real(real64) :: elemnt, precoeff, tcoeff, vcoeff, contr
         stored_matrix_element_count = initial_stored_element_count
@@ -136,22 +133,12 @@ contains
 
         if (include_transverse_interaction) then
 
-            ! ...Initialisations for transverse interaction correction
-            do i = 1, orbital_count
-                breit_core_orbital_occupations(i) = 0
-                do j = 1, csf_count
-                    if (classify_subshell_occupation(i,j) <= 0) exit
-                end do
-                if (j > csf_count) breit_core_orbital_occupations(i) = 1
-            end do
-
             nmcbp = 0
             closed_shell_contribution_count = 0
         end if
 
         ! Loop over rows of the Hamiltonian matrix - distributed
 
-        call open_reuse_block(symmetry_block_index, csf_count, cache)
         do ic = first_local_csf_column, csf_count, mpi_process_count
 
             nelc = 0    ! counter - Number of non-zeros of this row
@@ -403,7 +390,6 @@ contains
             stored_matrix_element_count = stored_matrix_element_count + nelc
         end do
         ! Deallocate storage for the arrays in /BUFFER/
-        call finish_reuse_block(cache, symmetry_block_index, mpi_rank)
         call manage_angular_coefficient_buffer (3)
 
         ! ...Locals

@@ -6,7 +6,7 @@ module lbl_angular_reuse
     use grasp_parameters, only: orbital_index_radix
     use mcp_generation_options, only: angular_coefficient_cutoff, max_coulomb_multipole_rank, &
         diagonal_only, use_first_order_restriction
-    use state_file_services, only: file_sha256
+    use state_file_services, only: file_sha256, verify_block_rows, verify_block_payload
     implicit none (type, external)
     private
     public :: prefix_record, lbl_prefix_block, open_lbl_block, read_lbl_column, finish_lbl_block, save_lbl_source
@@ -52,10 +52,12 @@ contains
         close(unit)
     end subroutine
 
-    subroutine open_lbl_block(directory, basis_id, block, rows, prefix)
+    subroutine open_lbl_block(directory, basis_id, block, rows, prefix, verify_rows)
         character(*), intent(in) :: directory, basis_id
         integer, intent(in) :: block, rows
         type(lbl_prefix_block), intent(out) :: prefix
+        procedure(verify_block_rows), optional :: verify_rows
+        logical :: valid
         character(16) :: number
         character(:), allocatable :: path, reason
         if (len(directory) == 0) return
@@ -63,6 +65,8 @@ contains
         write(number,'(i0)') block
         path = directory//"/block-"//trim(number)
         reason = check_block_file(path, basis_id, block, rows, prefix)
+        valid = verify_block_payload(path, len(reason) == 0, prefix%payload_position, prefix%offsets, 20, verify_rows)
+        if (.not. valid .and. len(reason) == 0) reason = "missing or invalid block checksum"
         if (len(reason) /= 0) then
             if (prefix%unit /= -1) close(prefix%unit)
             prefix%unit = -1
@@ -76,7 +80,7 @@ contains
         integer, intent(in) :: block, rows
         type(lbl_prefix_block), intent(inout) :: prefix
         character(:), allocatable :: reason
-        character(64) :: expected, actual, target
+        character(64) :: target
         character(8) :: magic
         integer :: unit, status, prefix_rows
         integer(int32) :: metadata(5)
@@ -84,14 +88,6 @@ contains
         real(real64) :: cutoff
         reason = "target interaction options"
         if (diagonal_only .or. use_first_order_restriction) return
-        reason = "missing or invalid block checksum"
-        open(newunit=unit, file=path//".sha256", status="old", action="read", iostat=status)
-        if (status /= 0) return
-        read(unit,'(a)',iostat=status) expected
-        close(unit)
-        if (status /= 0) return
-        if (file_sha256(path//".bin"//c_null_char, actual) /= 0) return
-        if (actual /= expected) return
         reason = "incompatible block header or column directory"
         open(newunit=unit, file=path//".bin", status="old", action="read", access="stream", form="unformatted", iostat=status)
         if (status /= 0) return
