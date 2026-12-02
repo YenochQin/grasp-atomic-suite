@@ -10,6 +10,7 @@ import tempfile
 
 from check_upstream import main as verify
 from check_upstream import (
+    FROZEN_MULTIPLIER_SNAPSHOT,
     SPIN_ANGULAR_NAMES_SNAPSHOT,
     APP_COMMENTS_SNAPSHOT,
     APP_MODULES_SNAPSHOT,
@@ -84,6 +85,7 @@ def main() -> None:
                          "src/apps/mcdhf_mpi/read_al_average_options_mpi.f90",
                          "src/lib/mcdhf_common/rmcdhf_input_summary.f90",
                          "docs/reference/rmcdhf_source_directory_snapshot.json",
+                         FROZEN_MULTIPLIER_SNAPSHOT,
                          "docs/reference/rmcdhf_io_units_snapshot.json",
                          "docs/reference/rmcdhf_app_variable_names_snapshot.json",
                          "docs/reference/rmcdhf_app_symbols_snapshot.json",
@@ -147,7 +149,8 @@ def main() -> None:
                             BASIS_OWNERSHIP_SNAPSHOT, STATE_INPUT_SNAPSHOT, NAMED_MCP_SNAPSHOT,
                             COULOMB_INITIALIZATION_SNAPSHOT, SHARED_PROCEDURES_SNAPSHOT, SERIAL_MCP_IDENTITY_SNAPSHOT,
                             MCP_COLUMN_BOUNDS_SNAPSHOT, CI_ROOT_PHASE_SNAPSHOT, VARIATION_STEP_SNAPSHOT, READ_BATCH_SNAPSHOT,
-                            SPIN_ANGULAR_NAMES_SNAPSHOT, "docs/reference/rmcdhf_source_directory_snapshot.json"):
+                            SPIN_ANGULAR_NAMES_SNAPSHOT, "docs/reference/rmcdhf_source_directory_snapshot.json",
+                            FROZEN_MULTIPLIER_SNAPSHOT):
                 snapshot = json.loads(original)
                 name = next(iter(read_snapshot(target)["files"]))
                 snapshot["files"][name]["after_suite_sha256"] = "0" * 64
