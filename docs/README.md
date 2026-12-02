@@ -58,14 +58,14 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 冻结侧势与收缩筛选已通过本机 XFS 上 Zn I 的 1、2、4 ranks 归档对照。Cd I 作业 53 的 48-rank 一轮数值对照也已通过，完整 SCF 耗时减少 18.42%。跨 rank 数扩展性待测。 |
+| [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 复用同服务器作业 47，作业 54 候选版完整收敛耗时减少 32.63%，最终文件哈希相同。作业 53 的 48 个 rank 仍均采到 D，矩阵组装与收缩扫描是后续目标。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
 
 ## 分析与验证证据
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [Cd I 的 48-rank D 状态与 SCF 耗时](reviews/evidence-0040-cd-rmcdhf-d-state.md) | 作业 49–53 的采样、专核预读、轨道索引与冻结侧势对照，含作业 53 的科学结果、完整 SCF 墙钟、读盘量和 D 快照。 |
+| [Cd I 的 48-rank D 状态与 SCF 耗时](reviews/evidence-0040-cd-rmcdhf-d-state.md) | 作业 50/53 的 D 事件与整盘队列、I/O 压力及分阶段读量，作业 47/54 的完整墙钟、12 轮数值轨迹与最终文件对照。 |
 | [Zn I 冻结侧势与收缩筛选](reviews/evidence-0041-zn-frozen-multiplier-potentials.md) | 75-CSF 算例的 13 轮 SCF 与归档及改动前 Suite 对照，覆盖乘子分支、调试输出和逐 rank 逻辑读取。 |
 | [Cd I 的 C 版完整 EOL 收敛与作业内存](reviews/evidence-0039-cd-rmcdhf-c-convergence.md) | 作业 46、47 用 48 ranks 生成并复用 C 分片，第 12 轮正常收敛。记录完整能量、最终输出、作业及 step 峰值和有效限额。 |
 | [候选版 Linux 24 配置与严格构建告警](reviews/evidence-0038-candidate-matrix.md) | 三轮 Linux 结果逐组对照。最新候选 `2224205d` 的 28 项边界告警全部消除，2,364 项次 CTest 通过。8 组 Release 通过原矩阵，8 组 Check 和 8 组 Audit 通过已审查预算的定向复验。 |
