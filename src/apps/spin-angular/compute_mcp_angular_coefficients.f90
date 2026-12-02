@@ -24,9 +24,10 @@ contains
     !                             1) for new spin-angular integration,
     !                             2) for sorting in the memory.
     subroutine compute_spin_angular_coefficients (symmetry_block_index, is_restart, mpi_rank, mpi_process_count, &
-        & output_file_prefix, temporary_file_prefix)
+        & output_file_prefix, temporary_file_prefix, lbl_prefix)
         ! Module dependencies
-        use mcp_generation_options, only: mcp_temporary_units
+        use lbl_angular_reuse, only: prefix_record, lbl_prefix_block, read_lbl_column
+        use mcp_generation_options, only: mcp_temporary_units, angular_coefficient_cutoff
         use calculation_file_units, only: summary_output_unit
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
@@ -70,15 +71,17 @@ contains
         implicit none (type, external)
 
         ! Arguments
+        type(lbl_prefix_block), intent(inout) :: lbl_prefix
         integer  :: symmetry_block_index
         integer  :: mpi_rank
         integer  :: mpi_process_count
         logical, intent(in) :: is_restart
         character(len=*), intent(in) :: output_file_prefix, temporary_file_prefix
 
+        type(prefix_record), allocatable :: old_column(:)
+
         ! Local constants
         integer, parameter :: orbital_index_radix_squared = orbital_index_radix*orbital_index_radix
-        real(real64), parameter :: angular_coefficient_cutoff = 1.0e-10_real64
         ! GG begin
         !     2^(23)
         integer, parameter :: initial_sort_buffer_capacity = 8388608
@@ -87,7 +90,8 @@ contains
         !     2^(24)
         !     2^(27)
         ! GG end
-        integer, pointer :: two_electron_counts_by_rank(:), mark(:)
+        integer, pointer :: two_electron_counts_by_rank(:)
+        logical :: on_disk(31:32+max_coulomb_multipole_rank)
         integer :: first_csf_column,first_csf_row,matrix_element_position,one_electron_coefficient_count,multipole_rank, &
             & csf_index,csf_row_index,orbital_a,orbital_b,packed_orbital_label,i,orbital_c, &
             orbital_d, orbital_swap_count, orbital_swap_temporary, first_orbital_pair_label, second_orbital_pair_label, &
@@ -95,20 +99,16 @@ contains
         real(real64) :: one_electron_shell_coefficients(max_orbitals)
         real(real64) :: two_electron_angular_coefficient
         logical :: is_direct_monopole_integral, increment_matrix_position
-        integer :: irez, sort_buffer_capacity, sort_capacity_per_channel, markt, requested_sort_capacity, jj
+        integer :: sort_capacity_per_channel
         integer(int64) :: stage_start_count
         !   Allocate storage to the array that stores the lengths
         !   of the lists of V coefficients of each multipolarity
         !
         ! GG begin
         stage_start_count = stage_clock()
-        irez = 1
-        sort_buffer_capacity = initial_sort_buffer_capacity
-        sort_capacity_per_channel = sort_buffer_capacity/(2+max_coulomb_multipole_rank)
-        sort_buffer_capacity = sort_capacity_per_channel*(2+max_coulomb_multipole_rank)
+        sort_capacity_per_channel = initial_sort_buffer_capacity/(2+max_coulomb_multipole_rank)
         call alloc(two_electron_counts_by_rank, 0, max_coulomb_multipole_rank, "two_electron_counts_by_rank", &
             "compute_spin_angular_coefficients")
-        call alloc (mark, max_coulomb_multipole_rank + 1,"MARK", "compute_spin_angular_coefficients")
         call alloc (channel_coefficients,sort_capacity_per_channel,max_coulomb_multipole_rank+2,"channel_coefficients", &
             "compute_spin_angular_coefficients")
         call alloc (channel_csf_columns,sort_capacity_per_channel,max_coulomb_multipole_rank+2,"channel_csf_columns", &
@@ -117,8 +117,7 @@ contains
             "compute_spin_angular_coefficients")
         call alloc (channel_packed_orbital_labels,sort_capacity_per_channel,max_coulomb_multipole_rank+2, &
             "channel_packed_orbital_labels","compute_spin_angular_coefficients")
-        markt = 0
-        mark = 0
+        on_disk = .false.
         ! GG end
         !
         !   If this is a restart, determine the pair of CSFs with which
@@ -152,12 +151,27 @@ contains
         ! JA and JB respectively refer to the initial and final states
         ! in the list of NCF configurations
         do csf_index = first_csf_column, csf_count, mpi_process_count
+            if (allocated(lbl_prefix%offsets)) then
+                if (read_lbl_column(lbl_prefix, csf_index, old_column)) then
+                    do i = 1, size(old_column)
+                        if (old_column(i)%channel == 30) then
+                            if (matrix_element_position >= huge(0)-1) error stop "LBL sparse position exceeds integer capacity"
+                            matrix_element_position = matrix_element_position + 1
+                            write(mcp_temporary_units(30)) csf_index, old_column(i)%row, matrix_element_position
+                        else
+                            call store_contribution(old_column(i)%channel, old_column(i)%label, old_column(i)%coefficient)
+                        end if
+                    end do
+                    cycle
+                end if
+            end if
             first_csf_row = 1
             do csf_row_index = first_csf_row, csf_index
                 if (diagonal_only .or. (use_first_order_restriction .and. (csf_row_index > &
                     active_csf_cutoffs(symmetry_block_index))) ) then
                     if (csf_row_index/=csf_index) cycle
                 end if
+                if (lbl_prefix%report_visits) lbl_prefix%generated_pairs = lbl_prefix%generated_pairs + 1
                 ! LINCR is .TRUE. if npos is to be incremented by 1; there
                 ! is always a diagonal element in each column
                 if (csf_row_index /= csf_index) then
@@ -175,57 +189,8 @@ contains
                         abs (one_electron_shell_coefficients(1)) > angular_coefficient_cutoff) then
                         matrix_element_position = matrix_element_position + 1
                         increment_matrix_position = .false.
-                        one_electron_coefficient_count = one_electron_coefficient_count + 1
                         packed_orbital_label = min (orbital_a,orbital_b) * orbital_index_radix + max (orbital_a,orbital_b)
-                        ! GG begin
-                        if(markt == 0) then
-                            if(one_electron_coefficient_count > sort_capacity_per_channel) then
-                                ! Grow the table by half its current capacity when another pair will not fit.
-                                requested_sort_capacity = (sort_capacity_per_channel+sort_capacity_per_channel/2)*(2+ &
-                                    & max_coulomb_multipole_rank)
-                                call try_allocate_sort_buffers (requested_sort_capacity,irez)
-                                if(irez == 1) then
-                                    sort_buffer_capacity = requested_sort_capacity
-                                    sort_capacity_per_channel = sort_buffer_capacity/(2+max_coulomb_multipole_rank)
-                                    call ralloc                                    &
-                                        (channel_coefficients,sort_capacity_per_channel,max_coulomb_multipole_rank+2, &
-                                            "channel_coefficients","compute_spin_angular_coefficients")
-                                    call ralloc                                    &
-                                        (channel_csf_columns,sort_capacity_per_channel,max_coulomb_multipole_rank+2, &
-                                            "channel_csf_columns","compute_spin_angular_coefficients")
-                                    call ralloc                                    &
-                                        (channel_matrix_positions,sort_capacity_per_channel,max_coulomb_multipole_rank+2, &
-                                        & "channel_matrix_positions","compute_spin_angular_coefficients")
-                                    call ralloc                                    &
-                                        (channel_packed_orbital_labels,sort_capacity_per_channel,max_coulomb_multipole_rank+2, &
-                                        & "channel_packed_orbital_labels","compute_spin_angular_coefficients")
-                                    channel_csf_columns(one_electron_coefficient_count,1) = csf_index
-                                    channel_matrix_positions(one_electron_coefficient_count,1) = matrix_element_position
-                                    channel_packed_orbital_labels(one_electron_coefficient_count,1) = packed_orbital_label
-                                    channel_coefficients(one_electron_coefficient_count,1) = one_electron_shell_coefficients(1)
-                                else
-                                    ! "The program switches to the disk version of
-                                    ! sorting"
-                                    call open_temporary_mcp_channels (symmetry_block_index, 31, temporary_file_prefix)
-                                    markt = 1
-                                    do jj = 1, one_electron_coefficient_count-1
-                                        write (mcp_temporary_units(31)) channel_csf_columns(jj,1), channel_matrix_positions(jj,1), &
-                                            channel_packed_orbital_labels(jj,1), channel_coefficients(jj,1)
-                                    end do
-                                    write (mcp_temporary_units(31)) csf_index, matrix_element_position, packed_orbital_label, &
-                                        one_electron_shell_coefficients(1)
-                                end if
-                            else
-                                channel_csf_columns(one_electron_coefficient_count,1) = csf_index
-                                channel_matrix_positions(one_electron_coefficient_count,1) = matrix_element_position
-                                channel_packed_orbital_labels(one_electron_coefficient_count,1) = packed_orbital_label
-                                channel_coefficients(one_electron_coefficient_count,1) = one_electron_shell_coefficients(1)
-                            end if
-                        else
-                            write (mcp_temporary_units(31)) csf_index, matrix_element_position, packed_orbital_label, &
-                                one_electron_shell_coefficients(1)
-                        end if
-                        ! GG end
+                        call store_contribution(31, packed_orbital_label, one_electron_shell_coefficients(1))
                     end if
                 end if
                 ! Call the MCP package to generate V coefficients; ac and bd
@@ -264,7 +229,6 @@ contains
                                 matrix_element_position = matrix_element_position + 1
                                 increment_matrix_position = .false.
                             end if
-                            two_electron_counts_by_rank(multipole_rank) = two_electron_counts_by_rank(multipole_rank) + 1
                             first_orbital_pair_label = orbital_a * orbital_index_radix + orbital_c
                             second_orbital_pair_label = orbital_b * orbital_index_radix + orbital_d
                             if (first_orbital_pair_label < second_orbital_pair_label) then
@@ -274,68 +238,7 @@ contains
                                 packed_orbital_label = second_orbital_pair_label * orbital_index_radix_squared + &
                                 & first_orbital_pair_label
                             end if
-                            ! GG begin
-                            if(mark(multipole_rank+1) == 0) then
-                                if(two_electron_counts_by_rank(multipole_rank) > sort_capacity_per_channel) then
-                                    ! Grow the table by half its current capacity when another pair will not fit.
-                                    requested_sort_capacity = (sort_capacity_per_channel+sort_capacity_per_channel/2)*(2+ &
-                                        & max_coulomb_multipole_rank)
-                                    call try_allocate_sort_buffers (requested_sort_capacity,irez)
-                                    if(irez == 1) then
-                                        sort_buffer_capacity = requested_sort_capacity
-                                        sort_capacity_per_channel = sort_buffer_capacity/(2+max_coulomb_multipole_rank)
-                                        call ralloc                                    &
-                                            (channel_coefficients,sort_capacity_per_channel,max_coulomb_multipole_rank+2, &
-                                            & "channel_coefficients","compute_spin_angular_coefficients")
-                                        call ralloc                                    &
-                                            (channel_csf_columns,sort_capacity_per_channel,max_coulomb_multipole_rank+2, &
-                                            & "channel_csf_columns","compute_spin_angular_coefficients")
-                                        call ralloc                                    &
-                                            (channel_matrix_positions,sort_capacity_per_channel,max_coulomb_multipole_rank+2, &
-                                            & "channel_matrix_positions","compute_spin_angular_coefficients")
-                                        call ralloc                                    &
-                                            (channel_packed_orbital_labels,sort_capacity_per_channel,max_coulomb_multipole_rank+2, &
-                                            & "channel_packed_orbital_labels","compute_spin_angular_coefficients")
-                                        channel_csf_columns(two_electron_counts_by_rank(multipole_rank),multipole_rank+2) = &
-                                            & csf_index
-                                        channel_matrix_positions(two_electron_counts_by_rank(multipole_rank),multipole_rank+2) = &
-                                            & matrix_element_position
-                                        channel_packed_orbital_labels(two_electron_counts_by_rank(multipole_rank), &
-                                            & multipole_rank+2) = packed_orbital_label
-                                        channel_coefficients(two_electron_counts_by_rank(multipole_rank),multipole_rank+2) = &
-                                            & two_electron_angular_coefficient
-                                    else
-                                        ! "The program switches to the disk version of
-                                        ! sorting"
-                                        call open_temporary_mcp_channels (symmetry_block_index, 32+multipole_rank, &
-                                            & temporary_file_prefix)
-                                        mark(multipole_rank+1) = 1
-                                        do jj = 1,sort_capacity_per_channel
-                                            write (mcp_temporary_units(32+multipole_rank)) channel_csf_columns(jj, &
-                                                & multipole_rank+2), &
-                                                & channel_matrix_positions(jj,multipole_rank+2),  &
-                                                channel_packed_orbital_labels(jj,multipole_rank+2),channel_coefficients(jj, &
-                                                & multipole_rank+2)
-                                        end do
-                                        write (mcp_temporary_units(32+multipole_rank)) csf_index, matrix_element_position, &
-                                & packed_orbital_label, &
-                                            two_electron_angular_coefficient
-                                    end if
-                                else
-                                    channel_csf_columns(two_electron_counts_by_rank(multipole_rank),multipole_rank+2) = csf_index
-                                    channel_matrix_positions(two_electron_counts_by_rank(multipole_rank),multipole_rank+2) = &
-                                        & matrix_element_position
-                                    channel_packed_orbital_labels(two_electron_counts_by_rank(multipole_rank), &
-                                        & multipole_rank+2) = packed_orbital_label
-                                    channel_coefficients(two_electron_counts_by_rank(multipole_rank),multipole_rank+2) = &
-                                        & two_electron_angular_coefficient
-                                end if
-                            else
-                                write (mcp_temporary_units(32+multipole_rank)) csf_index, matrix_element_position, &
-                                & packed_orbital_label, &
-                                    two_electron_angular_coefficient
-                            end if
-                            ! GG end
+                            call store_contribution(32+multipole_rank, packed_orbital_label, two_electron_angular_coefficient)
 
                         end if
                     end if
@@ -383,7 +286,7 @@ contains
         !
         ! 1) the T coefficient
         stage_start_count = stage_clock()
-        if(markt == 0) then
+        if (.not. on_disk(31)) then
             call sort_mcp_coefficients_in_memory(31,sort_capacity_per_channel,(one_electron_coefficient_count), &
                 & distinct_radial_integral_count, ldbpa(2), &
                 & symmetry_block_index, output_file_prefix)
@@ -403,7 +306,7 @@ contains
         ! 2) the V coefficient
         do multipole_rank = 0, max_coulomb_multipole_rank
             stage_start_count = stage_clock()
-            if(mark(multipole_rank+1) == 0) then
+            if (.not. on_disk(32+multipole_rank)) then
                 call sort_mcp_coefficients_in_memory(multipole_rank+32,sort_capacity_per_channel, &
                     & (two_electron_counts_by_rank(multipole_rank)),distinct_radial_integral_count, &
                     & ldbpa(3),symmetry_block_index,output_file_prefix)
@@ -421,12 +324,60 @@ contains
             if (nondefault_options_flag /= 0 .and. mpi_rank == 0)               &
                 write (summary_output_unit,*) " k = ", multipole_rank, ": ", distinct_radial_integral_count, " Slater integrals;"
         end do
-        call dalloc (mark, "MARK","compute_spin_angular_coefficients")
         call dalloc (channel_coefficients,"channel_coefficients","compute_spin_angular_coefficients")
         call dalloc (channel_csf_columns,"channel_csf_columns","compute_spin_angular_coefficients")
         call dalloc (channel_matrix_positions,"channel_matrix_positions","compute_spin_angular_coefficients")
         call dalloc (channel_packed_orbital_labels,"channel_packed_orbital_labels","compute_spin_angular_coefficients")
         call dalloc(two_electron_counts_by_rank, "two_electron_counts_by_rank", "compute_spin_angular_coefficients")
-        return
+    contains
+        ! Both retained and newly generated contributions follow the existing memory/spill policy.
+        subroutine store_contribution(channel, label, value)
+            integer, intent(in) :: channel, label
+            real(real64), intent(in) :: value
+            integer :: slot, count, previous, channels, can_grow
+            integer(int64) :: requested
+            character(*), parameter :: caller = "compute_spin_angular_coefficients"
+            if (channel == 31) then
+                if (one_electron_coefficient_count >= huge(0)-1) error stop "Scalar count exceeds integer capacity"
+                one_electron_coefficient_count = one_electron_coefficient_count + 1
+                count = one_electron_coefficient_count
+            else
+                if (two_electron_counts_by_rank(channel-32) >= huge(0)-1) error stop "Coulomb count exceeds integer capacity"
+                two_electron_counts_by_rank(channel-32) = two_electron_counts_by_rank(channel-32) + 1
+                count = two_electron_counts_by_rank(channel-32)
+            end if
+            slot = channel-30
+            channels = 2+max_coulomb_multipole_rank
+            if (.not. on_disk(channel) .and. count > sort_capacity_per_channel) then
+                requested = (int(sort_capacity_per_channel,int64)+sort_capacity_per_channel/2)*channels
+                can_grow = 0
+                ! The allocation probe also allocates three integer arrays as a single buffer.
+                if (3*requested <= huge(0)) call try_allocate_sort_buffers(int(requested),can_grow)
+                if (can_grow == 1) then
+                    sort_capacity_per_channel = int(requested)/channels
+                    call ralloc(channel_coefficients,sort_capacity_per_channel,channels,"channel_coefficients",caller)
+                    call ralloc(channel_csf_columns,sort_capacity_per_channel,channels,"channel_csf_columns",caller)
+                    call ralloc(channel_matrix_positions,sort_capacity_per_channel,channels,"channel_matrix_positions",caller)
+                    call ralloc(channel_packed_orbital_labels,sort_capacity_per_channel,channels, &
+                        "channel_packed_orbital_labels",caller)
+                else
+                    call open_temporary_mcp_channels(symmetry_block_index, channel, temporary_file_prefix)
+                    do previous = 1, count-1
+                        write(mcp_temporary_units(channel)) channel_csf_columns(previous,slot), &
+                            channel_matrix_positions(previous,slot), channel_packed_orbital_labels(previous,slot), &
+                            channel_coefficients(previous,slot)
+                    end do
+                    on_disk(channel) = .true.
+                end if
+            end if
+            if (on_disk(channel)) then
+                write(mcp_temporary_units(channel)) csf_index, matrix_element_position, label, value
+            else
+                channel_csf_columns(count,slot) = csf_index
+                channel_matrix_positions(count,slot) = matrix_element_position
+                channel_packed_orbital_labels(count,slot) = label
+                channel_coefficients(count,slot) = value
+            end if
+        end subroutine
     end subroutine compute_spin_angular_coefficients
 end module compute_mcp_angular_coefficients_interface

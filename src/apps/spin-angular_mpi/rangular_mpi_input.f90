@@ -26,6 +26,8 @@ module rangular_mpi_input
     type :: mpi_angular_input_options
         ! Components
         character(len=:), allocatable :: input_filename, timings_filename, header_filename
+        character(:), allocatable :: lbl_directory
+        logical :: save_lbl = .false.
         type(descriptor_source) :: descriptors
     end type mpi_angular_input_options
 contains
@@ -66,6 +68,7 @@ contains
         integer :: argument_index
         logical :: input_selected, timings_selected
         character(len=:), allocatable :: option_name
+        options%lbl_directory = ""
         options%input_filename = ""
         options%timings_filename = ""
         options%header_filename = ""
@@ -79,6 +82,14 @@ contains
                 if (input_selected) error stop "Select exactly one CSF input option"
                 call read_argument_text(argument_index+1,options%input_filename)
                 input_selected = .true.
+            case ("--lbl-reuse")
+                if (len(options%lbl_directory) > 0) error stop "Duplicate --lbl-reuse"
+                call read_argument_text(argument_index+1, options%lbl_directory)
+            case ("--save-lbl-source")
+                if (options%save_lbl) error stop "Duplicate --save-lbl-source"
+                options%save_lbl = .true.
+                argument_index = argument_index + 1
+                cycle
             case ("--header")
                 if (len(options%header_filename) > 0) error stop "Duplicate --header option"
                 call read_argument_text(argument_index+1,options%header_filename)
@@ -88,6 +99,7 @@ contains
                 timings_selected = .true.
             case ("--help")
                 print "(A)", "spin-angular_mpi [--csf-descriptors FILE] [--header FILE.toml] [--timings NEW_FILE.csv]"
+                print "(A)", "--save-lbl-source seals completed outputs. --lbl-reuse DIR reads prepared LBL prefix columns."
                 print "(A)", "Enter a state to read NAME_desc.parquet in the MPI serial I/O directory."
                 print "(A)", "Rank 0 reads CSFs. Each rank writes mpi_RRR.spin-angular-index in its scratch root."
                 print "(A)", "Timings: NEW_FILE.rank000.csv, etc.; relative paths use each MPI rank work directory."

@@ -302,6 +302,8 @@ contains
         select case (basename(dot+1:))
         case ("spin-angular-index", "mcpidx")
             named_angular_output = .true.
+        case ("lbl-source")
+            named_angular_output = channel == "spin-angular" .or. channel == "spin-angular-index"
         case ("log", "dbg")
             named_angular_output = channel == "rangular"
         case default

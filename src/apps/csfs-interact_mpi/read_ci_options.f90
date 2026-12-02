@@ -165,6 +165,8 @@ contains
         call mpi_bcast (include_normal_mass_shift, 1, mpi_logical, 0, mpi_comm_world, mpi_error_code)
         call mpi_bcast (include_specific_mass_shift, 1, mpi_logical, 0, mpi_comm_world, mpi_error_code)
         call mpi_bcast (estimate_self_energy,  1, mpi_logical, 0, mpi_comm_world, mpi_error_code)
+        self_energy_cutoff_flag = merge(1,0,estimate_self_energy)
+        if (estimate_self_energy) call mpi_bcast(self_energy_max_principal_n,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
         !  Parameters controlling the radial grid
         !
         ! cjb grid

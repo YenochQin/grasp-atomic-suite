@@ -74,12 +74,65 @@ def read_mixing(path: Path) -> Mixing:
     return Mixing(Basis(electrons, csfs, orbitals, digest.decode("ascii")), energies, vectors)
 
 
-class Restart:
-    def __init__(self, path: Path, stream: BinaryIO, basis: Basis, expected_ranks: int):
+class RestartRecords:
+    """Read bounded native R92RS2 records and validate unshifted Coulomb rows."""
+
+    def __init__(self, path: Path, stream: BinaryIO, *, checksum: bool = False):
         self.path = path
         self.stream = stream
+        self.file_hash = hashlib.sha256() if checksum else None
         self.rows = 0
         self.entries = 0
+
+    def fail(self, message: str) -> None:
+        raise ValueError(f"{self.path} at byte {self.stream.tell()}: {message}")
+
+    def record(self, max_payload: int) -> bytes:
+        marker = self.stream.read(RECORD_MARKER.size)
+        if len(marker) != RECORD_MARKER.size:
+            self.fail("missing or truncated GNU Fortran record marker")
+        size, = RECORD_MARKER.unpack(marker)
+        if not 0 < size <= max_payload:
+            self.fail(f"invalid record length {size}, expected at most {max_payload} bytes")
+        payload = self.stream.read(size)
+        if len(payload) != size or self.stream.read(RECORD_MARKER.size) != marker:
+            self.fail("truncated record or mismatched trailing marker")
+        if self.file_hash is not None:
+            self.file_hash.update(marker)
+            self.file_hash.update(payload)
+            self.file_hash.update(marker)
+        return payload
+
+    def read_row(self, row: int) -> tuple[NDArray[np.int32], NDArray[np.float64]]:
+        columns, values, shift = self.read_matrix_row(row)
+        if shift != 0.0:
+            self.fail(f"CSF row {row}: expected a zero closed-shell Breit shift")
+        return columns, values
+
+    def read_matrix_row(self, row: int) -> tuple[NDArray[np.int32], NDArray[np.float64], float]:
+        payload = self.record(ROW_HEADER.size + ENTRY_BYTES * row)
+        if len(payload) < ROW_HEADER.size:
+            self.fail(f"CSF row {row}: short matrix row header")
+        count, closed_shell_shift = ROW_HEADER.unpack_from(payload)
+        if not 1 <= count <= row or len(payload) != ROW_HEADER.size + ENTRY_BYTES * count:
+            self.fail(f"CSF row {row}: invalid element count {count}")
+        if not math.isfinite(closed_shell_shift):
+            self.fail(f"CSF row {row}: nonfinite closed-shell Breit shift")
+
+        values = np.frombuffer(payload, dtype="<f8", count=count, offset=ROW_HEADER.size)
+        columns = np.frombuffer(payload, dtype="<i4", count=count, offset=ROW_HEADER.size + 8 * count)
+        if columns[0] < 1 or columns[-1] != row or np.any(columns[1:] <= columns[:-1]):
+            self.fail(f"CSF row {row}: expected strictly increasing columns ending at the diagonal")
+        if not np.isfinite(values).all():
+            self.fail(f"CSF row {row}: nonfinite matrix element")
+        self.rows += 1
+        self.entries += count
+        return columns, values, closed_shell_shift
+
+
+class Restart(RestartRecords):
+    def __init__(self, path: Path, stream: BinaryIO, basis: Basis, expected_ranks: int):
+        super().__init__(path, stream)
         if self.record(6) != b"R92RS2":
             self.fail("expected the R92RS2 signature")
         if self.record(RESTART_BASIS.size) != RESTART_BASIS.pack(
@@ -107,41 +160,6 @@ class Restart:
         csfs, cutoff, self.rank, ranks = BLOCK_HEADER.unpack(payload)
         if (csfs, cutoff, ranks) != (basis.csfs, basis.csfs, expected_ranks) or not 0 <= self.rank < ranks:
             self.fail("matrix block header does not match the CSF count, cutoff or rank layout")
-
-    def fail(self, message: str) -> None:
-        raise ValueError(f"{self.path} at byte {self.stream.tell()}: {message}")
-
-    def record(self, max_payload: int) -> bytes:
-        marker = self.stream.read(RECORD_MARKER.size)
-        if len(marker) != RECORD_MARKER.size:
-            self.fail("missing or truncated GNU Fortran record marker")
-        size, = RECORD_MARKER.unpack(marker)
-        if not 0 < size <= max_payload:
-            self.fail(f"invalid record length {size}, expected at most {max_payload} bytes")
-        payload = self.stream.read(size)
-        if len(payload) != size or self.stream.read(RECORD_MARKER.size) != marker:
-            self.fail("truncated record or mismatched trailing marker")
-        return payload
-
-    def read_row(self, row: int) -> tuple[NDArray[np.int32], NDArray[np.float64]]:
-        payload = self.record(ROW_HEADER.size + ENTRY_BYTES * row)
-        if len(payload) < ROW_HEADER.size:
-            self.fail(f"CSF row {row}: short matrix row header")
-        count, closed_shell_shift = ROW_HEADER.unpack_from(payload)
-        if not 1 <= count <= row or len(payload) != ROW_HEADER.size + ENTRY_BYTES * count:
-            self.fail(f"CSF row {row}: invalid element count {count}")
-        if closed_shell_shift != 0.0:
-            self.fail(f"CSF row {row}: expected a zero closed-shell Breit shift")
-
-        values = np.frombuffer(payload, dtype="<f8", count=count, offset=ROW_HEADER.size)
-        columns = np.frombuffer(payload, dtype="<i4", count=count, offset=ROW_HEADER.size + 8 * count)
-        if columns[0] < 1 or columns[-1] != row or np.any(columns[1:] <= columns[:-1]):
-            self.fail(f"CSF row {row}: expected strictly increasing columns ending at the diagonal")
-        if not np.isfinite(values).all():
-            self.fail(f"CSF row {row}: nonfinite matrix element")
-        self.rows += 1
-        self.entries += count
-        return columns, values
 
 
 @dataclass

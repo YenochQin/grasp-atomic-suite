@@ -42,7 +42,9 @@ contains
         do iv = 1,active_level_count
             icf = active_level_indices(iv)
             ! .., initialize for a new eigenvector
-            wt = 0.0_real64;  iconf = 0
+            ! Zero amplitudes still need valid CSF indices when fewer than five entries are nonzero.
+            wt = -1.0_real64
+            iconf = 0
             ibegin = (iv-1)*csf_count
             iend   = iv*csf_count
             do i = ibegin+1, iend

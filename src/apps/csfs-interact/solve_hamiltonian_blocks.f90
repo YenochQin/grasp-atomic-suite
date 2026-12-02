@@ -33,6 +33,7 @@ contains
         use selected_level_indices, only: active_level_indices, active_level_count, highest_active_level_index
         use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes, csf_angular_code_count
         use radial_wavefunctions, only: max_orbitals, radial_large_components, radial_small_components
+        use rci_matrix_reuse, only: record_reuse_self_energy
         use ci_restart_units, only: restart_matrix_unit
         use rci_prerun_settings, only: prerun_stage
         use scf_previous_eigenvectors, only: previous_csf_mixing_coefficients
@@ -150,6 +151,7 @@ contains
                 write (summary_output_unit,*) " Self Energy Corrections: "
                 write (summary_output_unit,*)
                 call tabulate_self_energy_integrals (orbital_self_energy_integrals)
+                call record_reuse_self_energy(symmetry_block_index, orbital_self_energy_integrals)
                 do csf_index = 1, csf_count
                     self_energy_shift = 0.0_real64
                     do orbital_index = 1,orbital_count

@@ -20,6 +20,9 @@ program rci_main
     use calculation_state_files, only: read_state_name, orbital_input_path, descriptor_input_path
     use yes_no_input, only: read_yes_no
 
+    use rci_matrix_reuse, only: parse_matrix_reuse_options, bind_matrix_run, seal_matrix_source, save_matrix_source
+    use calculation_state_files, only: rci_restart_path
+
     ! Procedure interfaces
     use configure_ci_debug_output_interface, only: configure_ci_debug_output
 
@@ -49,6 +52,8 @@ program rci_main
     implicit none (type, external)
     integer, parameter :: maximum_input_symmetry_blocks = 50
     integer, parameter :: nblk=50
+    integer(int64) :: matrix_generation
+    character(:), allocatable :: matrix_path
     integer(int64) :: start_clock_count
     integer :: mpi_rank, mpi_process_count, core_subshell_count, integral_count, max_orbital_two_j
     logical :: yes
@@ -56,6 +61,7 @@ program rci_main
     character(len=128) :: name, isotope_file_path
     character(len=8) :: block_labels(maximum_input_symmetry_blocks)
 
+    call parse_matrix_reuse_options()
     call begin_run_timer (start_clock_count, "RCI")
     prerun_stage = 0
     mpi_rank = 0
@@ -77,6 +83,11 @@ program rci_main
     end if
     ! Read the state name used to resolve the input and output paths.
     call read_state_name(name)
+    matrix_path = rci_restart_path(name)
+    matrix_generation = 0_int64
+    if (save_matrix_source) then
+        if (mpi_rank == 0) call system_clock(matrix_generation)
+    end if
 
     ! Now the name of the state is known, open the log file
 
@@ -104,6 +115,7 @@ program rci_main
         ! Validate the requested eigenpairs before writing mixing and restart records.
         call open_mixing_output (name, block_labels)
         if (.not. is_restart) call write_ci_restart_header()
+        call bind_matrix_run(matrix_path, is_restart)
         ! Record the input settings in the calculation report.
         write (output_unit, *) "Calling write_input_summary..."
         call write_input_summary
@@ -124,6 +136,7 @@ program rci_main
         write (output_unit, *) "Calling solve_hamiltonian_blocks..."
 
         call solve_hamiltonian_blocks (core_subshell_count, max_orbital_two_j)
+        call seal_matrix_source(matrix_path, mpi_rank, mpi_process_count, matrix_generation)
 
         if (prerun_stage /= 1) exit
         prerun_stage = 2

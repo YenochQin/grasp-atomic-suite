@@ -22,11 +22,12 @@ contains
     ! Modified by C. Froese Fischer for block computation.
     ! Modified by G. Gaigalas and J. Bieron for new spin-angular
     ! integration                                        01 April 2012
-    subroutine compute_spin_angular_coefficients_mpi (nb, is_restart, indexed_output)
+    subroutine compute_spin_angular_coefficients_mpi (nb, is_restart, indexed_output, lbl_prefix)
         ! Module dependencies
         use mpi_indexed_mcp, only: indexed_mcp
         use mpi_io_errors, only: fail_input_io_mpi
-        use mcp_generation_options, only: mcp_temporary_units
+        use lbl_angular_reuse, only: prefix_record, lbl_prefix_block, read_lbl_column
+        use mcp_generation_options, only: mcp_temporary_units, cutoff => angular_coefficient_cutoff
         use calculation_file_units, only: summary_output_unit
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
@@ -61,15 +62,17 @@ contains
         implicit none (type, external)
 
         ! Arguments
+        type(lbl_prefix_block), intent(inout) :: lbl_prefix
         integer  :: nb
 
         logical , intent(in) :: is_restart
         type(indexed_mcp), intent(inout) :: indexed_output
 
+        type(prefix_record), allocatable :: old_column(:)
+
         ! Local constants
         integer, parameter :: orbital_index_radix_squared = orbital_index_radix*orbital_index_radix
 
-        real(real64), parameter :: cutoff = 1.0e-10_real64
 
         ! Local declarations
         integer, pointer :: two_electron_counts_by_rank(:)
@@ -117,11 +120,26 @@ contains
         if (csf_count >= huge(0)-mpi_process_count) &
             call fail_input_io_mpi(0,mcp_temporary_units(30),"spin-angular CSF column loop exceeds integer range")
         do csf_index = first_bra_csf_index, csf_count, mpi_process_count
+            if (allocated(lbl_prefix%offsets)) then
+                if (read_lbl_column(lbl_prefix, csf_index, old_column)) then
+                    do i = 1, size(old_column)
+                        if (old_column(i)%channel == 30) then
+                            if (matrix_element_position >= huge(0)-1) error stop "LBL sparse position exceeds integer capacity"
+                            matrix_element_position = matrix_element_position + 1
+                            write(mcp_temporary_units(30)) csf_index, old_column(i)%row, matrix_element_position
+                        else
+                            call store_contribution(old_column(i)%channel, old_column(i)%label, old_column(i)%coefficient)
+                        end if
+                    end do
+                    cycle
+                end if
+            end if
             first_ket_csf_index = 1
             do ket_csf_index = first_ket_csf_index, csf_index
                 if (diagonal_only .or. (use_first_order_restriction .and. (ket_csf_index > active_csf_cutoffs(nb))) ) then
                     if (ket_csf_index /= csf_index) cycle
                 end if
+                if (lbl_prefix%report_visits) lbl_prefix%generated_pairs = lbl_prefix%generated_pairs + 1
                 ! LINCR is .TRUE. if npos is to be incremented by 1; there
                 ! is always a diagonal element in each column
                 if (ket_csf_index /= csf_index) then
@@ -138,12 +156,10 @@ contains
                         abs (shell_coefficients(1)) > cutoff) then
                         call increment_count(matrix_element_position,30)
                         lincr = .false.
-                        call increment_count(one_electron_coefficient_count,31)
                         packed_orbital_label = min (bra_orbital_index,ket_orbital_index) * orbital_index_radix + max &
                             & (bra_orbital_index, &
                             & ket_orbital_index)
-                        write (mcp_temporary_units(31)) csf_index, matrix_element_position, packed_orbital_label, &
-                            & shell_coefficients(1)
+                        call store_contribution(31, packed_orbital_label, shell_coefficients(1))
                     end if
                 end if
                 ! Call the MCP package to generate V coefficients; ac and bd
@@ -182,7 +198,6 @@ contains
                             end if
                             if (k < 0 .or. k > max_coulomb_multipole_rank) &
                                 call fail_input_io_mpi(0,mcp_temporary_units(30),"spin-angular multipole channel out of range")
-                            call increment_count(two_electron_counts_by_rank(k),32+k)
                             first_orbital_pair_label = bra_orbital_index * orbital_index_radix + ic
                             second_orbital_pair_label = ket_orbital_index * orbital_index_radix + id
                             wide_label = int(min(first_orbital_pair_label,second_orbital_pair_label),int64) * &
@@ -191,7 +206,7 @@ contains
                                 call fail_input_io_mpi(0,mcp_temporary_units(32+k), &
                                     "spin-angular orbital label exceeds integer range")
                             packed_orbital_label = int(wide_label)
-                            write (mcp_temporary_units(32+k)) csf_index, matrix_element_position, packed_orbital_label, vcoeff
+                            call store_contribution(32+k, packed_orbital_label, vcoeff)
                         end if
                     end if
                 end do
@@ -254,6 +269,17 @@ contains
         end do
         call dalloc(two_electron_counts_by_rank, "two_electron_counts_by_rank", "compute_spin_angular_coefficients_mpi")
     contains
+
+        subroutine store_contribution(channel, label, value)
+            integer, intent(in) :: channel, label
+            real(real64), intent(in) :: value
+            if (channel == 31) then
+                call increment_count(one_electron_coefficient_count, channel)
+            else
+                call increment_count(two_electron_counts_by_rank(channel-32), channel)
+            end if
+            write(mcp_temporary_units(channel)) csf_index, matrix_element_position, label, value
+        end subroutine
 
         subroutine increment_count(count, channel)
             integer, intent(inout) :: count

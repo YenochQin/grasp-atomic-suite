@@ -1,0 +1,166 @@
+! Replay complete, SHA-256-bound LBL prefix columns into the ordinary target sorter.
+module lbl_angular_reuse
+    use iso_c_binding, only: c_null_char
+    use iso_fortran_env, only: int32, int64, real64, error_unit
+    use ieee_arithmetic, only: ieee_is_finite
+    use grasp_parameters, only: orbital_index_radix
+    use mcp_generation_options, only: angular_coefficient_cutoff, max_coulomb_multipole_rank, &
+        diagonal_only, use_first_order_restriction
+    use state_file_services, only: file_sha256
+    implicit none (type, external)
+    private
+    public :: prefix_record, lbl_prefix_block, open_lbl_block, read_lbl_column, finish_lbl_block, save_lbl_source
+
+    type :: prefix_record
+        integer(int32) :: row, channel, label
+        real(real64) :: coefficient
+    end type
+
+    type :: lbl_prefix_block
+        logical :: report_visits = .false.
+        integer :: unit = -1
+        integer(int64) :: payload_position = 0, reused_pairs = 0, generated_pairs = 0
+        integer(int64), allocatable :: offsets(:)
+    end type
+contains
+    subroutine save_lbl_source(prefix, basis_id, indexed)
+        character(*), intent(in) :: prefix, basis_id
+        logical, intent(in) :: indexed
+        integer :: unit, channel
+        character(2) :: suffix
+        character(64) :: digest
+        character(:), allocatable :: path
+
+        if (diagonal_only .or. use_first_order_restriction) then
+            write(error_unit,'(a)') "LBL source requires full interaction"
+            return
+        end if
+        open(newunit=unit, file=prefix//".lbl-source", status="replace", action="write")
+        write(unit,'(a)') "GRASP-LBL-SOURCE-1", basis_id
+        write(unit,'(i0,1x,es24.16e3)') orbital_index_radix, angular_coefficient_cutoff
+        do channel = 30, 32 + max_coulomb_multipole_rank
+            path = prefix
+            if (.not. indexed) then
+                write(suffix,'(i2.2)') channel
+                path = prefix//"."//suffix
+            end if
+            if (file_sha256(path//c_null_char, digest) /= 0) error stop "Cannot hash completed spin-angular output"
+            write(unit,'(a)') digest
+            if (indexed) exit
+        end do
+        write(unit,'(a)') "complete"
+        close(unit)
+    end subroutine
+
+    subroutine open_lbl_block(directory, basis_id, block, rows, prefix)
+        character(*), intent(in) :: directory, basis_id
+        integer, intent(in) :: block, rows
+        type(lbl_prefix_block), intent(out) :: prefix
+        character(16) :: number
+        character(:), allocatable :: path, reason
+        if (len(directory) == 0) return
+        prefix%report_visits = .true.
+        write(number,'(i0)') block
+        path = directory//"/block-"//trim(number)
+        reason = check_block_file(path, basis_id, block, rows, prefix)
+        if (len(reason) /= 0) then
+            if (prefix%unit /= -1) close(prefix%unit)
+            prefix%unit = -1
+            if (allocated(prefix%offsets)) deallocate(prefix%offsets)
+            write(error_unit,'(a,i0,2a)') "LBL recompute block ",block,": ",reason
+        end if
+    end subroutine
+
+    function check_block_file(path, basis_id, block, rows, prefix) result(reason)
+        character(*), intent(in) :: path, basis_id
+        integer, intent(in) :: block, rows
+        type(lbl_prefix_block), intent(inout) :: prefix
+        character(:), allocatable :: reason
+        character(64) :: expected, actual, target
+        character(8) :: magic
+        integer :: unit, status, prefix_rows
+        integer(int32) :: metadata(5)
+        integer(int64) :: bytes, payload_bytes
+        real(real64) :: cutoff
+        reason = "target interaction options"
+        if (diagonal_only .or. use_first_order_restriction) return
+        reason = "missing or invalid block checksum"
+        open(newunit=unit, file=path//".sha256", status="old", action="read", iostat=status)
+        if (status /= 0) return
+        read(unit,'(a)',iostat=status) expected
+        close(unit)
+        if (status /= 0) return
+        if (file_sha256(path//".bin"//c_null_char, actual) /= 0) return
+        if (actual /= expected) return
+        reason = "incompatible block header or column directory"
+        open(newunit=unit, file=path//".bin", status="old", action="read", access="stream", form="unformatted", iostat=status)
+        if (status /= 0) return
+        prefix%unit = unit
+        read(unit,iostat=status) magic, target, metadata, cutoff
+        if (status /= 0) return
+        if (magic /= "GLBLPRE1" .or. target /= basis_id) return
+        if (transfer(cutoff,0_int64) /= transfer(angular_coefficient_cutoff,0_int64)) return
+        if (any(metadata([1,2,4,5]) /= [block, rows, orbital_index_radix, max_coulomb_multipole_rank])) return
+        prefix_rows = metadata(3)
+        if (prefix_rows < 0 .or. prefix_rows > rows) return
+        inquire(unit=unit,size=bytes,pos=prefix%payload_position)
+        if (bytes-prefix%payload_position+1 < 8_int64*(int(prefix_rows,int64)+1)) return
+        allocate(prefix%offsets(0:prefix_rows),stat=status)
+        if (status /= 0) return
+        read(unit,iostat=status) prefix%offsets
+        if (status /= 0) return
+        inquire(unit=unit,pos=prefix%payload_position)
+        payload_bytes = bytes - prefix%payload_position + 1
+        if (mod(payload_bytes,20_int64) /= 0 .or. prefix%offsets(0) /= 0) return
+        if (prefix%offsets(prefix_rows) /= payload_bytes/20) return
+        if (any(prefix%offsets(1:) <= prefix%offsets(:prefix_rows-1))) return
+        reason = ""
+    end function
+
+    logical function read_lbl_column(prefix, column, records) result(replayed)
+        type(lbl_prefix_block), intent(inout) :: prefix
+        integer, intent(in) :: column
+        type(prefix_record), allocatable, intent(out) :: records(:)
+        integer(int64) :: count
+        integer :: status, i, row, channel
+        replayed = .false.
+        if (.not. allocated(prefix%offsets)) return
+        if (column > ubound(prefix%offsets,1)) return
+        count = prefix%offsets(column)-prefix%offsets(column-1)
+        if (count >= huge(i)) then
+            write(error_unit,'(a,i0)') "LBL column exceeds sort capacity, recomputing ",column
+            return
+        end if
+        allocate(records(count),stat=status)
+        if (status == 0) read(prefix%unit,pos=prefix%payload_position+20*prefix%offsets(column-1),iostat=status) records
+        ! Check the entire column before writing even the first target temporary record.
+        row = 0
+        if (status == 0) then
+            do i = 1, size(records)
+                channel = records(i)%channel
+                if (channel == 30) then
+                    if (records(i)%row <= row .or. records(i)%row > column) exit
+                    row = records(i)%row
+                else
+                    if (row == 0 .or. records(i)%row /= row .or. records(i)%label <= 0) exit
+                    if (channel < 31 .or. channel > 32+max_coulomb_multipole_rank) exit
+                    if (.not. ieee_is_finite(records(i)%coefficient)) exit
+                end if
+            end do
+            replayed = i > size(records) .and. row == column
+        end if
+        if (.not. replayed) then
+            write(error_unit,'(a,i0)') "Invalid or unreadable LBL column, recomputing ",column
+            return
+        end if
+        prefix%reused_pairs = prefix%reused_pairs + column
+    end function
+
+    subroutine finish_lbl_block(prefix, block, rank)
+        type(lbl_prefix_block), intent(inout) :: prefix
+        integer, intent(in) :: block, rank
+        if (prefix%unit /= -1) close(prefix%unit)
+        write(*,'(4(a,i0))') "LBL block=",block," rank=",rank," reused_pairs=",prefix%reused_pairs, &
+            " regular_pair_visits=",prefix%generated_pairs
+    end subroutine
+end module
