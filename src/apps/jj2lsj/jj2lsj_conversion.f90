@@ -2088,6 +2088,7 @@ contains
     ! NIST                                     last update: Dec 2015
     subroutine pack_ls_csf_label(csf_set_ls,csf_index,string_csf)
         ! Procedure interfaces
+        use ls_jj_subshell_terms, only: subshell_term_ls
         use pack_ls_subshell_label_interface, only: pack_ls_subshell_label
         implicit none (type, external)
 
@@ -2096,8 +2097,9 @@ contains
         type(csf_basis_ls), intent(in) :: csf_set_ls
         integer, intent(in)            :: csf_index
         character(len=164), intent(out) :: string_csf
-        integer                                 :: i, j, counter
+        integer                                 :: i, j, counter, shell_number, subshell_term_count
         integer, pointer          :: occupation(:)
+        type(subshell_term_ls)    :: subshell_terms(120)
         integer                   :: q(18)
         character(len=4)                        :: ls, xls
         character(len=4),pointer  :: string_ls(:), string_xls(:)
@@ -2133,11 +2135,21 @@ contains
             stop "pack_ls_csf_label: A"
         end if
         do i = 1,counter
+            shell_number = occupation(i)
             couple(i)(1:3) = string_ls(i)(1:3)
             if(i > 1) then
                 couple(i+counter-1)(1:3) = string_xls(i)(1:3)
             end if
-            q(i) = csf_set_ls%csf(csf_index)%occupation(occupation(i))
+            q(i) = csf_set_ls%csf(csf_index)%occupation(shell_number)
+            if (counter == 1 .and. couple(i)(3:3) /= " ") then
+                ! Count allowed terms with the same L and S, even if the output lists only one.
+                call enumerate_ls_subshell_terms(csf_set_ls%shell(shell_number)%l, q(i), &
+                                                subshell_terms, subshell_term_count)
+                if (count(subshell_terms(:subshell_term_count)%subshell_two_l == &
+                          csf_set_ls%csf(csf_index)%shell_two_l(shell_number) .and. &
+                          subshell_terms(:subshell_term_count)%subshell_two_s == &
+                          csf_set_ls%csf(csf_index)%shell_two_s(shell_number)) == 1) couple(i)(3:3) = " "
+            end if
             elc(i)(1:3) = string_nl(i)(1:3)
         end do
         call pack_ls_subshell_label(counter,elc,q,couple,string_csf_pack)

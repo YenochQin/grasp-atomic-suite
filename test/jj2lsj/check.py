@@ -86,7 +86,8 @@ def input_text(mode: str, unique: bool = False, *, ci: bool = False, state: str 
     else:
         head += "n\ny\n"
     tail = {"write": "y\n", "read": "n\ny\n"}.get(mode, "n\nn\n")
-    return head + "0\n0.001\n" + tail + "1\n"
+    convention = "0" if mode == "seniority" else "1"
+    return head + "0\n0.001\n" + tail + convention + "\n"
 
 
 def run(executable: Path, work: Path, mode: str, threads: int,
@@ -133,6 +134,13 @@ def main() -> None:
     truncated = False
     with tempfile.TemporaryDirectory(prefix="jj2lsj-regression-") as temporary:
         root = Path(temporary)
+        for mode in ("default", "seniority"):
+            work = root / f"d10-{mode}"
+            prepare(work, "d10", identity=True)
+            run(executable, work, mode, 1)
+            label_line = (work / "test.mcdhf.lsj.labels").read_text().splitlines()[2]
+            assert label_line.split()[-1] == "3d(10)_1S", (mode, label_line)
+
         # Empty peel orbitals stay in the mixing header, but the descriptor
         # reader compacts them before constructing and indexing LS parents.
         reference = root / "compact"
@@ -179,7 +187,7 @@ def main() -> None:
                 if mode == "default":
                     assert (scalar / "test.mcdhf.lsj.labels").read_bytes() == (
                         FIXTURES / f"{case}.expected.lbl"
-                    ).read_bytes(), (case, "upstream label reference")
+                    ).read_bytes(), (case, "label reference")
                 outputs = {p.name: p.read_bytes() for p in scalar.glob("test.mcdhf.lsj.*")}
                 for repeat, threads in enumerate((1, 2, 4, 4)):
                     parallel = root / f"{case}-{mode}-{threads}-{repeat}"

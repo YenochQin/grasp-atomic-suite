@@ -17,6 +17,8 @@ revision `a4661441492e38beb99293182cb9257326d2dcef`:
 Generator inputs use core option `0`, each listed configuration with `(N,i)`,
 the listed orbital set, minimum 2J=0 (even/odd) or 1 (f3), zero excitations,
 and `n` for another generation. The expanded ordinary CSFs are checked in.
+The hand-written `d10.c` fixture has a single filled \(3d^{10}\) shell in the
+peel and checks the label in both Nielson–Koster and seniority notation.
 
 Mixing vectors are either identity columns (complete transformation) or
 normalized vectors concentrated in the first two jj-CSFs with small signed
@@ -37,6 +39,8 @@ selected levels in reverse order with skipped blocks, sequential `.lsj.transform
 generation/replay, and unique labels. Default `.expected.lbl` files were generated
 with the original workspace GRASP executable, whose source snapshot is identified
 in [the provenance manifest](../../docs/reference/jj2lsj/source-manifest.json).
+The `even` and `f3` references omit suffixes for single-subshell terms with a unique
+\((L,S)\) in the given occupation. Repeated terms such as \(4f^3\,{}^2D\) retain their suffixes.
 Source and numerical behavior are described in [the implementation guide](../../docs/implemented/design-0028-jj2lsj-openmp.md).
 
 From the suite root:
