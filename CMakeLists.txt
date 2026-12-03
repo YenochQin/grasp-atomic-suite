@@ -189,7 +189,7 @@ message("* GRASP_BUILD_SERIAL_APPS:        ${GRASP_BUILD_SERIAL_APPS}")
 
 add_subdirectory("src/lib/biorthogonal_common")
 add_subdirectory("src/lib/spin-angular_support")
-add_subdirectory("src/lib/csfs-interact_common")
+add_subdirectory("src/lib/ci-solver_common")
 add_subdirectory("src/lib/mcdhf_common")
 add_subdirectory("src/lib/transition_common")
 
@@ -203,14 +203,14 @@ add_subdirectory("src/apps/rlevels")
 # add_subdirectory("src/apps/rhfszeeman95")
 
 if(GRASP_BUILD_SERIAL_APPS)
-    foreach(app spin-angular wfn-estimate csfs-interact biorthtransform
+    foreach(app spin-angular wfn-estimate ci-solver biorthtransform
                 transition transition_phase)
         add_subdirectory("src/apps/${app}")
     endforeach()
     add_subdirectory("src/apps/mcdhf")
 endif()
 if(TARGET grasp_mpi)
-    foreach(app spin-angular_mpi csfs-interact_mpi biorthtransform_mpi transition_mpi)
+    foreach(app spin-angular_mpi ci-solver_mpi biorthtransform_mpi transition_mpi)
         add_subdirectory("src/apps/${app}")
     endforeach()
     add_subdirectory("src/apps/mcdhf_mpi")

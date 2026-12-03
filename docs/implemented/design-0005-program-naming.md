@@ -63,7 +63,7 @@ RCI 的 Coulomb 和 Breit 路径各自生成的混合系数文件也逐字节一
 | `mrgcsl` | `merge_transition_csf_bases` |
 
 Fortran 源码调用方需更新 `USE`、过程调用和回调绑定，再重新编译。
-RCI 在链接时选择应用自己的 [Breit 系数收集过程 `collect_breit_angular_coefficient`](../../src/lib/csfs-interact_common/collect_breit_angular_coefficient.f90)。
+RCI 在链接时选择应用自己的 [Breit 系数收集过程 `collect_breit_angular_coefficient`](../../src/lib/ci-solver_common/collect_breit_angular_coefficient.f90)。
 串行和 MPI 的 Breit 径向积分系数由共享模块过程
 [`calculate_breit_radial_integral_coefficients`](../../src/lib/breit_angular_support/breit_radial_integral_coefficients.f90) 计算。
 [RMCDHF 来源清单](../reference/rmcdhf_app_symbols_snapshot.json)记录当前路径与历史源码键的对应关系。
@@ -115,7 +115,7 @@ GNU Fortran 15.3.0 的干净 Release 和 Check 构建均启用串行、MPI 和 j
 文件仍使用编译器识别的 `.f90` / `.F90` 扩展名。
 
 本次更名的五组应用，其源码目录、CMake 目标和可执行文件使用相同名称。相应的共享源码位于
-`src/lib/spin-angular_support`、`src/lib/csfs-interact_common`、`src/lib/mcdhf_common`。
+`src/lib/spin-angular_support`、`src/lib/ci-solver_common`、`src/lib/mcdhf_common`。
 链接这些库时使用的目标名分别为 `rangular_support`、`rci_common`、`rmcdhf_common`。
 
 | 原 `src/appl` 目录 | 当前 `src/apps` 目录 | 当前 CMake 应用目标及可执行文件 |
@@ -127,8 +127,8 @@ GNU Fortran 15.3.0 的干净 Release 和 Check 构建均启用串行、MPI 和 j
 | `rangular90` | `spin-angular` | `spin-angular` |
 | `rangular90_mpi` | `spin-angular_mpi` | `spin-angular_mpi` |
 | `rwfnestimate90` | `wfn-estimate` | `wfn-estimate` |
-| `rci90` | `csfs-interact` | `csfs-interact` |
-| `rci90_mpi` | `csfs-interact_mpi` | `csfs-interact_mpi` |
+| `rci90` | `ci-solver` | `ci-solver`，此前为 `csfs-interact` |
+| `rci90_mpi` | `ci-solver_mpi` | `ci-solver_mpi`，此前为 `csfs-interact_mpi` |
 | `rmcdhf` | `mcdhf` | `mcdhf` |
 | `rmcdhf_mpi` | `mcdhf_mpi` | `mcdhf_mpi` |
 | `rbiotransform90` | `biorthtransform` | `biorthtransform` |

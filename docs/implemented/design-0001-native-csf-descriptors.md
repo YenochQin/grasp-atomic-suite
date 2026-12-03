@@ -15,7 +15,7 @@
 | --- | --- |
 | `spin-angular`、`spin-angular_mpi` | 输入状态名后读取 `name_desc.parquet` 和 `name_header.toml`；`--csf-descriptors FILE.parquet --header FILE.toml` 可显式指定输入路径 |
 | `mcdhf`、`mcdhf_mpi` | 同一状态的描述符文件对、`name.initial.wfn` 和对应自旋角系数；输出 `name.wfn` 及 OL/EOL 的 `name.mix` |
-| `csfs-interact{,_mpi}`、`gj{,_mpi}`、`hyperfine{,_mpi}`、`isotope{,_mpi}`、`rdensity{,_mpi}`、JJ2LSJ | 状态名 `name` 对应 `name_desc.parquet` + `name_header.toml` |
+| `ci-solver{,_mpi}`、`gj{,_mpi}`、`hyperfine{,_mpi}`、`isotope{,_mpi}`、`rdensity{,_mpi}`、JJ2LSJ | 状态名 `name` 对应 `name_desc.parquet` + `name_header.toml` |
 | `biorthtransform{,_mpi}`、`transition{,_mpi,_phase}` | 初态、末态分别提供上述状态名对应的两套文件 |
 | `wfn-estimate` | `name_header.toml` 或 `--header FILE.toml`；只读轨道表和含 core 的 `header_info.electron_count`，写出初猜 `name.initial.wfn` |
 
@@ -41,7 +41,7 @@ serial I/O 目录为基准。其他应用原有状态名及 MPI CPATH 长度限�
 零基逻辑 `start_row` 和 `length`。读取器按块序号定位涉及的 row group，截取对应行，可跳块或重读。
 旧 V3 文件须从 CSF 文本或生成输入重建。
 
-`spin-angular_mpi` 和新启动的 `csfs-interact_mpi` 通过标准输入询问
+`spin-angular_mpi` 和新启动的 `ci-solver_mpi` 通过标准输入询问
 `Use zero-first partition from descriptor header? (y/n)`。回答 `y` 时，rank 0 读取
 `[block_info].zero_order_counts`，按显式块顺序广播为 `ICCUT`。每个计数必须为正且
 不超过该块总数。普通读入允许筛选后的块含零个零阶 CSF；这种基组回答 `n` 时可计算完整相互作用。缺少计数的基组可用 `rcsfs zero-first`

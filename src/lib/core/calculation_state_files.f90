@@ -11,7 +11,7 @@ module calculation_state_files
     public :: read_state_entry, read_state_pair, property_state_arguments, resolve_mixing_file
     public :: state_pair_output_path
     public :: named_angular_output
-    public :: orbital_input_path, mixing_input_path, ci_mixing_suffix
+    public :: orbital_input_path, mixing_input_path, ci_mixing_suffix, ci_solver_log_suffix
     public :: natural_orbital_path, isotope_shift_report_path
     public :: lsj_output_stem, lsj_label_path, transition_csv_path
     public :: descriptor_input_path, descriptor_path
@@ -22,6 +22,7 @@ module calculation_state_files
     ! Maximum input length, excluding the trailing blank used by legacy filename consumers.
     integer, parameter :: state_name_length = 127
     character(*), parameter :: orbital_suffix = ".wfn", mixing_suffix = ".mix", ci_mixing_suffix = ".cimix"
+    character(*), parameter :: ci_solver_log_suffix = ".ci-solver.log"
     character(*), parameter :: initial_orbital_suffix = ".initial.wfn"
     character(*), parameter, public :: spin_angular_prefix = "spin-angular"
     character(*), parameter :: descriptor_suffix = "_desc.parquet"

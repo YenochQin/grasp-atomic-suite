@@ -1,4 +1,4 @@
-EXE=csfs-interact_mpi
+EXE=ci-solver_mpi
 LIBRARIES="rci_common grasp_mpi spin_angular breit_angular_support davidson_eigensolver core grasp_shared"
 LAPACK=true
 ISMPI=true
@@ -25,4 +25,4 @@ assemble_ci_matrix_from_restart.f90
 solve_hamiltonian_blocks.f90
 rci_mpi_main.f90
 "
-. ../../lib/csfs-interact_common/generate_rci_build.sh
+. ../../lib/ci-solver_common/generate_rci_build.sh

@@ -150,7 +150,7 @@ class MpiDescriptorTests(unittest.TestCase):
 
     def test_rci_zero_first_prompt_is_independent_of_default_settings(self) -> None:
         if ARGUMENTS.rci is None:
-            self.skipTest("rci_mpi is needed for the shared partition test")
+            self.skipTest("ci-solver_mpi is needed for the shared partition test")
         energies: dict[str, float] = {}
         for name, prefix, answer, counts in [
             ("default-full", "y\ncase\n", "n", None),

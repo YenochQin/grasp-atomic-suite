@@ -116,7 +116,8 @@ def run_stage(
             raise ValueError("restart matrix has changed since the cold run")
 
     # An interrupted attempt may leave partial outputs beside the restart matrix.
-    outputs = [f"{state}.{extension}" for extension in ("cimix", "cisum", "cilog")]
+    # A saved cold run can require an older executable that still writes .cilog.
+    outputs = [f"{state}.{extension}" for extension in ("cimix", "cisum", "ci-solver.log", "cilog")]
     for name in outputs:
         if (run / name).exists():
             (run / name).rename(attempt / f"previous-{name}")
@@ -253,8 +254,13 @@ def verify(work: Path, state: str, case_digest: str, mpi: dict[str, Mixing], aud
             bundle.add(provenance, arcname=provenance.name)
             bundle.add(work / build_info["build_log"], arcname="suite_build.log")
         for stage, data in phases.items():
-            for name in ("answers.in", "run.log", f"{state}.cimix", f"{state}.cisum", f"{state}.cilog"):
-                bundle.add(work / data["evidence_dir"] / name, arcname=f"{stage}/{name}")
+            evidence_dir = work / data["evidence_dir"]
+            for name in ("answers.in", "run.log", f"{state}.cimix", f"{state}.cisum"):
+                bundle.add(evidence_dir / name, arcname=f"{stage}/{name}")
+            state_log = evidence_dir / f"{state}.ci-solver.log"
+            # Completed stages from older Suite versions contain the original log name.
+            source_log = state_log if state_log.is_file() else evidence_dir / f"{state}.cilog"
+            bundle.add(source_log, arcname=f"{stage}/{state_log.name}")
     pending_bundle.replace(work / "serial_results.tar.gz")
     print(f"{'Passed' if passed else 'Failed'}: {work / 'serial_validation.json'}", flush=True)
     return passed

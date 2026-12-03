@@ -27,7 +27,7 @@ program rci_mpi_main
     use breit_radial_integral_coefficients, only: set_breit_abort_handler
 
     use rci_matrix_reuse, only: parse_matrix_reuse_options, bind_matrix_run, seal_matrix_source, save_matrix_source
-    use calculation_state_files, only: rci_restart_path, ci_mixing_suffix
+    use calculation_state_files, only: rci_restart_path, ci_mixing_suffix, ci_solver_log_suffix
     use rci_matrix_reuse, only: resolve_matrix_reuse_directory
     use mpi_state, only: mpi_integer8
 
@@ -110,7 +110,7 @@ program rci_mpi_main
         call mpi_bcast(matrix_generation,1,mpi_integer8,0,mpi_comm_world,mpi_error_code)
     end if
     if (mpi_rank == 0) then
-        open(newunit=calculation_log_unit,file=trim(state_name)//".cilog",status="unknown")
+        open(newunit=calculation_log_unit,file=trim(state_name)//ci_solver_log_suffix,status="unknown")
         write(calculation_log_unit,"(a)") "y            ! Default settings"
         write(calculation_log_unit,"(a)") trim(state_name)
         isotope_file_path = trim(permanent_directory)//"/isodata"

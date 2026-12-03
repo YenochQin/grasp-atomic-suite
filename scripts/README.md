@@ -51,7 +51,7 @@ MPI 源的 `--source-output` 指向已收齐全部平铺分片及其完成记录
 
 ## 固定轨道的 RCI 子矩阵复用
 
-`csfs-interact` 和 `csfs-interact_mpi` 可在两次固定轨道、全相互作用的 RCI 计算间复用共同 CSF 的主子矩阵。支持 Dirac–Coulomb、Breit、真空极化、正常与比质量位移，以及写入矩阵对角元的自能。源层使用 `--save-matrix-source`，正常完成冷启动后，每个普通 `.restart` 文件旁会出现 `.restart.source`。它记录基组、生成批次、rank 布局、筛选阈值、工作精度及分片 SHA-256。rank 0 的完成记录还绑定最终 `.cimix` 的 SHA-256。带修正的冷启动还写出 `.restart.settings`，记录各块的满壳层分类及实际逐轨道自能积分，其 SHA-256 写入完成记录。准备程序要求全部源分片及其配套文件。
+`ci-solver` 和 `ci-solver_mpi` 可在两次固定轨道、全相互作用的 RCI 计算间复用共同 CSF 的主子矩阵。支持 Dirac–Coulomb、Breit、真空极化、正常与比质量位移，以及写入矩阵对角元的自能。源层使用 `--save-matrix-source`，正常完成冷启动后，每个普通 `.restart` 文件旁会出现 `.restart.source`。它记录基组、生成批次、rank 布局、筛选阈值、工作精度及分片 SHA-256。rank 0 的完成记录还绑定最终 `.cimix` 的 SHA-256。带修正的冷启动还写出 `.restart.settings`，记录各块的满壳层分类及实际逐轨道自能积分，其 SHA-256 写入完成记录。准备程序要求全部源分片及其配套文件。
 
 重启文件使用 `ci-restart` 签名。准备器核对源分片的基组、自能截止和共同运行标识。计算跨作业物理头摘要时保留签名，仅将运行标识归零。完成记录校验磁盘原始字节。重新冷启动并封存后，可为下一轮重新准备复用包。
 
@@ -59,7 +59,7 @@ MPI 源的 `--source-output` 指向已收齐全部平铺分片及其完成记录
 
 ```fish
 pushd previous
-printf '%s\n' y case n n n n n n 1 | csfs-interact --save-matrix-source
+printf '%s\n' y case n n n n n n 1 | ci-solver --save-matrix-source
 popd
 
 env PYTHONPATH="$tools_root" "$tools_root/.venv/bin/python" "$suite/scripts/prepare_rci_matrix.py" \
@@ -70,7 +70,7 @@ env PYTHONPATH="$tools_root" "$tools_root/.venv/bin/python" "$suite/scripts/prep
     --target-indices next/case_sampled_idxs.npy
 
 pushd next
-printf '%s\n' y case n n n n n n 1 | csfs-interact --reuse-matrix ../rci-common
+printf '%s\n' y case n n n n n n 1 | ci-solver --reuse-matrix ../rci-common
 popd
 ```
 

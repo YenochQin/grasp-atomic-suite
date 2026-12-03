@@ -1,6 +1,6 @@
 # Shared output for the two RCI BUILDCONF files. The upstream generator
 # supplies the standard CMake target, and RCI adds its collector object.
-LEGACY_MAKE_RULES=../../lib/csfs-interact_common/legacy-rci.mk
+LEGACY_MAKE_RULES=../../lib/ci-solver_common/legacy-rci.mk
 . ../../lib/generate_legacy_makefile.sh || return
 
 cmake_target=$(generate-cmakelists) || return

@@ -73,7 +73,7 @@ def verify(binaries: Path, root: Path, mpiexec: str | None) -> None:
         error = f"open j={two_j}/2 shell with occupation {q} exceeds the spin-angular term table"
         for program, answers in [
             ("spin-angular", angular_answers),
-            ("csfs-interact", "y\ncase\n" + ("n\n" if mpiexec else "") + "n\n" * 6 + "1\n"),
+            ("ci-solver", "y\ncase\n" + ("n\n" if mpiexec else "") + "n\n" * 6 + "1\n"),
             ("gj", "y\ncase\nn\n"),
         ]:
             output = run(program, work, answers, failure=error)
@@ -133,7 +133,7 @@ def verify(binaries: Path, root: Path, mpiexec: str | None) -> None:
         shutil.copyfile(work / "case.initial.wfn", work / "case.wfn")
         transverse = "y\ny\n1e-6\n" if name == "n-pair" else "n\nn\n"
         out = run(
-            "csfs-interact",
+            "ci-solver",
             work,
             "y\ncase\n" + ("n\n" if mpiexec else "") + transverse + "n\n" * 4 + "1\n",
         )

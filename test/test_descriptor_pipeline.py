@@ -107,7 +107,7 @@ def pipeline(
         (rci_work / "case.mix").rename(rci_work / "case.m")
         (rci_work / "case.cimix").rename(rci_work / "case.cm")
     execute(
-        binaries / (("csfs-interact" if native else "rci") + suffix),
+        binaries / (("ci-solver" if native else "rci") + suffix),
         rci_work,
         "y\ncase\n" + ("n\n" if launcher and native else "") + "n\nn\nn\nn\nn\nn\n1\n",
         launcher,
@@ -117,7 +117,7 @@ def pipeline(
     if native:
         assert (rci_work / "case.cisum").stat().st_size > 0
         log_dir = rci_work / "000" if launcher else rci_work
-        assert (log_dir / "case.cilog").stat().st_size > 0
+        assert (log_dir / "case.ci-solver.log").stat().st_size > 0
     for program, extensions in [
         ("gj", ["gj"]),
         ("rhfs", ["h", "hoffd"]),

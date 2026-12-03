@@ -123,7 +123,7 @@
 | `rangular_mpi` | 各 rank 的 `mcp.mcpidx`、发布暂存文件 `mcp.mcpidx.part-<批次>`、`S.tmp<RRR>.NN`、`S.rangular.log`、可选 `S.rangular.dbg`、`fort.24` 和 `<前缀>.rank<RRR>.csv` | `mcp.mcpidx` 已有 `GMCPIDX1` 头、基组摘要、rank 布局、64 位块及组目录、稀疏索引和分组系数，尾标为 `MCPDONE1`。两个 MPI RMCDHF 程序按相同基组、批次和布局读取分片。 [MPI MCP 格式](../implemented/design-0020-rmcdhf-mcp-io.md) · [分片实现](../../src/lib/mpi/mpi_indexed_mcp.f90) |
 | `rmcdhf`、`rmcdhf_mem`、`rmcdhf_mpi`、`rmcdhf_mem_mpi` | `S.wfn`、OL/EOL 的 `S.mix`、`S.rmcdhf.log`、`S.rmcdhf.summary`、可选 `S.rmcdhf.dbg` | 轨道和系数分别为 `RAD--WFN` 和 `CSF--MIX`。应答、计算设置、结果摘要及调试均为文本。 [通用命名](../../src/lib/core/calculation_state_files.f90) · [SCF 链](../implemented/design-0019-rmcdhf-flow-and-state.md) |
 | RMCDHF 附加输出 | `mcp.io.csv`、`mcp.bits`、`fort.96`～`fort.98` | 普通 `rmcdhf_mpi` 提供各 rank 的 MCP I/O CSV 和浮点位模式文本对照。最后三项是串行稀疏矩阵调试文本。 [MCP 诊断](../../src/apps/mcdhf_mpi/rmcdhf_mcp_io.f90) · [矩阵调试](../../src/apps/mcdhf/write_hamiltonian_records.f90) |
-| `rci`、`rci_mpi` | `S.cimix`、`S.csum`、`S.clog`、`rci.res` 或各 rank 的 `rci<RRR>.res` | `.cimix` 为 `CSF--MIX`，`.csum`、`.clog` 为文本摘要和交互日志。当时的 RCI 重启文件使用顺序无格式记录，保存基组计数、核模型、Hamiltonian 选项、网格及轨道，以及逐块的稀疏矩阵和闭壳层 Breit 位移。 [串行重启入口](../../src/apps/csfs-interact/connect_ci_restart_file.f90) · [MPI 重启入口](../../src/apps/csfs-interact_mpi/connect_ci_restart_file.f90) · [重启读取器](../../src/lib/csfs-interact_common/rci_restart_records.f90) |
+| `rci`、`rci_mpi` | `S.cimix`、`S.csum`、`S.clog`、`rci.res` 或各 rank 的 `rci<RRR>.res` | `.cimix` 为 `CSF--MIX`，`.csum`、`.clog` 为文本摘要和交互日志。当时的 RCI 重启文件使用顺序无格式记录，保存基组计数、核模型、Hamiltonian 选项、网格及轨道，以及逐块的稀疏矩阵和闭壳层 Breit 位移。 [串行重启入口](../../src/apps/ci-solver/connect_ci_restart_file.f90) · [MPI 重启入口](../../src/apps/ci-solver_mpi/connect_ci_restart_file.f90) · [重启读取器](../../src/lib/ci-solver_common/rci_restart_records.f90) |
 
 ## 迁移前的跃迁、能级和属性文件
 
@@ -220,7 +220,7 @@ GraspKit 的跃迁和径向流读取用例与 Tools 的结果收集用例也通�
 | JJ2LSJ 性能记录 | `S.mcdhf.lsj.profile.csv` | `S.ci.lsj.profile.csv` |
 | RLEVELS 输出由 Tools 保存 | `S.level` | `S.cilevel` |
 
-RCI 和 RCI_MPI 写出 `S.cimix`、`S.cisum` 和 `S.cilog`。
+RCI 和 RCI_MPI 写出 `S.cimix`、`S.cisum` 和 `S.ci-solver.log`。
 
 串行 `rdensity`、`hyperfine` 和 `gj` 在启用非默认调试输出时分别使用
 `rdensity.dbg`、`hyperfine.dbg` 和 `gj.dbg` 作为默认文件名。三个跃迁入口使用匿名临时文件保存排序前的角系数。

@@ -173,9 +173,9 @@ def run(root: Path, args: argparse.Namespace) -> None:
                 isotope.write_text(text)
 
         cmd = (
-            [args.mpiexec, args.numproc_flag, str(ranks), str(args.binaries / "csfs-interact_mpi")]
+            [args.mpiexec, args.numproc_flag, str(ranks), str(args.binaries / "ci-solver_mpi")]
             if ranks
-            else [str(args.binaries / "csfs-interact")]
+            else [str(args.binaries / "ci-solver")]
         )
         answers = (
             "n\ncase\ny\nn\n" + roots
@@ -484,7 +484,7 @@ def run(root: Path, args: argparse.Namespace) -> None:
         if label == "production-mpi":
             # Independently resume the *target* and also use it as a corrected source on a new layout.
             resumed = shutil.copytree(target, root / "production-resume")
-            cmd = [args.mpiexec, args.numproc_flag, str(dst_ranks), str(args.binaries / "csfs-interact_mpi")]
+            cmd = [args.mpiexec, args.numproc_flag, str(dst_ranks), str(args.binaries / "ci-solver_mpi")]
             execute(cmd, resumed, "n\ncase\ny\ny\n1-2\n", name="restart")
             report["production-restart"] = compare_runs(reference, resumed)
             reverse = prep("production-reverse", target, following, prior)

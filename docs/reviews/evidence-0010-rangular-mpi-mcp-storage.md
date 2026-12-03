@@ -207,8 +207,8 @@ Zstd 为无损算法；等级是压缩速度/体积的取舍，并非保留浮�
 
 普通 RCI/RCI_MPI 直接调用 `ONESCALAR/RKCO_GG` 构造角系数，不消费这套 rangular MCP；
 此次格式适配重点是四个普通 RMCDHF 版本，不必据此修改 RCI `.res`。
-依据：[RCI SETHAM](../../src/apps/csfs-interact/assemble_hamiltonian_block.f90)、
-[RCI_MPI SETHAM](../../src/apps/csfs-interact_mpi/assemble_hamiltonian_block.f90)。
+依据：[RCI SETHAM](../../src/apps/ci-solver/assemble_hamiltonian_block.f90)、
+[RCI_MPI SETHAM](../../src/apps/ci-solver_mpi/assemble_hamiltonian_block.f90)。
 
 ## 6. 可选措施及边界
 

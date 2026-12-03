@@ -9,7 +9,7 @@
 程序写出 `name.wfn`、`name.rmcdhf.summary` 和 `name.rmcdhf.log`。OL/EOL 计算还写出
 `name.mix`。优化后的轨道可用于 RCI 和原子性质计算。
 
-[初猜](../wfn-estimate/README.md) · [角系数](../spin-angular/README.md) · [RCI](../csfs-interact/README.md)
+[初猜](../wfn-estimate/README.md) · [角系数](../spin-angular/README.md) · [RCI](../ci-solver/README.md)
 
 [SCF 计算流程](../../../docs/implemented/design-0019-rmcdhf-flow-and-state.md) · [MPI 版](../mcdhf_mpi/README.md)
 

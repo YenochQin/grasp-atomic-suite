@@ -149,10 +149,10 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(mcdhf_mpi_sampler PROPERTIES TIMEOUT 30)
     add_test(NAME mcdhf_mpi_io_correlation COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_correlate_rmcdhf_io.py")
-    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET csfs-interact AND TARGET gj)
+    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET ci-solver AND TARGET gj)
         add_test(NAME descriptor_v3_calculations_serial COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_v3_calculation_boundaries.py" $<TARGET_FILE_DIR:spin-angular>)
-        if(TARGET spin-angular_mpi AND TARGET csfs-interact_mpi AND TARGET gj_mpi AND MPIEXEC_EXECUTABLE)
+        if(TARGET spin-angular_mpi AND TARGET ci-solver_mpi AND TARGET gj_mpi AND MPIEXEC_EXECUTABLE)
             add_test(NAME descriptor_v3_calculations_mpi COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/test_v3_calculation_boundaries.py" $<TARGET_FILE_DIR:spin-angular>
                 --mpiexec "${MPIEXEC_EXECUTABLE}")
@@ -163,10 +163,10 @@ if(Python3_Interpreter_FOUND)
         add_test(NAME serial_mcp_identity COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_serial_mcp_identity.py" $<TARGET_FILE_DIR:mcdhf>)
     endif()
-    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET mcdhf AND TARGET csfs-interact)
+    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET mcdhf AND TARGET ci-solver)
         add_test(NAME state_workflow_serial COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:wfn-estimate>)
-        if(TARGET spin-angular_mpi AND TARGET mcdhf_mpi AND TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
+        if(TARGET spin-angular_mpi AND TARGET mcdhf_mpi AND TARGET ci-solver_mpi AND MPIEXEC_EXECUTABLE)
             add_test(NAME state_workflow_mpi COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:wfn-estimate>
                 --mpiexec "${MPIEXEC_EXECUTABLE}")
@@ -183,39 +183,39 @@ if(Python3_Interpreter_FOUND)
             --mpiexec "${MPIEXEC_EXECUTABLE}" --probe $<TARGET_FILE:test.indexed_mcp>)
         set_tests_properties(mcdhf_mcp_paths PROPERTIES PROCESSORS 2 TIMEOUT 180)
     endif()
-    if(TARGET wfn-estimate AND TARGET csfs-interact)
-        add_test(NAME csfs-interact_restart_serial COMMAND "${Python3_EXECUTABLE}"
+    if(TARGET wfn-estimate AND TARGET ci-solver)
+        add_test(NAME ci-solver_restart_serial COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_rci_restart.py"
-            --rwfnestimate $<TARGET_FILE:wfn-estimate> --rci $<TARGET_FILE:csfs-interact>)
-        set_tests_properties(csfs-interact_restart_serial PROPERTIES TIMEOUT 120 LABELS "f2018_io;f2018_serial")
+            --rwfnestimate $<TARGET_FILE:wfn-estimate> --rci $<TARGET_FILE:ci-solver>)
+        set_tests_properties(ci-solver_restart_serial PROPERTIES TIMEOUT 120 LABELS "f2018_io;f2018_serial")
     endif()
-    if(TARGET wfn-estimate AND TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET wfn-estimate AND TARGET ci-solver_mpi AND MPIEXEC_EXECUTABLE)
         foreach(ranks IN ITEMS 1 2 4)
-            add_test(NAME csfs-interact_restart_mpi_${ranks} COMMAND "${Python3_EXECUTABLE}"
+            add_test(NAME ci-solver_restart_mpi_${ranks} COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/test_rci_restart.py"
-                --rwfnestimate $<TARGET_FILE:wfn-estimate> --rci $<TARGET_FILE:csfs-interact_mpi>
+                --rwfnestimate $<TARGET_FILE:wfn-estimate> --rci $<TARGET_FILE:ci-solver_mpi>
                 --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG} --ranks ${ranks})
-            set_tests_properties(csfs-interact_restart_mpi_${ranks} PROPERTIES TIMEOUT 240 PROCESSORS ${ranks}
+            set_tests_properties(ci-solver_restart_mpi_${ranks} PROPERTIES TIMEOUT 240 PROCESSORS ${ranks}
                 LABELS "f2018_io;f2018_mpi")
         endforeach()
     endif()
-    if(UNIX AND TARGET spin-angular AND TARGET spin-angular_mpi AND TARGET csfs-interact AND
-       TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
+    if(UNIX AND TARGET spin-angular AND TARGET spin-angular_mpi AND TARGET ci-solver AND
+       TARGET ci-solver_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME cross_basis_interrupted_retry
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_cross_basis_retry.py"
-            $<TARGET_FILE_DIR:csfs-interact> --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
+            $<TARGET_FILE_DIR:ci-solver> --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
         set_tests_properties(cross_basis_interrupted_retry PROPERTIES TIMEOUT 240 PROCESSORS 2 LABELS "f2018_io;f2018_mpi")
     endif()
-    if(TARGET csfs-interact AND TARGET csfs-interact_mpi AND TARGET wfn-estimate AND MPIEXEC_EXECUTABLE)
-        add_test(NAME csfs-interact_matrix_reuse
+    if(TARGET ci-solver AND TARGET ci-solver_mpi AND TARGET wfn-estimate AND MPIEXEC_EXECUTABLE)
+        add_test(NAME ci-solver_matrix_reuse
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_rci_matrix_reuse.py"
-            $<TARGET_FILE_DIR:csfs-interact> --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
-        set_tests_properties(csfs-interact_matrix_reuse PROPERTIES TIMEOUT 240 PROCESSORS 4 LABELS "f2018_io;f2018_mpi")
+            $<TARGET_FILE_DIR:ci-solver> --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
+        set_tests_properties(ci-solver_matrix_reuse PROPERTIES TIMEOUT 240 PROCESSORS 4 LABELS "f2018_io;f2018_mpi")
     endif()
     if(TARGET spin-angular_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME spin-angular_mpi_descriptors
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_mpi_descriptors.py"
-            --rangular $<TARGET_FILE:spin-angular_mpi> --rci $<TARGET_FILE:csfs-interact_mpi>
+            --rangular $<TARGET_FILE:spin-angular_mpi> --rci $<TARGET_FILE:ci-solver_mpi>
             --mpiexec "${MPIEXEC_EXECUTABLE}"
             --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
         set_tests_properties(spin-angular_mpi_descriptors PROPERTIES TIMEOUT 180 PROCESSORS 4
@@ -235,12 +235,12 @@ if(Python3_Interpreter_FOUND)
                 LABELS "f2018_io;f2018_mpi")
         endif()
     endif()
-    if(TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
-        add_test(NAME csfs-interact_mpi_breit
+    if(TARGET ci-solver_mpi AND MPIEXEC_EXECUTABLE)
+        add_test(NAME ci-solver_mpi_breit
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rci_breit.py"
-            --rci $<TARGET_FILE:csfs-interact_mpi> --mpiexec "${MPIEXEC_EXECUTABLE}"
+            --rci $<TARGET_FILE:ci-solver_mpi> --mpiexec "${MPIEXEC_EXECUTABLE}"
             --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
-        set_tests_properties(csfs-interact_mpi_breit PROPERTIES TIMEOUT 120 PROCESSORS 2
+        set_tests_properties(ci-solver_mpi_breit PROPERTIES TIMEOUT 120 PROCESSORS 2
             LABELS "f2018_mpi")
     endif()
     if(TARGET csf_descriptor_verify)
@@ -329,37 +329,37 @@ add_test(NAME descriptor_merge_f2018 COMMAND "${CMAKE_Fortran_COMPILER}"
     "${PROJECT_SOURCE_DIR}/src/lib/core/csf_basis_merging.f90")
 
 if(Python3_Interpreter_FOUND)
-    if(TARGET gj AND TARGET csfs-interact)
+    if(TARGET gj AND TARGET ci-solver)
         add_test(NAME lande_factors_serial COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_lande_factors.py --gj $<TARGET_FILE:gj> --rci $<TARGET_FILE:csfs-interact>)
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_lande_factors.py --gj $<TARGET_FILE:gj> --rci $<TARGET_FILE:ci-solver>)
         set_tests_properties(lande_factors_serial PROPERTIES TIMEOUT 180)
     endif()
-    if(TARGET gj_mpi AND TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET gj_mpi AND TARGET ci-solver_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME lande_factors_mpi COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_lande_factors.py --gj $<TARGET_FILE:gj_mpi> --rci $<TARGET_FILE:csfs-interact_mpi>
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_lande_factors.py --gj $<TARGET_FILE:gj_mpi> --rci $<TARGET_FILE:ci-solver_mpi>
             --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(lande_factors_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
-    if(TARGET isotope AND TARGET csfs-interact AND TARGET fical)
+    if(TARGET isotope AND TARGET ci-solver AND TARGET fical)
         add_test(NAME isotope_shifts_serial COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_isotope_shifts.py --ris $<TARGET_FILE:isotope> --rci $<TARGET_FILE:csfs-interact>
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_isotope_shifts.py --ris $<TARGET_FILE:isotope> --rci $<TARGET_FILE:ci-solver>
             --fical $<TARGET_FILE:fical>)
         set_tests_properties(isotope_shifts_serial PROPERTIES TIMEOUT 180)
     endif()
-    if(TARGET isotope_mpi AND TARGET csfs-interact_mpi AND TARGET fical AND MPIEXEC_EXECUTABLE)
+    if(TARGET isotope_mpi AND TARGET ci-solver_mpi AND TARGET fical AND MPIEXEC_EXECUTABLE)
         add_test(NAME isotope_shifts_mpi COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_isotope_shifts.py --ris $<TARGET_FILE:isotope_mpi> --rci $<TARGET_FILE:csfs-interact_mpi>
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_isotope_shifts.py --ris $<TARGET_FILE:isotope_mpi> --rci $<TARGET_FILE:ci-solver_mpi>
             --fical $<TARGET_FILE:fical> --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(isotope_shifts_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
-    if(TARGET hyperfine AND TARGET csfs-interact)
+    if(TARGET hyperfine AND TARGET ci-solver)
         add_test(NAME hyperfine_constants_serial COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_hyperfine_constants.py --rhfs $<TARGET_FILE:hyperfine> --rci $<TARGET_FILE:csfs-interact>)
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_hyperfine_constants.py --rhfs $<TARGET_FILE:hyperfine> --rci $<TARGET_FILE:ci-solver>)
         set_tests_properties(hyperfine_constants_serial PROPERTIES TIMEOUT 180)
     endif()
-    if(TARGET hyperfine_mpi AND TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET hyperfine_mpi AND TARGET ci-solver_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME hyperfine_constants_mpi COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test_hyperfine_constants.py --rhfs $<TARGET_FILE:hyperfine_mpi> --rci $<TARGET_FILE:csfs-interact_mpi>
+            ${CMAKE_CURRENT_SOURCE_DIR}/test_hyperfine_constants.py --rhfs $<TARGET_FILE:hyperfine_mpi> --rci $<TARGET_FILE:ci-solver_mpi>
             --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(hyperfine_constants_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
