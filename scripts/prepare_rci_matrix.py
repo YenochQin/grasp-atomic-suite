@@ -99,7 +99,6 @@ class Receipt:
     sha256: str
     corrections: Corrections
     settings_sha256: str | None
-    version: int
     mixing_sha256: str | None
 
     @property
@@ -118,17 +117,15 @@ class Receipt:
         signature = lines[0] if lines else ""
         require(
             len(lines) >= 6
-            and signature in ("GRASP-RCI-DC-1", "GRASP-RCI-CORR-1", "GRASP-RCI-DC-2", "GRASP-RCI-CORR-2")
+            and signature in ("GRASP-RCI-DC-2", "GRASP-RCI-CORR-2")
             and lines[1] == basis_id
             and lines[-1] == "complete",
             f"incompatible completed RCI source for {restart}",
         )
-        version = int(signature[-1])
-        corrected = signature.startswith("GRASP-RCI-CORR-")
+        corrected = signature == "GRASP-RCI-CORR-2"
         rank, ranks, generation = map(int, lines[2].split())
-        binds_mixing = version == 2 and rank == 0
-        require(len(lines) == 6 + corrected + binds_mixing, f"incomplete source receipt for {restart}")
-        mixing_digest = lines[-2] if binds_mixing else None
+        require(len(lines) == 6 + corrected + (rank == 0), f"incomplete source receipt for {restart}")
+        mixing_digest = lines[-2] if rank == 0 else None
         if mixing_digest is not None:
             require(re.fullmatch("[a-f0-9]{64}", mixing_digest) is not None, "invalid mixing checksum")
         cutoff, accuracy = map(float, lines[3].split())
@@ -147,7 +144,7 @@ class Receipt:
         )
         return cls(
             rank, ranks, generation, accuracy, lines[4], corrections, lines[5] if corrected else None,
-            version, mixing_digest,
+            mixing_digest,
         )
 
 
@@ -159,8 +156,7 @@ def sealed_shards(paths: list[Path], basis_id: str, orbitals: int, blocks: int) 
         len(sources) == first.ranks
         and len({s.rank for _, s in sources}) == first.ranks
         and all(
-            (s.ranks, s.generation, s.accuracy, s.version)
-            == (first.ranks, first.generation, first.accuracy, first.version)
+            (s.ranks, s.generation, s.accuracy) == (first.ranks, first.generation, first.accuracy)
             for _, s in sources
         ),
         "missing, duplicate or mixed-generation RCI source shards",
@@ -204,7 +200,6 @@ def verify_source(descriptor: Path, mixing: Path, restarts: list[Path]) -> None:
         )
         sources = sealed_shards(restarts, basis_id, orbitals, blocks)
         expected = next(receipt.mixing_sha256 for _, receipt in sources if receipt.rank == 0)
-        require(expected is not None, "source receipt predates mixing file binding; rerun RCI to verify completion")
         stream.seek(0)
         require(hashlib.file_digest(stream, "sha256").hexdigest() == expected, "source mixing checksum mismatch")
     run_ids = set()

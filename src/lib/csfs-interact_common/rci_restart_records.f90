@@ -8,7 +8,8 @@ module rci_restart_records
     private
     public :: open_rci_restart_file, write_rci_restart_identity, read_rci_restart_header, scan_rci_matrix_block
 
-    character(*), parameter :: restart_signature = "R92RS3"
+    character(*), parameter :: restart_signature = "ci-restart"
+    integer, parameter :: basis_identity_bytes = 5*4 + 16 + len(loaded_csf_basis_id)
     character(*), parameter :: digest_digits = "0123456789abcdef"
 
 contains
@@ -20,24 +21,34 @@ contains
         procedure(abort_input), optional :: abort_handler
 
         integer :: status
-        character(len(restart_signature)) :: signature
 
         if (is_restart) then
             open(newunit=unit, file=path, status="old", form="unformatted", position="rewind", iostat=status)
             if (status /= 0) call fail_input_io(status, -1, "RCI cannot open restart file "//path, abort_handler)
-            read(unit, iostat=status) signature
-            if (status /= 0) call fail_input_io(status, unit, "RCI restart signature", abort_handler)
-            if (signature == "R92RES") call fail_input_io(0, unit, &
-                "Legacy R92RES restart has no CSF basis digest. Start a new RCI calculation.", abort_handler)
-            if (signature == "R92RS2") call fail_input_io(0, unit, &
-                "Legacy R92RS2 restart lacks self-energy and run identity. Start a new RCI calculation.", abort_handler)
-            if (signature /= restart_signature) call fail_input_io(0, unit, &
-                "RCI restart signature must be "//restart_signature, abort_handler)
+            call read_restart_signature(unit, abort_handler)
         else
             open(newunit=unit, file=path, status="unknown", form="unformatted", position="rewind", iostat=status)
             if (status /= 0) call fail_input_io(status, -1, "RCI cannot open matrix file "//path, abort_handler)
         end if
     end subroutine open_rci_restart_file
+
+    ! A fixed-width sequential read skips trailing bytes. Check the exact signature record length.
+    subroutine read_restart_signature(unit, abort_handler)
+        integer, intent(in) :: unit
+        procedure(abort_input), optional :: abort_handler
+        integer :: status
+        character(len(restart_signature)+1) :: probe
+        character(len(restart_signature)) :: signature
+
+        read(unit, iostat=status) probe
+        if (status == 0) call fail_input_io(0, unit, "Overlong RCI restart signature", abort_handler)
+        rewind(unit, iostat=status)
+        if (status /= 0) call fail_input_io(status, unit, "RCI restart signature rewind", abort_handler)
+        read(unit, iostat=status) signature
+        if (status /= 0) call fail_input_io(status, unit, "RCI restart signature must be "//restart_signature, abort_handler)
+        if (signature /= restart_signature) call fail_input_io(0, unit, "RCI restart signature must be "//restart_signature, &
+            abort_handler)
+    end subroutine read_restart_signature
 
     subroutine write_rci_restart_identity(unit, abort_handler, run_id)
         use atomic_calculation_state, only: electron_count
@@ -91,6 +102,15 @@ contains
         character(len(loaded_csf_basis_id)) :: file_basis_id
         character(16) :: orbital_label
 
+        ! Enforce the same fixed-width identity as the byte-oriented readers.
+        block
+            character(basis_identity_bytes+1) :: probe
+            read(unit, iostat=status) probe
+            if (status == 0) call fail_input_io(0, unit, "Overlong RCI restart basis identity", abort_handler)
+            rewind(unit, iostat=status)
+            if (status == 0) read(unit, iostat=status)
+            if (status /= 0) call fail_input_io(status, unit, "RCI restart positioning basis identity", abort_handler)
+        end block
         read(unit, iostat=status) left_electron_count, file_csfs, file_orbitals, file_blocks, &
             self_energy_max_principal_n, file_run_id, file_basis_id
         if (status /= 0) call fail_input_io(status, unit, "RCI restart basis identity", abort_handler)

@@ -31,7 +31,8 @@ def matrices(work: Path, sizes: list[int]) -> tuple[list[np.ndarray], list[np.nd
     pattern = [np.zeros((n, n), dtype=bool) for n in sizes]
     for path in work.rglob("case.rci*.restart"):
         data = records(path)
-        electrons, csfs, orbitals, blocks = struct.unpack_from("=4i", data[1])
+        assert data[0] == b"ci-restart"
+        electrons, csfs, orbitals, blocks, _, _, _ = struct.unpack("=5i16s64s", data[1])
         assert electrons > 0 and csfs == sum(sizes) and blocks == len(sizes)
         index = 7 + 2 * orbitals
         for b, n in enumerate(sizes):
@@ -442,7 +443,7 @@ def run(root: Path, args: argparse.Namespace) -> None:
             altered = shutil.copytree(package, root / "altered-self-energy")
             blockfile = altered / "block-1.bin"
             data = bytearray(blockfile.read_bytes())
-            orbitals = struct.unpack_from("=4i", records(sealed / "case.rci.restart")[1])[2]
+            orbitals = struct.unpack("=5i16s64s", records(sealed / "case.rci.restart")[1])[2]
             offset = struct.calcsize("=8s64s64s2d4i") + orbitals
             (value,) = struct.unpack_from("=d", data, offset)
             struct.pack_into("=d", data, offset, value + 0.1)
@@ -522,8 +523,8 @@ def run(root: Path, args: argparse.Namespace) -> None:
     for file in reference.rglob("*.restart"):
         left = records(file)
         right = records(corrected / file.relative_to(reference))
-        # Independent MPI runs have distinct 128-bit IDs in the R92RS3 basis identity.
-        assert left[0] == right[0] == b"R92RS3"
+        # Independent MPI runs have distinct 128-bit IDs in the basis identity.
+        assert left[0] == right[0] == b"ci-restart"
         assert left[1][:20] == right[1][:20] and left[1][36:] == right[1][36:]
         assert left[1][20:36] != right[1][20:36]
         assert left[2:] == right[2:]

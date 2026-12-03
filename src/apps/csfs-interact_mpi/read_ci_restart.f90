@@ -11,17 +11,19 @@ contains
         use calculation_file_units, only: calculation_log_unit
         use hamiltonian_correction_flags, only: estimate_self_energy
         use ci_restart_units, only: restart_matrix_unit
+        use qed_orbital_cutoffs, only: self_energy_max_principal_n
         use standard_io_units, only: stderr_unit
         use yes_no_input, only: read_yes_no
         use rci_restart_records, only: read_rci_restart_header
         use input_error_handling, only: fail_input_io
         use, intrinsic :: iso_fortran_env, only: int64
         use mpi_state, only: mpi_bcast, mpi_allreduce, mpi_comm_world, mpi_error_code, mpi_logical, mpi_lor, &
-            mpi_integer8, mpi_rank
+            mpi_integer, mpi_integer8, mpi_rank
         use mpi_io_errors, only: abort_input_mpi
         implicit none (type, external)
 
         integer(int64) :: run_id(2), root_id(2)
+        integer :: root_cutoff
         logical :: mismatch, requested_self_energy
 
         call read_rci_restart_header(restart_matrix_unit, abort_input_mpi, run_id)
@@ -29,6 +31,12 @@ contains
         call mpi_bcast(root_id, size(root_id), mpi_integer8, 0, mpi_comm_world, mpi_error_code)
         call mpi_allreduce(any(root_id /= run_id), mismatch, 1, mpi_logical, mpi_lor, mpi_comm_world, mpi_error_code)
         if (mismatch) call fail_input_io(0, restart_matrix_unit, "RCI restart shards belong to different runs", abort_input_mpi)
+        root_cutoff = self_energy_max_principal_n
+        call mpi_bcast(root_cutoff, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+        call mpi_allreduce(root_cutoff /= self_energy_max_principal_n, mismatch, 1, mpi_logical, mpi_lor, &
+            mpi_comm_world, mpi_error_code)
+        if (mismatch) call fail_input_io(0, restart_matrix_unit, "RCI restart self-energy cutoff differs across shards", &
+            abort_input_mpi)
         if (mpi_rank == 0) then
             write (stderr_unit, *) "Estimate contributions from the self-energy? (must match the saved matrix)"
             requested_self_energy = read_yes_no()

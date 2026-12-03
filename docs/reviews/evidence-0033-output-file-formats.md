@@ -124,7 +124,7 @@
 | `rangular_mpi` | 各 rank 的 `mcp.mcpidx`、发布暂存文件 `mcp.mcpidx.part-<批次>`、`S.tmp<RRR>.NN`、`S.rangular.log`、可选 `S.rangular.dbg`、`fort.24` 和 `<前缀>.rank<RRR>.csv` | `mcp.mcpidx` 已有 `GMCPIDX1` 头、基组摘要、rank 布局、64 位块及组目录、稀疏索引和分组系数，尾标为 `MCPDONE1`。两个 MPI RMCDHF 程序按相同基组、批次和布局读取分片。 [MPI MCP 格式](../implemented/design-0020-rmcdhf-mcp-io.md) · [分片实现](../../src/lib/mpi/mpi_indexed_mcp.f90) |
 | `rmcdhf`、`rmcdhf_mem`、`rmcdhf_mpi`、`rmcdhf_mem_mpi` | `S.wfn`、OL/EOL 的 `S.mix`、`S.rmcdhf.log`、`S.rmcdhf.summary`、可选 `S.rmcdhf.dbg` | 轨道和系数分别为 `RAD--WFN` 和 `CSF--MIX`。应答、计算设置、结果摘要及调试均为文本。 [通用命名](../../src/lib/core/calculation_state_files.f90) · [SCF 链](../implemented/design-0019-rmcdhf-flow-and-state.md) |
 | RMCDHF 附加输出 | `mcp.io.csv`、`mcp.bits`、`fort.96`～`fort.98` | 普通 `rmcdhf_mpi` 提供各 rank 的 MCP I/O CSV 和浮点位模式文本对照。最后三项是串行稀疏矩阵调试文本。 [MCP 诊断](../../src/apps/mcdhf_mpi/rmcdhf_mcp_io.f90) · [矩阵调试](../../src/apps/mcdhf/write_hamiltonian_records.f90) |
-| `rci`、`rci_mpi` | `S.cimix`、`S.csum`、`S.clog`、`rci.res` 或各 rank 的 `rci<RRR>.res` | `.cimix` 为 `CSF--MIX`，`.csum`、`.clog` 为文本摘要和交互日志。`R92RES` 重启文件使用顺序无格式记录，保存基组计数、核模型、Hamiltonian 选项、网格及轨道，以及逐块的稀疏矩阵和闭壳层 Breit 位移。 [串行重启入口](../../src/apps/csfs-interact/connect_ci_restart_file.f90) · [MPI 重启入口](../../src/apps/csfs-interact_mpi/connect_ci_restart_file.f90) · [重启读取器](../../src/lib/csfs-interact_common/rci_restart_records.f90) |
+| `rci`、`rci_mpi` | `S.cimix`、`S.csum`、`S.clog`、`rci.res` 或各 rank 的 `rci<RRR>.res` | `.cimix` 为 `CSF--MIX`，`.csum`、`.clog` 为文本摘要和交互日志。当时的 RCI 重启文件使用顺序无格式记录，保存基组计数、核模型、Hamiltonian 选项、网格及轨道，以及逐块的稀疏矩阵和闭壳层 Breit 位移。 [串行重启入口](../../src/apps/csfs-interact/connect_ci_restart_file.f90) · [MPI 重启入口](../../src/apps/csfs-interact_mpi/connect_ci_restart_file.f90) · [重启读取器](../../src/lib/csfs-interact_common/rci_restart_records.f90) |
 
 ## 迁移前的跃迁、能级和属性文件
 
@@ -159,7 +159,7 @@
    Suite、GraspKit 和 Tools 的相关读取、作业检查和收集路径已同步。后续修复为自然轨道采用了专用后缀。
    [密度回归](../../test/rdensity/regression.py) · [RIS4 与 FICAL](evidence-0031-isotope-shifts.md)
 3. **角缓存、RCI 重启和 MCP。** 已按用途、状态或态对命名，保留各自的复用和恢复条件。
-   JJ2LSJ 变换缓存新增 V3 基组摘要、每块保留行和完成记录校验。`R92RES`、串行 MCP 和其余角缓存
+   JJ2LSJ 变换缓存新增 V3 基组摘要、每块保留行和完成记录校验。RCI 重启文件、串行 MCP 和其余角缓存
    沿用顺序记录，MPI MCP 沿用索引流 `GMCPIDX1`。受检工作树的
    `docs/implemented/design-0034-cache-restart-mcp-names.md` 记录路径及归档文件迁移规则。
    [双正交缓存验证](evidence-0027-biorthogonal-states-and-cache.md) ·

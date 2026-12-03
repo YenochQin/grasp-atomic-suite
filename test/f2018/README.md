@@ -290,15 +290,10 @@ the production RCI writer to prepare a four-CSF block with two selected roots.
 Each test compares a fresh calculation, a restart with a complete matrix and
 a restart where one file ends cleanly before its matrix block. Each layout
 also rejects a descriptor with two CSFs swapped in the same block. The serial
-and two-rank tests cover missing files, invalid signatures, legacy `R92RES`
-files, malformed or mismatched basis digests, out-of-range counts and short
-records. In the two-rank test, each file fault affects only one shard. A
-failure must exit nonzero and report the relevant record and filename before
-the timeout.
+and two-rank tests cover missing files, invalid signatures, malformed basis digests, out-of-range counts
+and short records. They reproduce completed and partially written self-energy matrices using the saved
+orbital cutoff. With two ranks, they also reject shards with different run IDs or inconsistent cutoffs
+before replacing the mixing output. The writer and verifier use the exact ten-byte signature `ci-restart`.
 
-The restart tests also recover partially written self-energy matrices with a
-nondefault orbital cutoff, reject a conflicting self-energy answer and reject
-legacy `R92RS2` headers. The two-rank case mixes shards from two cold runs on
-the same basis and checks that the failed restart preserves the original files.
 `f2018_csfs-interact_matrix_summary` checks the printed serial count and density at the
 Zn I AS6 dimensions without allocating the matrix.

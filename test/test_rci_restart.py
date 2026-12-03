@@ -126,7 +126,7 @@ def exercise(root: Path, estimator: Path, rci: Path, launcher: list[str], ranks:
     for file in files:
         signature, identity, *_ = records(cold / file)
         electrons, csfs, orbitals, blocks, cutoff, run_id, digest = RESTART_BASIS.unpack(identity)
-        assert signature == b"R92RS3" and (electrons, csfs, orbitals, blocks, cutoff, digest) == (2, 4, 4, 1, -1, basis_id)
+        assert signature == b"ci-restart" and (electrons, csfs, orbitals, blocks, cutoff, digest) == (2, 4, 4, 1, -1, basis_id)
         assert any(run_id) == bool(launcher)
         run_ids.add(run_id)
     assert len(run_ids) == 1
@@ -185,6 +185,15 @@ def exercise(root: Path, estimator: Path, rci: Path, launcher: list[str], ranks:
         assert (resumed / "case.cimix").read_bytes() == original_mix
 
         if ranks == 2:
+            # Both ranks enable self-energy and share a run ID, but disagree on the precise n cutoff.
+            changed = shutil.copytree(qed, root / "mixed-cutoffs")
+            shard = changed / files[1]
+            rows = records(shard)
+            rows[1] = rows[1][:16] + struct.pack("=i", 3) + rows[1][20:]
+            write_records(shard, rows)
+            run(command, changed, "n\ncase\ny\ny\n1-2\n", ("self-energy cutoff differs across shards",))
+            assert (changed / "case.cimix").read_bytes() == (qed / "case.cimix").read_bytes()
+
             # Same descriptor and rank layout, different Hamiltonian.
             donor = root / "mass-shift"
             shutil.copytree(cold, donor)
@@ -212,10 +221,11 @@ def exercise(root: Path, estimator: Path, rci: Path, launcher: list[str], ranks:
 
     cases = [
         ("missing", "cannot open restart file", None, b""),
-        ("signature", "restart signature", 0, b"BADRES"),
-        ("legacy-signature", "Legacy R92RES restart has no CSF basis digest", 0, b"R92RES"),
-        ("legacy-rs2", "Legacy R92RS2 restart lacks self-energy and run identity", 0, b"R92RS2"),
+        ("signature", "restart signature", 0, b"wrong-magi"),
+        ("short-current-signature", "restart signature", 0, b"ci-restar"),
+        ("overlong-signature", "restart signature", 0, b"ci-restart!"),
         ("cutoff", "invalid self-energy cutoff", 1, struct.pack("=i", 9)),
+        ("overlong-basis", "restart basis identity", 1, basis_id + b"!"),
         ("short-basis-digest", "RCI restart basis identity", 1, b""),
         ("invalid-basis-digest", "invalid CSF basis digest", 1, b"?" * len(basis_id)),
         ("wrong-basis-digest", "basis digest differs", 1, reordered_id),
@@ -238,10 +248,7 @@ def exercise(root: Path, estimator: Path, rci: Path, launcher: list[str], ranks:
                 path.unlink()
             else:
                 rows = records(path)
-                if label == "legacy-signature":
-                    rows[0] = payload
-                    rows[1] = rows[1][:-len(basis_id)]
-                elif label == "cutoff":
+                if label == "cutoff":
                     rows[index] = rows[index][:16] + payload + rows[index][20:]
                 elif index == 1:
                     rows[index] = rows[index][:-len(basis_id)] + payload

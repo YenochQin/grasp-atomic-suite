@@ -25,7 +25,7 @@ from numpy.typing import NDArray
 MIX_HEADER = struct.Struct("<8s5q64s")
 MIX_BLOCK = struct.Struct("<6q")
 MIX_LEVEL = struct.Struct("<qd")
-RESTART_SIGNATURE = b"R92RS3"
+RESTART_SIGNATURE = b"ci-restart"
 RESTART_BASIS = struct.Struct("<5i16s64s")
 HAMILTONIAN_OPTIONS = struct.Struct("<diiidiii")
 BLOCK_HEADER = struct.Struct("<4i")
@@ -76,7 +76,7 @@ def read_mixing(path: Path) -> Mixing:
 
 
 class RestartRecords:
-    """Read bounded native R92RS3 records and validate unshifted Coulomb rows."""
+    """Read bounded native RCI restart records and validate sparse rows."""
 
     def __init__(self, path: Path, stream: BinaryIO, *, checksum: bool = False):
         self.path = path
@@ -106,11 +106,11 @@ class RestartRecords:
 
     def read_identity(self, electrons: int, csfs: int, orbitals: int, blocks: int, basis: bytes,
                       self_energy_cutoff: int, *, mpi: bool | None) -> bytes:
-        if self.record(6) != RESTART_SIGNATURE:
-            self.fail("expected an R92RS3 signature")
+        if self.record(len(RESTART_SIGNATURE)) != RESTART_SIGNATURE:
+            self.fail("expected ci-restart signature")
         payload = self.record(RESTART_BASIS.size)
         if len(payload) != RESTART_BASIS.size:
-            self.fail("invalid R92RS3 basis identity size")
+            self.fail("invalid RCI restart basis identity size")
         ne, nc, nw, nb, cutoff, run_id, digest = RESTART_BASIS.unpack(payload)
         if (ne, nc, nw, nb, digest) != (electrons, csfs, orbitals, blocks, basis):
             self.fail("restart basis identity differs from the supplied basis")
