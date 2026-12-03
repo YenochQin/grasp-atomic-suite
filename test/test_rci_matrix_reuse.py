@@ -31,7 +31,8 @@ def matrices(work: Path, sizes: list[int]) -> tuple[list[np.ndarray], list[np.nd
     pattern = [np.zeros((n, n), dtype=bool) for n in sizes]
     for path in work.rglob("case.rci*.restart"):
         data = records(path)
-        electrons, csfs, orbitals, blocks = struct.unpack_from("=4i", data[1])
+        assert data[0] == b"ci-restart"
+        electrons, csfs, orbitals, blocks, _, _, _ = struct.unpack("=5i16s64s", data[1])
         assert electrons > 0 and csfs == sum(sizes) and blocks == len(sizes)
         index = 7 + 2 * orbitals
         for b, n in enumerate(sizes):
@@ -258,6 +259,20 @@ def run(root: Path, args: argparse.Namespace) -> None:
             for f in (second / "001").glob("case.rci.*"):
                 shutil.copyfile(f, mixed / "001" / f.name)
             prep("bad-mixed", mixed, old, new, negative="mixed-generation")
+            # Matching receipt generations alone cannot authenticate shards from different native MPI jobs.
+            donor_receipt = next((mixed / "001").glob("*.restart.source"))
+            lines = donor_receipt.read_text().splitlines()
+            generation = next((mixed / "000").glob("*.restart.source")).read_text().splitlines()[2].split()[2]
+            rank, ranks, _ = lines[2].split()
+            lines[2] = f"{rank} {ranks} {generation}"
+            donor_receipt.write_text("\n".join(lines) + "\n")
+            prep("bad-native-run", mixed, old, new, negative="shards belong to different runs")
+            verified = subprocess.run(
+                [sys.executable, str(SUITE / "scripts/prepare_rci_matrix.py"), "verify-source",
+                 "--source", str(old), "--mixing", str(mixed / "case.cimix"), "--source-restart",
+                 *map(str, sorted(mixed.rglob("*.restart")))], text=True, capture_output=True,
+            )
+            assert verified.returncode and "shards belong to different runs" in verified.stderr, verified.stderr
             for f in (mixed / "001").glob("*.restart"):
                 f.unlink()
             prep("bad-missing", mixed, old, new, negative="missing")
@@ -407,8 +422,8 @@ def run(root: Path, args: argparse.Namespace) -> None:
                 ("self-limit", [*production[:-1], "3"], "self-energy cutoff"),
                 ("self-off", [*production[:5], "n"], "correction flags"),
                 ("frequency", ["y", "y", "1e-6", *production[2:]], "settings differ"),
-                ("vacuum-off", ["y", "n", "n", *production[3:]], "settings differ"),
-                ("mass-on", ["y", "n", "y", "y", "n", "y", "5"], "settings differ"),
+                ("vacuum-off", ["y", "n", "n", *production[3:]], "correction flags"),
+                ("mass-on", ["y", "n", "y", "y", "n", "y", "5"], "correction flags"),
             ):
                 fallback, log = solve(
                     option, following, 0, opts, wave=ni_wave, flags=changed_flags, roots="1-2\n"
@@ -428,7 +443,7 @@ def run(root: Path, args: argparse.Namespace) -> None:
             altered = shutil.copytree(package, root / "altered-self-energy")
             blockfile = altered / "block-1.bin"
             data = bytearray(blockfile.read_bytes())
-            orbitals = struct.unpack_from("=4i", records(sealed / "case.rci.restart")[1])[2]
+            orbitals = struct.unpack("=5i16s64s", records(sealed / "case.rci.restart")[1])[2]
             offset = struct.calcsize("=8s64s64s2d4i") + orbitals
             (value,) = struct.unpack_from("=d", data, offset)
             struct.pack_into("=d", data, offset, value + 0.1)
@@ -504,8 +519,15 @@ def run(root: Path, args: argparse.Namespace) -> None:
     assert "Breit common full-shell classification differs" in log
     reference, _ = solve("ni-breit-cold", following, 2, [], wave=ni_wave, flags=production, roots="1-2\n")
     report["changed-full-shells"] = compare_runs(reference, corrected)
-    for file in [*(reference.rglob("*.restart")), reference / "case.cimix"]:
-        assert file.read_bytes() == (corrected / file.relative_to(reference)).read_bytes()
+    assert (reference / "case.cimix").read_bytes() == (corrected / "case.cimix").read_bytes()
+    for file in reference.rglob("*.restart"):
+        left = records(file)
+        right = records(corrected / file.relative_to(reference))
+        # Independent MPI runs have distinct 128-bit IDs in the basis identity.
+        assert left[0] == right[0] == b"ci-restart"
+        assert left[1][:20] == right[1][:20] and left[1][36:] == right[1][36:]
+        assert left[1][20:36] != right[1][20:36]
+        assert left[2:] == right[2:]
 
     # Only the even block loses its common full shell. The odd block still reuses five pairs.
     mixed_basis = write_fixture(

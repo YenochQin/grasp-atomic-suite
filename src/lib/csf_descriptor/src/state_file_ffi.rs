@@ -37,6 +37,48 @@ unsafe extern "C" fn grasp_file_sha256(path: *const c_char, digest: *mut u8) -> 
     0
 }
 
+const RCI_SIGNATURE: &[u8] = b"ci-restart";
+
+/// Hash a ci-restart header, clearing only the run ID for cross-run physics comparisons.
+fn rci_header_digest(mut file: File) -> io::Result<String> {
+    // GNU little-endian sequential records: marker, payload, marker.
+    let marker = (RCI_SIGNATURE.len() as u32).to_le_bytes();
+    let mut signature_record = [0; 8 + RCI_SIGNATURE.len()];
+    file.read_exact(&mut signature_record)?;
+    let end = 4 + RCI_SIGNATURE.len();
+    if signature_record[..4] != marker
+        || &signature_record[4..end] != RCI_SIGNATURE
+        || signature_record[end..] != marker
+    {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    let mut identity = [0; 4 + 100 + 4];
+    file.read_exact(&mut identity)?;
+    if identity[..4] != 100_i32.to_le_bytes() || identity[104..] != 100_i32.to_le_bytes() {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    // Five i32 fields (including the self-energy cutoff), then two i64s and the basis digest.
+    identity[4 + 5 * 4..4 + 5 * 4 + 16].fill(0);
+    let mut hash = Sha256::new();
+    hash.update(signature_record);
+    hash.update(identity);
+    io::copy(&mut file, &mut hash)?;
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+/// # Safety
+/// `path` must be a live NUL-terminated C string and `digest` a disjoint 64-byte writable buffer.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn grasp_rci_header_sha256(path: *const c_char, digest: *mut u8) -> i32 {
+    // SAFETY: Both pointers satisfy the caller contract for the duration of this call.
+    let path = OsStr::from_bytes(unsafe { CStr::from_ptr(path) }.to_bytes());
+    let Ok(encoded) = File::open(path).and_then(rci_header_digest) else {
+        return 1;
+    };
+    unsafe { digest.copy_from_nonoverlapping(encoded.as_ptr(), 64) };
+    0
+}
+
 /// Hash the common header and the round-robin rows of an indexed block. The root
 /// authenticates the whole file in the same pass that produces each owner's digest.
 /// Workers read only their own rows, including when using a node-local replica.
@@ -204,6 +246,39 @@ mod tests {
     use super::*;
     use std::ffi::CString;
     use std::fs::{self, TryLockError};
+
+    #[test]
+    fn rci_physics_digest_normalizes_only_the_run_id() {
+        let encode_record = |data: &[u8]| {
+            let marker = (data.len() as i32).to_le_bytes();
+            [marker.as_slice(), data, marker.as_slice()].concat()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cold-header");
+        let mut identity = vec![0u8; 100];
+        let header = |signature: &[u8], identity: &[u8]| {
+            [
+                encode_record(signature),
+                encode_record(identity),
+                encode_record(b"radial"),
+            ]
+            .concat()
+        };
+        let canonical = header(RCI_SIGNATURE, &identity);
+        identity[20..36].fill(0xdc);
+        fs::write(&path, header(RCI_SIGNATURE, &identity)).unwrap();
+        let hash = || rci_header_digest(File::open(&path).unwrap()).unwrap();
+        assert_eq!(hash(), format!("{:x}", Sha256::digest(&canonical)));
+        identity[16] = 5; // The physical self-energy cutoff precedes the nonce.
+        fs::write(&path, header(RCI_SIGNATURE, &identity)).unwrap();
+        assert_ne!(hash(), format!("{:x}", Sha256::digest(&canonical)));
+        identity[16] = 0;
+        identity[36] = b'a'; // The basis digest follows it.
+        fs::write(&path, header(RCI_SIGNATURE, &identity)).unwrap();
+        assert_ne!(hash(), format!("{:x}", Sha256::digest(&canonical)));
+        fs::write(&path, header(b"invalid-id", &identity)).unwrap();
+        assert!(rci_header_digest(File::open(&path).unwrap()).is_err());
+    }
 
     #[test]
     fn hashes_file_to_exactly_64_bytes() {

@@ -1,6 +1,6 @@
 ! Handle records shared by the serial and distributed RCI restart files.
 module rci_restart_records
-    use, intrinsic :: iso_fortran_env, only: iostat_end, real64
+    use, intrinsic :: iso_fortran_env, only: iostat_end, real64, int64
     use input_error_handling, only: abort_input, fail_input_io
     use csf_descriptor_reader, only: loaded_csf_basis_id
     implicit none (type, external)
@@ -8,7 +8,8 @@ module rci_restart_records
     private
     public :: open_rci_restart_file, write_rci_restart_identity, read_rci_restart_header, scan_rci_matrix_block
 
-    character(*), parameter :: restart_signature = "R92RS2"
+    character(*), parameter :: restart_signature = "ci-restart"
+    integer, parameter :: basis_identity_bytes = 5*4 + 16 + len(loaded_csf_basis_id)
     character(*), parameter :: digest_digits = "0123456789abcdef"
 
 contains
@@ -20,44 +21,63 @@ contains
         procedure(abort_input), optional :: abort_handler
 
         integer :: status
-        character(len(restart_signature)) :: signature
 
         if (is_restart) then
             open(newunit=unit, file=path, status="old", form="unformatted", position="rewind", iostat=status)
             if (status /= 0) call fail_input_io(status, -1, "RCI cannot open restart file "//path, abort_handler)
-            read(unit, iostat=status) signature
-            if (status /= 0) call fail_input_io(status, unit, "RCI restart signature", abort_handler)
-            if (signature == "R92RES") call fail_input_io(0, unit, &
-                "Legacy R92RES restart has no CSF basis digest. Start a new RCI calculation.", abort_handler)
-            if (signature /= restart_signature) call fail_input_io(0, unit, &
-                "RCI restart signature must be "//restart_signature, abort_handler)
+            call read_restart_signature(unit, abort_handler)
         else
             open(newunit=unit, file=path, status="unknown", form="unformatted", position="rewind", iostat=status)
             if (status /= 0) call fail_input_io(status, -1, "RCI cannot open matrix file "//path, abort_handler)
         end if
     end subroutine open_rci_restart_file
 
-    subroutine write_rci_restart_identity(unit, abort_handler)
-        use atomic_calculation_state, only: electron_count
-        use orbital_csf_basis, only: csf_count, orbital_count
-        use hamiltonian_symmetry_blocks, only: symmetry_block_count
-
+    ! A fixed-width sequential read skips trailing bytes. Check the exact signature record length.
+    subroutine read_restart_signature(unit, abort_handler)
         integer, intent(in) :: unit
         procedure(abort_input), optional :: abort_handler
         integer :: status
+        character(len(restart_signature)+1) :: probe
+        character(len(restart_signature)) :: signature
 
+        read(unit, iostat=status) probe
+        if (status == 0) call fail_input_io(0, unit, "Overlong RCI restart signature", abort_handler)
+        rewind(unit, iostat=status)
+        if (status /= 0) call fail_input_io(status, unit, "RCI restart signature rewind", abort_handler)
+        read(unit, iostat=status) signature
+        if (status /= 0) call fail_input_io(status, unit, "RCI restart signature must be "//restart_signature, abort_handler)
+        if (signature /= restart_signature) call fail_input_io(0, unit, "RCI restart signature must be "//restart_signature, &
+            abort_handler)
+    end subroutine read_restart_signature
+
+    subroutine write_rci_restart_identity(unit, abort_handler, run_id)
+        use atomic_calculation_state, only: electron_count
+        use orbital_csf_basis, only: csf_count, orbital_count
+        use hamiltonian_symmetry_blocks, only: symmetry_block_count
+        use qed_orbital_cutoffs, only: self_energy_max_principal_n
+
+        integer, intent(in) :: unit
+        procedure(abort_input), optional :: abort_handler
+        integer(int64), optional, intent(in) :: run_id(2)
+        integer(int64) :: file_run_id(2)
+        integer :: status
+
+        file_run_id = 0_int64
+        if (present(run_id)) file_run_id = run_id
         if (verify(loaded_csf_basis_id, digest_digits) /= 0) &
             call fail_input_io(0, unit, "RCI cannot write restart without a valid CSF basis digest", abort_handler)
         write(unit, iostat=status) restart_signature
         if (status /= 0) call fail_input_io(status, unit, "RCI writing restart signature", abort_handler)
-        write(unit, iostat=status) electron_count, csf_count, orbital_count, symmetry_block_count, loaded_csf_basis_id
+        write(unit, iostat=status) electron_count, csf_count, orbital_count, symmetry_block_count, &
+            self_energy_max_principal_n, file_run_id, loaded_csf_basis_id
         if (status /= 0) call fail_input_io(status, unit, "RCI writing restart basis identity", abort_handler)
     end subroutine write_rci_restart_identity
 
     ! The original header and radial records were written by Farid A. Parpia and Xinghong He.
-    subroutine read_rci_restart_header(unit, abort_handler)
+    subroutine read_rci_restart_header(unit, abort_handler, run_id)
         use grasp_parameters, only: max_radial_points, radial_workspace_capacity
-        use hamiltonian_correction_flags, only: use_first_order_csf_perturbation, include_normal_mass_shift, &
+        use qed_orbital_cutoffs, only: self_energy_max_principal_n
+        use hamiltonian_correction_flags, only: estimate_self_energy, use_first_order_csf_perturbation, include_normal_mass_shift, &
             include_specific_mass_shift, include_transverse_interaction, include_vacuum_polarization
         use atomic_calculation_state, only: left_electron_count, electron_count, nuclear_charge, &
             nuclear_mass_in_electron_masses, speed_of_light_au, working_tolerance
@@ -76,11 +96,23 @@ contains
         integer, intent(in) :: unit
         procedure(abort_input), optional :: abort_handler
 
+        integer(int64), optional, intent(out) :: run_id(2)
+        integer(int64) :: file_run_id(2)
         integer :: status, file_csfs, file_orbitals, file_blocks, record_count, padded_points, orbital, last_point
         character(len(loaded_csf_basis_id)) :: file_basis_id
         character(16) :: orbital_label
 
-        read(unit, iostat=status) left_electron_count, file_csfs, file_orbitals, file_blocks, file_basis_id
+        ! Enforce the same fixed-width identity as the byte-oriented readers.
+        block
+            character(basis_identity_bytes+1) :: probe
+            read(unit, iostat=status) probe
+            if (status == 0) call fail_input_io(0, unit, "Overlong RCI restart basis identity", abort_handler)
+            rewind(unit, iostat=status)
+            if (status == 0) read(unit, iostat=status)
+            if (status /= 0) call fail_input_io(status, unit, "RCI restart positioning basis identity", abort_handler)
+        end block
+        read(unit, iostat=status) left_electron_count, file_csfs, file_orbitals, file_blocks, &
+            self_energy_max_principal_n, file_run_id, file_basis_id
         if (status /= 0) call fail_input_io(status, unit, "RCI restart basis identity", abort_handler)
         if (left_electron_count /= electron_count .or. file_csfs /= csf_count .or. file_orbitals /= orbital_count .or. &
             file_blocks /= symmetry_block_count) &
@@ -89,6 +121,12 @@ contains
             call fail_input_io(0, unit, "RCI restart has an invalid CSF basis digest", abort_handler)
         if (file_basis_id /= loaded_csf_basis_id) &
             call fail_input_io(0, unit, "RCI restart basis digest differs from the current CSF basis", abort_handler)
+        if (self_energy_max_principal_n < -1 .or. self_energy_max_principal_n > 8) &
+            call fail_input_io(0, unit, "RCI restart invalid self-energy cutoff", abort_handler)
+        estimate_self_energy = self_energy_max_principal_n >= 0
+        if (present(run_id) .neqv. any(file_run_id /= 0_int64)) &
+            call fail_input_io(0, unit, "RCI restart serial/MPI run identity mismatch", abort_handler)
+        if (present(run_id)) run_id = file_run_id
 
         read(unit, iostat=status) nuclear_charge, nuclear_mass_in_electron_masses
         if (status /= 0) call fail_input_io(status, unit, "RCI restart nuclear charge and mass", abort_handler)

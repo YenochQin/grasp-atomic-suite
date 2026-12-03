@@ -52,7 +52,9 @@ MPI 源的 `--source-output` 指向已收齐全部平铺分片及其完成记录
 
 ## 固定轨道的 RCI 子矩阵复用
 
-`csfs-interact` 和 `csfs-interact_mpi` 可在两次固定轨道、全相互作用的 RCI 计算间复用共同 CSF 的主子矩阵。支持 Dirac–Coulomb、Breit、真空极化、正常与比质量位移，以及写入矩阵对角元的自能。源层使用 `--save-matrix-source`，正常完成冷启动后，每个普通 `.restart` 文件旁会出现 `.restart.source`。它记录基组、生成批次、rank 布局、筛选阈值、工作精度及分片 SHA-256。第 2 版完成记录还在 rank 0 绑定最终 `.cimix` 的 SHA-256。第 1 版可继续用于准备子矩阵，验证本轮完成状态需要重新冷启动并封存。带修正的冷启动还写出 `.restart.settings`，记录各块的满壳层分类及实际逐轨道自能积分，其 SHA-256 写入完成记录。准备程序要求全部源分片及其配套文件。
+`csfs-interact` 和 `csfs-interact_mpi` 可在两次固定轨道、全相互作用的 RCI 计算间复用共同 CSF 的主子矩阵。支持 Dirac–Coulomb、Breit、真空极化、正常与比质量位移，以及写入矩阵对角元的自能。源层使用 `--save-matrix-source`，正常完成冷启动后，每个普通 `.restart` 文件旁会出现 `.restart.source`。它记录基组、生成批次、rank 布局、筛选阈值、工作精度及分片 SHA-256。rank 0 的完成记录还绑定最终 `.cimix` 的 SHA-256。带修正的冷启动还写出 `.restart.settings`，记录各块的满壳层分类及实际逐轨道自能积分，其 SHA-256 写入完成记录。准备程序要求全部源分片及其配套文件。
+
+重启文件使用 `ci-restart` 签名。准备器核对源分片的基组、自能截止和共同运行标识。计算跨作业物理头摘要时保留签名，仅将运行标识归零。完成记录校验磁盘原始字节。重新冷启动并封存后，可为下一轮重新准备复用包。
 
 以下纯 Coulomb 串行示例从计算目录运行。两个单块算例各自已有 `case_desc.parquet`、`case_header.toml`、`case.wfn` 和 `isodata`，并选取第一根。`suite`、`tools_root` 分别指向 Suite 和 GraspKit Tools 的源码目录，两个有绑定的 NPY 来自同一全池。
 
@@ -102,7 +104,7 @@ python "$suite/scripts/prepare_rci_matrix.py" verify-source \
 
 脚本使用 Python 3.11 或以上版本的标准库。本工作区使用 `graspkit-tools/.venv`。
 每组参数使用独立的 Suite 源码副本。修改完成后，按[构建说明](../README_ZH.md)全量重编译
-所有实际使用的串行和 MPI 程序。交互输入和旧 RCI `.res` 可覆盖新默认网格，
+所有实际使用的串行和 MPI 程序。交互输入和RCI 续算文件 可覆盖新默认网格，
 `GRASP_COUNT_ACCY` 可覆盖工作容差。数值收敛须通过独立计算验证。
 见[容量和默认值](../docs/implemented/design-0003-shared-grid-parameters.md)及[网格实验方案](../docs/plans/plan-0001-radial-grid-validation.md)。
 

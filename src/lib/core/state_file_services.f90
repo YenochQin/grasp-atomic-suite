@@ -3,7 +3,7 @@ module state_file_services
     use, intrinsic :: iso_c_binding, only: c_char, c_int, c_int8_t, c_int64_t, c_null_char
     implicit none (type, external)
     private
-    public :: file_sha256, lock_state_files, unlock_state_files
+    public :: file_sha256, rci_header_sha256, lock_state_files, unlock_state_files
 
     public :: hash_block_rows, verify_block_rows, verify_block_payload
 
@@ -19,6 +19,11 @@ module state_file_services
 
     interface
         integer(c_int) function file_sha256(path, digest) bind(c, name="grasp_file_sha256")
+            import :: c_char, c_int
+            character(kind=c_char), intent(in) :: path(*)
+            character(kind=c_char), intent(out) :: digest(64)
+        end function
+        integer(c_int) function rci_header_sha256(path, digest) bind(c, name="grasp_rci_header_sha256")
             import :: c_char, c_int
             character(kind=c_char), intent(in) :: path(*)
             character(kind=c_char), intent(out) :: digest(64)

@@ -34,6 +34,7 @@ from verify_rci_restart_matrix import (
     MIX_LEVEL,
     RECORD_MARKER,
     RESTART_BASIS,
+    RESTART_SIGNATURE,
     RestartRecords,
 )
 
@@ -71,7 +72,7 @@ class Corrections:
             and 0 < flags < 32,
             "invalid source correction metadata",
         )
-        require(flags & 16 or cutoff == 0, "unexpected self-energy cutoff")
+        require((0 <= cutoff <= 8) if flags & 16 else cutoff == 0, "unexpected self-energy cutoff")
         stride = 9 * orbitals
         require(len(raw) == header.size + stride * blocks, "invalid correction table size")
         tables = tuple(raw[i : i + stride] for i in range(header.size, len(raw), stride))
@@ -98,8 +99,17 @@ class Receipt:
     sha256: str
     corrections: Corrections
     settings_sha256: str | None
-    version: int
     mixing_sha256: str | None
+
+    @property
+    def restart_cutoff(self) -> int:
+        return self.corrections.principal_cutoff if self.corrections.flags & 16 else -1
+
+    def read_run_id(self, reader: RestartRecords, electrons: int, csfs: int, orbitals: int,
+                    blocks: int, basis: bytes) -> bytes:
+        # A single supplied shard may come from either serial RCI or a one-rank MPI job.
+        return reader.read_identity(electrons, csfs, orbitals, blocks, basis, self.restart_cutoff,
+                                    mpi=True if self.ranks > 1 else None)
 
     @classmethod
     def read(cls, restart: Path, basis_id: str, orbitals: int, blocks: int) -> Receipt:
@@ -107,17 +117,15 @@ class Receipt:
         signature = lines[0] if lines else ""
         require(
             len(lines) >= 6
-            and signature in ("GRASP-RCI-DC-1", "GRASP-RCI-CORR-1", "GRASP-RCI-DC-2", "GRASP-RCI-CORR-2")
+            and signature in ("GRASP-RCI-DC-2", "GRASP-RCI-CORR-2")
             and lines[1] == basis_id
             and lines[-1] == "complete",
             f"incompatible completed RCI source for {restart}",
         )
-        version = int(signature[-1])
-        corrected = signature.startswith("GRASP-RCI-CORR-")
+        corrected = signature == "GRASP-RCI-CORR-2"
         rank, ranks, generation = map(int, lines[2].split())
-        binds_mixing = version == 2 and rank == 0
-        require(len(lines) == 6 + corrected + binds_mixing, f"incomplete source receipt for {restart}")
-        mixing_digest = lines[-2] if binds_mixing else None
+        require(len(lines) == 6 + corrected + (rank == 0), f"incomplete source receipt for {restart}")
+        mixing_digest = lines[-2] if rank == 0 else None
         if mixing_digest is not None:
             require(re.fullmatch("[a-f0-9]{64}", mixing_digest) is not None, "invalid mixing checksum")
         cutoff, accuracy = map(float, lines[3].split())
@@ -136,7 +144,7 @@ class Receipt:
         )
         return cls(
             rank, ranks, generation, accuracy, lines[4], corrections, lines[5] if corrected else None,
-            version, mixing_digest,
+            mixing_digest,
         )
 
 
@@ -148,8 +156,7 @@ def sealed_shards(paths: list[Path], basis_id: str, orbitals: int, blocks: int) 
         len(sources) == first.ranks
         and len({s.rank for _, s in sources}) == first.ranks
         and all(
-            (s.ranks, s.generation, s.accuracy, s.version)
-            == (first.ranks, first.generation, first.accuracy, first.version)
+            (s.ranks, s.generation, s.accuracy) == (first.ranks, first.generation, first.accuracy)
             for _, s in sources
         ),
         "missing, duplicate or mixed-generation RCI source shards",
@@ -193,17 +200,14 @@ def verify_source(descriptor: Path, mixing: Path, restarts: list[Path]) -> None:
         )
         sources = sealed_shards(restarts, basis_id, orbitals, blocks)
         expected = next(receipt.mixing_sha256 for _, receipt in sources if receipt.rank == 0)
-        require(expected is not None, "source receipt predates mixing file binding; rerun RCI to verify completion")
         stream.seek(0)
         require(hashlib.file_digest(stream, "sha256").hexdigest() == expected, "source mixing checksum mismatch")
-    identity = RESTART_BASIS.pack(electrons, csfs, orbitals, blocks, basis)
+    run_ids = set()
     for path, receipt in sources:
         with path.open("rb") as stream:
             reader = RestartRecords(path, stream)
-            require(
-                reader.record(6) == b"R92RS2" and reader.record(RESTART_BASIS.size) == identity,
-                f"source mixing and restart basis differ: {path}",
-            )
+            run_ids.add(receipt.read_run_id(reader, electrons, csfs, orbitals, blocks, basis))
+            require(len(run_ids) == 1, "RCI restart shards belong to different runs")
             stream.seek(0)
             require(
                 hashlib.file_digest(stream, "sha256").hexdigest() == receipt.sha256,
@@ -253,8 +257,9 @@ def matrix_mapping(
     return maps, common
 
 
-def expected_target_header(reader: RestartRecords, source: Basis, target: Basis, flags: int) -> str:
-    """Replace only basis identity and full-block cutoffs in the sealed source header."""
+def expected_target_header(reader: RestartRecords, source: Basis, target: Basis, receipt: Receipt) -> tuple[str, bytes]:
+    """Bind target physics and basis while preserving the native identity for source batch validation."""
+    flags = receipt.corrections.flags
     expected = hashlib.sha256()
 
     def append(payload: bytes) -> None:
@@ -263,21 +268,12 @@ def expected_target_header(reader: RestartRecords, source: Basis, target: Basis,
         expected.update(payload)
         expected.update(marker)
 
-    def identity(basis: Basis) -> bytes:
-        return RESTART_BASIS.pack(
-            basis.electrons,
-            sum(b["length"] for b in basis.blocks),
-            len(basis.core + basis.peel),
-            len(basis.blocks),
-            basis.identifier.encode(),
-        )
-
-    require(
-        reader.record(6) == b"R92RS2" and reader.record(RESTART_BASIS.size) == identity(source),
-        f"restart does not belong to the source basis: {reader.path}",
-    )
-    append(b"R92RS2")
-    append(identity(target))
+    run_id = receipt.read_run_id(reader, source.electrons, sum(b["length"] for b in source.blocks),
+                                 len(source.core + source.peel), len(source.blocks), source.identifier.encode())
+    append(RESTART_SIGNATURE)
+    append(RESTART_BASIS.pack(target.electrons, sum(b["length"] for b in target.blocks),
+                              len(target.core + target.peel), len(target.blocks), receipt.restart_cutoff,
+                              bytes(16), target.identifier.encode()))
     nuclear_charge_mass = reader.record(16)
     require(len(nuclear_charge_mass) == 16, "invalid nuclear charge or mass")
     append(nuclear_charge_mass)
@@ -321,7 +317,7 @@ def expected_target_header(reader: RestartRecords, source: Basis, target: Basis,
         radial = reader.record(16 * tail)
         require(len(radial) == 16 * tail, "truncated P/Q orbital record")
         append(radial)
-    return expected.hexdigest()
+    return expected.hexdigest(), run_id
 
 
 def collect_shard(
@@ -331,11 +327,11 @@ def collect_shard(
     target: Basis,
     maps: dict[int, tuple[int, NDArray[np.int32]]],
     database: sqlite3.Connection,
-) -> tuple[str, list[float]]:
+) -> tuple[str, bytes, list[float]]:
     shifts = []
     with path.open("rb") as stream:
         reader = RestartRecords(path, stream, checksum=True)
-        target_header = expected_target_header(reader, source, target, receipt.corrections.flags)
+        target_header, run_id = expected_target_header(reader, source, target, receipt)
         for old, block in enumerate(source.blocks):
             size = block["length"]
             require(
@@ -372,7 +368,7 @@ def collect_shard(
             reader.file_hash is not None and reader.file_hash.hexdigest() == receipt.sha256,
             f"source restart checksum mismatch: {path}",
         )
-        return target_header, shifts
+        return target_header, run_id, shifts
 
 
 def write_block(
@@ -463,9 +459,12 @@ def prepare(args: argparse.Namespace) -> None:
                 "PRIMARY KEY(block,row,col)) WITHOUT ROWID"
             )
             headers = set()
+            run_ids = set()
             shifts = []
             for path, receipt in sources:
-                header, rank_shifts = collect_shard(path, receipt, source, target, maps, database)
+                header, run_id, rank_shifts = collect_shard(path, receipt, source, target, maps, database)
+                run_ids.add(run_id)
+                require(len(run_ids) == 1, "RCI restart shards belong to different runs")
                 headers.add(header)
                 if receipt.rank == 0:
                     shifts = rank_shifts
@@ -487,6 +486,7 @@ def prepare(args: argparse.Namespace) -> None:
                         for _, s in sources
                     ],
                     "source_generation": first.generation,
+                    "source_restart_run_id": run_ids.pop().hex(),
                     "expected_target_header_sha256": target_header,
                     "source_closed_shell_shifts_ha": shifts,
                     "correction_flags": first.corrections.flags,

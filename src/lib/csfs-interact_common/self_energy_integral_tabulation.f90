@@ -2,16 +2,8 @@ module self_energy_integral_tabulation
     implicit none (type, external)
 
     private
-    public :: self_energy_principal_cutoff, tabulate_self_energy_integrals_for_cutoff
+    public :: tabulate_self_energy_integrals_for_cutoff
 contains
-
-    integer function self_energy_principal_cutoff() result(maximum_principal_n)
-        use qed_orbital_cutoffs, only: self_energy_cutoff_flag, self_energy_max_principal_n
-        implicit none (type, external)
-
-        maximum_principal_n = 8
-        if (self_energy_cutoff_flag == 1) maximum_principal_n = self_energy_max_principal_n
-    end function self_energy_principal_cutoff
 
     ! Estimate F(Z alpha) for each orbital included by the cutoff.
     ! Modified from subroutine QED by Yu Zou, last update 13 Mar 2000.

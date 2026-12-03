@@ -3,7 +3,7 @@ module rci_matrix_reuse
     use iso_c_binding, only: c_null_char
     use iso_fortran_env, only: int8, int32, int64, real64, error_unit
     use ieee_arithmetic, only: ieee_is_finite
-    use state_file_services, only: file_sha256, verify_block_rows, verify_block_payload
+    use state_file_services, only: file_sha256, rci_header_sha256, verify_block_rows, verify_block_payload
     use csf_descriptor_reader, only: loaded_csf_basis_id
     use atomic_calculation_state, only: working_tolerance
     use orbital_csf_basis, only: orbital_count
@@ -83,7 +83,7 @@ contains
     subroutine bind_matrix_run(path, is_restart)
         use ci_restart_units, only: restart_matrix_unit
         use hamiltonian_symmetry_blocks, only: symmetry_block_count
-        use self_energy_integral_tabulation, only: self_energy_principal_cutoff
+        use qed_orbital_cutoffs, only: self_energy_max_principal_n
         use rci_prerun_settings, only: prerun_stage
         character(*), intent(in) :: path
         logical, intent(in) :: is_restart
@@ -101,11 +101,11 @@ contains
             allocate(orbital_self_energy(orbital_count,symmetry_block_count),source=0.0_real64)
             allocate(recorded(symmetry_block_count),source=.false.)
             allocate(self_energy_ready(symmetry_block_count),source=.not. estimate_self_energy)
-            if (estimate_self_energy) principal_cutoff = self_energy_principal_cutoff()
+            if (estimate_self_energy) principal_cutoff = self_energy_max_principal_n
         end if
         if (len(directory) == 0) return
         flush(restart_matrix_unit)
-        if (file_sha256(path//c_null_char, header_digest) /= 0) then
+        if (rci_header_sha256(path//c_null_char, header_digest) /= 0) then
             write(error_unit,'(a)') "Cannot verify the target RCI header; computing all elements"
             eligible = .false.
         end if
@@ -209,15 +209,18 @@ contains
             reason = "source and target Hamiltonian corrections differ"
             return
         end if
+        if (correction_flags /= 0) then
+            reason = "incomplete source correction settings"
+            read(unit,iostat=status) options, expected_shells, expected_self_energy
+            if (status /= 0) return
+            reason = "source and target correction flags differ"
+            if (options(1) /= correction_flags) return
+            reason = "source and target self-energy cutoffs differ"
+            if (options(2) /= principal_cutoff) return
+        end if
         reason = "target radial orbitals, grid, nuclear model or numerical settings differ"
         if (expected_header /= header_digest .or. transfer(cutoff,0_int64) /= transfer(rci_element_cutoff,0_int64) .or. &
             transfer(accuracy,0_int64) /= transfer(working_tolerance,0_int64)) return
-        if (correction_flags /= 0) then
-            reason = "source and target correction flags or self-energy cutoff differ"
-            read(unit,iostat=status) options, expected_shells, expected_self_energy
-            if (status /= 0) return
-            if (any(options /= [correction_flags,principal_cutoff])) return
-        end if
         reason = "invalid matrix row directory"
         allocate(cache%common(size),cache%offsets(0:size),stat=status)
         if (status /= 0) return

@@ -45,7 +45,7 @@ serial I/O 目录为基准。其他应用原有状态名及 MPI CPATH 长度限�
 `Use zero-first partition from descriptor header? (y/n)`。回答 `y` 时，rank 0 读取
 `[block_info].zero_order_counts`，按显式块顺序广播为 `ICCUT`。每个计数必须为正且
 不超过该块总数。普通读入允许筛选后的块含零个零阶 CSF；这种基组回答 `n` 时可计算完整相互作用。缺少计数的基组可用 `rcsfs zero-first`
-重新生成。RCI 在新算例的速度选项之后询问分区，续算沿用 `.res` 中的设置。
+重新生成。RCI 在新算例的速度选项之后询问分区，续算沿用 `.rci.restart` 中的设置。
 
 轨道表沿用 rCSFs 的 `spdfghiklmn`，最高为 `l=10`。rangular、新组装矩阵的 RCI、
 gj、hyperfine、isotope、rdensity、biorthtransform 和 rtransition 在加载基组时核查自旋角积分项表。

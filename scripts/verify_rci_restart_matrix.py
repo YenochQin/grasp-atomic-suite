@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stream-compare 1- and 4-rank R92RS2 matrices and verify two CSF--MIX roots.
+"""Stream-compare 1- and 4-rank RCI restart matrices and verify two CSF--MIX roots.
 
 Requires NumPy and GNU Fortran's little-endian, four-byte record markers.
 The input contract is a single J=0 even block without a closed-shell Breit shift.
@@ -25,7 +25,8 @@ from numpy.typing import NDArray
 MIX_HEADER = struct.Struct("<8s5q64s")
 MIX_BLOCK = struct.Struct("<6q")
 MIX_LEVEL = struct.Struct("<qd")
-RESTART_BASIS = struct.Struct("<4i64s")
+RESTART_SIGNATURE = b"ci-restart"
+RESTART_BASIS = struct.Struct("<5i16s64s")
 HAMILTONIAN_OPTIONS = struct.Struct("<diiidiii")
 BLOCK_HEADER = struct.Struct("<4i")
 ROW_HEADER = struct.Struct("<id")
@@ -75,7 +76,7 @@ def read_mixing(path: Path) -> Mixing:
 
 
 class RestartRecords:
-    """Read bounded native R92RS2 records and validate unshifted Coulomb rows."""
+    """Read bounded native RCI restart records and validate sparse rows."""
 
     def __init__(self, path: Path, stream: BinaryIO, *, checksum: bool = False):
         self.path = path
@@ -102,6 +103,22 @@ class RestartRecords:
             self.file_hash.update(payload)
             self.file_hash.update(marker)
         return payload
+
+    def read_identity(self, electrons: int, csfs: int, orbitals: int, blocks: int, basis: bytes,
+                      self_energy_cutoff: int, *, mpi: bool | None) -> bytes:
+        if self.record(len(RESTART_SIGNATURE)) != RESTART_SIGNATURE:
+            self.fail("expected ci-restart signature")
+        payload = self.record(RESTART_BASIS.size)
+        if len(payload) != RESTART_BASIS.size:
+            self.fail("invalid RCI restart basis identity size")
+        ne, nc, nw, nb, cutoff, run_id, digest = RESTART_BASIS.unpack(payload)
+        if (ne, nc, nw, nb, digest) != (electrons, csfs, orbitals, blocks, basis):
+            self.fail("restart basis identity differs from the supplied basis")
+        if cutoff != self_energy_cutoff or not -1 <= cutoff <= 8:
+            self.fail("restart self-energy cutoff differs from the expected setting")
+        if mpi is not None and any(run_id) != mpi:
+            self.fail("run identity does not match the requested serial or MPI layout")
+        return run_id
 
     def read_row(self, row: int) -> tuple[NDArray[np.int32], NDArray[np.float64]]:
         columns, values, shift = self.read_matrix_row(row)
@@ -131,14 +148,10 @@ class RestartRecords:
 
 
 class Restart(RestartRecords):
-    def __init__(self, path: Path, stream: BinaryIO, basis: Basis, expected_ranks: int):
+    def __init__(self, path: Path, stream: BinaryIO, basis: Basis, expected_ranks: int, *, mpi: bool):
         super().__init__(path, stream)
-        if self.record(6) != b"R92RS2":
-            self.fail("expected the R92RS2 signature")
-        if self.record(RESTART_BASIS.size) != RESTART_BASIS.pack(
-            basis.electrons, basis.csfs, basis.orbitals, 1, basis.sha256.encode("ascii")
-        ):
-            self.fail("restart basis identity differs from the mixing stream")
+        self.run_id = self.read_identity(basis.electrons, basis.csfs, basis.orbitals, 1,
+                                         basis.sha256.encode("ascii"), -1, mpi=mpi)
 
         settings = hashlib.sha256()
         for index in range(3, 8 + 2 * basis.orbitals):
@@ -265,14 +278,16 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
     residual1, residual4 = (Residuals(mix) for mix in mixes)
     with ExitStack() as stack:
         stream = stack.enter_context(args.mpi1_restart.open("rb", buffering=1 << 20))
-        mpi1 = Restart(args.mpi1_restart, stream, basis, 1)
+        mpi1 = Restart(args.mpi1_restart, stream, basis, 1, mpi=True)
         mpi4 = []
         for path in args.mpi4_restart:
             stream = stack.enter_context(path.open("rb", buffering=1 << 20))
-            mpi4.append(Restart(path, stream, basis, 4))
+            mpi4.append(Restart(path, stream, basis, 4, mpi=True))
         mpi4.sort(key=lambda shard: shard.rank)
         if [shard.rank for shard in mpi4] != list(range(4)):
             raise ValueError("expected MPI 4-rank restart shards for ranks 0, 1, 2 and 3 exactly once")
+        if len({shard.run_id for shard in mpi4}) != 1:
+            raise ValueError("MPI 4-rank restart shards belong to different runs")
         for shard in mpi4:
             if shard.settings_sha256 != mpi1.settings_sha256:
                 raise ValueError(
