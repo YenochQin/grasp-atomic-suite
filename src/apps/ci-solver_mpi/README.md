@@ -3,7 +3,7 @@
 `ci-solver_mpi` 在固定的径向轨道上求解相对论组态相互作用，将哈密顿量组装和稀疏矩阵与向量的乘积
 分配给多个 MPI 进程。
 
-新算例读取 `isodata`、`name_desc.parquet`、`name_header.toml` 和 `name.wfn`。
+新算例读取 `nucleus.nml`、`name_desc.parquet`、`name_header.toml` 和 `name.wfn`。
 启用零阶优先分区时从头文件读取 `[block_info].zero_order_counts`。
 程序在永久 I/O 目录写出混合系数 `name.cimix` 和摘要 `name.cisum`。rank 0 在自己的工作目录写出日志
 `name.ci-solver.log`，各 rank 在各自工作目录写出 `name.rci.rankNNN.restart` 续算文件。

@@ -26,7 +26,7 @@ FOOTER = struct.Struct("=8s3q")
 DEFAULT_BATCH_RECORDS = 65_536
 MAX_BATCH_RECORDS = 262_144
 ANSWERS = "case\ny\n1\n1\n1\n1s\n1s\n2\n"
-ISODATA = Path(__file__).resolve().parents[1] / "data" / "isodata"
+ISODATA = Path(__file__).resolve().parents[1] / "data" / "nucleus.nml"
 
 # Two-rank legacy scan (c1377aa0), same CSFs and two equally weighted roots.
 # Energies are in Hartree, with blocks 0+ and 1- in each pair.
@@ -151,7 +151,7 @@ def make_basis(folder: Path, *, reversed_order: bool = False) -> None:
         encoding="ascii",
     )
     descriptors(path)
-    shutil.copyfile(ISODATA, folder / "isodata")
+    shutil.copyfile(ISODATA, folder / "nucleus.nml")
 
 
 def execute(

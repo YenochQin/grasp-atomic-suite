@@ -56,7 +56,7 @@ MPI 源的 `--source-output` 指向已收齐全部平铺分片及其完成记录
 
 重启文件使用 `ci-restart` 签名。准备器核对源分片的基组、自能截止和共同运行标识。计算跨作业物理头摘要时保留签名，仅将运行标识归零。完成记录校验磁盘原始字节。重新冷启动并封存后，可为下一轮重新准备复用包。
 
-以下纯 Coulomb 串行示例从计算目录运行。两个单块算例各自已有 `case_desc.parquet`、`case_header.toml`、`case.wfn` 和 `isodata`，并选取第一根。`suite`、`tools_root` 分别指向 Suite 和 GraspKit Tools 的源码目录，两个有绑定的 NPY 来自同一全池。
+以下纯 Coulomb 串行示例从计算目录运行。两个单块算例各自已有 `case_desc.parquet`、`case_header.toml`、`case.wfn` 和 `nucleus.nml`，并选取第一根。`suite`、`tools_root` 分别指向 Suite 和 GraspKit Tools 的源码目录，两个有绑定的 NPY 来自同一全池。
 
 ```fish
 pushd previous

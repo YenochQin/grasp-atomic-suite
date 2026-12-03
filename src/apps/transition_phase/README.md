@@ -4,7 +4,7 @@
 其大小为线强度的平方根，符号取自计算得到的跃迁振幅。电多极跃迁分别输出
 Coulomb 和 Babushkin 规范的值。
 
-输入与 `transition` 相同，包括 `isodata`、两态的描述符文件对及双正交轨道和混合系数。
+输入与 `transition` 相同，包括 `nucleus.nml`、两态的描述符文件对及双正交轨道和混合系数。
 程序生成 `initial.final.mcdhf.transition.phase.csv` 或 `initial.final.ci.transition.phase.csv`。
 在[常规跃迁表的 18 列](../transition/README.md#跃迁-csv)后追加 `matrix_element_C` 和 `matrix_element_B`。
 磁多极矩阵元填写 `matrix_element_B`，由 `transition_type` 标明多极类型。

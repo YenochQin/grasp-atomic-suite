@@ -51,10 +51,11 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 
 | Program | Source directory | CMake targets and executables | Purpose |
 | --- | --- | --- | --- |
+| `nucleus` | `src/apps/nucleus` | `nucleus` | Generates the calculation's [`nucleus.nml`](src/apps/nucleus/README.md). |
 | Ordinary GRASP calculation chain | `src/apps/spin-angular*`, `wfn-estimator`, `ci-solver*`, `biorthtransform*`, `transition*` | `spin-angular{,_mpi}`, `wfn-estimator`, `ci-solver{,_mpi}`, `biorthtransform{,_mpi}`, `transition{,_phase,_mpi}` | Ten targets reuse the suite libraries and central capacities. See the [import record](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md). |
 | `jj2lsj_omp` | `src/apps/jj2lsj` | `jj2lsj_omp` | Ordinary-CSF jj–LS conversion with OpenMP LS rows and ordered truncation; [build, runtime controls and validation](docs/implemented/design-0028-jj2lsj-openmp.md). |
 | `rlevels` | `src/apps/rlevels` | Energy tables from RMCDHF `.mix` and RCI `.cimix` files with optional `jj2lsj` labels. [Usage and output format](docs/implemented/design-0025-rlevels.md). |
-| `gj` | `src/apps/gj` | `gj`, `gj_mpi` | Standalone Landé `g_J` calculator extracted from the RHFS path. It reads `isodata`, the state's CSF descriptor pair, `name.mix/name.cimix`, and `name.wfn`, then writes `name.gj/name.cigj`. |
+| `gj` | `src/apps/gj` | `gj`, `gj_mpi` | Standalone Landé `g_J` calculator extracted from the RHFS path. It reads `nucleus.nml`, the state's CSF descriptor pair, `name.mix/name.cimix`, and `name.wfn`, then writes `name.gj/name.cigj`. |
 | `hyperfine` | `src/apps/hyperfine` | `hyperfine`, `hyperfine_mpi` | Relativistic hyperfine-structure program. It computes hyperfine constants and related matrix elements, writing `name.hyperfine/name.cihyperfine` and `name.hyperfine.off-diagonal/name.cihyperfine.off-diagonal`. |
 | `rdensity` | `src/apps/rdensity` | `rdensity`, `rdensity_mpi` | Radial electron densities and statistically averaged natural orbitals; see [implementation and validation](docs/implemented/design-0026-rdensity-mpi.md). |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | Relativistic isotope-shift program. It computes normal mass shift, specific mass shift, and field-shift electronic factors, writing source-specific isotope-shift reports and angular intermediate data. |
@@ -185,13 +186,17 @@ MPI uses the same state name for the inputs. Each `spin-angular_mpi` rank writes
 basis and rank layout. For existing caches, restart files and spin-angular coefficient data, see
 [file naming and migration](docs/implemented/design-0034-cache-restart-mcp-names.md).
 The descriptor and radial files live in the permanent I/O directory, and the
-angular and SCF logs live in the launch directory. `isodata` supplies the nuclear
+angular and SCF logs live in the launch directory. `nucleus.nml` supplies the nuclear
 and isotope data for the calculation directory. See [MPI spin-angular file formats and validation](docs/implemented/design-0020-rmcdhf-mcp-io.md).
 RCI keeps its settings-first prompt order. All programs accept state names of up to 127 characters. When a two-state report or
 angular cache filename would exceed 255 bytes, the Suite writes it under
 `state-pairs/<initial>/<final><suffix>` (upper/lower for FICAL).
 
-Suite RMCDHF now initializes the nuclear Coulomb potential from `isodata`.
+Run `nucleus` in the calculation directory to generate the `&isodata` NAMELIST
+used by both serial and MPI programs. The [input guide](src/apps/nucleus/README.md)
+lists the fields and units.
+
+Suite RMCDHF initializes the nuclear Coulomb potential from `nucleus.nml`.
 The former `npol.inp` input has no effect on the calculation.
 
 RMCDHF and RCI, including their MPI variants, require at least one valid ASF
@@ -216,7 +221,7 @@ The shared reader validates both before the application uses either name.
 
 Common input files:
 
-- `isodata`: nuclear and isotope data.
+- `nucleus.nml`: nuclear and isotope data.
 - `name_desc.parquet` and `name_header.toml`: CSF descriptors and matching header.
 - `name.wfn`: radial orbital wavefunctions in the [radial wavefunction stream](#radial-wavefunction-stream).
 - `name.mix`: MCDHF/non-CI mixing-coefficient file.
@@ -347,7 +352,7 @@ first_root_coefficients = coefficients[0]
 The `data/` directory contains a `test` data set:
 
 ```text
-data/isodata
+data/nucleus.nml
 data/test_desc.parquet
 data/test_header.toml
 data/test.mix
@@ -363,7 +368,7 @@ set suite_root (pwd)
 set suite_bin (realpath build-gf16/bin)
 mkdir -p ../temp/tests
 set gj_work (mktemp -d ../temp/tests/gj-example.XXXXXXXX)
-cp data/isodata data/test_desc.parquet data/test_header.toml data/test.mix data/test.wfn "$gj_work/"
+cp data/nucleus.nml data/test_desc.parquet data/test_header.toml data/test.mix data/test.wfn "$gj_work/"
 cd "$gj_work"
 printf '%s\n' y test n | "$suite_bin/gj"
 diff -u "$suite_root/data/test.gj" test.gj

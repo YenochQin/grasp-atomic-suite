@@ -7,6 +7,16 @@ module program_banners
     ! Reserve space for 80 columns of three-byte UTF-8 artwork.
     integer, parameter :: compact_banner_row_bytes = 3*80
 
+    character(len=*), parameter, public :: nucleus_banner(*) = [ &
+        character(len=182) :: &
+        "    ███╗   ██╗██╗   ██╗ ██████╗██╗     ███████╗██╗   ██╗███████╗", &
+        "    ████╗  ██║██║   ██║██╔════╝██║     ██╔════╝██║   ██║██╔════╝", &
+        "    ██╔██╗ ██║██║   ██║██║     ██║     █████╗  ██║   ██║███████╗", &
+        "    ██║╚██╗██║██║   ██║██║     ██║     ██╔══╝  ██║   ██║╚════██║", &
+        "    ██║ ╚████║╚██████╔╝╚██████╗███████╗███████╗╚██████╔╝███████║", &
+        "    ╚═╝  ╚═══╝ ╚═════╝  ╚═════╝╚══════╝╚══════╝ ╚═════╝ ╚══════╝" &
+    ]
+
     character(len=*), parameter, public :: wfn_estimator_banner(*) = [ &
         character(len=compact_banner_row_bytes) :: &
         "    ██╗    ██╗███████╗███╗   ██╗        ███████╗", &

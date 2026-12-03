@@ -61,7 +61,7 @@
 
 ## db419139 Linux 复验
 
-2026-11-30，Suite `db419139c604231a1afd1cd96f446e3d1cf76420` 在同一 Linux x86_64 环境完成 24 组构建，GNU Fortran 与 MPI Fortran 包装器均为 16.2.1。逐组核对 CMake 功能开关、编译命令、CTest 注册名、日志与 JUnit。每组比首轮增加一项 `f2018_isodata_input`，覆盖合法 Ni 输入、文件描述符耗尽和文件缺失。两条失败路径均要求打印完整路径并以非零状态退出。共通过 2,286/2,286 项次，失败、跳过和禁用均为零。[回归用例](../../test/f2018/check_isodata_input.py)
+2026-11-30，Suite `db419139c604231a1afd1cd96f446e3d1cf76420` 在同一 Linux x86_64 环境完成 24 组构建，GNU Fortran 与 MPI Fortran 包装器均为 16.2.1。逐组核对 CMake 功能开关、编译命令、CTest 注册名、日志与 JUnit。每组比首轮增加一项 `f2018_isodata_input`，覆盖合法 Ni 输入、文件描述符耗尽和文件缺失。两条失败路径均要求打印完整路径并以非零状态退出。共通过 2,286/2,286 项次，失败、跳过和禁用均为零。[回归用例](../../test/f2018/check_nucleus_data_input.py)
 
 每行包含 Check、Audit、Release 三个独立配置，CSFG 均关闭。告警栏为编译器告警总次数及其中归为 `correctness-review` 的次数。最后一列按 Check、Audit 顺序列出生产读取例程的 `path_length` 告警次数。上轮每行的这两项均为 1。
 

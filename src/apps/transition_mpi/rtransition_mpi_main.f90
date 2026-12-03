@@ -8,6 +8,7 @@
 program rtransition_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: input_mixing_file_kind, nondefault_options_flag, angular_output_dump_flag
     use yes_no_input, only: read_yes_no
     use machine_constants, only: initialize_machine_constants
@@ -33,7 +34,7 @@ program rtransition_mpi_main
     use program_banners, only: transition_banner
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
-    use isotope_data_input, only: read_isotope_data
+    use mpi_nucleus_input, only: read_mpi_nucleus_data
     use biorthogonal_state_files, only: biorthogonal_pair, files_for_biorthogonal_pair, &
         validate_biorthogonal_input, release_biorthogonal_lock
     use transition_basis_blocks, only: transition_csf_basis_ids
@@ -112,8 +113,8 @@ program rtransition_mpi_main
     !
     !
     !
-    ! Read the nuclear parameters from isodata.
-    call read_isotope_data(trim(startup_directory)//"/isodata")
+    ! Read the nuclear parameters from nucleus.nml.
+    call read_mpi_nucleus_data(trim(startup_directory)//"/"//nucleus_data_filename)
 
     ! Get the remaining information
     call read_transition_options (pair%sides)

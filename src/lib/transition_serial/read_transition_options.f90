@@ -11,7 +11,7 @@ contains
     ! lem.
     !
     ! Written by Per Jonsson. Last revision: June 1996
-    subroutine read_transition_options(isotope_file_path, paths)
+    subroutine read_transition_options(nucleus_file_path, paths)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: input_unit, output_unit
         use, intrinsic :: iso_fortran_env, only: real64
@@ -26,7 +26,7 @@ contains
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count
         use transition_matrix_workspace, only: transition_option_flags
         use yes_no_input, only: read_yes_no
-        use isotope_data_input, only: read_isotope_data
+        use nucleus_data_input, only: read_nucleus_data
 
         ! Procedure interfaces
         use read_multipole_options_interface, only: read_multipole_options
@@ -43,12 +43,12 @@ contains
 
         ! Arguments
         type(state_files), intent(in) :: paths(2)
-        character(len=*) :: isotope_file_path
+        character(len=*) :: nucleus_file_path
 
         ! Local declarations
         logical :: yes
-        ! Read the nuclear parameters from isodata.
-        call read_isotope_data (isotope_file_path)
+        ! Read the nuclear parameters from nucleus.nml.
+        call read_nucleus_data (nucleus_file_path)
         ! Determine the physical effects specifications
         if (nondefault_options_flag /= 0) then
             write (output_unit, *) "The physical speed of light in"

@@ -7,7 +7,7 @@ module read_ci_options_interface
     public :: read_ci_options, write_ci_restart_header
 contains
 
-    subroutine read_ci_options (isotope_file_path, radial_file_path, block_labels)
+    subroutine read_ci_options (nucleus_file_path, radial_file_path, block_labels)
         ! Module dependencies
         use calculation_file_units, only: calculation_log_unit
         use, intrinsic :: iso_fortran_env, only: real64
@@ -29,7 +29,7 @@ contains
         use input_error_handling, only: fail_input_io
         use mpi_io_errors, only: abort_input_mpi
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_integer, mpi_logical, mpi_rank
-        use mpi_isotope_input, only: read_mpi_isotope_data
+        use mpi_nucleus_input, only: read_mpi_nucleus_data
         use mpi_radial_wavefunction_file, only: read_mpi_radial_wavefunction_file
         use yes_no_input, only: read_yes_no
         use nuclear_coulomb_potential, only: calculate_nuclear_coulomb_potential
@@ -38,15 +38,15 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character(len=*) :: isotope_file_path, radial_file_path
+        character(len=*) :: nucleus_file_path, radial_file_path
         character(len=8) ::  block_labels(*)
 
         ! Local declarations
         logical :: yes
         integer :: i, input_status
         ! Load the nuclear and isotope parameters for the CI Hamiltonian.
-        print *, "Calling read_isotope_data ..."
-        call read_mpi_isotope_data (isotope_file_path)
+        if (mpi_rank == 0) print *, "Calling read_nucleus_data ..."
+        call read_mpi_nucleus_data (nucleus_file_path)
         ! Read any change to the speed of light on rank 0 and broadcast it.
         if (nondefault_options_flag /= 0) then
             if (mpi_rank == 0) then

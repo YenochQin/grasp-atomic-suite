@@ -2,6 +2,7 @@
 program isotope_main
     !  Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, real64
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
     use program_banners, only: isotope_shift_banner
@@ -16,6 +17,7 @@ program isotope_main
     ! Module dependencies
     use machine_constants, only: initialize_machine_constants
     use physical_constants, only: initialize_physical_constants
+    use nucleus_data_input, only: read_nucleus_data
 
     ! Procedure interfaces
     use open_summary_file_interface, only: open_summary_file
@@ -72,6 +74,7 @@ program isotope_main
     ! Load the configuration state functions from the descriptor pair.
     call load_angular_csf_basis(name,unused_core_subshell_count)
     ! Prepare the radial grid and load the orbitals.
+    call read_nucleus_data(nucleus_data_filename)
     call prepare_isotope_calculation(name)
     ! Read the selected mixing coefficients.
 

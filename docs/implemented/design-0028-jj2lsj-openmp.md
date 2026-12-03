@@ -9,7 +9,7 @@ suite 修改前基线：`a4661441492e38beb99293182cb9257326d2dcef`。
 没有可确认的独立上游提交号，因此用[来源文件 SHA-256 清单](../reference/jj2lsj/source-manifest.json)
 锁定导入前的内容。保留原作者与 MIT 许可；此清单不是集成后源码的哈希。
 
-新程序是 `jj2lsj_omp`，读取 `isodata`、配套的 CSF 描述符和头文件、`name.mix` 或 `name.cimix`。
+新程序是 `jj2lsj_omp`，读取 `nucleus.nml`、配套的 CSF 描述符和头文件、`name.mix` 或 `name.cimix`。
 交互选项、阈值默认值和文本记录格式延续来源程序。标签及其他文本报告按 MCDHF 或 CI 命名，
 详见[程序输出](../../src/apps/jj2lsj/README.md#可选输出)。
 

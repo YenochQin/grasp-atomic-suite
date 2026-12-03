@@ -52,7 +52,7 @@ def write_json(path: Path, data: dict[str, Any]) -> None:
 
 
 def case_inputs(state: str) -> tuple[str, ...]:
-    return ("isodata", f"{state}.wfn", f"{state}_desc.parquet", f"{state}_header.toml")
+    return ("nucleus.nml", f"{state}.wfn", f"{state}_desc.parquet", f"{state}_header.toml")
 
 
 def read_case(case: Path) -> tuple[str, str, dict[str, Mixing], dict[str, Any]]:

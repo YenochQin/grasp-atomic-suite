@@ -333,10 +333,10 @@
     },
     "src/apps/wfn-estimator/read_calculation_options.f90": {
       "before_sha256": "c6924235c2707e5e29c121205bc85a6a70d63927d82bbea92161090860d37f3e",
-      "after_sha256": "263c394ef8f8a0422933f6808fa3124c99194c135da0ea9bbf50c89f8fb278b5",
+      "after_sha256": "acc49387ddf70ba09e6aca9e65762eaf61401ad463c133bad6d394d4d551b4a6",
       "scopes": {
         "read_calculation_options": {
-          "meaning": "Input responses for the current grid and speed-of-light settings.",
+          "meaning": "The local logical stores the yes/no response for each successive settings prompt.",
           "renamed": {
             "yes": "revise_setting"
           },
@@ -412,7 +412,7 @@
     },
     "src/apps/wfn-estimator/wfn_estimator_input.f90": {
       "before_sha256": "0800081e45e903969de5348e9b2cd97db7e004a34e98a0689da6f5a069a207c5",
-      "after_sha256": "f5b8c4bac7abef82c836c4bc1ebf0c7dc612a56ce07d547fa1e2d91aefac65a7",
+      "after_sha256": "11eed7bf89d4cdd5dd0913e1ae9207974d7fdd25792b67d2236eb7b1b51c49c1",
       "scopes": {
         "radial_input_options": {
           "meaning": "Selected TOML path passed from command-line parsing to the main program and header loader.",

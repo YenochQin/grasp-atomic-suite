@@ -27,7 +27,6 @@ contains
         use transition_matrix_workspace, only: transition_option_flags
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_integer, mpi_logical, mpi_rank
         use yes_no_input, only: read_yes_no
-        use isotope_data_input, only: read_isotope_data
 
         ! Procedure interfaces
         use read_multipole_options_interface, only: read_multipole_options

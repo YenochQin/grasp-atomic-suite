@@ -30,8 +30,11 @@ CASES = {
     "singular": ((1, 2), (1, 2)),
 }
 ISOTOPE = (
-    "Atomic number:\n1\nMass number:\n1\nFermi a:\n0.5233875553\nFermi c:\n1\n"
-    "Mass:\n1\nSpin:\n0.5\nDipole:\n1\nQuadrupole:\n0\n"
+    "&isodata\n"
+    "    nuclear_charge = 1\n    nuclear_mass_number = 1\n"
+    "    fermi_diffuseness_fm = 0.5233875553\n    fermi_half_density_radius_fm = 1\n"
+    "    nuclear_mass_u = 1\n    nuclear_spin = 0.5\n"
+    "    nuclear_magnetic_dipole_moment = 1\n    nuclear_electric_quadrupole_moment = 0\n/\n"
 )
 
 
@@ -204,7 +207,7 @@ def execute(
 def run_case(root: Path, label: str, binary: Path, launcher: list[str]) -> None:
     work = root / label
     work.mkdir()
-    (work / "isodata").write_text(ISOTOPE)
+    (work / "nucleus.nml").write_text(ISOTOPE)
     orders = CASES[label]
     for stem, order in zip(("left", "right"), orders, strict=True):
         state(work, stem, order, label == "singular" and stem == "right")
@@ -252,7 +255,7 @@ def check_caches(root: Path, binary: Path, launcher: list[str]) -> None:
     assert repeat("warm").count("Angular data read from file:") == 2 * ranks
     donor = root / "donor"
     donor.mkdir()
-    (donor / "isodata").write_text(ISOTOPE)
+    (donor / "nucleus.nml").write_text(ISOTOPE)
     for stem in ("left", "right"):
         state(donor, stem, (1, 2), False, swap_csfs=(stem == "left"))
     code, log = execute(donor, binary, launcher)
@@ -324,7 +327,7 @@ def main() -> None:
         work.mkdir(exist_ok=True)
         invalid = work / "invalid-state"
         invalid.mkdir()
-        (invalid / "isodata").write_text(ISOTOPE)
+        (invalid / "nucleus.nml").write_text(ISOTOPE)
         code, log = execute(invalid, args.binary.resolve(), launcher, "y\nn\nleft\n../right\n")
         assert code != 0 and "Invalid state name" in log, log
         assert log.count("Initial state - Name of state:") == 1, log

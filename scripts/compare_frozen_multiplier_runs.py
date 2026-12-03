@@ -158,7 +158,7 @@ def compare(before: Path, after: Path, state: str, ranks: int, iterations: int |
         rank_dirs = {p.name for p in work.iterdir() if p.name.isdecimal() and p.is_dir()}
         if rank_dirs != {f"{rank:03d}" for rank in range(ranks)}:
             raise ValueError(f"{work}: rank directories do not match requested layout")
-    for name in ("isodata", f"{state}_desc.parquet", f"{state}_header.toml", f"{state}.initial.wfn"):
+    for name in ("nucleus.nml", f"{state}_desc.parquet", f"{state}_header.toml", f"{state}.initial.wfn"):
         if digest(before / name) != digest(after / name):
             raise ValueError(f"input mismatch: {name}")
     baseline = science(before, state, iterations, pairs, baseline_logs)

@@ -141,7 +141,7 @@ def run(root: Path, args: argparse.Namespace) -> None:
         shutil.copyfile(
             basis.with_name(basis.name.replace("_desc.parquet", "_header.toml")), work / "case_header.toml"
         )
-        shutil.copyfile(SUITE / "data/isodata", work / "isodata")
+        shutil.copyfile(SUITE / "data/nucleus.nml", work / "nucleus.nml")
 
     radial = root / "radial"
     install(radial, pool)
@@ -164,10 +164,10 @@ def run(root: Path, args: argparse.Namespace) -> None:
             install(work, basis)
             shutil.copyfile(wave or radial / "case.initial.wfn", work / "case.wfn")
             if nuclear_mass is not None:
-                isotope = work / "isodata"
+                isotope = work / "nucleus.nml"
                 text = isotope.read_text()
                 text, n = re.subn(
-                    r"(Mass of nucleus \(in amu\):\n)[^\n]+", lambda m: m[1] + str(nuclear_mass), text
+                    r"(nuclear_mass_u = )[^\n]+", lambda m: m[1] + str(nuclear_mass), text
                 )
                 assert n == 1
                 isotope.write_text(text)

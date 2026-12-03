@@ -1,0 +1,28 @@
+# `nucleus`
+
+在计算目录运行已安装的 `nucleus`，按提示每行输入一个数值。程序写出当前目录下的
+`nucleus.nml`，并保留已存在的同名文件。MPI 计算将文件放在相应程序读取核参数的目录，
+例如 `mcdhf_mpi` 和 `ci-solver_mpi` 使用的永久 I/O 目录。
+
+```fish
+nucleus
+```
+
+| 参数 | 含义和单位 |
+| --- | --- |
+| `nuclear_charge` | 核电荷数 `Z`，以元电荷为单位 |
+| `nuclear_mass_number` | 质量数 `A`，使用 `0` 选择点核 |
+| `fermi_diffuseness_fm` | Fermi 分布的弥散度 `a`，单位 `fm` |
+| `fermi_half_density_radius_fm` | Fermi 分布的半密度半径 `c`，单位 `fm` |
+| `nuclear_mass_u` | 原子核质量，单位 `u`。使用 `0` 选择静止核 |
+| `nuclear_spin` | 核自旋 `I`，以 `ℏ` 为单位。输入半整数时使用小数，例如 `2.5` |
+| `nuclear_magnetic_dipole_moment` | 核磁偶极矩，单位为核磁子 |
+| `nuclear_electric_quadrupole_moment` | 核电四极矩，单位 `b` |
+
+有限核使用调用者提供的 `a`、`c` 和核质量。选择点核时，程序跳过两个 Fermi 参数并写入 `0`。
+文件由名为 `&isodata` 的 Fortran NAMELIST 组成，字段可换序，名称大小写等价，点核可省略
+两个 Fermi 参数。其余字段须显式给出。完整示例见 [Suite 样例](../../../data/nucleus.nml)。
+
+Suite 直接读取 `nucleus.nml`。文件缺失时，应用会报告所需的文件路径并终止。
+
+项目对原子核数据和同位素性质的定义见 [Suite 核参数术语](../../../CONTEXT.md)。

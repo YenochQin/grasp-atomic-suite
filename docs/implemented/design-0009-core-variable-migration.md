@@ -1062,9 +1062,9 @@
 
 保留 `ldigit`。
 
-## [isotope_data_records.f90](../../src/lib/core/isotope_data_records.f90)
+## 核参数读取
 
-### `isotope_data_records → lodiso`
+原 `lodiso` 的参数现由 [`nucleus_data_input`](../../src/lib/core/nucleus_data_input.f90) 从 `nucleus.nml` 读取。
 
 | 原名 | 迁移后 | 角色 |
 | --- | --- | --- |
@@ -1391,13 +1391,13 @@
 
 保留 `status`。
 
-## [isotope_data_input.f90](../../src/lib/core/isotope_data_input.f90)
+## [nucleus_data_input.f90](../../src/lib/core/nucleus_data_input.f90)
 
-### `isotope_data_input → setiso`
+### `nucleus_data_input → setiso`
 
 | 原名 | 迁移后 | 角色 |
 | --- | --- | --- |
-| `fname` | `isotope_file_path` | 形参 |
+| `fname` | `nucleus_file_path` | 形参 |
 | `status` | `requested_status` | 常量 |
 | `myname` | `routine_name` | 常量 |
 | `form` | `record_format` | 常量 |

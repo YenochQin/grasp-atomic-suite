@@ -47,7 +47,7 @@ add_library(core STATIC
     level_selection_parser.f90
     angular_momentum_triangle.f90
     csf_byte_packing.f90
-    isotope_data_records.f90
+    nucleus_data_format.f90
     radial_orbital_orthogonalization.f90
     mixing_file_format.f90
     radial_wavefunction_format.f90
@@ -62,7 +62,7 @@ add_library(core STATIC
     one_electron_radial_integral.f90
     physical_constants.f90
     csf_basis_loader.f90
-    isotope_data_input.f90
+    nucleus_data_input.f90
     angular_recoupling_tables.f90
     machine_constants.f90
     radial_dirac_coefficients.f90

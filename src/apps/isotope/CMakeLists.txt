@@ -1,5 +1,5 @@
 add_executable(fical isotope_shift_transition_main.f90)
-target_link_libraries_Fortran(fical PRIVATE core)
+target_link_libraries_Fortran(fical PRIVATE core grasp_shared)
 install(TARGETS fical DESTINATION bin/)
 
 if(GRASP_BUILD_SERIAL_APPS)

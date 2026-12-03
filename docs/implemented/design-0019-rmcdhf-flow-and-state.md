@@ -30,7 +30,7 @@ strict/diag 独立变体已按用户决定[移除](adr-0002-retire-strict-and-di
 
 | 输入或输出 | 作用与主要读写者 |
 | --- | --- |
-| `isodata` | 核与同位素输入，由 `GETSCD → SETISO` 读取。 |
+| `nucleus.nml` | 核与同位素输入，由串行和 MPI 选项读取例程调用公共读入模块。 |
 | `name_desc.parquet` 与配套 TOML | `load_csf_basis_data` 安装 V3 占据和对称块信息，并与自旋角系数元数据核对。 |
 | `name.initial.wfn` | 径向初猜或续算轨道。 |
 | `spin-angular.30`、`spin-angular.31`、`spin-angular.(32+k)` | 稀疏结构、一电子/二电子角系数及选项元数据；初始化后在矩阵和系数构造中复读。 |

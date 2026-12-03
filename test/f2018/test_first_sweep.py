@@ -25,9 +25,13 @@ elif name=='rangular':
     print(f' Output files: {prefix}.30, {prefix}.31, ...')
     for n in (30,31,32,33):
         if mode=='missing' and n==33: continue
-        sizes=[12,4,8,15,12,12,11,4,8] if n==30 else [15,12,12,15,8]
-        if mode=='missing_record': sizes=sizes[:-1]
-        Path(f'{prefix}.{n}').write_bytes(b''.join(record(b'x'*size) for size in sizes))
+        sizes=[12,4,8,15,80,12,11,4,8] if n==30 else [15,80,12,15,8]
+        payloads=[b'x'*size for size in sizes]
+        digest=sha256(Path('sweep_desc.parquet').read_bytes()).hexdigest().encode()
+        if mode=='mcp_digest': digest=b'0'*64
+        payloads[4 if n==30 else 1]=struct.pack('<4i64s',2,1,1,n,digest)
+        if mode=='missing_record': payloads.pop()
+        Path(f'{prefix}.{n}').write_bytes(b''.join(record(payload) for payload in payloads))
     Path('sweep.rangular.log').write_text('angle 1.0\n')
 else:
     Path('sweep.wfn').write_bytes(wave())
@@ -102,7 +106,7 @@ class FirstSweepTests(unittest.TestCase):
                 self.assertNotEqual(self.compare(mode).returncode, 0)
 
     def test_matching_invalid_or_incomplete_outputs_fail(self) -> None:
-        for mode in ('nan', 'missing', 'empty', 'extra', 'truncated', 'unfinished', 'missing_record', 'digest', 'signature'):
+        for mode in ('nan', 'missing', 'empty', 'extra', 'truncated', 'unfinished', 'missing_record', 'digest', 'mcp_digest', 'signature'):
             with self.subTest(mode=mode):
                 self.assertNotEqual(self.compare(mode, both=True, optimized=True).returncode, 0)
 

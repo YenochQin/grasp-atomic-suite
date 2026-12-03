@@ -67,7 +67,7 @@ def pipeline(
     for stem, gap in (("left", False), ("right", True)):
         template = root / stem
         fixture(template, gap, True, native=native)
-        shutil.copyfile(template / "isodata", work / "isodata")
+        shutil.copyfile(template / "nucleus.nml", work / "nucleus.nml")
         shutil.copyfile(template / "case.wfn", work / f"{stem}.{wave_suffix}")
         shutil.copyfile(template / "case.mix", work / f"{stem}.{mix_suffix}")
         if native:

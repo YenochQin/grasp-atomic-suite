@@ -2,6 +2,7 @@
 program gj_mpi
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, real64
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
     use array_memory_management, only: alloc, dalloc
@@ -19,6 +20,7 @@ program gj_mpi
     use yes_no_input, only: read_yes_no
     use physical_constants, only: initialize_physical_constants
     use mpi_csf_basis_input, only: load_csf_basis_mpi
+    use mpi_nucleus_input, only: read_mpi_nucleus_data
 
     ! Procedure interfaces
     use configure_debug_output_interface, only: configure_debug_output
@@ -43,7 +45,7 @@ program gj_mpi
 
     call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
         "GJ_MPI", "This is the MPI Lande-factor program", &
-        "isodata, descriptor Parquet/header, name.mix/name.cimix, name.wfn", &
+        "nucleus.nml, descriptor Parquet/header, name.mix/name.cimix, name.wfn", &
         "name.gj or name.cigj", .true., banner=g_factor_banner)
     state_name = " "
     mixing_file_kind = 1
@@ -95,6 +97,7 @@ program gj_mpi
     call initialize_machine_constants
     call initialize_physical_constants
     call load_csf_basis_mpi(state_name, unused_core_subshell_count)
+    call read_mpi_nucleus_data(nucleus_data_filename)
     call read_hyperfine_options(state_name)
     call read_mixing_blocks(state_name, mixing_file_kind)
     call initialize_log_factorial_table

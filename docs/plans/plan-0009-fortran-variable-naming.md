@@ -2,7 +2,7 @@
 
 **状态：全库未完成。** 2026-12-03 根据当前源码复核，恢复对普通 Fortran 变量语义重命名的跟踪。
 
-现行范围以 Suite `14face69` 及当前工作树为基线，含 `wfn-estimator`。
+现行范围以 Suite `14face69` 及当前工作树为基线，含 `wfn-estimator` 和 `nucleus`。
 本次核对依据顶层与各应用的 CMake 清单，以及开启串行、MPI 和 jj2lsj OpenMP 的新配置所生成的 `f2018-targets.txt`。
 [Suite 构建入口](../../CMakeLists.txt)
 
@@ -19,10 +19,11 @@
 
 ## 现行应用与历史名称
 
-以下 23 个应用目标由 18 个源码目录提供。“历史名称”用于查找原清单和提交。现行 CMake 目标与可执行文件同名，源码目录可以包含多个目标。
+以下 24 个应用目标由 19 个源码目录提供。“历史名称”用于查找原清单和提交。现行 CMake 目标与可执行文件同名，源码目录可以包含多个目标。
 
 | 历史名称 | 现行 CMake 目标和可执行文件 | 源码目录 |
 | --- | --- | --- |
+| 上游 `rnucleus` 的核参数生成职责 | `nucleus` | [`nucleus`](../../src/apps/nucleus/CMakeLists.txt) |
 | `rwfnestimate90`、`rwfnestimate`、`wfn-estimate` | `wfn-estimator` | [`wfn-estimator`](../../src/apps/wfn-estimator/CMakeLists.txt) |
 | `rangular90`、`rangular90_mpi`，后为 `rangular`、`rangular_mpi` | `spin-angular`、`spin-angular_mpi` | [串行](../../src/apps/spin-angular/CMakeLists.txt) · [MPI](../../src/apps/spin-angular_mpi/CMakeLists.txt) |
 | `rmcdhf`、`rmcdhf_mpi` | `mcdhf`、`mcdhf_mpi` | [串行](../../src/apps/mcdhf/CMakeLists.txt) · [MPI](../../src/apps/mcdhf_mpi/CMakeLists.txt) |
@@ -36,8 +37,9 @@
 | `jj2lsj90`、`jj2lsj` | `jj2lsj_omp` | [`jj2lsj`](../../src/apps/jj2lsj/CMakeLists.txt) |
 | `rlevels` | `rlevels` | [`rlevels`](../../src/apps/rlevels/CMakeLists.txt) |
 
-- `rlevels`、`fical` 和 `jj2lsj_omp` 独立于普通串行和 MPI 构建开关。`GRASP_JJ2LSJ_OPENMP=OFF` 时，`jj2lsj_omp` 仍以同名目标提供串行计算路径。
+- `nucleus`、`rlevels`、`fical` 和 `jj2lsj_omp` 独立于普通串行和 MPI 构建开关。`GRASP_JJ2LSJ_OPENMP=OFF` 时，`jj2lsj_omp` 仍以同名目标提供串行计算路径。
 - `GRASP_BUILD_SERIAL_APPS=ON` 启用表中其余 11 个串行目标，包括 `wfn-estimator` 和 `transition_phase`。配置出 `grasp_mpi` 时启用其余 9 个 MPI 目标。应用局部修改按受影响的目标验证，共享代码修改按实际链接的所有受影响目标验证。
+- `nucleus` 生成现行核输入 `nucleus.nml`。涉及核输入的变量清单按现行 NAMELIST 字段和读取器对齐。[核输入生成器](../../src/apps/nucleus/README.md)
 - `rmcdhf_mem` 和 `rmcdhf_mem_mpi` 的源码在 `archive/apps/`，退出普通构建。历史 `rmcdhf_orbopt*`、strict/diag 变体、`rangular_omp` 和 CSFG 专用目标均已退役。相关历史条目标记为退役。[RMCDHF 退役范围](../implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md) · [应用迁移记录](../implemented/design-0005-program-naming.md)
 
 ## 共享库及后续批次

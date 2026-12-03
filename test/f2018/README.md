@@ -18,8 +18,8 @@ The regular CMake/CTest flow registers:
   path. Tests include quoted paths, failure states, short buffers, shell wait
   status, exit status and buffered file output. Run on Linux/POSIX.
 
-The separate baseline comparison uses two independent builds that accept V3
-descriptors and write the current radial and mixing streams. It prepares a
+The separate baseline comparison uses two independent builds that read `nucleus.nml`
+and V3 descriptors and write the current radial and mixing streams. It prepares a
 synthetic finite-nucleus Z=10 `1s^2` descriptor and header with the V3
 `RCSFS_TEST_CLI`, copies the same input bytes to each run directory, runs
 preparation followed by **one SCF iteration**, and compares binary

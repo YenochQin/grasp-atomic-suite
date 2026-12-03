@@ -4,6 +4,7 @@ program biorthtransform_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: output_unit
     use, intrinsic :: iso_fortran_env, only: int64, real64
+    use nucleus_data_format, only: nucleus_data_filename
     use grasp_parameters,   only: max_orbitals, max_radial_points
     use calculation_input_defaults,       only: nondefault_options_flag, angular_output_dump_flag
     use biorthogonal_subshell_layout,         only: max_biorthogonal_kappa_groups, kappa_group_count, &
@@ -21,7 +22,7 @@ program biorthtransform_mpi_main
     use yes_no_input, only: read_yes_no
     use machine_constants, only: initialize_machine_constants
     use physical_constants, only: initialize_physical_constants
-    use isotope_data_input, only: read_isotope_data
+    use mpi_nucleus_input, only: read_mpi_nucleus_data
 
     ! Procedure interfaces
     use configure_radial_grid_interface, only: configure_radial_grid
@@ -77,7 +78,7 @@ program biorthtransform_mpi_main
     logical :: yes
     character(state_name_length+1) :: name(2)
     character(len=3)  ::  block_label_text
-    character(len=128) :: isotope_file_path
+    character(:), allocatable :: nucleus_file_path
     character (len = 128) :: startup_directory,permdir,tmpdir
     character(len(startup_directory)+1+len(name)) :: fullname(2)
     ! Initialize MPI and set up the I/O and scratch directories.
@@ -90,7 +91,7 @@ program biorthtransform_mpi_main
     write (block_label_text, "(I3.3)") mpi_rank
     print*, tmpdir , " = tmpdir"
 
-    isotope_file_path = trim(startup_directory)//"/isodata"
+    nucleus_file_path = trim(startup_directory)//"/"//nucleus_data_filename
     permanent_directory_length = len_trim (permdir)
     scratch_directory_length = len_trim (tmpdir)
 
@@ -135,8 +136,8 @@ program biorthtransform_mpi_main
     call initialize_machine_constants
     ! Initialize physical constants.
     call initialize_physical_constants
-    ! Read the nuclear parameters from isodata.
-    call read_isotope_data (isotope_file_path)
+    ! Read the nuclear parameters from nucleus.nml.
+    call read_mpi_nucleus_data (nucleus_file_path)
     ! Choose the radial grid parameters.
     call configure_radial_grid
     ! Build the radial grid.

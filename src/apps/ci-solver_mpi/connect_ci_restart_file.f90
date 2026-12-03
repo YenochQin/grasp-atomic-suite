@@ -7,7 +7,7 @@ module connect_ci_restart_file_interface
     public :: connect_ci_restart_file
 contains
 
-    subroutine connect_ci_restart_file(state, isotope_file_path, radial_file_path, block_labels, is_restart)
+    subroutine connect_ci_restart_file(state, nucleus_file_path, radial_file_path, block_labels, is_restart)
         ! Module dependencies
         use array_memory_management, only: alloc
         use calculation_input_defaults, only: nondefault_options_flag
@@ -29,7 +29,7 @@ contains
 
         ! Arguments
         character(*), intent(in) :: state
-        character  :: isotope_file_path*(*)
+        character  :: nucleus_file_path*(*)
         character  :: radial_file_path*(*)
         character(len=8)  :: block_labels(*)
 
@@ -56,7 +56,7 @@ contains
 
         else
 
-            call read_ci_options (isotope_file_path, radial_file_path, block_labels)
+            call read_ci_options (nucleus_file_path, radial_file_path, block_labels)
 
         end if
 

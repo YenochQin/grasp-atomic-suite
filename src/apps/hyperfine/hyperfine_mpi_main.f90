@@ -3,6 +3,7 @@ program hyperfine_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: output_unit
     use, intrinsic :: iso_fortran_env, only: int64, real64
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
     use mpi_state, only: mpi_bcast, mpi_character, mpi_comm_world, mpi_error_code, mpi_finalize, mpi_integer, &
@@ -22,6 +23,7 @@ program hyperfine_mpi_main
 
     ! Module dependencies
     use mpi_csf_basis_input, only: load_csf_basis_mpi
+    use mpi_nucleus_input, only: read_mpi_nucleus_data
 
     ! Procedure interfaces
     use read_hyperfine_options_interface, only: read_hyperfine_options
@@ -50,7 +52,7 @@ program hyperfine_mpi_main
 
     call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
         "HYPERFINE_MPI", "This is the MPI hyperfine structure program", &
-        "isodata, descriptor Parquet/header, name.mix/name.cimix, name.wfn", &
+        "nucleus.nml, descriptor Parquet/header, name.mix/name.cimix, name.wfn", &
         "name.(ci)hyperfine, name.(ci)hyperfine.off-diagonal", .true., banner=hyperfine_banner)
     name = " "
     mixing_file_kind = 1
@@ -110,6 +112,7 @@ program hyperfine_mpi_main
     call reduce_mpi_real_max_to_root(elapsed_time_reduction_buffer, 1)
     if (mpi_rank == 0) basis_loading_seconds = elapsed_time_reduction_buffer(1)
     call system_clock(stage_start_clock_count, clock_tick_rate, maximum_clock_count)
+    call read_mpi_nucleus_data(nucleus_data_filename)
     call read_hyperfine_options(name)
     call system_clock(stage_finish_clock_count, clock_tick_rate, maximum_clock_count)
     hyperfine_option_input_seconds = dble(stage_finish_clock_count - stage_start_clock_count) / dble(clock_tick_rate)

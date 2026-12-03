@@ -1,6 +1,7 @@
 ! Read the calculation state and compute radial densities and natural orbitals in serial or MPI mode.
 program rdensity
     ! Module dependencies
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_state_files, only: state_name_length, orbital_input_path, mixing_input_path, &
         read_state_name, property_state_arguments
     use calculation_input_defaults, only: nondefault_options_flag
@@ -15,7 +16,7 @@ program rdensity
     ! Module dependencies
     use machine_constants, only: initialize_machine_constants
     use physical_constants, only: initialize_physical_constants
-    use density_parallel, only: load_density_basis
+    use density_parallel, only: load_density_basis, read_nucleus_data
 
     ! Procedure interfaces
     use read_radial_density_input_interface, only: read_radial_density_input
@@ -65,7 +66,6 @@ program rdensity
     end if
     if (status /= 0) call density_fail("Invalid command line or interactive input")
 
-    call require_file("isodata")
     call require_file(orbital_input_path(name))
     call require_file(mixing_input_path(name, mixing_file_kind == 0))
     if (mixing_file_kind == 0) then
@@ -82,6 +82,7 @@ program rdensity
     call initialize_physical_constants
     ! Load the common basis and initialize each rank's radial and angular state.
     call load_density_basis(name, core_subshell_count)
+    call read_nucleus_data(nucleus_data_filename)
     call read_radial_density_input(name)
     call read_mixing_blocks(name, mixing_file_kind)
     call initialize_log_factorial_table

@@ -2,6 +2,7 @@
 program rmcdhf_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64
+    use nucleus_data_format, only: nucleus_data_filename
     use rmcdhf_mcp_io, only: read_mcp_options, start_mcp_logs, close_mcp_input
     use mpi_indexed_mcp, only: mpi_spin_angular_prefix
     use calculation_file_units, only: calculation_log_unit
@@ -46,14 +47,14 @@ program rmcdhf_mpi_main
     logical :: extended_optimal_level, use_default_settings
     character :: block_labels(maximum_input_symmetry_blocks)*8
     character (len = 128) :: startup_directory,serial_io_directory,rank_scratch_root
-    character(:), allocatable :: csf_descriptor_path, isotope_file_path, initial_radial_file_path
+    character(:), allocatable :: csf_descriptor_path, nucleus_file_path, initial_radial_file_path
     character(:), allocatable :: mixing_output_path, radial_output_path
 
     ! Initialize MPI and set up the I/O and scratch directories.
     startup_directory = "  "
     csf_descriptor_path = "  "
     serial_io_directory = "  "
-    isotope_file_path = "  "
+    nucleus_file_path = "  "
     rank_scratch_root = "  "
     initial_radial_file_path = "  "
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
@@ -91,9 +92,9 @@ program rmcdhf_mpi_main
 
     ! Read the SCF controls and prepare the radial orbitals.
 
-    if(mpi_rank == 0) isotope_file_path = serial_io_directory(1:serial_io_directory_length) // "/isodata"
+    if(mpi_rank == 0) nucleus_file_path = serial_io_directory(1:serial_io_directory_length) // "/"//nucleus_data_filename
     if(mpi_rank == 0) initial_radial_file_path = trim(serial_io_directory)//"/"//calculation_files%initial_orbitals
-    call read_scf_options_mpi (extended_optimal_level, block_labels, isotope_file_path, initial_radial_file_path )
+    call read_scf_options_mpi (extended_optimal_level, block_labels, nucleus_file_path, initial_radial_file_path )
     mixing_output_path = "  "
     if(mpi_rank == 0) mixing_output_path = trim(serial_io_directory)//"/"//calculation_files%mixing
     if (mpi_rank == 0) then

@@ -6,7 +6,7 @@
 
 ## 使用方式
 
-在包含 `isodata` 的计算目录中运行；以下可执行文件路径按安装位置调整：
+在包含 `nucleus.nml` 的计算目录中运行；以下可执行文件路径按安装位置调整：
 
 ```fish
 # 在 Name of state 提示处输入状态名，读取 name_header.toml

@@ -44,12 +44,12 @@ SPIN_ANGULAR_NAMES_SNAPSHOT = Path("docs/reference/rmcdhf_spin_angular_names_sna
 BATCH_LIMIT_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_limit_snapshot.json")
 BATCH_DEFAULT_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_default_snapshot.json")
 FROZEN_MULTIPLIER_SNAPSHOT = Path("docs/reference/rmcdhf_frozen_multiplier_snapshot.json")
+NUCLEUS_DATA_SNAPSHOT = Path("docs/reference/rmcdhf_nucleus_data_snapshot.json")
 VARIATION_STEP_SNAPSHOT = Path("docs/reference/rmcdhf_variation_step_snapshot.json")
 
 APP_COMMENT_CLEANUP_SNAPSHOT = Path("docs/reference/rmcdhf_app_comment_cleanup_snapshot.json")
-
-
 APP_LOCAL_NAMES_SNAPSHOT = Path("docs/reference/rmcdhf_app_local_names_snapshot.json")
+
 
 ACTIVE_SOLVERS = ("rmcdhf", "rmcdhf_mpi")
 
@@ -656,10 +656,23 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= frozen["files"]
 
+    nucleus_input = read_snapshot(root / NUCLEUS_DATA_SNAPSHOT)
+    assert nucleus_input["schema_version"] == 1
+    assert nucleus_input["previous_manifest_sha256"] == hashlib.sha256(
+        (root / FROZEN_MULTIPLIER_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    assert set(nucleus_input["files"]) == {
+        "src/appl/rmcdhf/getscd.f90", "src/appl/rmcdhf/rscfvu.f90",
+        "src/appl/rmcdhf_mpi/getscdmpi.f90", "src/appl/rmcdhf_mpi/rscfmpivu.f90",
+    }
+    for name, record in nucleus_input["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= nucleus_input["files"]
+
     comment_cleanup = read_snapshot(root / APP_COMMENT_CLEANUP_SNAPSHOT)
     assert comment_cleanup["schema_version"] == 1
     assert comment_cleanup["previous_manifest_sha256"] == hashlib.sha256(
-        (root / FROZEN_MULTIPLIER_SNAPSHOT).read_bytes()
+        (root / NUCLEUS_DATA_SNAPSHOT).read_bytes()
     ).hexdigest()
     app_folders = {root / "src/apps" / app for app in ("mcdhf", "mcdhf_mpi")}
     for name, record in comment_cleanup["files"].items():

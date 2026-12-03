@@ -11,6 +11,7 @@ contains
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: input_unit
         use, intrinsic :: iso_fortran_env, only: real64
+        use nucleus_data_format, only: nucleus_data_filename
         use standard_io_units, only: stderr_unit
         use atomic_calculation_state, only: working_tolerance, max_radial_points, nuclear_charge, speed_of_light_au, &
             vacuum_speed_of_light_au
@@ -18,7 +19,7 @@ contains
         use radial_grid_state, only: radial_grid_scale, transformed_grid_step, asymptotic_grid_step, radial_point_count
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count
         use yes_no_input, only: read_yes_no
-        use isotope_data_input, only: read_isotope_data
+        use nucleus_data_input, only: read_nucleus_data
         use radial_stencil_weights, only: initialize_radial_stencil_weights
         use radial_grid_setup, only: initialize_radial_grid
         use nuclear_coulomb_potential, only: calculate_nuclear_coulomb_potential
@@ -27,7 +28,7 @@ contains
         ! Local declarations
         logical :: revise_setting
 
-        call read_isotope_data ("isodata")
+        call read_nucleus_data (nucleus_data_filename)
         ! Default grid parameters depend on whether the nucleus is pointlike or finite.
         speed_of_light_au = vacuum_speed_of_light_au
         if (nuclear_model_parameter_count == 0) then

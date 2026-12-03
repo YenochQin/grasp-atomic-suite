@@ -44,7 +44,7 @@
 
 **修复前。** `rci` 与 `rci_mpi` 的 `read_ci_restart` 在一条顺序无格式 `READ` 中先取得 `radial_point_count`，随即以它为上界读入核势数组，之后才检查 `max_radial_points`。核模型参数个数和每轨道尾点也在验证前用于读入。GNU Fortran Check 已复现这些坏记录造成的运行时错误。当前两种程序通过公共读取器先验证计数、回退记录并用已验证的边界读取。矩阵续算扫描也会核验块头、行元素数及列索引。[公共读取器](../../src/lib/ci-solver_common/rci_restart_records.f90) · [核参数容量](../../src/lib/grasp_shared/nuclear_model_parameters_state.f90) · [径向容量](../../src/lib/grasp_shared/cal_constants.f90)
 
-1. 从写端列出每条记录的字段、计数、目标数组和后继使用者。用实际写端生成的小型合法文件作为正例。点核的参数个数为 0，现有有限核模型为 2。核对活动网格、含 10 个填充点的工作容量、每轨道尾点，以及 CSF 和对称块计数。[模型输入](../../src/lib/core/isotope_data_records.f90) · [串行写端](../../src/apps/ci-solver/read_ci_options.f90#L215)
+1. 从写端列出每条记录的字段、计数、目标数组和后继使用者。用实际写端生成的小型合法文件作为正例。点核的参数个数为 0，现有有限核模型为 2。核对活动网格、含 10 个填充点的工作容量、每轨道尾点，以及 CSF 和对称块计数。[模型输入](../../src/lib/core/nucleus_data_input.f90) · [串行写端](../../src/apps/ci-solver/read_ci_options.f90#L215)
 2. 在依赖计数的读取前验证取值和目标形状。对“计数与数组同记录”的情况，可先仅读计数，检查成功后 `BACKSPACE` 回到该记录再完整读取，对探读、定位和重读分别检查 `iostat`。顺序无格式文件中两次普通 `READ` 会消费两条记录，须用既有合法文件验明记录位置。尽量将记录解析供串行和 MPI 共用，由入口决定退出方式。
 3. 按文件名、记录及适用的块或轨道报告首个错误。用合法边界值、越界计数、负计数、截断记录和非法轨道尾点做回归。正例做同模型冷启动与续算的态、能量和系数对照。负例要求程序主动给出可定位的非零失败，避免仅依赖 Debug 的运行时检查。
 4. 同尺寸异序基组的校验同时检查基组计数，并在读取矩阵前核对描述符摘要。[文件契约](../implemented/design-0034-cache-restart-mcp-names.md)
@@ -336,7 +336,7 @@ Check 和 Release 各通过 11 项相关 CTest。输入、构建脚本与日志�
 
 ### P1 · isodata 打开失败路径
 
-2026-11-30，在 macOS arm64、GNU Fortran 16.2.0 上，以 `ec4e727fe79a` 的读取例程为基准，在修复前后分别构建 `f2018-check` 和 `f2018-release`。复用 Ni 的 `data/isodata`，将文件复制到含空格的完整路径，将子进程的文件描述符软上限设为 64，连续打开临时文件直至耗尽，再调用实际的 `read_isotope_data`。[原始告警与故障注入](../reviews/evidence-0038-candidate-matrix.md#已复现的-isodata-失败路径) · [回归驱动](../../test/f2018/check_isodata_input.py) · [Fortran 夹具](../../test/f2018/isodata_probe.f90)
+2026-11-30，在 macOS arm64、GNU Fortran 16.2.0 上，以 `ec4e727fe79a` 的读取例程为基准，在修复前后分别构建 `f2018-check` 和 `f2018-release`。复用 Ni 的 `data/isodata`，将文件复制到含空格的完整路径，将子进程的文件描述符软上限设为 64，连续打开临时文件直至耗尽，再调用实际的 `read_isotope_data`。[原始告警与故障注入](../reviews/evidence-0038-candidate-matrix.md#已复现的-isodata-失败路径) · [回归驱动](../../test/f2018/check_nucleus_data_input.py) · [Fortran 夹具](../../test/f2018/nucleus_data_probe.f90)
 
 | 输入 | 修复前的 Check 和 Release | 修复后的 Check 和 Release |
 | --- | --- | --- |
@@ -344,7 +344,7 @@ Check 和 Release 各通过 11 项相关 CTest。输入、构建脚本与日志�
 | 文件存在，描述符耗尽 | 读取例程的诊断缺少路径，退出码 0 | 标准错误打印完整路径，退出码 1 |
 | 文件不存在 | 报告缺失文件的路径，退出码 0 | 报告完整缺失路径，退出码 1 |
 
-读取例程以只读模式打开既有文件，打开失败时直接输出实参路径并以非零状态终止。合法输入核对了核模型参数个数、核电荷、核质量、两个费米模型参数、核自旋、磁偶极矩和电四极矩。修复后，整数哨兵 1 和 4096 都得到相同的完整路径和退出码 1；用 Audit 的优化和告警选项单独编译该源文件时，原有的 `path_length` 未初始化告警已消除。[读取例程](../../src/lib/core/isotope_data_input.f90)
+读取例程以只读模式打开既有文件，打开失败时直接输出实参路径并以非零状态终止。合法输入核对了核模型参数个数、核电荷、核质量、两个费米模型参数、核自旋、磁偶极矩和电四极矩。修复后，整数哨兵 1 和 4096 都得到相同的完整路径和退出码 1；用 Audit 的优化和告警选项单独编译该源文件时，原有的 `path_length` 未初始化告警已消除。[读取例程](../../src/lib/core/nucleus_data_input.f90)
 
 Check 和 Release 的定向 CTest 各通过 7/7，含新增的 `f2018_isodata_input`、四项 `rwfnestimate` 回归、库源码检查和验收驱动检查。原始结果在工作区 `temp/tests/p4-isodata-open/`，各配置的 `valid.stdout`、`exhaust.stderr`、`missing.stderr` 和 `results.json` 记录修复前后对照，`after-check/suite-ctest.xml` 与 `after-release/suite-ctest.xml` 记录本轮验收。
 

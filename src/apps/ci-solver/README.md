@@ -3,7 +3,7 @@
 `ci-solver` 在固定的径向轨道上按对称性块组装相对论哈密顿量，求出选定能级的能量和混合系数。
 可选修正包括横向 Breit 相互作用、质量位移、真空极化及自能估计。
 
-程序读取 `isodata`、`name_desc.parquet`、`name_header.toml` 和轨道优化得到的 `name.wfn`，
+程序读取 `nucleus.nml`、`name_desc.parquet`、`name_header.toml` 和轨道优化得到的 `name.wfn`，
 写出 `name.cimix`、`name.cisum`、`name.ci-solver.log` 和续算文件 `name.rci.restart`。
 `name.cimix` 可用于生成能级表，也可作为原子性质程序的 CI 输入。
 

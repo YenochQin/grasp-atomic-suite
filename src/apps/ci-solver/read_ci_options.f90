@@ -7,7 +7,7 @@ module read_ci_options_interface
     public :: read_ci_options, write_ci_restart_header
 contains
 
-    subroutine read_ci_options (isotope_file_path, radial_file_path, block_labels)
+    subroutine read_ci_options (nucleus_file_path, radial_file_path, block_labels)
         ! Module dependencies
         use calculation_file_units, only: calculation_log_unit
         use, intrinsic :: iso_fortran_env, only: real64
@@ -28,20 +28,20 @@ contains
         use yes_no_input, only: read_yes_no
         use nuclear_coulomb_potential, only: calculate_nuclear_coulomb_potential
         use radial_grid_setup, only: initialize_radial_grid
-        use isotope_data_input, only: read_isotope_data
+        use nucleus_data_input, only: read_nucleus_data
         use radial_stencil_weights, only: initialize_radial_stencil_weights
         use radial_wavefunction_input, only: read_radial_wavefunction_file
         implicit none (type, external)
 
         ! Arguments
-        character(len=*) :: isotope_file_path, radial_file_path
+        character(len=*) :: nucleus_file_path, radial_file_path
         character(len=8) ::  block_labels(*)
 
         ! Local declarations
         logical :: yes
         integer :: symmetry_block_index, jblock, ntmp, input_status
         ! Load the nuclear and isotope parameters for the CI Hamiltonian.
-        call read_isotope_data (isotope_file_path)
+        call read_nucleus_data (nucleus_file_path)
         ! Allow the default speed of light to be overridden for this calculation.
         if (nondefault_options_flag /= 0) then
             write (stderr_unit,*) "Revise the physical speed of light (",vacuum_speed_of_light_au,   &

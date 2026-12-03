@@ -54,10 +54,10 @@ def verify_orbitals(path: Path, rnt: float, step: float, grid_points: int) -> di
 
 def write_inputs(directory: Path, point_nucleus: bool) -> None:
     directory.mkdir()
-    isodata = (Path(__file__).parent / "fixtures/Ni.isodata").read_text().splitlines()
+    isodata = (Path(__file__).parent / "fixtures/Ni.nucleus.nml").read_text().splitlines()
     if point_nucleus:
-        isodata[3] = "0"
-    (directory / "isodata").write_text("\n".join(isodata) + "\n")
+        isodata[2] = "    nuclear_mass_number = 0"
+    (directory / "nucleus.nml").write_text("\n".join(isodata) + "\n")
     peel = "".join(field(n, symbol) for n, symbol in ((1, "s"), (2, "s"), (2, "p-"), (2, "p")))
     header = ["Core subshells:", "", "Peel subshells:", peel, "CSF(s):"]
     (directory / "case_header.toml").write_text(

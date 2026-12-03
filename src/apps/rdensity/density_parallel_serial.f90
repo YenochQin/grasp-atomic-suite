@@ -1,6 +1,7 @@
 ! Provide the serial counterparts of the rdensity parallel operations.
 module density_parallel
     use, intrinsic :: iso_fortran_env, only: int64
+    use nucleus_data_input, only: read_nucleus_data
     use run_timer, only: begin_run_timer, finish_run_timer
     implicit none (type, external)
 

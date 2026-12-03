@@ -3,7 +3,7 @@
 `biorthtransform_mpi` 为辐射跃迁计算变换初、末态的径向轨道与混合系数，
 将两套轨道变为双正交轨道。MPI 进程分担角系数计算。
 
-程序读取 `isodata`，以及两态各自的 `name_desc.parquet`、`name_header.toml`、`name.wfn`
+程序读取 `nucleus.nml`，以及两态各自的 `name_desc.parquet`、`name_header.toml`、`name.wfn`
 和 `name.mix` 或 `name.cimix`。变换产物写入 `biorth/<初态>/<末态>/<mcdhf|ci>/`，由两侧轨道和混合流以及完成清单组成。同态跃迁直接用原始轨道和混合流。 [路径与校验规则](../../../docs/reviews/evidence-0033-output-file-formats.md#有序态对交接与跃迁报告)
 各 rank 在各自的工作目录保存可选的 `name.biorth.angular.cache`。rank 0 写出共享产物并发布清单。
 

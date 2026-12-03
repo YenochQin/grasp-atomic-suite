@@ -20,7 +20,7 @@
 | `csf_block_mpi_input.f90` | `csf_block_mpi_input` | [`mpi_csf_block_input`](../../src/lib/mpi/mpi_csf_block_input.f90) | 为 RCI 按对称性块加载 CSF。 |
 | `csf_descriptor_collectives.f90` | `csf_descriptor_collectives` | [`mpi_csf_collectives`](../../src/lib/mpi/mpi_csf_collectives.f90) | 同步描述符状态并按批广播 CSF 数组。 |
 | `rmcdhf_descriptor_mpi.f90` | `rmcdhf_descriptor_mpi` | [`mpi_rmcdhf_csf_input`](../../src/lib/mpi/mpi_rmcdhf_csf_input.f90) | 加载 RMCDHF 的描述符并核对对称性块。 |
-| `setisompi.f90` | `setisompi_i` | [`mpi_isotope_input`](../../src/lib/mpi/mpi_isotope_input.f90) | 加载并广播核质量、核模型与核矩参数。 |
+| `setisompi.f90` | `setisompi_i` | [`mpi_nucleus_input`](../../src/lib/mpi/mpi_nucleus_input.f90) | 加载并广播核质量、核模型与核矩参数。 |
 | `setrwfmpi.f90` | `setrwfmpi_i` | [`mpi_radial_wavefunction_file`](../../src/lib/mpi/mpi_radial_wavefunction_file.f90) | 打开径向波函数文件并校验文件头。 |
 | `lodrwfmpi.f90` | `lodrwfmpi_i` | [`mpi_radial_wavefunction_reader`](../../src/lib/mpi/mpi_radial_wavefunction_reader.f90) | 读入、广播和插值径向轨道。 |
 | `iniestmpi.f90` | `iniestmpi_i` | [`mpi_initial_eigenvectors`](../../src/lib/mpi/mpi_initial_eigenvectors.f90) | 用稀疏子矩阵构造 Davidson 初始向量。 |

@@ -56,7 +56,7 @@ GNU Fortran 15 的干净 Release 构建启用 MPI 和 OpenMP，110 项 CTest 全
 | `items.f90` | `items_i` | `level_selection_parser` · [level_selection_parser.f90](../../src/lib/core/level_selection_parser.f90) |
 | `itrig.f90` | `itrig_i` | `angular_momentum_triangle` · [angular_momentum_triangle.f90](../../src/lib/core/angular_momentum_triangle.f90) |
 | `ldigit.f90` | `ldigit_i` | `decimal_digit_check` · [decimal_digit_check.f90](../../src/lib/core/decimal_digit_check.f90) |
-| `lodiso.f90` | `lodiso_i` | `isotope_data_records` · [isotope_data_records.f90](../../src/lib/core/isotope_data_records.f90) |
+| `lodiso.f90` | `lodiso_i` | `nucleus_data_input` · [nucleus_data_input.f90](../../src/lib/core/nucleus_data_input.f90) |
 | `lodrwf.f90` | `lodrwf_i` | `radial_wavefunction_records` · [radial_wavefunction_records.f90](../../src/lib/core/radial_wavefunction_records.f90) |
 | `lodstate.f90` | `lodstate_i` | `block_level_selection` · [block_level_selection.f90](../../src/lib/core/block_level_selection.f90) |
 | `ltab.f90` | `ltab_i` | `subshell_parent_table` · [subshell_parent_table.f90](../../src/lib/core/subshell_parent_table.f90) |
@@ -72,7 +72,7 @@ GNU Fortran 15 的干净 Release 构建启用 MPI 和 OpenMP，110 项 CTest 全
 | `rmcdhf_descriptor_input.f90` | `rmcdhf_descriptor_input` | `rmcdhf_csf_input` · [rmcdhf_csf_input.f90](../../src/lib/core/rmcdhf_csf_input.f90) |
 | `setcon.f90` | `setcon_i` | `physical_constants` · [physical_constants.f90](../../src/lib/core/physical_constants.f90) |
 | `setcsla.f90` | `setcsla_i` | `csf_basis_loader` · [csf_basis_loader.f90](../../src/lib/core/csf_basis_loader.f90) |
-| `setiso.f90` | `setiso_i` | `isotope_data_input` · [isotope_data_input.f90](../../src/lib/core/isotope_data_input.f90) |
+| `setiso.f90` | `setiso_i` | `nucleus_data_input` · [nucleus_data_input.f90](../../src/lib/core/nucleus_data_input.f90) |
 | `setj.f90` | `setj_i` | `angular_recoupling_tables` · [angular_recoupling_tables.f90](../../src/lib/core/angular_recoupling_tables.f90) |
 | `setmc.f90` | `setmc_i` | `machine_constants` · [machine_constants.f90](../../src/lib/core/machine_constants.f90) |
 | `setpot.f90` | `setpot_i` | `radial_dirac_coefficients` · [radial_dirac_coefficients.f90](../../src/lib/core/radial_dirac_coefficients.f90) |

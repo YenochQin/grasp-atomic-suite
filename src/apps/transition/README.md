@@ -3,7 +3,7 @@
 `transition` 计算选定能级间的电、磁多极辐射跃迁，给出跃迁能量、Einstein `A` 系数、
 加权振子强度 `gf` 和线强度 `S`。电多极跃迁可采用 Coulomb 和 Babushkin 规范。
 
-程序读取 `isodata`、初态和末态的描述符文件对，以及 `biorth/<初态>/<末态>/<mcdhf|ci>/` 中的两侧轨道和混合流。同态时直接读取原始 `.wfn` 与 `.mix` 或 `.cimix`。
+程序读取 `nucleus.nml`、初态和末态的描述符文件对，以及 `biorth/<初态>/<末态>/<mcdhf|ci>/` 中的两侧轨道和混合流。同态时直接读取原始 `.wfn` 与 `.mix` 或 `.cimix`。
 [路径与校验规则](../../../docs/reviews/evidence-0033-output-file-formats.md#有序态对交接与跃迁报告)
 
 [双正交变换程序](../biorthtransform/README.md) · [带符号矩阵元版本](../transition_phase/README.md) · [MPI 版本](../transition_mpi/README.md)

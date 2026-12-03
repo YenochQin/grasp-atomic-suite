@@ -5,6 +5,8 @@ program isotope_shift_transition_main
         isotope_shift_input_path, lsj_label_input_path
     use, intrinsic :: iso_fortran_env, only: int64, real64
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+    use nucleus_data_format, only: nucleus_data, nucleus_data_filename
+    use nucleus_data_input, only: load_nucleus_data
     use run_timer, only: begin_run_timer, finish_run_timer
     implicit none (type, external)
     integer :: isotope_shift_output_unit
@@ -27,7 +29,7 @@ program isotope_shift_transition_main
     real(real64), parameter :: hartree_to_wavenumber_cm = 219474.63136320_real64   ! CODATA 2018
     real(real64), parameter :: mev2ghz = 241.798926_real64
     real(real64) :: inverse_mass_difference, radius_difference
-    real(real64) :: z
+    real(real64) :: nuclear_charge
 
     character(state_name_length+1) :: state1, state2
     character(:), allocatable :: file1, file2, file3, file5, file6
@@ -116,7 +118,7 @@ program isotope_shift_transition_main
     write(*,*) "Computes line frequency isotope shift parameters and/or energies using"
     write(*,*) "output files from isotope"
     write(*,*)
-    write(*,*) "Input files: both states' .mcdhf.isotope-shift or .ci.isotope-shift reports, isodata"
+    write(*,*) "Input files: both states' .mcdhf.isotope-shift or .ci.isotope-shift reports, nucleus.nml"
     write(*,*) "Output file: <state1>.<state2>.(ci)fi"
 
     ! Read the requested units and options.
@@ -252,7 +254,7 @@ program isotope_shift_transition_main
 
     call read_isotope_shift_report(file2,unit,efacflag,relflag,second_state_level_count,level2,spinpar2,energy2,nms2,sms2,ms2,fs2)
 
-    call read_isotope_data("isodata",file3,z)
+    call write_reference_isotope_data(nucleus_data_filename, file3, nuclear_charge)
 
     ! Write the nuclear input data to the report.
     if(typeflag/="para") then
@@ -280,14 +282,14 @@ program isotope_shift_transition_main
         fshift22(:second_state_level_count) = fs2(6,:second_state_level_count)
     else
         if(unit=="GHz") then
-            fs1(1,:first_state_level_count) = fs1(1,:first_state_level_count)*z*4.9210908105e-3_real64
-            fs2(1,:second_state_level_count) = fs2(1,:second_state_level_count)*z*4.9210908105e-3_real64
+            fs1(1,:first_state_level_count) = fs1(1,:first_state_level_count)*nuclear_charge*4.9210908105e-3_real64
+            fs2(1,:second_state_level_count) = fs2(1,:second_state_level_count)*nuclear_charge*4.9210908105e-3_real64
         else if(unit=="MHz") then
-            fs1(1,:first_state_level_count) = fs1(1,:first_state_level_count)*z*4.9210908105_real64
-            fs2(1,:second_state_level_count) = fs2(1,:second_state_level_count)*z*4.9210908105_real64
+            fs1(1,:first_state_level_count) = fs1(1,:first_state_level_count)*nuclear_charge*4.9210908105_real64
+            fs2(1,:second_state_level_count) = fs2(1,:second_state_level_count)*nuclear_charge*4.9210908105_real64
         else if(unit=="meV") then
-            fs1(1,:first_state_level_count) = fs1(1,:first_state_level_count)*z*4.9210908105e-3_real64/mev2ghz
-            fs2(1,:second_state_level_count) = fs2(1,:second_state_level_count)*z*4.9210908105e-3_real64/mev2ghz
+            fs1(1,:first_state_level_count) = fs1(1,:first_state_level_count)*nuclear_charge*4.9210908105e-3_real64/mev2ghz
+            fs2(1,:second_state_level_count) = fs2(1,:second_state_level_count)*nuclear_charge*4.9210908105e-3_real64/mev2ghz
         end if
         fshift1(:first_state_level_count) = fs1(1,:first_state_level_count)
         fshift2(:second_state_level_count) = fs2(1,:second_state_level_count)
@@ -770,60 +772,39 @@ contains
         end if
     end function linearity_discrepancy
 
-    subroutine read_isotope_data(name,nameout,z)
-        implicit none (type, external)
+    subroutine write_reference_isotope_data(nucleus_file_path, report_path, nuclear_charge)
+        character(*), intent(in) :: nucleus_file_path, report_path
+        real(real64), intent(out) :: nuclear_charge
+        type(nucleus_data) :: nucleus
+        real(real64) :: fermi_half_density_radius_fm, fermi_skin_thickness_fm, radial_moments(4)
+        logical :: finite_nucleus
 
-        ! Arguments and local declarations
-        integer :: isotope_shift_input_unit
-        character(*), intent(in) :: name, nameout
-        real(real64), intent(out) :: z
-        real(real64) :: nuclear_mass_number, a,c,radmom3(4)
-
-        open (newunit=isotope_shift_input_unit,file=name,status="old",action="read",form="formatted")
-        call read_isotope_value(isotope_shift_input_unit,name,"atomic number",z)
-        call read_isotope_value(isotope_shift_input_unit,name,"mass number",nuclear_mass_number)
-        call read_isotope_value(isotope_shift_input_unit,name,"Fermi diffuseness",a)
-        call read_isotope_value(isotope_shift_input_unit,name,"Fermi radius",c)
-        if (nuclear_mass_number == 0.0_real64) then
-            a = 0.0_real64
-            c = 0.0_real64
-            radmom3 = 0.0_real64
-        else
-            if (a <= 0.0_real64 .or. c <= 0.0_real64) error stop "FICAL: invalid Fermi parameters in "//trim(name)
-            a = a*4.0_real64*log(3.0_real64)
-            call fermi_nuclear_distribution(c,a,0.0_real64,0.0_real64,0.0_real64,1,radmom3)
+        call load_nucleus_data(nucleus_file_path, nucleus)
+        nuclear_charge = nucleus%nuclear_charge
+        finite_nucleus = nucleus%nuclear_mass_number /= 0.0_real64
+        radial_moments = 0.0_real64
+        fermi_half_density_radius_fm = 0.0_real64
+        fermi_skin_thickness_fm = 0.0_real64
+        if (finite_nucleus) then
+            fermi_half_density_radius_fm = nucleus%fermi_half_density_radius_fm
+            fermi_skin_thickness_fm = nucleus%fermi_diffuseness_fm*4.0_real64*log(3.0_real64)
+            call fermi_nuclear_distribution(fermi_half_density_radius_fm, fermi_skin_thickness_fm, &
+                0.0_real64, 0.0_real64, 0.0_real64, 1, radial_moments)
         end if
-        open (newunit=isotope_shift_output_unit,file=nameout,status="replace",form="formatted")
+        open (newunit=isotope_shift_output_unit,file=report_path,status="replace",form="formatted")
         write(isotope_shift_output_unit,*)
         write(isotope_shift_output_unit,"(a)") " REFERENCE ISOTOPE DATA FROM ISODATA"
-        write(isotope_shift_output_unit,"(a,f10.6)") " Atomic number: ", z
-        if (nuclear_mass_number /= 0.0_real64) then
+        write(isotope_shift_output_unit,"(a,f10.6)") " Atomic number: ", nuclear_charge
+        if (finite_nucleus) then
             write(isotope_shift_output_unit,"(a)") " Fermi nucleus: "
         else
             write(isotope_shift_output_unit,"(a)") " Point nucleus: "
         end if
-        write(isotope_shift_output_unit,"(a16,f10.6,a)") "c: ", c, " fm"
-        write(isotope_shift_output_unit,"(a16,f10.6,a)") "r_rms: ", sqrt(radmom3(1)), " fm"
-        write(isotope_shift_output_unit,"(a16,f10.6,a)") "t: ", a, " fm"
+        write(isotope_shift_output_unit,"(a16,f10.6,a)") "c: ", fermi_half_density_radius_fm, " fm"
+        write(isotope_shift_output_unit,"(a16,f10.6,a)") "r_rms: ", sqrt(radial_moments(1)), " fm"
+        write(isotope_shift_output_unit,"(a16,f10.6,a)") "t: ", fermi_skin_thickness_fm, " fm"
         write(isotope_shift_output_unit,*)
-
-        close(isotope_shift_input_unit)
-
-    end subroutine read_isotope_data
-
-    subroutine read_isotope_value(input,name,section,value)
-        integer, intent(in) :: input
-        character(*), intent(in) :: name, section
-        real(real64), intent(out) :: value
-        character(200) :: record
-        integer :: status
-
-        call next_report_line(input,name,section,record)
-        call next_report_line(input,name,section,record)
-        read(record,*,iostat=status) value
-        if (status /= 0) error stop "FICAL: invalid "//section//" in "//trim(name)
-        if (.not.ieee_is_finite(value)) error stop "FICAL: nonfinite "//section//" in "//trim(name)
-    end subroutine read_isotope_value
+    end subroutine write_reference_isotope_data
 
     subroutine next_report_line(input,name,section,record)
         integer, intent(in) :: input

@@ -4,7 +4,7 @@
 每个 rank 在迭代中从磁盘读取自己的自旋角系数通道。
 
 使用与 `rangular_mpi` 相同的基组、进程数和临时目录布局，并在永久 I/O 目录提供
-`isodata`、状态的描述符文件对及 `name.initial.wfn`。程序将 `name.wfn`、SCF 摘要和
+`nucleus.nml`、状态的描述符文件对及 `name.initial.wfn`。程序将 `name.wfn`、SCF 摘要和
 OL/EOL 计算的 `name.mix` 写入永久 I/O 目录，SCF 日志写入启动目录。
 
 [角系数程序](../spin-angular_mpi/README.md) · [MPI 诊断](../../../docs/implemented/design-0021-rmcdhf-mpi-diagnostics.md)

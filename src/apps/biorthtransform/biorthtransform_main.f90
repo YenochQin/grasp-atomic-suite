@@ -4,6 +4,7 @@
 program biorthtransform_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit, real64
+    use nucleus_data_format, only: nucleus_data_filename
     use grasp_parameters,   only: max_orbitals, max_radial_points
     use calculation_input_defaults,       only: nondefault_options_flag, angular_output_dump_flag
     use biorthogonal_subshell_layout,         only: max_biorthogonal_kappa_groups, kappa_group_count, &
@@ -18,7 +19,7 @@ program biorthtransform_main
     use yes_no_input, only: read_yes_no
     use machine_constants, only: initialize_machine_constants
     use physical_constants, only: initialize_physical_constants
-    use isotope_data_input, only: read_isotope_data
+    use nucleus_data_input, only: read_nucleus_data
 
     ! Procedure interfaces
     use configure_radial_grid_interface, only: configure_radial_grid
@@ -56,13 +57,13 @@ program biorthtransform_main
     real(real64) :: cfshl(max_biorthogonal_kappa_groups*max_biorthogonal_kappa_groups)
     logical :: yes
     character(state_name_length+1) :: name(2)
-    character(len=128) :: isotope_file_path
+    character(len=128) :: nucleus_file_path
 
     type(biorthogonal_pair) :: pair
     character(64) :: basis_ids(2)
 
     call begin_run_timer (start_clock_count, "BIORTHTRANSFORM", banner=biorthtransform_banner)
-    isotope_file_path = "isodata"
+    nucleus_file_path = nucleus_data_filename
     ! Debug flags
     global_trace_level = 0
     local_trace_level = 0
@@ -70,7 +71,7 @@ program biorthtransform_main
     write(*,*) "This program transforms the initial and final wave"
     write(*,*) "functions so that standard tensor albegra can be"
     write(*,*) "used in evaluation of the transition parameters"
-    write(*,*) "Input files:  isodata, name1_desc.parquet, name1.wfn, name1.mix/name1.cimix"
+    write(*,*) "Input files:  nucleus.nml, name1_desc.parquet, name1.wfn, name1.mix/name1.cimix"
     write(*,*) "              name2_desc.parquet, name2.wfn, name2.mix/name2.cimix         "
     print*,"              name1.biorth.angular.cache, name2.biorth.angular.cache (optional angular files)"
     write(*,*) "Output: biorth/<initial>/<final>/<mcdhf|ci>/ (two orbitals, two mixing files, manifest)"
@@ -106,8 +107,8 @@ program biorthtransform_main
     call initialize_machine_constants
     ! Initialize physical constants.
     call initialize_physical_constants
-    ! Read the nuclear parameters from isodata.
-    call read_isotope_data (isotope_file_path)
+    ! Read the nuclear parameters from nucleus.nml.
+    call read_nucleus_data (nucleus_file_path)
     ! Choose the radial grid parameters.
     call configure_radial_grid
     ! Build the radial grid.

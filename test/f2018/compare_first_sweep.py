@@ -23,21 +23,21 @@ from mixing_stream import read_stream
 from native_fixture import descriptors
 from compare_rwfn import read_radial_stream, read_record
 
-ISODATA = (
-    "Atomic number:\n10\nMass number (integer) :\n20\n"
-    "Fermi distribution parameter a:\n0.52338755531043146\n"
-    "Fermi distribution parameter c:\n3.0\nMass of nucleus (in amu):\n0\n"
-    "Nuclear spin:\n0\nNuclear dipole moment:\n0\nNuclear quadrupole moment:\n0\n"
+NUCLEUS = (
+    "&isodata\n    nuclear_charge = 10\n    nuclear_mass_number = 20\n"
+    "    fermi_diffuseness_fm = 0.52338755531043146\n    fermi_half_density_radius_fm = 3.0\n"
+    "    nuclear_mass_u = 0\n    nuclear_spin = 0\n"
+    "    nuclear_magnetic_dipole_moment = 0\n    nuclear_electric_quadrupole_moment = 0\n/\n"
 )
 CSF = "Core subshells:\n\nPeel subshells:\n  1s\nCSF(s):\n  1s ( 2)\n\n         0+\n"
 BINARY_FILES = {"sweep.initial.wfn", "sweep.wfn", "sweep.mix", "mcp.30", "mcp.31", "mcp.32", "mcp.33"}
 NATIVE_TEXT_FILES = {"sweep.rangular.log", "sweep.rmcdhf.log", "sweep.rmcdhf.summary"}
-INPUT_FILES = ("isodata", "sweep_header.toml", "sweep_desc.parquet")
+INPUT_FILES = ("nucleus.nml", "sweep_header.toml", "sweep_desc.parquet")
 MCP_RECORD_SIZES = {
-    "mcp.30": [12, 4, 8, 15, 12, 12, 11, 4, 8],
-    "mcp.31": [15, 12, 12, 15, 8],
-    "mcp.32": [15, 12, 12, 15, 8],
-    "mcp.33": [15, 12, 12, 15, 8],
+    "mcp.30": [12, 4, 8, 15, 80, 12, 11, 4, 8],
+    "mcp.31": [15, 80, 12, 15, 8],
+    "mcp.32": [15, 80, 12, 15, 8],
+    "mcp.33": [15, 80, 12, 15, 8],
 }
 THREADS = {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_DYNAMIC": "FALSE"}
 # Only these anchored, complete metadata records may differ. Scientific lines,
@@ -115,7 +115,7 @@ def run(binary: Path, program: str, stdin: str, work: Path) -> dict[str, object]
     if result.returncode:
         raise RuntimeError(f"{binary.name} exited {result.returncode}: {work}")
     combined = result.stdout + result.stderr
-    if f"{program.upper()}: Execution complete." not in combined:
+    if not any(f"{name}: Execution complete." in combined for name in (program.upper(), binary.name)):
         raise ValueError(f"{binary.name}: missing completion marker")
     if program == "rmcdhf":
         if re.findall(r"Iteration number\s+(\d+)", combined) != ["1"]:
@@ -135,18 +135,22 @@ def check_binary_files(work: Path) -> dict[str, Path]:
     else:
         raise ValueError(f"Incomplete/unexpected spin-angular file set: {sorted(actual)}")
     paths = {name: channel_paths.get(name, work / name) for name in BINARY_FILES}
+    basis_id = sha256((work / "sweep_desc.parquet").read_bytes()).encode("ascii")
     for name in BINARY_FILES:
         path = paths[name]
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"Missing/empty required output: {name}")
-        records = []
-        if name.startswith("mcp."):
-            endian = "<"
+        if name in MCP_RECORD_SIZES:
+            records = []
             with path.open("rb") as stream:
-                while (record := read_record(stream, endian)) is not None:
+                while (record := read_record(stream, "<")) is not None:
                     records.append(record)
-        if name in MCP_RECORD_SIZES and [len(record) for record in records] != MCP_RECORD_SIZES[name]:
-            raise ValueError(f"Incomplete/unexpected MCP records for the frozen single-CSF fixture: {name}")
+            if [len(record) for record in records] != MCP_RECORD_SIZES[name]:
+                raise ValueError(f"Incomplete/unexpected MCP records for the frozen single-CSF fixture: {name}")
+            channel = int(name.removeprefix("mcp."))
+            identity_record = records[4 if channel == 30 else 1]
+            if struct.unpack("<4i64s", identity_record) != (2, 1, 1, channel, basis_id):
+                raise ValueError(f"Incorrect MCP basis identity for the frozen single-CSF fixture: {name}")
         if path.suffix == ".wfn":
             orbitals = read_radial_stream(path)
             if set(orbitals) != {(1, -1)}:
@@ -166,7 +170,7 @@ def check_binary_files(work: Path) -> dict[str, Path]:
 
 def prepare_inputs(work: Path) -> dict[str, str]:
     work.mkdir()
-    (work / "isodata").write_text(ISODATA)
+    (work / "nucleus.nml").write_text(NUCLEUS)
     source = work / "sweep.c"
     source.write_text(CSF)
     descriptors(source)

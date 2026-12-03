@@ -82,7 +82,7 @@ def radial(
 
 def fixture(work: Path, case: str) -> None:
     work.mkdir()
-    (work / "isodata").write_text(ISOTOPE)
+    (work / "nucleus.nml").write_text(ISOTOPE)
     a, b = WEAK if case == "weak" else (1.0, 0.0)
     energy = -0.3125 if case == "half-gap" else -0.5
     odd_energy = {"half-gap": -0.1275, "degenerate": -0.125, "small-gap": -0.125 - SMALL_GAP}.get(case, -0.13)
@@ -405,7 +405,7 @@ def regression(root: Path, binary: Path, launcher: list[str]) -> None:
 
 def higher_multipoles(work: Path, binary: Path, launcher: list[str]) -> None:
     work.mkdir()
-    (work / "isodata").write_text(ISOTOPE)
+    (work / "nucleus.nml").write_text(ISOTOPE)
     csf = work / "atom.c"
     csf.write_text(
         "Core subshells:\n\nPeel subshells:\n  1s   2p   4f\nCSF(s):\n"
@@ -476,7 +476,7 @@ def nickel(work: Path, binary: Path, launcher: list[str]) -> None:
     data = Path(__file__).resolve().parents[1] / "data"
     state = "nickel-transition_state"
     for source, target in (
-        ("isodata", "isodata"),
+        ("nucleus.nml", "nucleus.nml"),
         ("test.wfn", f"{state}.wfn"),
         ("test.mix", f"{state}.mix"),
         ("test.lsj.lbl", f"{state}.mcdhf.lsj.labels"),

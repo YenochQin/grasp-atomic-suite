@@ -67,7 +67,7 @@ contains
             case ("--help")
                 print "(A)", "Usage: wfn-estimator [--header FILE.toml]"
                 print "(A)", "Prepare initial radial orbitals for MCDHF."
-                print "(A)", "Uses isodata and NAME_header.toml for the selected state."
+                print "(A)", "Uses nucleus.nml and NAME_header.toml for the selected state."
                 print "(A)", "Use --header to select a different TOML header."
                 print "(A)", "Choose how to initialize each orbital. Output: NAME.initial.wfn."
                 stop

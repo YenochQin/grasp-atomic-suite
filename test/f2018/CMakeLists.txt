@@ -14,11 +14,21 @@ add_executable(test.f2018_ci-solver_breit_cutoff rci_breit_cutoff.f90 $<TARGET_O
 target_link_libraries_Fortran(test.f2018_ci-solver_breit_cutoff PRIVATE breit_angular_support core grasp_shared)
 add_test(NAME f2018_ci-solver_breit_cutoff COMMAND test.f2018_ci-solver_breit_cutoff)
 if(Python3_Interpreter_FOUND)
-    add_executable(test.f2018_isodata_input isodata_probe.f90)
-    target_link_libraries_Fortran(test.f2018_isodata_input PRIVATE core grasp_shared)
-    add_test(NAME f2018_isodata_input COMMAND ${Python3_EXECUTABLE}
-        ${CMAKE_CURRENT_SOURCE_DIR}/check_isodata_input.py $<TARGET_FILE:test.f2018_isodata_input> ${PROJECT_SOURCE_DIR}/data/isodata)
-    set_tests_properties(f2018_isodata_input PROPERTIES TIMEOUT 30)
+    add_executable(test.f2018_nucleus_data_input nucleus_data_probe.f90)
+    target_link_libraries_Fortran(test.f2018_nucleus_data_input PRIVATE core grasp_shared)
+    add_test(NAME f2018_nucleus_data_input COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/check_nucleus_data_input.py ${PROJECT_SOURCE_DIR}/data/nucleus.nml
+        serial $<TARGET_FILE:test.f2018_nucleus_data_input> $<TARGET_FILE:nucleus>)
+    set_tests_properties(f2018_nucleus_data_input PROPERTIES TIMEOUT 30)
+    if(TARGET grasp_mpi AND MPIEXEC_EXECUTABLE)
+        add_executable(test.f2018_nucleus_data_input_mpi nucleus_data_mpi_probe.f90)
+        target_link_libraries_Fortran(test.f2018_nucleus_data_input_mpi PRIVATE grasp_mpi core grasp_shared)
+        add_test(NAME f2018_nucleus_data_input_mpi COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/check_nucleus_data_input.py ${PROJECT_SOURCE_DIR}/data/nucleus.nml
+            mpi ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 2 ${MPIEXEC_PREFLAGS}
+            $<TARGET_FILE:test.f2018_nucleus_data_input_mpi> ${MPIEXEC_POSTFLAGS})
+        set_tests_properties(f2018_nucleus_data_input_mpi PROPERTIES TIMEOUT 45 PROCESSORS 2)
+    endif()
 
     add_executable(test.f2018_breit_radial breit_radial_contracts.F90)
     target_link_libraries_Fortran(test.f2018_breit_radial PRIVATE breit_angular_support core grasp_shared)

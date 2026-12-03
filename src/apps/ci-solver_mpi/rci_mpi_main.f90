@@ -2,6 +2,7 @@
 program rci_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_file_units, only: calculation_log_unit
     use calculation_input_defaults, only: nondefault_options_flag
     use rci_prerun_settings, only: prerun_stage
@@ -59,7 +60,7 @@ program rci_mpi_main
     logical :: is_restart
     character(state_name_length+1) :: state_name
     character(len=128) :: startup_directory, scratch_directory, permanent_directory
-    character(:), allocatable :: name, isotope_file_path, orbital_path, descriptor_file_path
+    character(:), allocatable :: name, nucleus_file_path, orbital_path, descriptor_file_path
     character(len=8) :: block_labels(maximum_input_symmetry_blocks)
     ! Initialize MPI and set up the I/O and scratch directories.
 
@@ -89,7 +90,7 @@ program rci_mpi_main
     ! Read the state name used to resolve the input and output paths.
 
     name = ""
-    isotope_file_path = ""
+    nucleus_file_path = ""
     orbital_path = ""
     descriptor_file_path = ""
     call read_mpi_state_name(state_name)
@@ -103,7 +104,7 @@ program rci_mpi_main
         open(newunit=calculation_log_unit,file=trim(state_name)//ci_solver_log_suffix,status="unknown")
         write(calculation_log_unit,"(a)") "y            ! Default settings"
         write(calculation_log_unit,"(a)") trim(state_name)
-        isotope_file_path = trim(permanent_directory)//"/isodata"
+        nucleus_file_path = trim(permanent_directory)//"/"//nucleus_data_filename
         name = trim(permanent_directory)//"/"//trim(state_name)
         orbital_path = orbital_input_path(name)
         descriptor_file_path = descriptor_input_path(name)
@@ -120,7 +121,7 @@ program rci_mpi_main
         call initialize_physical_constants
         if (mpi_rank == 0)  call open_summary_file (name)
         call open_csf_blocks_mpi (descriptor_file_path, core_subshell_count, block_labels)
-        call connect_ci_restart_file (state_name, isotope_file_path, orbital_path, block_labels, is_restart)
+        call connect_ci_restart_file (state_name, nucleus_file_path, orbital_path, block_labels, is_restart)
         ! Validate the requested eigenpairs before writing mixing and restart records.
         call open_mixing_output_mpi (name, block_labels)
         if (.not. is_restart) call write_ci_restart_header()

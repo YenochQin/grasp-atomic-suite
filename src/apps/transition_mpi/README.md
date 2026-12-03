@@ -3,7 +3,7 @@
 `transition_mpi` 将角系数和跃迁振幅计算分配给多个 MPI 进程，给出电、磁多极跃迁的
 能量、跃迁率、振子强度和线强度。
 
-程序读取 `isodata`、初态和末态的描述符文件对，以及 `biorth/<初态>/<末态>/<mcdhf|ci>/` 中的两侧轨道和混合流。同态时直接读取原始 `.wfn` 与 `.mix` 或 `.cimix`。
+程序读取 `nucleus.nml`、初态和末态的描述符文件对，以及 `biorth/<初态>/<末态>/<mcdhf|ci>/` 中的两侧轨道和混合流。同态时直接读取原始 `.wfn` 与 `.mix` 或 `.cimix`。
 rank 0 在启动目录生成唯一的跃迁参数文件 `A.B.mcdhf.transition.csv` 或 `A.B.ci.transition.csv`。
 [常规跃迁表格式](../transition/README.md#跃迁-csv) · [路径与校验规则](../../../docs/reviews/evidence-0033-output-file-formats.md#有序态对交接与跃迁报告)
 

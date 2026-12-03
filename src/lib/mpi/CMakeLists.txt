@@ -16,7 +16,7 @@ add_library(grasp_mpi STATIC
     mpi_calculation_state.f90
     mpi_initial_eigenvectors.f90
     mpi_radial_wavefunction_reader.f90
-    mpi_isotope_input.f90
+    mpi_nucleus_input.f90
     mpi_radial_wavefunction_file.f90
     mpi_sparse_matrix_product.f90
     mpi_change_directory.f90

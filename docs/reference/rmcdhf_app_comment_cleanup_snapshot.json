@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "previous_manifest_sha256": "1bd5935929086d46eaa58e0f01a38f6016e07b05493290c17947f3220cd81de3",
-  "note": "Clean up comments in the active MCDHF applications. Fortran statements match the parent commit. The last reviewed entry points precede the startup banners already committed in 6727ace0.",
+  "previous_manifest_sha256": "e49e9b6ff77dc9053643f0cd7024bc6893a823e7bfe54a6e26678b5eada31664",
+  "note": "Clean up obsolete comments, disabled debug fragments, publication entries, and historical bylines in the active MCDHF applications. All Fortran statements match the preceding source.",
   "files": {
     "src/appl/rmcdhf/dampck.f90": {
       "before_suite_sha256": "12e767295aff3235d5597416154cd5b28452d3d05d7e54fc48cfa3ae7b9df94d",
@@ -20,8 +20,8 @@
       "after_suite_sha256": "30f8c5084996e8c9cab7119e1ba25d8d33bb5b46d1c0401293a353ee02081384"
     },
     "src/appl/rmcdhf/getscd.f90": {
-      "before_suite_sha256": "ace6604b532f968a702237640eefa5d15635ba4e091e37d0e2d2f72290815196",
-      "after_suite_sha256": "f57f1e35370c964f8c50523e4acc79ede9af016947d0dbd77e7c43bcbb3056cb"
+      "before_suite_sha256": "8355ce380e995bf15dc897ea094901688cdec377bc7828137d24fd9efe702932",
+      "after_suite_sha256": "823a3ac617a6bbbefbf02ea6c4b0199c33e95e9e2cf0f0ce962c303df7c02ced"
     },
     "src/appl/rmcdhf/hmout.f90": {
       "before_suite_sha256": "bff2b101c17066473df4f45af895b5d90a1f46417cb08bd8d45fe5e8a20ec01b",
@@ -44,8 +44,8 @@
       "after_suite_sha256": "07f9e57a568ef9eb41fc75ee41a5c9d914b3f943541002214f42bd6133fd33c2"
     },
     "src/appl/rmcdhf/rscfvu.f90": {
-      "before_suite_sha256": "dc90957f834c92bc364613089eaa1eac6096775233bdc90e70de923a2fcb7833",
-      "after_suite_sha256": "92dc9162aaf6766e70cebfcea675c7a0e0f59df4658530b470a4e663846e5abc"
+      "before_suite_sha256": "f445485e4223efab22d163cc579f1db8d24b7638a6933853954a79f744fa101d",
+      "after_suite_sha256": "77a52a64076b4edddfc6e426246cc4b9a1f1cdcba159406d4510b4e4da40562d"
     },
     "src/appl/rmcdhf/scf.f90": {
       "before_suite_sha256": "bc83a90fe097e73b773eb2365ac33e1c37b7c7195999eda2ca054458504fc1fd",
@@ -100,8 +100,8 @@
       "after_suite_sha256": "931e92f4b996642bfe6456c1416cc79414d45ab034e948c46295f69fbb77407b"
     },
     "src/appl/rmcdhf_mpi/getscdmpi.f90": {
-      "before_suite_sha256": "f3615f3efbb078550ceb89b9ba7e74642073867afd3748d1c9f9a8450ac81f44",
-      "after_suite_sha256": "ca09f46129d1f9132706921de4c6661e4bce63b29f7a4dd8bae9f0201507a4a9"
+      "before_suite_sha256": "5ef7b7a7e53c5399517f9157c32b7117862b253fe871017832398c0786418987",
+      "after_suite_sha256": "5f1d9c4cda051650ebb1a9e2fb270344f2484352a026b4b9ca23d5cdd6f43b6d"
     },
     "src/appl/rmcdhf_mpi/hmoutmpi.f90": {
       "before_suite_sha256": "0faa591419e58700d6adeb9f9ccec67a2bc56b8b7f549bae8797b095ed21bbbd",
@@ -124,8 +124,8 @@
       "after_suite_sha256": "ac1708cd0bc212104485b8a8c24e4623dfd35441e8490d20c336729d7d3218d3"
     },
     "src/appl/rmcdhf_mpi/rscfmpivu.f90": {
-      "before_suite_sha256": "942f32357702bc7a5f7334289376d30fd6550895b61678cb94d5b33fbd01a845",
-      "after_suite_sha256": "df55dbe5f0d2a039f80d03b4c7fb31566c389ca95e6b0003e0951efc63713534"
+      "before_suite_sha256": "cec1567473323166137cf800716f82ce9a5b2f860999fd143b250bb85d8f7383",
+      "after_suite_sha256": "2eff51eceb1d4dce7daf3d6f60050cd0468adc339f61ce38b78c76b755ad79bd"
     },
     "src/appl/rmcdhf_mpi/scfmpi.f90": {
       "before_suite_sha256": "f52372c69d5c8bc56c3f9b58f967eca9159561ce93a8b61c6156e6dc5401964c",

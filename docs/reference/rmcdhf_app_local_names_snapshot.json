@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "purpose": "Record scoped semantic names for the retained serial and MPI MCDHF applications and pin their imported source changes.",
-  "previous_manifest_sha256": "2b7c39925d058c51b5b65c03bdb189b1db3076067e582ab4a6532b1b32509323",
-  "source_revision": "47c5cb924095c677667b88b1fb926a812f481c25 + scoped variable naming",
+  "previous_manifest_sha256": "f6cbfaf53fe41de43e3dff999748e05c2b861981b21b222212a0cb9016d87d76",
+  "source_revision": "14face69e56d4ee6e16e82ed6e2f49cbb63fdcf8 + working tree",
   "counts": {
     "files": 48,
     "original_entities": 899,
@@ -30,8 +30,8 @@
       "after_suite_sha256": "0c4249ff5a078c4fd2e931a58e7090730a1c527460a3b861e24c1ce0685cb71a"
     },
     "src/appl/rmcdhf/getscd.f90": {
-      "before_suite_sha256": "f57f1e35370c964f8c50523e4acc79ede9af016947d0dbd77e7c43bcbb3056cb",
-      "after_suite_sha256": "ff1a2d1d9a99e57ad3dacc25a59e5ff939d65bcc0de7e8dfc9bae40dbe3ba82a"
+      "before_suite_sha256": "823a3ac617a6bbbefbf02ea6c4b0199c33e95e9e2cf0f0ce962c303df7c02ced",
+      "after_suite_sha256": "69fd4bc066849313f8718a7d43a1bbf9c67126c327b114430099f6193e30c8f9"
     },
     "src/appl/rmcdhf/improv.f90": {
       "before_suite_sha256": "4a1b6e37f8b5618c3a6fb8b309b4cbce364088787b052b8e70b8207e175631a1",
@@ -46,8 +46,8 @@
       "after_suite_sha256": "18f3c7d22639b3cacb1476214efe69aa9ad06d421c9e9819508d3447e0cf9b3c"
     },
     "src/appl/rmcdhf/rscfvu.f90": {
-      "before_suite_sha256": "92dc9162aaf6766e70cebfcea675c7a0e0f59df4658530b470a4e663846e5abc",
-      "after_suite_sha256": "46694ee8d4ffa7efa8467dd738650b8e212e37f800f0b169fe68ddea94b7f76b"
+      "before_suite_sha256": "77a52a64076b4edddfc6e426246cc4b9a1f1cdcba159406d4510b4e4da40562d",
+      "after_suite_sha256": "3f20934bb6e12470888d65e675f0a2170379726ee617b8ae17220e08eabb2eb7"
     },
     "src/appl/rmcdhf/setcof.f90": {
       "before_suite_sha256": "3b3427f0248cded2f4de05f4a40b8f74d26479f72d11b51576a9ca611de85fa4",
@@ -102,8 +102,8 @@
       "after_suite_sha256": "e954d92942be725ddc512a8ebabb09eca7deb724fcc948dda2292927fef6f8b9"
     },
     "src/appl/rmcdhf_mpi/getscdmpi.f90": {
-      "before_suite_sha256": "ca09f46129d1f9132706921de4c6661e4bce63b29f7a4dd8bae9f0201507a4a9",
-      "after_suite_sha256": "4d9d9e689b749a8c9795ea1754126eb50cefd25f0c16ffeb4c3ac13f58cc1363"
+      "before_suite_sha256": "5f1d9c4cda051650ebb1a9e2fb270344f2484352a026b4b9ca23d5cdd6f43b6d",
+      "after_suite_sha256": "396d6745fbd108d5f273cde992ad6f3905c694895abf200ed77bfbad378ad306"
     },
     "src/appl/rmcdhf_mpi/improvmpi.f90": {
       "before_suite_sha256": "edd633ea1ff792e3e9fca3c348d2423c0bc8cb638c477ee95469a67712da6c7a",
@@ -118,8 +118,8 @@
       "after_suite_sha256": "0b24751cea7c9c48f50a72fca4dc5e274cdd08f4efdaea42432020f612dda71d"
     },
     "src/appl/rmcdhf_mpi/rscfmpivu.f90": {
-      "before_suite_sha256": "df55dbe5f0d2a039f80d03b4c7fb31566c389ca95e6b0003e0951efc63713534",
-      "after_suite_sha256": "ae828388a29b60e9d2fb29e27f6c24ce695c692c8bc38cafe41aaf12b56678f7"
+      "before_suite_sha256": "2eff51eceb1d4dce7daf3d6f60050cd0468adc339f61ce38b78c76b755ad79bd",
+      "after_suite_sha256": "18eaf8b44c9eb2a7bd6db3db488eab43b2d7e5e98044fddc33dd479ffd16a844"
     },
     "src/appl/rmcdhf_mpi/setcof.f90": {
       "before_suite_sha256": "31b6fbc0b6b90b7bbdd31ca0a3e6fd0465aaacb7667d657c4246b46fb60d4151",
@@ -583,7 +583,7 @@
     },
     "src/apps/mcdhf/read_scf_options.f90": {
       "target": "mcdhf",
-      "source_sha256": "ff1a2d1d9a99e57ad3dacc25a59e5ff939d65bcc0de7e8dfc9bae40dbe3ba82a",
+      "source_sha256": "69fd4bc066849313f8718a7d43a1bbf9c67126c327b114430099f6193e30c8f9",
       "scopes": {
         "read_scf_options": {
           "meaning": "Input selections, yes/no responses, radial-method codes, orbital lists and mixing/orthogonality settings.",
@@ -602,7 +602,7 @@
           },
           "retained": [
             "extended_optimal_level",
-            "isotope_file_path",
+            "nucleus_file_path",
             "radial_file_path",
             "block_labels",
             "routine_name",
@@ -834,7 +834,7 @@
     },
     "src/apps/mcdhf/rmcdhf_main.f90": {
       "target": "mcdhf",
-      "source_sha256": "46694ee8d4ffa7efa8467dd738650b8e212e37f800f0b169fe68ddea94b7f76b",
+      "source_sha256": "3f20934bb6e12470888d65e675f0a2170379726ee617b8ae17220e08eabb2eb7",
       "scopes": {
         "rmcdhf_main": {
           "meaning": "State label and paths, default/extended-optimal-level settings and timer start in ticks.",
@@ -1452,7 +1452,7 @@
     },
     "src/apps/mcdhf_mpi/read_scf_options_mpi.f90": {
       "target": "mcdhf_mpi",
-      "source_sha256": "4d9d9e689b749a8c9795ea1754126eb50cefd25f0c16ffeb4c3ac13f58cc1363",
+      "source_sha256": "396d6745fbd108d5f273cde992ad6f3905c694895abf200ed77bfbad378ad306",
       "scopes": {
         "read_scf_options_mpi": {
           "meaning": "Input selections, yes/no responses, radial-method codes, orbital lists and mixing/orthogonality settings in MPI.",
@@ -1471,7 +1471,7 @@
           },
           "retained": [
             "extended_optimal_level",
-            "isotope_file_path",
+            "nucleus_file_path",
             "radial_file_path",
             "block_labels",
             "routine_name",
@@ -1878,7 +1878,7 @@
     },
     "src/apps/mcdhf_mpi/rmcdhf_mpi_main.f90": {
       "target": "mcdhf_mpi",
-      "source_sha256": "ae828388a29b60e9d2fb29e27f6c24ce695c692c8bc38cafe41aaf12b56678f7",
+      "source_sha256": "18eaf8b44c9eb2a7bd6db3db488eab43b2d7e5e98044fddc33dd479ffd16a844",
       "scopes": {
         "rmcdhf_mpi_main": {
           "meaning": "State label, directory and data paths, root settings and timer start in ticks.",
@@ -1898,7 +1898,7 @@
             "serial_io_directory",
             "rank_scratch_root",
             "csf_descriptor_path",
-            "isotope_file_path",
+            "nucleus_file_path",
             "initial_radial_file_path",
             "mixing_output_path",
             "radial_output_path"

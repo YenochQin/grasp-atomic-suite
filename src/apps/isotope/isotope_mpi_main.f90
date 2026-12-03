@@ -2,6 +2,7 @@
 program isotope_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, real64
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
     use debug_output_settings,         only: matrix_element_screening_cutoff
@@ -22,6 +23,7 @@ program isotope_mpi_main
 
     ! Module dependencies
     use mpi_csf_basis_input, only: load_csf_basis_mpi
+    use mpi_nucleus_input, only: read_mpi_nucleus_data
 
     ! Procedure interfaces
     use read_mixing_blocks_interface, only: read_mixing_blocks
@@ -46,7 +48,7 @@ program isotope_mpi_main
 
     call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
         "ISOTOPE_MPI", "This is the MPI RIS program", &
-        "isodata, descriptor Parquet/header, name.mix/name.cimix, name.wfn", &
+        "nucleus.nml, descriptor Parquet/header, name.mix/name.cimix, name.wfn", &
         "name.mcdhf.isotope-shift or name.ci.isotope-shift", .true., banner=isotope_shift_banner)
 
     name = " "
@@ -105,6 +107,7 @@ program isotope_mpi_main
     call initialize_machine_constants
     call initialize_physical_constants
     call load_csf_basis_mpi(name,unused_core_subshell_count)
+    call read_mpi_nucleus_data(nucleus_data_filename)
     call prepare_isotope_calculation(name)
     call read_mixing_blocks(name,mixing_file_kind,abort_input_mpi)
     if (mpi_rank == 0) call open_summary_file(name,mixing_file_kind)

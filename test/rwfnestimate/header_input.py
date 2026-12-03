@@ -41,7 +41,7 @@ class HeaderInput(unittest.TestCase):
         self.counter += 1
         directory = self.root / str(self.counter)
         directory.mkdir()
-        shutil.copyfile(FIXTURES / "Ni.isodata", directory / "isodata")
+        shutil.copyfile(FIXTURES / "Ni.nucleus.nml", directory / "nucleus.nml")
         command = [str(BINARY)]
         original = None
         if toml is not None:

@@ -7,7 +7,7 @@ module read_scf_options_mpi_interface
     public :: read_scf_options_mpi
 contains
 
-    subroutine read_scf_options_mpi(extended_optimal_level, block_labels, isotope_file_path, radial_file_path)
+    subroutine read_scf_options_mpi(extended_optimal_level, block_labels, nucleus_file_path, radial_file_path)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: input_unit
         use calculation_file_units, only: calculation_log_unit
@@ -32,7 +32,7 @@ contains
         use scf_iteration_state, only: orbital_self_consistency_errors, radial_solution_methods
         use radial_wavefunctions, only: max_orbitals
         use yes_no_input, only: read_yes_no
-        use mpi_isotope_input, only: read_mpi_isotope_data
+        use mpi_nucleus_input, only: read_mpi_nucleus_data
         use radial_stencil_weights, only: initialize_radial_stencil_weights
         use radial_grid_setup, only: initialize_radial_grid
         use nuclear_coulomb_potential, only: calculate_nuclear_coulomb_potential
@@ -48,7 +48,7 @@ contains
 
         ! Arguments
         logical, intent(out) :: extended_optimal_level
-        character  :: isotope_file_path*(*)
+        character  :: nucleus_file_path*(*)
         character  :: radial_file_path*(*)
         character  :: block_labels(*)*8
 
@@ -63,11 +63,10 @@ contains
         real(real64) :: requested_orbital_damping, requested_mixing_damping
         logical :: setting_answer
         character :: orbital_label_line*80, number_text*20
-        ! Read the nuclear parameters from isodata.
-        call read_mpi_isotope_data (isotope_file_path)
+        ! Read the nuclear parameters from nucleus.nml.
+        call read_mpi_nucleus_data (nucleus_file_path)
         ! Set default speed of light and grid parameters
         speed_of_light_au = vacuum_speed_of_light_au
-        ! DEFAULT IS SET ABOVE IN SETISO (from isodata), JG (Lund, 2013)
         if (nuclear_model_parameter_count == 0) then
             radial_grid_scale = exp((-65.0_real64/16.0_real64))/nuclear_charge
             transformed_grid_step = 0.5_real64**4

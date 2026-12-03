@@ -203,7 +203,7 @@ contains
         integer, intent(in) :: retained_csf_mask(:), levels(max_symmetry_blocks,max_selected_levels)
 
         ! Local declarations
-        integer :: threads, batch_size, first, last, row, ls, lev, level, status
+        integer :: threads, batch_size, first, last, row, ls_csf_index, lev, level, status
         integer, allocatable :: selected(:)
         real(real64), allocatable :: rows(:,:), cumulative(:)
         logical, allocatable :: active(:)
@@ -241,24 +241,24 @@ contains
             last = min(first+batch_size-1,asf_set_ls%csf_set_ls%ls_csf_count)
 !$omp parallel do default(none) schedule(dynamic,1) &
 !$omp shared(first,last,parity_reference_position,retained_csf_mask,selected,first_csf_index,last_csf_index,rows, &
-!$omp& active) private(row,ls)
-            do ls = first, last
-                row = ls-first+1
-                call transform_ls_row(ls,parity_reference_position,retained_csf_mask,selected,first_csf_index,last_csf_index, &
-                    rows(:,row),active(row))
+!$omp& active) private(row,ls_csf_index)
+            do ls_csf_index = first, last
+                row = ls_csf_index-first+1
+                call transform_ls_row(ls_csf_index,parity_reference_position,retained_csf_mask,selected, &
+                    first_csf_index,last_csf_index,rows(:,row),active(row))
             end do
 !$omp end parallel do
 
             ! Reproduce the scalar accumulation, strict comparison and first
             ! stopping row exactly; speculative later rows are never committed.
-            do ls = first, last
-                if (mod(ls,2000) == 0) print *, "LS_number=",ls
-                row = ls-first+1
+            do ls_csf_index = first, last
+                if (mod(ls_csf_index,2000) == 0) write (*,"(A,I0)") "  ls_csf_index = ",ls_csf_index
+                row = ls_csf_index-first+1
                 if (.not. active(row)) cycle
                 do lev = 1,selected_level_count
                     level = selected(lev)
                     cumulative(lev) = rows(lev,row)*rows(lev,row)+cumulative(lev)
-                    asf_set_ls%asf(level)%eigenvector(ls) = rows(lev,row)
+                    asf_set_ls%asf(level)%eigenvector(ls_csf_index) = rows(lev,row)
                     asf_set_ls%asf(level)%level_no = active_level_indices(level)
                 end do
                 if (limit_omitted_weight == 1) then
@@ -336,7 +336,7 @@ contains
         integer, intent(in) :: first_csf_index, last_csf_index
         integer, intent(in) :: retained_csf_mask(:)
         integer, intent(in) :: levels(max_symmetry_blocks, max_selected_levels)
-        integer      :: jj_number, lev, level, ls_number, ijj, ils
+        integer      :: jj_number, lev, level, ls_csf_index, ijj, ils
         integer      :: weight_target_reached, cache_status
         real(real64) :: wa_transformation
         real(real64) :: ls_amplitudes(max_selected_levels)
@@ -346,31 +346,30 @@ contains
         csf_count_int64 = csf_count
         if (transformation_output_mode /= 0) call check_transformation_block(transformation_output_mode, &
             symmetry_block_index, retained_csf_mask(first_csf_index:last_csf_index))
-        do ls_number = 1, asf_set_ls%csf_set_ls%ls_csf_count
-            if(((ls_number/2000)*2000) == ls_number)                      &
-                print*, "LS_number=",ls_number
-            if ((asf_set_ls%csf_set_ls%csf(ls_number)%parity == "+"       &
+        do ls_csf_index = 1, asf_set_ls%csf_set_ls%ls_csf_count
+            if (mod(ls_csf_index,2000) == 0) write (*,"(A,I0)") "  ls_csf_index = ",ls_csf_index
+            if ((asf_set_ls%csf_set_ls%csf(ls_csf_index)%parity == "+"       &
                 ! CYC-2023 Corrections, perform transfermation for both even and odd
                 ! states
                 ! .and.  ISPAR(iw1) == 1)  .or.                              &
                 .and.  csf_parity_code(first_csf_index+parity_reference_position-1) == 1)  .or.                     &
-                (asf_set_ls%csf_set_ls%csf(ls_number)%parity  == "-"       &
+                (asf_set_ls%csf_set_ls%csf(ls_csf_index)%parity  == "-"       &
                 ! .and.  ISPAR(iw1) == -1)) then
                 .and.  csf_parity_code(first_csf_index+parity_reference_position-1) == -1)) then
                 ! CYC-2023 end
                 ls_amplitudes = zero
                 do jj_number = first_csf_index, last_csf_index
                     if(retained_csf_mask(jj_number) == 1 .and.                        &
-                        (asf_set_ls%csf_set_ls%csf(ls_number)%two_j ==       &
+                        (asf_set_ls%csf_set_ls%csf(ls_csf_index)%two_j ==       &
                         csf_total_j_code(jj_number)-1)) then
                         if(transformation_output_mode <= 1)                                       &
-                            wa_transformation = ls_jj_csf_overlap(jj_number,ls_number)
+                            wa_transformation = ls_jj_csf_overlap(jj_number,ls_csf_index)
                         if(transformation_output_mode == 1) write(transformation_unit)                             &
-                            jj_number-first_csf_index+1,ls_number,wa_transformation
+                            jj_number-first_csf_index+1,ls_csf_index,wa_transformation
                         if(transformation_output_mode == 2) then
                             read(transformation_unit, iostat=cache_status) ijj, ils, wa_transformation
                             if (cache_status /= 0) error stop "Incomplete JJ2LSJ transformation cache"
-                            if (ijj /= jj_number-first_csf_index+1 .or. ils /= ls_number) &
+                            if (ijj /= jj_number-first_csf_index+1 .or. ils /= ls_csf_index) &
                                 error stop "Unexpected coefficient indices in JJ2LSJ transformation cache"
                         end if
                         do lev = 1,selected_level_count
@@ -385,7 +384,7 @@ contains
                 do lev = 1,selected_level_count
                     level = levels(symmetry_block_index,lev)
                     cumulative_weights(lev) = ls_amplitudes(lev)*ls_amplitudes(lev) + cumulative_weights(lev)
-                    asf_set_ls%asf(level)%eigenvector(ls_number) = ls_amplitudes(lev)
+                    asf_set_ls%asf(level)%eigenvector(ls_csf_index) = ls_amplitudes(lev)
                     asf_set_ls%asf(level)%level_no = active_level_indices(level)
                     if((cumulative_weights(lev)*100.0_real32+dabs(max_omitted_percent)) <= 100.0_real32) weight_target_reached = 0
                 end do
@@ -1761,7 +1760,7 @@ contains
         integer :: post_lev, post_workers
         real(real64) :: rank_start
         real(real64) :: phase_start, format_start, format_seconds
-        real(real64) :: thresh, wa, wb,ssms,g_j,g_jls, sum_absolute_coefficients
+        real(real64) :: thresh, wa, weight_sum,ssms,g_j,g_jls, sum_absolute_coefficients
         character(len=4)   :: string_cnum
         character(len=164)  :: string_csf_one
         integer      :: number_of_levels(max_symmetry_blocks)
@@ -1832,12 +1831,12 @@ contains
             do  lev = 1, number_of_levels(symmetry_block_index)
                 level = levels(symmetry_block_index,lev)
                 phase_start=profile_time()
-                weights = zero;    iw = 0;    wb = zero
+                weights = zero;    iw = 0;    weight_sum = zero
                 do  i = first_csf_index, last_csf_index
                     if(retained_csf_mask(i) == 1) then
                         level_mixing_offset = (level-1)*csf_count_int64
                         wa = csf_mixing_coefficients(i+level_mixing_offset) * csf_mixing_coefficients(i+level_mixing_offset)
-                        wb = wb + wa
+                        weight_sum = weight_sum + wa
                         do  j = 1,999
                             if (wa > weights(j)) then
                                 weights(j+1:1000) = weights(j:999)
@@ -1898,8 +1897,8 @@ contains
                 print *, " "
                 print *, " Level  J Parity      CSF contributions"
                 print *, " "
-                if (level > 1   .and.   dabs(wb) > 1.0001_real64) then
-                    print *, "level, wb = ",level,wb
+                if (level > 1   .and.   dabs(weight_sum) > 1.0001_real64) then
+                    write (*,"(A,I0,A,G0)") "  level_index = ",level,", jj_weight_sum = ",weight_sum
                     stop "run_ls_coupling_conversion(): program stop A."
                 end if
                 nocsf_min = 5
@@ -1923,7 +1922,7 @@ contains
                 print '(1x,i4,1x,2a4,2x,100(3x,f8.5," of",i7,3x,f8.5," of",i7,3x,f8.5," of",i7,3x,f8.5," of",i7/16x))', &
                     active_level_indices(level),string_cnum(1:string_l),               &
                     asf_set_ls%asf(level)%parity,(weights(j),iw(j),j=1,nocsf_min)
-                print*, "              Total sum over  weight (in jj) is:",wb
+                print*, "              Total sum over  weight (in jj) is:",weight_sum
                 print *, " "
                 print *, "Definition of leading CSF:"
                 print *, " "
@@ -1939,8 +1938,8 @@ contains
                 call profile_emit("jj_stdout",phase_start,symmetry_block_index,level)
                 phase_start=profile_time()
                 sum_nocsf_min = 0
-                weights = zero;  weights2 = zero;  iw = 0;  wb = zero
-                wb=rankings(lev)%norm
+                weights = zero;  weights2 = zero;  iw = 0;  weight_sum = zero
+                weight_sum=rankings(lev)%norm
                 do i=1,asf_set_ls%csf_set_ls%ls_csf_count
                     iw(i)=rankings(lev)%order(i)
                     weights(i)=asf_set_ls%asf(level)%eigenvector(iw(i))
@@ -1949,20 +1948,20 @@ contains
                 call profile_emit("ls_rank_gather",phase_start,symmetry_block_index,level,asf_set_ls%csf_set_ls%ls_csf_count)
                 phase_start=profile_time()
                 if(limit_omitted_weight == 1) then
-                    if (level > 1 .and. (wb*100.0_real32+dabs(max_omitted_percent)) <= 100.0_real32) then
+                    if (level > 1 .and. (weight_sum*100.0_real32+dabs(max_omitted_percent)) <= 100.0_real32) then
                         write (*,"(A,F5.0,A)")   &
                             "Attention!!!  The program not reach the accuracy",max_omitted_percent," %"
-                        print *, "level, sum of weights in LSJ = ",level,wb
+                        print *, "level, sum of weights in LSJ = ",level,weight_sum
                         print *,""
                     end if
                 else
-                    if (level > 1 .and. abs(wb) > 1.001_real64) then
+                    if (level > 1 .and. abs(weight_sum) > 1.001_real64) then
                         print*,"Attention!!!  The sum of weights is bigger then 1.0001"
-                        print *, "level, sum of weights in LSJ = ",level,wb
+                        print *, "level, sum of weights in LSJ = ",level,weight_sum
                     end if
-                    if (level > 1 .and.  abs(wb) < 0.998_real64) then
+                    if (level > 1 .and.  abs(weight_sum) < 0.998_real64) then
                         print*,"Attention!!!  The sum of weights is little then .998"
-                        print *, "level, sum of weights in LSJ = ",level,wb
+                        print *, "level, sum of weights in LSJ = ",level,weight_sum
                     end if
                 end if
                 nocsf_min = nocsf_max;   jj = 0
@@ -1986,7 +1985,7 @@ contains
                     asf_set_ls%asf(level)%level_no,string_cnum(1:string_l), &
                     asf_set_ls%csf_set_ls%csf(iw(1))%parity,                   &
                     (weights2(j),iw(j),j=1,5)
-                print*, "              Total sum over  weight (in LSJ) is:",wb
+                print*, "              Total sum over  weight (in LSJ) is:",weight_sum
                 print *, " "
                 print *, "Definition of leading CSF:"
                 print *, " "
@@ -2016,7 +2015,7 @@ contains
                         write(lsj_label_unit,"(I3,1X,A4,5X,A1,8X,F16.9,5X,F7.3,A)")        &
                             asf_set_ls%asf(level)%level_no,string_cnum(1:string_l),&
                             asf_set_ls%csf_set_ls%csf(iw(1))%parity,               &
-                            asf_set_ls%asf(level)%energy,wb*100,"%"
+                            asf_set_ls%asf(level)%energy,weight_sum*100,"%"
                         string_csf(level) = string_csf_one
                     end if
                     string_length = len_trim(string_csf_one)
@@ -2131,7 +2130,7 @@ contains
             string_nl(i)(3:3) = l1(csf_set_ls%shell(occupation(i))%l)
         end do
         if(counter > 18) then
-            print*, counter
+            write (*,"(A,I0)") "  occupied_peel_shell_count = ",counter
             stop "pack_ls_csf_label: A"
         end if
         do i = 1,counter
@@ -2594,7 +2593,7 @@ contains
             integer :: templmax,templmin,tempsmax,tempsmin,temps,templ
             integer :: l_shell, n
             if(isubc>(asf_set_ls%csf_set_ls%shell_count) .or. isubc<1) then
-                print *, "isubc = ", isubc
+                write (*,"(A,I0)") "  ls_shell_index = ",isubc
                 stop "count_ls_basis_jobs(): program stop A."
             end if
             if(isubc<=asf_set_ls%csf_set_ls%shell_count) then
@@ -2919,9 +2918,9 @@ contains
 
         ! Local constants
         !     The maximum number of levels in the list
-        integer, parameter :: lev_no  = 10000
-        ! The maximum number of mixing coefficients of ASF expension
-        integer, parameter :: vec_no  = 10000
+        integer, parameter :: level_capacity = 10000
+        ! The maximum number of mixing coefficients per ASF expansion
+        integer, parameter :: component_capacity = 10000
 
         ! Local declarations
         character(len=256), pointer :: coupling(:, :)
@@ -2941,21 +2940,21 @@ contains
         real(real64) :: max_comp
         integer      :: io_status, inum, num_lev, i1, i2, i3, i4
         integer      :: ipr, iprf, num_opt, lev_opt, new_j
-        allocate(coupling(vec_no,lev_no))
-        allocate(comp(vec_no,lev_no))
-        allocate(mix(vec_no,lev_no))
-        allocate(str_no(lev_no))
-        allocate(str_j(lev_no))
-        allocate(str_p(lev_no))
-        allocate(tmp_coupling(vec_no))
-        allocate(opt_coupling(lev_no))
-        allocate(energy(lev_no))
-        allocate(pro(lev_no))
-        allocate(tmp_comp(vec_no))
-        allocate(tmp_mix(vec_no))
-        allocate(mas_max(lev_no))
-        allocate(icount(lev_no))
-        allocate(iprgg(lev_no))
+        allocate(coupling(component_capacity,level_capacity))
+        allocate(comp(component_capacity,level_capacity))
+        allocate(mix(component_capacity,level_capacity))
+        allocate(str_no(level_capacity))
+        allocate(str_j(level_capacity))
+        allocate(str_p(level_capacity))
+        allocate(tmp_coupling(component_capacity))
+        allocate(opt_coupling(level_capacity))
+        allocate(energy(level_capacity))
+        allocate(pro(level_capacity))
+        allocate(tmp_comp(component_capacity))
+        allocate(tmp_mix(component_capacity))
+        allocate(mas_max(level_capacity))
+        allocate(icount(level_capacity))
+        allocate(iprgg(level_capacity))
         rewind(lsj_label_unit,iostat=io_status)
         if (io_status /= 0) call fail_input_io(io_status,lsj_label_unit,"assign_unique_lsj_labels: rewind labels")
         read (lsj_label_unit, "(1A53)", iostat=io_status) record
@@ -2969,9 +2968,8 @@ contains
             new_j = 1
             do
                 num_lev = num_lev + 1
-                if(num_lev > lev_no) then
-                    print*, "Please extand the arrays. Now we have Lev_No=",   &
-                        lev_no
+                if(num_lev > level_capacity) then
+                    write (*,"(A,I0)") "  level_capacity = ",level_capacity
                     call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: level capacity exceeded")
                 end if
                 read(lsj_label_unit,"(A)",iostat=io_status) input_record
@@ -2985,9 +2983,8 @@ contains
                 inum = 0
                 do
                     inum = inum + 1
-                    if(inum > vec_no) then
-                        print*, "Please extand the arrays. Now we have Vec_No=", &
-                            vec_no
+                    if(inum > component_capacity) then
+                        write (*,"(A,I0)") "  component_capacity = ",component_capacity
                         call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: component capacity exceeded")
                     end if
                     read(lsj_label_unit,"(A)",iostat=io_status) input_record

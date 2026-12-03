@@ -3,7 +3,7 @@
 `jj2lsj_omp` 将 MCDHF 或 CI 得到的原子态函数从 jj 耦合基变换到 LSJ 耦合基，
 用主要的 LSJ 组分标记能级。
 
-程序读取 `isodata`、`name_desc.parquet`、`name_header.toml` 和 `name.mix` 或 `name.cimix`，
+程序读取 `nucleus.nml`、`name_desc.parquet`、`name_header.toml` 和 `name.mix` 或 `name.cimix`，
 写出可供 `rlevels`、FICAL 和跃迁程序读取的 `name.mcdhf.lsj.labels` 或 `name.ci.lsj.labels`。
 
 ## 可选输出
@@ -41,7 +41,7 @@ CSF 列表供检查变换时构造的 LS 基。Suite 求解器输入使用 jj �
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`jj2lsj_main.f90`](jj2lsj_main.f90) | 初始化计时、物理常数和角动量所需的对数阶乘表，读取 `isodata`，调用 LSJ 转换控制器并输出计时汇总。 |
+| [`jj2lsj_main.f90`](jj2lsj_main.f90) | 初始化计时、物理常数和角动量所需的对数阶乘表，读取 `nucleus.nml`，调用 LSJ 转换控制器并输出计时汇总。 |
 | [`read_mixing_blocks.f90`](read_mixing_blocks.f90) | 验证 `CSF--MIX` 和电子数、CSF 数、块数。混合文件的原始轨道数只用于匹配检查。按块加载根编号、能量及向量并铺入统一 CSF 下标空间，保留经描述符压缩的轨道数。 |
 
 ### 矩阵与角向系数

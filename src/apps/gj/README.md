@@ -3,7 +3,7 @@
 `gj` 和 `gj_mpi` 计算选定原子能级的电子 Landé 因子 `g_J`，并给出电子反常磁矩修正。
 `gj` 为串行程序，`gj_mpi` 将矩阵元计算分配给多个 MPI 进程。
 
-程序读取 `isodata`、`name_desc.parquet`、`name_header.toml`、`name.wfn` 和混合系数文件。
+程序读取 `nucleus.nml`、`name_desc.parquet`、`name_header.toml`、`name.wfn` 和混合系数文件。
 MCDHF 模式读取 `name.mix` 并写出 `name.gj`，CI 模式读取 `name.cimix` 并写出 `name.cigj`。
 读取混合系数时，程序按已加载的 CSF 基组检查电子数、轨道数、CSF 数、块边界、J 和宇称。每块可选择部分根并改变存储顺序，根编号须在块内唯一。
 `gj_mpi` 支持交互输入，也可从命令行接收状态名及 `--nonci` 或 `--ci`。

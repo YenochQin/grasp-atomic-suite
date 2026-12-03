@@ -159,7 +159,7 @@ def two_s_input(work: Path, order: tuple[int, int]) -> None:
         + "".join(f"  {n}s ( 1)\n      1/2\n       1/2+\n" for n in order)
     )
     descriptors(text)
-    (work / "isodata").write_text(ISOTOPE)
+    (work / "nucleus.nml").write_text(ISOTOPE)
     write_radial_stream(work / "test.wfn", GRID, [radial(n, -1) for n in (1, 2)])
     write_stream(
         work / "test.mix",
@@ -224,14 +224,15 @@ def one_electron(work: Path, ris: Path, fical: Path, mpi: list[str]) -> None:
 
 def check_density_fit_grid(work: Path, ris: Path, mpi: list[str]) -> None:
     nickel_input(work)
-    path = work / "isodata"
+    path = work / "nucleus.nml"
     original = path.read_text().splitlines()
     for case, message in (("point", "requires a Fermi nucleus"), ("short", "Too few active radial points")):
         lines = original.copy()
         if case == "point":
-            lines[3] = "0"
+            lines[2] = "    nuclear_mass_number = 0"
         else:
-            lines[5], lines[7] = "0.0001", "0.002"
+            lines[3] = "    fermi_diffuseness_fm = 0.0001"
+            lines[4] = "    fermi_half_density_radius_fm = 0.002"
         path.write_text("\n".join(lines) + "\n")
         run(work, ris, mpi, "y\ntest\nn\ny\nn\n", case, error=message)
         run(work, ris, mpi, "y\ntest\nn\nn\nn\n", case + "-contact")
@@ -290,7 +291,7 @@ def reject_damaged_reports(work: Path, fical: Path) -> None:
 def nickel_input(work: Path) -> None:
     work.mkdir()
     for name in (
-        "isodata",
+        "nucleus.nml",
         "test.wfn",
         "test.mix",
         "test_desc.parquet",

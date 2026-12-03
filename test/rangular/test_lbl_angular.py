@@ -256,7 +256,7 @@ def run(root: Path, binaries: Path, mpiexec: str, numproc_flag: str) -> None:
                 counts(log, 4, 7)
             for suffix in ("_desc.parquet", "_header.toml"):
                 shutil.copyfile(scf / ("lblnew" + suffix), work / ("case" + suffix))
-            shutil.copyfile(pool / "isodata", work / "isodata")
+            shutil.copyfile(pool / "nucleus.nml", work / "nucleus.nml")
             execute(command("wfn-estimator", 0), work, "case\ny\n2\n*\n", name="estimate")
             log = execute(command("mcdhf", ranks), work, ANSWERS, name="scf")
             assert re.findall(r"Iteration number\s+(\d+)", log) == ["1", "2"], log

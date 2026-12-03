@@ -1,6 +1,6 @@
-program isodata_probe
+program nucleus_data_probe
     use, intrinsic :: iso_fortran_env, only: real64
-    use isotope_data_input, only: read_isotope_data
+    use nucleus_data_input, only: read_nucleus_data
     use atomic_calculation_state, only: electron_mass_u, femtometer_to_bohr, nuclear_charge, nuclear_mass_in_electron_masses
     use nuclear_model_parameters_state, only: nuclear_model_parameter_count, nuclear_model_parameters
     use isotope_properties, only: nuclear_spin, nuclear_magnetic_dipole_moment, nuclear_electric_quadrupole_moment
@@ -24,7 +24,7 @@ program isodata_probe
         if (status == 0) error stop "failed to exhaust file descriptors"
     end if
 
-    call read_isotope_data(path)
+    call read_nucleus_data(path)
     write (*, '(i0,7(1x,es24.16e3))') nuclear_model_parameter_count, nuclear_charge, nuclear_mass_in_electron_masses, &
         nuclear_model_parameters, nuclear_spin, nuclear_magnetic_dipole_moment, nuclear_electric_quadrupole_moment
-end program isodata_probe
+end program nucleus_data_probe

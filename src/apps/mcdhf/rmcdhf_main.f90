@@ -2,6 +2,7 @@
 program rmcdhf_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_file_units, only: calculation_log_unit
     use calculation_input_defaults, only: nondefault_options_flag
     use closed_core_subshells, only: closed_core_subshell_count
@@ -53,7 +54,7 @@ program rmcdhf_main
     call read_state_settings("Default settings? (y/n)", use_default_settings)
     calculation_files = files_for_state(state_name)
     call check_orbital_output(calculation_files%orbitals, writing_initial=.false.)
-    write(*,*) "Input files: isodata, ", calculation_files%descriptors, ", ", calculation_files%header, ", ", &
+    write(*,*) "Input files: nucleus.nml, ", calculation_files%descriptors, ", ", calculation_files%header, ", ", &
         & calculation_files%initial_orbitals
     write(*,*) "Output files: ", calculation_files%orbitals, ", ", calculation_files%mixing, ", ", &
         & calculation_files%scf_summary, ", ", calculation_files%scf_log
@@ -89,7 +90,7 @@ program rmcdhf_main
 
     ! Read the SCF controls and prepare the radial orbitals.
 
-    call read_scf_options (extended_optimal_level, block_labels, "isodata", calculation_files%initial_orbitals)
+    call read_scf_options (extended_optimal_level, block_labels, nucleus_data_filename, calculation_files%initial_orbitals)
 
     if (mpi_rank == 0) then
         call write_input_summary

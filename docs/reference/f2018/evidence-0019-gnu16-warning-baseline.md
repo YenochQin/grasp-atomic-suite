@@ -400,7 +400,7 @@
 | [src/lib/core/integer_format_with_context.f90](../../../src/lib/core/integer_format_with_context.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/lib/core/integer_vector_copy.f90](../../../src/lib/core/integer_vector_copy.f90) | 2 | 0 | 0 | 2 | 2 | 2 |
 | [src/lib/core/isotope_data_input.f90](../../../src/lib/core/isotope_data_input.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
-| [src/lib/core/isotope_data_records.f90](../../../src/lib/core/isotope_data_records.f90) | 2 | 0 | 0 | 2 | 2 | 2 |
+| `src/lib/core/isotope_data_records.f90` | 2 | 0 | 0 | 2 | 2 | 2 |
 | [src/lib/core/level_selection_parser.f90](../../../src/lib/core/level_selection_parser.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/lib/core/log_factorial_table.f90](../../../src/lib/core/log_factorial_table.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/lib/core/machine_constants.f90](../../../src/lib/core/machine_constants.f90) | 0 | 0 | 0 | 0 | 0 | 0 |

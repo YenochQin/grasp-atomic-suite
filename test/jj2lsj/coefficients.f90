@@ -10,7 +10,7 @@ program coefficients
     use transition_basis_blocks, only: transition_block_count, transition_csf_counts_by_block
     use log_factorial_table, only: initialize_log_factorial_table
     use physical_constants, only: initialize_physical_constants
-    use isotope_data_input, only: read_isotope_data
+    use nucleus_data_input, only: read_nucleus_data
     use, intrinsic :: iso_fortran_env, only: real64, int64
     implicit none (type, external)
     integer :: coefficient_output_unit
@@ -23,7 +23,7 @@ program coefficients
 
     call initialize_physical_constants
     call initialize_log_factorial_table
-    call read_isotope_data("isodata")
+    call read_nucleus_data("nucleus.nml")
     allocate(levels(max_symmetry_blocks,max_selected_levels))
     call read_ls_conversion_options(threshold,levels,counts,outc,outj,unique,outt)
     allocate(mask(csf_count))

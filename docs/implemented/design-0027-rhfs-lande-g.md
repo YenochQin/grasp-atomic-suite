@@ -37,7 +37,7 @@ hyperfine_main
    - 非 CI: `name.hyperfine`、`name.hyperfine.off-diagonal`
    - CI: `name.cihyperfine`、`name.cihyperfine.off-diagonal`
 3. 调用 `load_angular_csf_basis` 读取 V3 描述符文件对。
-4. 调用 `read_hyperfine_options` 读取 `isodata`、建立径向网格、装载径向波函数。
+4. 调用 `read_hyperfine_options` 读取 `nucleus.nml`、建立径向网格、装载径向波函数。
 5. 调用 `read_mixing_blocks` 装载本征值、本征矢和态标签。
 6. 调用 `FACTT` 建立角动量代数所需的阶乘对数表。
 7. 调用 `HFSGG` 执行超精细常数和 `g_J` 计算。

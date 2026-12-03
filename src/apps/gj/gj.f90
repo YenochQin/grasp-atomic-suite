@@ -2,6 +2,7 @@
 program gj
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, real64
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
     use program_banners, only: g_factor_banner
@@ -18,6 +19,7 @@ program gj
     use calculation_state_files, only: state_name_length, read_state_name
     use yes_no_input, only: read_yes_no
     use physical_constants, only: initialize_physical_constants
+    use nucleus_data_input, only: read_nucleus_data
     use csf_basis_loader, only: load_angular_csf_basis
 
     ! Procedure interfaces
@@ -40,7 +42,7 @@ program gj
 
     call begin_run_timer (start_clock_count, "GJ", log_unit=stderr_unit, banner=g_factor_banner)
     write (stderr_unit, *) "This is the serial Lande-factor program"
-    write (stderr_unit, *) "Input files:  isodata, name_desc.parquet, name_header.toml, name.mix/name.cimix, name.wfn"
+    write (stderr_unit, *) "Input files:  nucleus.nml, name_desc.parquet, name_header.toml, name.mix/name.cimix, name.wfn"
     write (stderr_unit, *) "Output files: name.gj or name.cigj"
     write (stderr_unit, *)
     write (stderr_unit, *) "Default settings?"
@@ -64,6 +66,7 @@ program gj
     call initialize_machine_constants
     call initialize_physical_constants
     call load_angular_csf_basis(state_name, unused_core_subshell_count)
+    call read_nucleus_data(nucleus_data_filename)
     call read_hyperfine_options(state_name)
     call read_mixing_blocks(state_name, mixing_file_kind)
     call initialize_log_factorial_table

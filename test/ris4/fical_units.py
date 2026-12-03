@@ -89,7 +89,12 @@ def run_fical(binary: Path, directory: Path, unit: str, *, ci: bool = False, rel
                 (directory / f"{name}.{source}.lsj.labels.txt").write_text("stale labels\n")
             if not source_report_suffix:
                 (directory / f"{name}.{source}.isotope-shift.factors").write_text("stale electronic factors\n")
-    (directory / "isodata").write_text(f"Z\n10.0\nMass number\n{nuclear_mass_number}\nFermi a\n0.52\nFermi c\n3.00\n")
+    (directory / "nucleus.nml").write_text(
+        f"&isodata\n    nuclear_charge = 10\n    nuclear_mass_number = {nuclear_mass_number}\n"
+        "    fermi_diffuseness_fm = 0.52\n    fermi_half_density_radius_fm = 3.0\n"
+        "    nuclear_mass_u = 0\n    nuclear_spin = 0\n"
+        "    nuclear_magnetic_dipole_moment = 0\n    nuclear_electric_quadrupole_moment = 0\n/\n"
+    )
     answers = ["n", "upper", "lower", "y" if ci else "n", "y" if fitted else "n", "para", unit,
                "y" if relativistic else "n"]
     result = subprocess.run(

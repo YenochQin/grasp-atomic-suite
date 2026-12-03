@@ -14,7 +14,7 @@ from rdensity.regression import records
 from native_fixture import descriptors
 from test_csf_descriptors import Record, Shell, text_record
 
-ISODATA = Path(__file__).resolve().parents[1] / "data" / "isodata"
+ISODATA = Path(__file__).resolve().parents[1] / "data" / "nucleus.nml"
 
 
 def basis(directory: Path, peel: list[str], csfs: list[Record]) -> None:
@@ -28,7 +28,7 @@ def basis(directory: Path, peel: list[str], csfs: list[Record]) -> None:
     )
     descriptors(text)
     text.unlink()
-    shutil.copyfile(ISODATA, directory / "isodata")
+    shutil.copyfile(ISODATA, directory / "nucleus.nml")
 
 
 def verify(binaries: Path, root: Path, mpiexec: str | None) -> None:

@@ -2,6 +2,7 @@
 program rci_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_file_units, only: calculation_log_unit
     use calculation_input_defaults, only: nondefault_options_flag
     use rci_prerun_settings, only: prerun_stage
@@ -50,7 +51,7 @@ program rci_main
     logical :: yes
     logical :: is_restart
     character(state_name_length+1) :: name
-    character(len=128) :: isotope_file_path
+    character(len=128) :: nucleus_file_path
     character(len=8) :: block_labels(maximum_input_symmetry_blocks)
 
     call parse_matrix_reuse_options()
@@ -60,7 +61,7 @@ program rci_main
     mpi_process_count = 1
 
     write(*,*) "This is the configuration interaction program "
-    write(*,*) "Input file:  isodata, name_desc.parquet, name_header.toml, name.wfn"
+    write(*,*) "Input file:  nucleus.nml, name_desc.parquet, name_header.toml, name.wfn"
     write(*,*) "Outputfiles: name.cimix, name.cisum, name"//ci_solver_log_suffix
     write(*,*) "             name.rci.restart (can be used for restart)"
     write(*,*)
@@ -89,7 +90,7 @@ program rci_main
 
     ! Use the default nuclear input file.
 
-    isotope_file_path = "isodata"
+    nucleus_file_path = nucleus_data_filename
 
     do
 
@@ -103,7 +104,7 @@ program rci_main
 
         call load_csf_basis_data (descriptor_input_path(name), core_subshell_count, maximum_input_symmetry_blocks, block_labels)
         ! Set up the state-specific restart file; determine if this is a restart.
-        call connect_ci_restart_file (name, isotope_file_path, orbital_input_path(name), block_labels, is_restart)
+        call connect_ci_restart_file (name, nucleus_file_path, orbital_input_path(name), block_labels, is_restart)
         ! Validate the requested eigenpairs before writing mixing and restart records.
         call open_mixing_output (name, block_labels)
         if (.not. is_restart) call write_ci_restart_header()

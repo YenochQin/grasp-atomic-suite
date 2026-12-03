@@ -1,0 +1,10 @@
+&isodata
+    nuclear_charge = 28.000000000000000
+    nuclear_mass_number = 58.000000000000000
+    fermi_diffuseness_fm = 0.52338755531043146
+    fermi_half_density_radius_fm = 4.1774940282010959
+    nuclear_mass_u = 57.919981762715999
+    nuclear_spin = 1.0000000000000000
+    nuclear_magnetic_dipole_moment = 1.0000000000000000
+    nuclear_electric_quadrupole_moment = 1.0000000000000000
+/

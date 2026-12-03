@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "previous_manifest_sha256": "1bd5935929086d46eaa58e0f01a38f6016e07b05493290c17947f3220cd81de3",
+  "note": "Use nucleus.nml and the nucleus data readers in serial and MPI RMCDHF. The entry points include their startup banners.",
+  "files": {
+    "src/appl/rmcdhf/getscd.f90": {
+      "before_suite_sha256": "ace6604b532f968a702237640eefa5d15635ba4e091e37d0e2d2f72290815196",
+      "after_suite_sha256": "8355ce380e995bf15dc897ea094901688cdec377bc7828137d24fd9efe702932"
+    },
+    "src/appl/rmcdhf/rscfvu.f90": {
+      "before_suite_sha256": "dc90957f834c92bc364613089eaa1eac6096775233bdc90e70de923a2fcb7833",
+      "after_suite_sha256": "f445485e4223efab22d163cc579f1db8d24b7638a6933853954a79f744fa101d"
+    },
+    "src/appl/rmcdhf_mpi/getscdmpi.f90": {
+      "before_suite_sha256": "f3615f3efbb078550ceb89b9ba7e74642073867afd3748d1c9f9a8450ac81f44",
+      "after_suite_sha256": "5ef7b7a7e53c5399517f9157c32b7117862b253fe871017832398c0786418987"
+    },
+    "src/appl/rmcdhf_mpi/rscfmpivu.f90": {
+      "before_suite_sha256": "942f32357702bc7a5f7334289376d30fd6550895b61678cb94d5b33fbd01a845",
+      "after_suite_sha256": "cec1567473323166137cf800716f82ce9a5b2f860999fd143b250bb85d8f7383"
+    }
+  }
+}

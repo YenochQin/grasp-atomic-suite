@@ -103,8 +103,8 @@ def main() -> None:
     content, expected = header(z)
     (directory / "case_header.toml").write_text("[header_info]\nheader_lines = " + json.dumps(content.splitlines()[:5]) + "\nelectron_count = " + str(z) + "\n")
     # Static, spin-zero finite nuclei generated with upstream rnucleus.
-    shutil.copyfile(Path(__file__).parent / "fixtures" / f"{args.element}.isodata",
-                    directory / "isodata")
+    shutil.copyfile(Path(__file__).parent / "fixtures" / f"{args.element}.nucleus.nml",
+                    directory / "nucleus.nml")
     log = run(bindir / "wfn-estimator", directory, "case\ny\n2\n*\n")
     assert "wfn-estimator: Execution complete." in log
     for error in (

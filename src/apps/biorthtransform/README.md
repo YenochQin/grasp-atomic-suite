@@ -3,7 +3,7 @@
 `biorthtransform` 为分别优化的初态和末态准备辐射跃迁输入。它将两套径向轨道变换为
 双正交轨道，并对混合系数做相应的补偿变换，以保持各自的多电子态。
 
-程序读取 `isodata`，以及每个态的 `name_desc.parquet`、`name_header.toml`、`name.wfn`
+程序读取 `nucleus.nml`，以及每个态的 `name_desc.parquet`、`name_header.toml`、`name.wfn`
 和 `name.mix` 或 `name.cimix`。变换产物写入 `biorth/<初态>/<末态>/<mcdhf|ci>/`，由两侧轨道和混合流以及完成清单组成。同态跃迁直接用原始轨道和混合流。 [路径与校验规则](../../../docs/reviews/evidence-0033-output-file-formats.md#有序态对交接与跃迁报告)
 可选的 `name.biorth.angular.cache` 保存角向数据。复用时校验块头及完成记录中的基组摘要、κ 分组和所选 J。身份不匹配时重算。关闭保存时，通过临时文件传递重算的角记录。
 

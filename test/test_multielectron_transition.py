@@ -20,7 +20,7 @@ from test_radiative_transitions import KAYSERS, Level, Line, close_line, read_re
 
 EVEN = [Record((Shell("1s", 2),), 0)]
 ODD = [Record((Shell(s, 1, 1, 1), Shell("2p-", 1, 1, 1)), 2, -1) for s in ("1s", "2s")]
-ISODATA = Path(__file__).resolve().parents[1] / "data/isodata"
+ISODATA = Path(__file__).resolve().parents[1] / "data/nucleus.nml"
 INPUTS = (".mix", ".wfn", "_desc.parquet", "_header.toml")
 
 
@@ -35,14 +35,14 @@ def basis(folder: Path, name: str, shells: str, blocks: list[list[Record]]) -> N
 
 def optimize(inputs: Path, binaries: Path) -> None:
     inputs.mkdir()
-    shutil.copyfile(ISODATA, inputs / "isodata")
+    shutil.copyfile(ISODATA, inputs / "nucleus.nml")
     for name, shells, csfs, vary in (
         ("even", "1s", EVEN, "1s"),
         ("odd", "1s 2s 2p-", ODD, "1s,2p-"),
     ):
         work = inputs / name
         work.mkdir()
-        shutil.copyfile(ISODATA, work / "isodata")
+        shutil.copyfile(ISODATA, work / "nucleus.nml")
         basis(work, name, shells, [csfs])
         for program, answers in (
             ("wfn-estimator", "y\n2\n*\n"),
@@ -222,7 +222,7 @@ def transition(
 
 
 def regression(work: Path, inputs: Path, binaries: Path, launcher: list[str]) -> None:
-    shutil.copyfile(inputs / "isodata", work / "isodata")
+    shutil.copyfile(inputs / "nucleus.nml", work / "nucleus.nml")
     for state in ("even", "odd"):
         for ending in INPUTS:
             shutil.copyfile(inputs / (state + ending), work / (state + ending))

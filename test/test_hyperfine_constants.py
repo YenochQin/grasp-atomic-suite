@@ -141,7 +141,7 @@ def one_electron(work: Path, rhfs: Path, launcher: list[str]) -> None:
         for state, value in expected_a.items()
     }
     expected_pairs[P3, P1] = (a_off, b_off)
-    nuclear_model = ISOTOPE.split("Spin:\n")[0]
+    nuclear_model = ISOTOPE.split("    nuclear_spin =")[0]
     for tag, spin, mu, quadrupole in (
         ("both", 1, 1, 1),
         ("dipole", 1, -2, 0),
@@ -150,8 +150,9 @@ def one_electron(work: Path, rhfs: Path, launcher: list[str]) -> None:
         ("spinless", 0, 0, 0),
         ("negative", -1, 0, 0),
     ):
-        (work / "isodata").write_text(
-            f"{nuclear_model}Spin:\n{spin}\nDipole:\n{mu}\nQuadrupole:\n{quadrupole}\n"
+        (work / "nucleus.nml").write_text(
+            f"{nuclear_model}    nuclear_spin = {spin}\n"
+            f"    nuclear_magnetic_dipole_moment = {mu}\n    nuclear_electric_quadrupole_moment = {quadrupole}\n/\n"
         )
         if spin < 0:
             run(
@@ -239,7 +240,7 @@ def compare(result: Report, reference: Report) -> None:
 def nickel(work: Path, rhfs: Path, rci: Path, launcher: list[str]) -> None:
     work.mkdir()
     for name in (
-        "isodata",
+        "nucleus.nml",
         "test_desc.parquet",
         "test_header.toml",
         "test.mix",

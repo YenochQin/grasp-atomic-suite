@@ -41,8 +41,9 @@ contains
         integer :: mix_electron_count, mix_orbital_count
         integer , intent(in) :: ci_input_mode
         character(*), intent(in) :: state_name
-        integer :: total_csf_count, nvectot, nblock, nvecpat, &
-            ncfpat, neavsum, jb, nb, ncfblk, nevblk, iatjp, iaspa
+        integer :: total_csf_count, block_count, expected_block_index, block_index
+        integer :: block_csf_count, block_level_count, two_j_plus_one, parity_sign
+        integer :: nvectot, nvecpat, ncfpat, neavsum
         real(real64) :: eavsum
         integer(int64) :: nvecsizpat, ncftot_i8
         character(len=256) :: file_path
@@ -54,18 +55,18 @@ contains
         mix_orbital_count = input_file%orbital_count
         total_csf_count = input_file%csf_count
         nvectot = input_file%level_count
-        nblock = input_file%block_count
+        block_count = input_file%block_count
 
         if (mix_electron_count /= electron_count .or. total_csf_count /= csf_count .or. &
-            mix_orbital_count < orbital_count .or. nblock /= transition_block_count) then
+            mix_orbital_count < orbital_count .or. block_count /= transition_block_count) then
             error stop "JJ2LSJ mixing header does not match descriptor basis"
         end if
         if (nvectot < 1 .or. nvectot > csf_count) error stop "JJ2LSJ invalid mixing level count"
-        write (*, *) "   nelec  = ", electron_count
-        write (*, *) "   ncftot = ", total_csf_count
-        write (*, *) "   nw     = ", mix_orbital_count
-        write (*, *) "   nblock = ", nblock
-        write (*, *)
+        write (output_unit, "(A,I0)") &
+            "  electron_count = ", electron_count, &
+            "  total_csf_count = ", total_csf_count, &
+            "  mix_orbital_count = ", mix_orbital_count, &
+            "  block_count = ", block_count
         ncftot_i8 = total_csf_count
 
         ! Allocate memory for old format data
@@ -94,38 +95,42 @@ contains
         neavsum = 0
         eavsum = 0.0_real64
 
-        write (*, *) "  block     ncf     nev    2j+1  parity"
-        do jb = 1, nblock
+        write (output_unit, "(/,A11,1X,A15,1X,A17,1X,A14,1X,A11)") &
+            "block_index", "block_csf_count", "block_level_count", "two_j_plus_one", "parity_sign"
+        do expected_block_index = 1, block_count
 
-            call next_mixing_block(input_file, nb, ncfblk, nevblk, iatjp, iaspa)
-            write (*, "(5I8)") nb, ncfblk, nevblk, iatjp, iaspa
-            if (jb /= nb .or. ncfblk /= cumulative_csf_counts(jb) - ncfpat) then
+            call next_mixing_block(input_file, block_index, block_csf_count, block_level_count, two_j_plus_one, parity_sign)
+            write (output_unit, "(I11,1X,I15,1X,I17,1X,I14,1X,I11)") &
+                block_index, block_csf_count, block_level_count, two_j_plus_one, parity_sign
+            if (expected_block_index /= block_index .or. &
+                block_csf_count /= cumulative_csf_counts(expected_block_index) - ncfpat) then
                 error stop "JJ2LSJ mixing block does not match descriptor CSF partition"
             end if
-            if (nevblk < 0 .or. nevblk > ncfblk .or. nevblk > nvectot - nvecpat) then
+            if (block_level_count < 0 .or. block_level_count > block_csf_count .or. block_level_count > nvectot - nvecpat) then
                 error stop "JJ2LSJ invalid mixing block level count"
             end if
-            if (nevblk > 0) then
-                if (iatjp /= csf_total_j_code(ncfpat+1) .or. iaspa /= csf_parity_code(ncfpat+1)) then
+            if (block_level_count > 0) then
+                if (two_j_plus_one /= csf_total_j_code(ncfpat+1) .or. parity_sign /= csf_parity_code(ncfpat+1)) then
                     error stop "JJ2LSJ mixing block does not match descriptor symmetry"
                 end if
             end if
-            transition_level_counts_by_block(jb) = nevblk
-            transition_csf_counts_by_block(jb) = ncfblk
-            transition_two_j_by_block(jb) = iatjp - 1
+            transition_level_counts_by_block(block_index) = block_level_count
+            transition_csf_counts_by_block(block_index) = block_csf_count
+            transition_two_j_by_block(block_index) = two_j_plus_one - 1
 
-            if (nevblk > 0) then
+            if (block_level_count > 0) then
 
-                call read_mixing_levels(input_file, active_level_indices(nvecpat+1:nvecpat+nevblk), &
-                    hamiltonian_energy_shift, shifted_eigenvalues(nvecpat+1:nvecpat+nevblk))
-                call assemble_mixing_block(input_file, shifted_eigenvalues(nvecpat+1:nvecpat+nevblk), &
-                    level_two_j_plus_one(nvecpat+1:nvecpat+nevblk), level_parity_signs(nvecpat+1:nvecpat+nevblk), &
+                call read_mixing_levels(input_file, active_level_indices(nvecpat+1:nvecpat+block_level_count), &
+                    hamiltonian_energy_shift, shifted_eigenvalues(nvecpat+1:nvecpat+block_level_count))
+                call assemble_mixing_block(input_file, shifted_eigenvalues(nvecpat+1:nvecpat+block_level_count), &
+                    level_two_j_plus_one(nvecpat+1:nvecpat+block_level_count), &
+                    level_parity_signs(nvecpat+1:nvecpat+block_level_count), &
                     csf_mixing_coefficients(nvecsizpat+ncfpat+1:), total_csf_count, &
-                    iatjp, iaspa, hamiltonian_energy_shift, eavsum, neavsum)
+                    two_j_plus_one, parity_sign, hamiltonian_energy_shift, eavsum, neavsum)
             end if
-            nvecpat = nvecpat + nevblk
-            ncfpat = ncfpat + ncfblk
-            nvecsizpat = nvecsizpat + nevblk*ncftot_i8
+            nvecpat = nvecpat + block_level_count
+            ncfpat = ncfpat + block_csf_count
+            nvecsizpat = nvecsizpat + block_level_count*ncftot_i8
         end do
 
         ! ...Here eav is the average energy of the blocks where at least

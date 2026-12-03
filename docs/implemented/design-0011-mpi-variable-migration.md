@@ -406,13 +406,13 @@ Fortran 标识符不区分大小写，表中采用小写。现行文件与模块
 | `lengths` | `root_csf_counts_by_block` | rank 0 的各对称性块 CSF 数。 |
 | `root_labels` | `root_block_labels` | rank 0 广播的对称性块标签。 |
 
-## [mpi_isotope_input.f90](../../src/lib/mpi/mpi_isotope_input.f90)
+## [mpi_nucleus_input.f90](../../src/lib/mpi/mpi_nucleus_input.f90)
 
 ### `setisompi`
 
 | 原名 | 迁移后 | 用途 |
 | --- | --- | --- |
-| `isofile` | `isotope_file_path` | rank 0 读入的同位素文件路径。 |
+| `isofile` | `nucleus_file_path` | rank 0 读入的原子核数据文件路径。 |
 | `j` | — | 旧径向波函数加载器遗留声明，无引用。 |
 | `i` | — | 旧径向波函数加载器遗留声明，无引用。 |
 | `k` | — | 旧径向波函数加载器遗留声明，无引用。 |

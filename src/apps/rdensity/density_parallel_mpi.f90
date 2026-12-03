@@ -6,6 +6,7 @@ module density_parallel
     use mpi_f08, only: mpi_bcast, mpi_character, mpi_comm_world, mpi_count_kind, mpi_integer, &
         mpi_double_precision, mpi_in_place, mpi_reduce, mpi_success, mpi_sum
     use mpi_element_counts, only: checked_mpi_count
+    use mpi_nucleus_input, only: read_nucleus_data => read_mpi_nucleus_data
     use mpi_io_errors, only: density_abort => abort_input_mpi
     use mpi_utilities, only: start_mpi_application, finish_mpi_application
     use mpi_state, only: mpi_rank, mpi_process_count, processor_name, processor_name_length
@@ -15,7 +16,7 @@ module density_parallel
     private
     public :: mpi_rank, mpi_process_count, parallel_start, parallel_finish
     public :: broadcast_options, sum_density, density_fail, density_abort
-    public :: load_density_basis
+    public :: load_density_basis, read_nucleus_data
 
     ! Module state
     integer(int64) :: start_count
@@ -34,7 +35,7 @@ contains
     subroutine parallel_start
         call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_count, &
             "RDENSITY_MPI", "MPI density and natural orbitals", &
-            "isodata, descriptor Parquet/header, name.wfn, name.mix/name.cimix", &
+            "nucleus.nml, descriptor Parquet/header, name.wfn, name.mix/name.cimix", &
             "name.{mcdhf,ci}.natural-orbitals, name.(ci)density", .true.)
     end subroutine parallel_start
 

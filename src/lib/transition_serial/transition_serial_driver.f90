@@ -13,6 +13,7 @@ contains
     subroutine run_serial_transition(signed_elements)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: int64, output_unit
+        use nucleus_data_format, only: nucleus_data_filename
         use calculation_input_defaults, only: input_mixing_file_kind, nondefault_options_flag, angular_output_dump_flag
         use debug_output_settings, only: rmcdhf_debug_flags
         use yes_no_input, only: read_yes_no
@@ -42,15 +43,15 @@ contains
         integer(int64) :: start_clock_count
         logical :: yes
         character(state_name_length+1) :: name(2)
-        character(len=128) :: isotope_file_path
+        character(len=128) :: nucleus_file_path
 
         type(biorthogonal_pair) :: pair
 
         call begin_run_timer (start_clock_count, "RTRANSITION", banner=transition_banner)
-        isotope_file_path = "isodata"
+        nucleus_file_path = nucleus_data_filename
         write(*,*) "This program computes transition parameters from"
         write(*,*) "transformed wave functions"
-        write(*,*) "Inputs: isodata, both descriptors, and biorth/<initial>/<final>/<mcdhf|ci>/."
+        write(*,*) "Inputs: nucleus.nml, both descriptors, and biorth/<initial>/<final>/<mcdhf|ci>/."
         write(*,*) "Same-state transitions read the original .wfn and .mix or .cimix."
         write(*,*) "              optional, matching *.lsj.labels reports"
         write(*,*) "              <length>.name1.name2.rtransition.<multipole>.angular.cache (optional angular files)"
@@ -102,7 +103,7 @@ contains
         pair = files_for_biorthogonal_pair(name, input_mixing_file_kind == 0, ".")
         call validate_biorthogonal_input(pair, name, transition_csf_basis_ids)
         !   Get the remaining information
-        call read_transition_options (isotope_file_path, pair%sides)
+        call read_transition_options (nucleus_file_path, pair%sides)
         ! Initialize the log-factorial table for angular algebra.
         call initialize_log_factorial_table
         ! Proceed with the transition calculation

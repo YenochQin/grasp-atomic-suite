@@ -81,7 +81,7 @@ def exercise(root: Path, estimator: Path, rci: Path, launcher: list[str], ranks:
     data = Path(__file__).resolve().parents[1] / "data"
     cold = root / "cold"
     cold.mkdir()
-    shutil.copyfile(data / "isodata", cold / "isodata")
+    shutil.copyfile(data / "nucleus.nml", cold / "nucleus.nml")
     basis = cold / "case.c"
     basis_header = "Core subshells:\n\nPeel subshells:\n  1s   2s   3s   4s\nCSF(s):\n"
     csf_rows = [text_record(Record((Shell(f"{n}s", 2),), 0)) for n in range(1, 5)]

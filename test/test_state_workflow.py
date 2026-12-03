@@ -35,8 +35,8 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         launch.mkdir()
         scratch.mkdir()
         (launch / "disks").write_text(f"'{permanent}'\n'{scratch}'\n'{scratch}'\n")
-    (permanent / "isodata").write_bytes(
-        (Path(__file__).resolve().parents[1] / "data/isodata").read_bytes()
+    (permanent / "nucleus.nml").write_bytes(
+        (Path(__file__).resolve().parents[1] / "data/nucleus.nml").read_bytes()
     )
 
     def run(
@@ -204,7 +204,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     for source, target in (
         ("N_header.toml", "rcsf_header.toml"),
         ("N_desc.parquet", "rcsf_desc.parquet"),
-        ("isodata", "isodata"),
+        ("nucleus.nml", "nucleus.nml"),
     ):
         (invalid / target).write_bytes((permanent / source).read_bytes())
     expected_inputs = {item.name: item.read_bytes() for item in invalid.iterdir()}

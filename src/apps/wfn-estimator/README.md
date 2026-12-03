@@ -3,7 +3,7 @@
 `wfn-estimator` 为 MCDHF 准备初始径向轨道。它可以复用已有径向波函数，或者按
 Thomas–Fermi、屏蔽氢样或自定义有效核电荷生成初猜。
 
-程序读取 `isodata`，从 `name_header.toml` 取得轨道表和总电子数。可通过 `--header`
+程序读取 `nucleus.nml`，从 `name_header.toml` 取得轨道表和总电子数。可通过 `--header`
 指定头文件路径。输出 `name.initial.wfn` 供 MCDHF 程序优化轨道。
 
 标准输出列出状态名、实际使用的 header、电子数、轨道数、核模型、径向网格，以及正交化后的轨道表。
@@ -29,7 +29,7 @@ Thomas–Fermi 估计警告输出到标准错误。选择非默认设置时，�
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`configure_debug_output.f90`](../wfn-estimator/configure_debug_output.f90) | 读取轨道估算和积分的诊断位，按需打开调试输出，供径向势、网格和轨道检查使用。 |
-| [`read_calculation_options.f90`](../wfn-estimator/read_calculation_options.f90) | 读取 `isodata` 与可选网格参数，设置计算精度和光速，依次初始化径向网格、差分／求积权重和核 Coulomb 势。 |
+| [`read_calculation_options.f90`](../wfn-estimator/read_calculation_options.f90) | 读取 `nucleus.nml` 与可选网格参数，设置计算精度和光速，依次初始化径向网格、差分／求积权重和核 Coulomb 势。 |
 | [`wfn_estimator_input.f90`](../wfn-estimator/wfn_estimator_input.f90) | 解析 `--header` 或状态对应的默认路径，通过 header-only 接口读取轨道表、闭核数和电子数。由 `n,κ` 生成轨道量子数及标签，安装到共享轨道数组。 |
 | [`wfn_estimator_main.f90`](../wfn-estimator/wfn_estimator_main.f90) | 解析状态和头文件，读取轨道元数据及总电子数并初始化屏蔽常数。读取核和网格设置，按轨道生成初猜，最后同 κ 正交化并写径向记录。 |
 

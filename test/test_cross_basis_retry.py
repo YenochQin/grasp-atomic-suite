@@ -143,7 +143,7 @@ def exercise(
             for filename in ("case_desc.parquet", "case_header.toml"):
                 shutil.copyfile(layers[basis] / filename, work / filename)
             shutil.copyfile(SUITE / "data/test.wfn", work / "case.wfn")
-            shutil.copyfile(SUITE / "data/isodata", work / "isodata")
+            shutil.copyfile(SUITE / "data/nucleus.nml", work / "nucleus.nml")
             options = ["--reuse-matrix", str(package)] if package else []
             if seal:
                 options.append("--save-matrix-source")
