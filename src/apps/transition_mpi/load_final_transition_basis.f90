@@ -28,7 +28,7 @@ contains
 
         ! Arguments
         integer , intent(out) :: final_core_subshell_count
-        character , intent(in) :: state_name*128
+        character(*), intent(in) :: state_name
 
         ! Local declarations
         integer :: io_status, ncorer

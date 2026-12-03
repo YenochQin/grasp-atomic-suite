@@ -44,7 +44,7 @@ contains
         integer, intent(in) :: ik
         integer, intent(in) :: ntestg
         integer  :: inpci
-        character, intent(in) :: name*24
+        character(*), intent(in) :: name
 
         ! Local constants
         integer, parameter :: nvmax = 100

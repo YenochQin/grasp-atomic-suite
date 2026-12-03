@@ -15,7 +15,7 @@ program gj_mpi
     use read_mixing_blocks_interface, only: read_mixing_blocks
 
     ! Module dependencies
-    use calculation_state_files, only: read_state_name, property_state_arguments
+    use calculation_state_files, only: state_name_length, read_state_name, property_state_arguments
     use yes_no_input, only: read_yes_no
     use physical_constants, only: initialize_physical_constants
     use mpi_csf_basis_input, only: load_csf_basis_mpi
@@ -38,7 +38,7 @@ program gj_mpi
     integer(int64) :: start_clock_count
     logical :: prompt_answer, use_command_line_arguments
     real(real64), pointer :: lande_g_factors(:), lande_g_factor_corrections(:)
-    character :: state_name*24
+    character(state_name_length+1) :: state_name
 
     call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
         "GJ_MPI", "This is the MPI Lande-factor program", &

@@ -32,7 +32,7 @@ contains
 
         ! Arguments
         integer :: initial_core_subshell_count
-        character(len=128) :: state_name
+        character(*), intent(in) :: state_name
 
         ! Local declarations
         integer :: i, j, io_status, core_subshell_count

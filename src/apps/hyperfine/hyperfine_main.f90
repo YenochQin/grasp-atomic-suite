@@ -50,7 +50,7 @@ program hyperfine_main
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
     use run_timer, only: begin_run_timer, finish_run_timer
-    use calculation_state_files, only: read_state_name
+    use calculation_state_files, only: state_name_length, read_state_name
     use yes_no_input, only: read_yes_no
 
     ! Procedure interfaces
@@ -79,7 +79,7 @@ program hyperfine_main
     implicit none (type, external)
     integer   :: mixing_file_kind, unused_core_subshell_count
     logical   :: prompt_answer
-    character :: name*24
+    character(state_name_length+1) :: name
     integer(int64) :: start_clock_count
 
     call begin_run_timer (start_clock_count, "HYPERFINE", log_unit=stderr_unit)

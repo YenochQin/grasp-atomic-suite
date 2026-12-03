@@ -29,7 +29,7 @@ contains
         integer  :: ic
         integer  :: global_trace_level
         integer  :: inpci
-        character, intent(in) :: name*24
+        character(*), intent(in) :: name
         character(*), intent(in) :: output_path
 
         ! Local declarations

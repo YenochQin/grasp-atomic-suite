@@ -7,7 +7,7 @@ program hyperfine_mpi_main
     use standard_io_units, only: stderr_unit
     use mpi_state, only: mpi_bcast, mpi_character, mpi_comm_world, mpi_error_code, mpi_finalize, mpi_integer, &
         mpi_process_count, mpi_rank, processor_name, processor_name_length
-    use calculation_state_files, only: read_state_name, property_state_arguments
+    use calculation_state_files, only: state_name_length, read_state_name, property_state_arguments
     use yes_no_input, only: read_yes_no
 
     ! Procedure interfaces
@@ -45,7 +45,7 @@ program hyperfine_mpi_main
     logical :: prompt_answer, use_command_line_arguments
     real(real64) :: basis_loading_seconds, hyperfine_option_input_seconds, mixing_input_seconds, hyperfine_matrix_element_seconds
     real(real64) :: elapsed_time_reduction_buffer(1)
-    character :: name*24
+    character(state_name_length+1) :: name
 
     call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
         "HYPERFINE_MPI", "This is the MPI hyperfine structure program", &

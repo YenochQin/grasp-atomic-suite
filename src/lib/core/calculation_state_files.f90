@@ -9,6 +9,7 @@ module calculation_state_files
     private
     public :: state_files, state_name_length, read_state_name, read_state_settings, files_for_state
     public :: read_state_entry, read_state_pair, property_state_arguments, resolve_mixing_file
+    public :: state_pair_output_path
     public :: named_angular_output, spin_angular_input_prefix
     public :: orbital_input_path, mixing_input_path, ci_mixing_suffix
     public :: natural_orbital_path, isotope_shift_report_path, isotope_shift_input_path
@@ -18,7 +19,7 @@ module calculation_state_files
     public :: check_orbital_output
 
     ! Module constants
-    ! RCI historically accepts up to 127 characters before its trailing blank.
+    ! Maximum input length, excluding the trailing blank used by legacy filename consumers.
     integer, parameter :: state_name_length = 127
     character(*), parameter :: orbital_suffix = ".wfn", mixing_suffix = ".mix", ci_mixing_suffix = ".cimix"
     character(*), parameter :: initial_orbital_suffix = ".initial.wfn"
@@ -134,14 +135,45 @@ contains
         call use_legacy_path_if_missing(path, trim(name)//".lsj.lbl")
     end function lsj_label_input_path
 
-    function transition_csv_path(initial_state, final_state, from_ci, with_phase) result(path)
+    ! Preserve flat output names when they fit in one POSIX filesystem component.
+    function state_pair_output_path(initial_state, final_state, suffix, directory, prefix, create_directory) result(path)
+        use posix_services, only: make_directory
+        character(*), intent(in) :: initial_state, final_state, suffix
+        character(*), optional, intent(in) :: directory, prefix
+        logical, optional, intent(in) :: create_directory
+        character(:), allocatable :: path, root
+        integer, parameter :: filename_limit = 255
+        integer :: status
+        logical :: create
+
+        root = ""
+        if (present(directory)) root = trim(directory)//"/"
+        path = trim(initial_state)//"."//trim(final_state)//suffix
+        if (present(prefix)) path = prefix//path
+        if (len(path) <= filename_limit) then
+            path = root//path
+            return
+        end if
+
+        root = root//"state-pairs/"//trim(initial_state)
+        create = .true.
+        if (present(create_directory)) create = create_directory
+        if (create) then
+            call make_directory(root, status)
+            if (status /= 0) error stop "Cannot create state pair directory: "//root
+        end if
+        path = root//"/"//trim(final_state)//suffix
+    end function state_pair_output_path
+
+    function transition_csv_path(initial_state, final_state, from_ci, with_phase, directory) result(path)
         character(*), intent(in) :: initial_state, final_state
         logical, intent(in) :: from_ci, with_phase
-        character(:), allocatable :: path
+        character(*), optional, intent(in) :: directory
+        character(:), allocatable :: path, suffix
 
-        path = source_report_stem(trim(initial_state)//"."//trim(final_state), from_ci)//".transition"
-        if (with_phase) path = path//".phase"
-        path = path//".csv"
+        suffix = source_report_stem("", from_ci)//".transition"
+        if (with_phase) suffix = suffix//".phase"
+        path = state_pair_output_path(initial_state, final_state, suffix//".csv", directory)
     end function transition_csv_path
 
     function source_report_stem(name, from_ci) result(stem)

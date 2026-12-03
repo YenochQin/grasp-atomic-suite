@@ -22,7 +22,7 @@ contains
 
         ! Arguments and local declarations
         integer :: lande_output_unit
-        character(len=24), intent(in) :: state_name
+        character(*), intent(in) :: state_name
         integer, intent(in) :: mixing_file_kind
         real(real64), intent(in) :: diagonal_lande_g_elements(active_level_count), &
                 & diagonal_lande_correction_elements(active_level_count)

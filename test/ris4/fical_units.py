@@ -155,6 +155,28 @@ def check_source_reports(binary: Path) -> None:
                 assert f"{source}_upper_101" in contents and f"{source}_lower_201" in contents
 
 
+def check_long_state_names(binary: Path) -> None:
+    with tempfile.TemporaryDirectory(prefix="fical-long-") as temporary:
+        directory = Path(temporary)
+        result, reference = run_fical(binary, directory, "GHz")
+        assert result.returncode == 0, result.stderr
+        initial = "U" * 127
+        ris4_report(directory / f"{initial}.mcdhf.isotope-shift", UPPER, fitted=False)
+        for length in (124, 125, 127):
+            final = "L" * length
+            ris4_report(directory / f"{final}.mcdhf.isotope-shift", LOWER, fitted=False)
+            result = subprocess.run(
+                [binary], cwd=directory, input=f"n\n{initial}\n{final}\nn\nn\npara\nGHz\nn\n",
+                capture_output=True, text=True, timeout=10,
+            )
+            assert result.returncode == 0, result.stdout + result.stderr
+            report = (directory / f"{initial}.{final}.fi" if length == 124
+                      else directory / "state-pairs" / initial / f"{final}.fi")
+            assert report.read_text().split("LINE MASS SHIFT PARAMETERS")[1] == (
+                reference.read_text().split("LINE MASS SHIFT PARAMETERS")[1]
+            )
+
+
 def check_point_nucleus(binary: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="fical-point-nucleus-") as work:
         result, report = run_fical(binary, Path(work), "GHz", nuclear_mass_number=0)
@@ -169,6 +191,7 @@ def check_point_nucleus(binary: Path) -> None:
 if __name__ == "__main__":
     tool = Path(sys.argv[1]).resolve()
     check_mixed_units(tool)
+    check_long_state_names(tool)
     check_invalid_units(tool)
     check_source_reports(tool)
     check_point_nucleus(tool)

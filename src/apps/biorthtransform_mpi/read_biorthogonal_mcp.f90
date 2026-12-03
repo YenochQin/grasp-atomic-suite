@@ -54,7 +54,7 @@ contains
         integer :: biorthogonal_mixing_output_unit, io_status
 
         ! Arguments
-        character(len=24), intent(in)  :: name
+        character(*), intent(in) :: name
         character(len=128), intent(in) :: startup_directory
         character(*), intent(in) :: output_path
         integer, intent(in) :: ik, global_trace_level, mixing_file_kind

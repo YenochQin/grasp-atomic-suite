@@ -309,6 +309,17 @@ def regression(root: Path, binary: Path, launcher: list[str]) -> None:
     for key, line in reverse.items():
         close_line(line, strong[key])
 
+    # Distinguish a pair that differs only in its last byte, through the manifest, cache and CSV.
+    first, last = "S" * 126 + "1", "S" * 126 + "2"
+    for short, long_name in (("left", first), ("right", last)):
+        for suffix in ("_desc.parquet", "_header.toml", ".mix", ".wfn"):
+            shutil.copyfile(work / f"{short}{suffix}", work / f"{long_name}{suffix}")
+    execute(bio, work, f"y\nn\n{first}\n{last}\ny\n", launcher, native=True)
+    execute(binary, work, f"y\nn\n{first}\n{last}\nE1,M1\nn\n", launcher, native=True)
+    pair_directory = Path("state-pairs") / first
+    assert read_lines(work / pair_directory / f"{last}{report_suffix}", False, signed) == strong
+    assert len(list(work.rglob(str(pair_directory / f"{last}.rtransition.e1.angular.cache")))) == (2 if launcher else 1)
+
     # Reuse the initial state with a different final prefix in the same directory.
     for suffix in ("_desc.parquet", "_header.toml", ".mix", ".wfn"):
         shutil.copyfile(work / f"right{suffix}", work / f"another{suffix}")

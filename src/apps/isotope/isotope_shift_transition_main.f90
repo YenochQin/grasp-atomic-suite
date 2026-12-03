@@ -1,7 +1,8 @@
 ! Combine two ISOTOPE state reports and nuclear data into a line isotope shift.
 program isotope_shift_transition_main
     ! Module dependencies
-    use calculation_state_files, only: read_state_pair, isotope_shift_input_path, lsj_label_input_path
+    use calculation_state_files, only: state_name_length, state_pair_output_path, read_state_pair, &
+        isotope_shift_input_path, lsj_label_input_path
     use, intrinsic :: iso_fortran_env, only: int64, real64
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     use run_timer, only: begin_run_timer, finish_run_timer
@@ -28,7 +29,7 @@ program isotope_shift_transition_main
     real(real64) :: inverse_mass_difference, radius_difference
     real(real64) :: z
 
-    character(len=101) :: state1, state2
+    character(state_name_length+1) :: state1, state2
     character(:), allocatable :: file1, file2, file3, file5, file6
     character(len=11) :: spinpar1(500),spinpar2(500)
     character(len=4) :: typeflag,spinlsj1(500),spinlsj2(500)
@@ -215,9 +216,9 @@ program isotope_shift_transition_main
     file1 = isotope_shift_input_path(state1, ci == "y")
     file2 = isotope_shift_input_path(state2, ci == "y")
     if(ci=="y") then
-        file3 = trim(state1)//"."//trim(state2)//".cifi"
+        file3 = state_pair_output_path(state1, state2, ".cifi")
     else
-        file3 = trim(state1)//"."//trim(state2)//".fi"
+        file3 = state_pair_output_path(state1, state2, ".fi")
     end if
 
     ! Select the output units and the supported field-shift terms.

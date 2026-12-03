@@ -7,7 +7,7 @@ program isotope_mpi_main
     use debug_output_settings,         only: matrix_element_screening_cutoff
     use mpi_state, only: mpi_bcast, mpi_character, mpi_comm_world, mpi_error_code, mpi_finalize, mpi_integer, &
         mpi_process_count, mpi_rank, processor_name, processor_name_length
-    use calculation_state_files, only: read_state_name, property_state_arguments
+    use calculation_state_files, only: state_name_length, read_state_name, property_state_arguments
     use yes_no_input, only: read_yes_no
 
     ! Procedure interfaces
@@ -41,7 +41,7 @@ program isotope_mpi_main
     integer :: input_status, mixing_file_kind, unused_core_subshell_count
     integer(int64) :: start_clock_count
     logical :: yes, use_args
-    character :: name*24
+    character(state_name_length+1) :: name
 
     call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
         "ISOTOPE_MPI", "This is the MPI RIS program", &

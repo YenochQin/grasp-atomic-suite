@@ -19,7 +19,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character(len=24), intent(in) :: state_name
+        character(*), intent(in) :: state_name
 
         ! Local declarations
         character(len=128) :: isotope_file_path

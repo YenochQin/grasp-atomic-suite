@@ -36,7 +36,7 @@ contains
 
         ! Arguments and local declarations
         integer, intent(in)           :: ci_input_mode
-        character(len=24), intent(in) :: state_name
+        character(*), intent(in) :: state_name
         integer :: total_csf_count, total_level_count, block_count, &
                 & preceding_level_count, &
             preceding_csf_count, preceding_mixing_size, contributing_csf_count, block_index, stored_block_index, &

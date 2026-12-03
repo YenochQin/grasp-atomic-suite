@@ -2,7 +2,8 @@
 ! Shared entry point for rdensity and rdensity_mpi.
 program rdensity
     ! Module dependencies
-    use calculation_state_files, only: orbital_input_path, mixing_input_path, read_state_name, property_state_arguments
+    use calculation_state_files, only: state_name_length, orbital_input_path, mixing_input_path, &
+        read_state_name, property_state_arguments
     use calculation_input_defaults, only: nondefault_options_flag
     use debug_output_settings, only: matrix_element_screening_cutoff
     use density_parallel, only: broadcast_options, density_fail, parallel_finish, parallel_start, mpi_rank, mpi_process_count
@@ -25,7 +26,7 @@ program rdensity
     use log_factorial_table, only: initialize_log_factorial_table
     use, intrinsic :: iso_fortran_env, only: real64
     implicit none (type, external)
-    character(24) :: name
+    character(state_name_length+1) :: name
     character(256) :: command_argument, io_message
     integer :: mixing_file_kind, ordering, status, io_status, core_subshell_count
     logical :: yes, exists, interactive

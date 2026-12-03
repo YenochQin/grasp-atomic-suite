@@ -75,7 +75,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character(len=24), intent(in) :: name
+        character(*), intent(in) :: name
 
         ! Local declarations
         real(real64), pointer :: field_shift_radial_integral_profiles(:, :, :)

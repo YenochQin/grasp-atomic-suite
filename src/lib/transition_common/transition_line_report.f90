@@ -20,8 +20,7 @@ contains
         character(*), intent(in), optional :: directory
         character(:), allocatable :: path
 
-        path = transition_csv_path(name(1), name(2), from_ci, signed_elements)
-        if (present(directory)) path = trim(directory)//'/'//path
+        path = transition_csv_path(name(1), name(2), from_ci, signed_elements, directory)
         open(newunit=csv_output_unit, file=path, status='replace', action='write', decimal='point')
         write(csv_output_unit, '(2a)') csv_header, trim(merge(phase_columns, repeat(' ', len(phase_columns)), signed_elements))
     end subroutine open_transition_csv

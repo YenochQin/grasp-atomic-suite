@@ -18,7 +18,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character  :: state_name(2)*24
+        character(*), intent(in) :: state_name(2)
 
         ! Local declarations
         integer :: initial_core_subshell_count, final_core_subshell_count

@@ -14,7 +14,7 @@ contains
         use csf_basis_loader, only: load_angular_csf_basis
 
         ! Arguments
-        character(len=24), intent(in) :: state_name
+        character(*), intent(in) :: state_name
         integer, intent(out) :: core_subshell_count
 
         call load_angular_csf_basis(state_name, core_subshell_count)

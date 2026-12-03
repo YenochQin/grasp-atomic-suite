@@ -17,7 +17,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character, intent(in) :: name*24
+        character(*), intent(in) :: name
 
         ! Read the nuclear parameters from isodata.
         call read_isotope_data ("isodata")
