@@ -18,7 +18,7 @@ contains
         integer, intent(in) :: transition_angular_unit
         integer  :: operator_parity
         integer, intent(in) :: transition_type_index
-        character  :: name(2)*24
+        character(*), intent(in) :: name(2)
 
         call read_angular_block(transition_angular_unit, distributed=.false.)
     end subroutine read_transition_angular_coefficients

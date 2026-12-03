@@ -64,7 +64,8 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     suffix = "_mpi" if launcher else ""
     previous_files: dict[Path, bytes] = {}
     solver = "mcdhf" + suffix
-    for name in ("N", "N_3s"):
+    long_state = "N_3s".ljust(127, "_")
+    for name in ("N", "N_3s", long_state):
         text = permanent / f"{name}.c"
         text.write_text(CSF if name == "N" else CSF.replace("2s", "3s"))
         descriptors(text)
@@ -85,6 +86,13 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
             "csfs-interact" + suffix,
             f"y\n{name}\n" + ("n\n" if launcher else "") + "n\n" * 6 + "1\n",
         )
+
+        if name in ("N_3s", long_state):
+            for source, ci_answer in (("mcdhf", "n"), ("ci", "y")):
+                run("jj2lsj_omp", f"{name}\n{ci_answer}\nn\ny\n")
+                if name == long_state:
+                    labels = (permanent / f"{name}.{source}.lsj.labels").read_bytes()
+                    assert labels and labels == (permanent / f"N_3s.{source}.lsj.labels").read_bytes()
 
         for path, expected in previous_files.items():
             assert path.read_bytes() == expected, path

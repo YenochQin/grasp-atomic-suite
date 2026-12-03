@@ -39,7 +39,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character (len = 24), intent(in) :: name
+        character(*), intent(in) :: name
         logical, intent(out) :: avail
         integer, intent(in)  :: whichone
         integer, intent(out) :: status

@@ -40,7 +40,7 @@ contains
         ! Arguments and local declarations
         integer :: mix_electron_count, mix_orbital_count
         integer , intent(in) :: ci_input_mode
-        character(len=24), intent(in) :: state_name
+        character(*), intent(in) :: state_name
         integer :: total_csf_count, nvectot, nblock, nvecpat, &
             ncfpat, neavsum, jb, nb, ncfblk, nevblk, iatjp, iaspa
         real(real64) :: eavsum

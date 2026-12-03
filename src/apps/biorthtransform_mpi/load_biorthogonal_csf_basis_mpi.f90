@@ -15,7 +15,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character(len=24), intent(in) :: name
+        character(*), intent(in) :: name
         integer :: core_subshell_count, igg
 
         ! Local declarations

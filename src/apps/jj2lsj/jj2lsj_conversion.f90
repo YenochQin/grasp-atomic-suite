@@ -1311,7 +1311,7 @@ contains
         use transition_basis_blocks,           only: transition_level_counts_by_block, transition_csf_counts_by_block, &
             transition_block_count, transition_two_j_by_block
         use csf_pair_angular_state,             only: core_orbital_count
-        use calculation_state_files, only: read_state_name, lsj_label_path, lsj_output_stem
+        use calculation_state_files, only: state_name_length, read_state_name, lsj_label_path, lsj_output_stem
         use jj2lsj_profile, only: profile_open
         use atomic_calculation_state,           only: nuclear_charge, electron_count
 
@@ -1334,7 +1334,7 @@ contains
         integer            :: i, ii, isum, nci, io_status
         integer            :: iblock, number_of_levels_tmp
         logical            :: yes, fail
-        character(len=24)  :: name
+        character(state_name_length+1) :: name
         character(len=256) :: record
         character(:), allocatable :: report_stem, csf_list_file, expansion_file, label_file, unique_file, unique_summary_file
         integer    :: posi(max_symmetry_blocks)

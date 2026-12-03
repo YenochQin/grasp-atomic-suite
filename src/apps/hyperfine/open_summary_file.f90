@@ -20,7 +20,7 @@ contains
 
         ! Arguments
         integer, intent(in) :: mixing_file_kind
-        character, intent(in) :: state_name*24
+        character(*), intent(in) :: state_name
 
         ! Local declarations
         integer   :: state_name_end, open_status

@@ -13,7 +13,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character(len=24), intent(in) :: state_name(2)
+        character(*), intent(in) :: state_name(2)
         integer, intent(in) :: initial_core_subshell_count,final_core_subshell_count
 
         ! Local declarations

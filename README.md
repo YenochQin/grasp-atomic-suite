@@ -188,8 +188,9 @@ basis and rank layout. If the required channels or shards are missing, regenerat
 The descriptor and radial files live in the permanent I/O directory, and the
 angular and SCF logs live in the launch directory. `isodata` supplies the nuclear
 and isotope data for the calculation directory. See [MPI spin-angular file formats and validation](docs/implemented/design-0020-rmcdhf-mcp-io.md).
-RCI keeps its settings-first prompt order. Property programs such as `gj` use
-up to 23 characters for the state name.
+RCI keeps its settings-first prompt order. All programs accept state names of up to 127 characters. When a two-state report or
+angular cache filename would exceed 255 bytes, the Suite writes it under
+`state-pairs/<initial>/<final><suffix>` (upper/lower for FICAL).
 
 Suite RMCDHF now initializes the nuclear Coulomb potential from `isodata`.
 The former `npol.inp` input has no effect on the calculation.

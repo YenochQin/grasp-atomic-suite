@@ -20,7 +20,7 @@ contains
         use physical_constants, only: initialize_physical_constants
 
         ! Procedure interfaces
-        use calculation_state_files, only: read_state_pair
+        use calculation_state_files, only: state_name_length, read_state_pair
         use merge_transition_csf_bases_interface, only: merge_transition_csf_bases
 
         use read_transition_options_interface, only: read_transition_options
@@ -40,7 +40,7 @@ contains
         logical, intent(in) :: signed_elements
         integer(int64) :: start_clock_count
         logical :: yes
-        character :: name(2)*24
+        character(state_name_length+1) :: name(2)
         character(len=128) :: isotope_file_path
 
         type(biorthogonal_pair) :: pair

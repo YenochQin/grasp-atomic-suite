@@ -31,7 +31,7 @@ mpiexec -n 4 /path/to/grasp-atomic-suite/bin/rdensity_mpi name --ci --order=2
 ```
 
 The default mixing suffix is `.mix`. The `--ci` flag selects `.cimix`. The default ordering is
-2. State names follow the legacy limit of 23 characters, with no spaces.
+2. State names use the Suite limit of 127 characters, with no spaces.
 Without arguments, both targets accept the upstream default-input sequence:
 
 ```text

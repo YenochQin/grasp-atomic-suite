@@ -415,11 +415,16 @@ def main() -> None:
         output = run(parallel, target, stdin="y\ncase\nn\n1\n")
         assert output.count("Name of state:") == 1, output
         check_analytic((target / "run.log").read_text(), target, False)
+        long_state = "case".ljust(127, "_")
+        for suffix in ("_desc.parquet", "_header.toml", ".mix", ".wfn"):
+            shutil.copyfile(target / f"case{suffix}", target / f"{long_state}{suffix}")
+        run(parallel + [long_state, "--nonci", "--order=1"], target)
+        assert (target / f"{long_state}.density").read_bytes() == (target / "case.density").read_bytes()
         run(parallel + ["--help"], root)
         run(parallel + ["--unknown"], root, success=False)
-        for invalid in ("x" * 24, "x" * 257, "two states", "case.natural"):
+        for invalid in ("x" * 128, "x" * 257, "two states", "case.natural"):
             output = run(parallel + [invalid], root, success=False)
-            assert "1 to 23 characters" in output, output
+            assert "1 to 127 characters" in output, output
         run(parallel + ["missing"], root, success=False)
         if not args.mpi:
             target = root / "debug"

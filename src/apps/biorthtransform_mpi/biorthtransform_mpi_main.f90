@@ -45,6 +45,7 @@ program biorthtransform_mpi_main
     use radial_stencil_weights, only: initialize_radial_stencil_weights
 
     ! Procedure interfaces
+    use calculation_state_files, only: state_name_length
     use mpi_calculation_state, only: read_mpi_state_pair
     use select_biorthogonal_symmetries_interface, only: select_biorthogonal_symmetries
     use load_merged_csf_basis_interface, only: load_merged_csf_basis
@@ -87,11 +88,11 @@ program biorthtransform_mpi_main
     real(real64)   :: s(max_orbitals, max_orbitals)
     real(real64) :: cfshl(max_biorthogonal_kappa_groups*max_biorthogonal_kappa_groups)
     logical :: yes
-    character :: name(2)*24
+    character(state_name_length+1) :: name(2)
     character(len=3)  ::  block_label_text
     character(len=128) :: isotope_file_path
-    character(len=128) :: fullname(2)
     character (len = 128) :: startup_directory,permdir,tmpdir
+    character(len(startup_directory)+1+len(name)) :: fullname(2)
     ! Initialize MPI and set up the I/O and scratch directories.
     type(biorthogonal_pair) :: pair
     character(64) :: basis_ids(2)

@@ -1,5 +1,6 @@
 ! Cache one radiative multipole for an ordered pair of CSF bases.
 module transition_angular_cache
+    use calculation_state_files, only: state_pair_output_path
     use calculation_input_defaults, only: angular_output_dump_flag
     use orbital_csf_basis, only: orbital_count
     use transition_basis_blocks, only: transition_csf_basis_ids
@@ -38,8 +39,8 @@ contains
         write(initial_name_length, "(I0)") len_trim(names(1))
         write(multipole_rank, "(I0)") abs(multipole)
         multipole_kind = merge("e", "m", sign(1, multipole) == (-1)**abs(multipole))
-        path = trim(initial_name_length)//"."//trim(names(1))//"."//trim(names(2))// &
-            ".rtransition."//multipole_kind//trim(multipole_rank)//".angular.cache"
+        path = state_pair_output_path(names(1), names(2), ".rtransition."//multipole_kind//trim(multipole_rank)// &
+            ".angular.cache", prefix=trim(initial_name_length)//".", create_directory=angular_output_dump_flag == 1)
         inquire(file=path, exist=exists)
         available = .false.
         if (exists) then

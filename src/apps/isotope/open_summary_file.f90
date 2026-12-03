@@ -23,7 +23,7 @@ contains
 
         ! Arguments
         integer, intent(in) :: nci
-        character, intent(in) :: name*24
+        character(*), intent(in) :: name
 
         ! Local declarations
         integer :: open_status

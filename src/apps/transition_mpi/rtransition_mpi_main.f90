@@ -14,6 +14,7 @@ program rtransition_mpi_main
     use physical_constants, only: initialize_physical_constants
 
     ! Procedure interfaces
+    use calculation_state_files, only: state_name_length
     use mpi_calculation_state, only: read_mpi_state_pair
     use merge_transition_csf_bases_interface, only: merge_transition_csf_bases
 
@@ -40,9 +41,9 @@ program rtransition_mpi_main
     integer :: ntest
     integer(int64) :: start_clock_count
     logical :: yes
-    character :: name(2)*24
-    character :: fullname(2)*128
+    character(state_name_length+1) :: name(2)
     character(len=128) :: startup_directory, permanent_directory, scratch_directory
+    character(len(startup_directory)+1+len(name)) :: fullname(2)
     type(biorthogonal_pair) :: pair
 
     ! Initialize MPI and set up the I/O and scratch directories.

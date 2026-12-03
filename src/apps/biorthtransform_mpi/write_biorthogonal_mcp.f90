@@ -45,7 +45,7 @@ contains
         integer, intent(in) :: ik
         integer, intent(in) :: ntestg
         integer  :: inpci
-        character, intent(in) :: name*24
+        character(*), intent(in) :: name
         character  :: startup_directory*128
 
         ! Local constants

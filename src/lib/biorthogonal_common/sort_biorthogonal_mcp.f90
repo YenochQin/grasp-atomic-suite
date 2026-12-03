@@ -41,7 +41,7 @@ contains
         integer  :: kstart
         integer, intent(in) :: kamax
         integer, optional, intent(in) :: process_layout(2)  ! MPI process count and rank
-        character  :: name*24
+        character(*), intent(in) :: name
 
         ! Local constants
 

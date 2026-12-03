@@ -17,7 +17,7 @@ program rci_main
     use rci_prerun_settings, only: prerun_stage
     use standard_io_units, only: stderr_unit
     use hamiltonian_correction_flags, only: include_transverse_interaction
-    use calculation_state_files, only: read_state_name, orbital_input_path, descriptor_input_path
+    use calculation_state_files, only: state_name_length, read_state_name, orbital_input_path, descriptor_input_path
     use yes_no_input, only: read_yes_no
 
     use rci_matrix_reuse, only: parse_matrix_reuse_options, bind_matrix_run, seal_matrix_source, save_matrix_source
@@ -58,7 +58,8 @@ program rci_main
     integer :: mpi_rank, mpi_process_count, core_subshell_count, integral_count, max_orbital_two_j
     logical :: yes
     logical :: is_restart
-    character(len=128) :: name, isotope_file_path
+    character(state_name_length+1) :: name
+    character(len=128) :: isotope_file_path
     character(len=8) :: block_labels(maximum_input_symmetry_blocks)
 
     call parse_matrix_reuse_options()

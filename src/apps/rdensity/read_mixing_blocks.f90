@@ -37,7 +37,7 @@ contains
 
         ! Arguments and local declarations
         integer, intent(in)           :: ci_input_mode
-        character(len=24), intent(in) :: state_name
+        character(*), intent(in) :: state_name
         integer :: total_csf_count, nvectot, nblock, i, nvecpat, &
             ncfpat, nvecsizpat, neavsum, jb, nb, ncfblk, nevblk, iatjp, iaspa
         real(real64) :: eavsum

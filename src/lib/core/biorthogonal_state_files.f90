@@ -2,7 +2,7 @@
 module biorthogonal_state_files
     use, intrinsic :: iso_c_binding, only: c_int, c_null_char
     use, intrinsic :: iso_fortran_env, only: iostat_end, output_unit
-    use calculation_state_files, only: state_files, mixing_input_path, orbital_input_path
+    use calculation_state_files, only: state_name_length, state_files, mixing_input_path, orbital_input_path
     use input_error_handling, only: abort_input, fail_input_io
     use posix_services, only: make_directory
     use state_file_services, only: file_sha256, lock_state_files, unlock_state_files
@@ -103,7 +103,8 @@ contains
         procedure(abort_input), optional :: abort_handler
 
         character(:), allocatable :: manifest, rerun
-        character(64) :: signature, saved_names(2), saved_source, saved_basis_ids(2)
+        character(64) :: signature, saved_source, saved_basis_ids(2)
+        character(state_name_length+1) :: saved_names(2)
         character(64) :: source_digests(4), output_digests(4), actual(4)
         integer :: unit, status, end_status
 

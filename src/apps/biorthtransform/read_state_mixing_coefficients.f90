@@ -28,7 +28,7 @@ contains
         ! Arguments
         integer, intent(in) :: inpci
         integer, intent(in) :: iblk
-        character, intent(in) :: name*24
+        character(*), intent(in) :: name
 
         type(mixing_file), intent(inout) :: input_file
 

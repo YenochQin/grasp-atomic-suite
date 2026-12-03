@@ -19,7 +19,7 @@ program rci_mpi_main
     use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_error_code, mpi_integer, mpi_process_count, mpi_rank, processor_name, &
         processor_name_length
     use hamiltonian_correction_flags, only: include_transverse_interaction
-    use calculation_state_files, only: orbital_input_path, descriptor_input_path
+    use calculation_state_files, only: state_name_length, orbital_input_path, descriptor_input_path
     use mpi_calculation_state, only: read_mpi_state_name
     use yes_no_input, only: read_yes_no
     use mpi_csf_block_input, only: open_csf_blocks_mpi
@@ -66,7 +66,8 @@ program rci_mpi_main
     integer :: core_subshell_count, max_orbital_two_j
     logical :: yes
     logical :: is_restart
-    character(len=128) :: startup_directory, state_name, scratch_directory, permanent_directory
+    character(state_name_length+1) :: state_name
+    character(len=128) :: startup_directory, scratch_directory, permanent_directory
     character(:), allocatable :: name, isotope_file_path, orbital_path, descriptor_file_path
     character(len=8) :: block_labels(maximum_input_symmetry_blocks)
     ! Initialize MPI and set up the I/O and scratch directories.

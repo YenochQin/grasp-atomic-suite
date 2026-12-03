@@ -42,7 +42,7 @@ program biorthtransform_main
     use radial_stencil_weights, only: initialize_radial_stencil_weights
 
     ! Procedure interfaces
-    use calculation_state_files, only: read_state_pair
+    use calculation_state_files, only: state_name_length, read_state_pair
     use select_biorthogonal_symmetries_interface, only: select_biorthogonal_symmetries
     use load_merged_csf_basis_interface, only: load_merged_csf_basis
     use copy_state_csf_data_interface, only: copy_state_csf_data
@@ -68,7 +68,7 @@ program biorthtransform_main
     real(real64)   :: s(max_orbitals, max_orbitals)
     real(real64) :: cfshl(max_biorthogonal_kappa_groups*max_biorthogonal_kappa_groups)
     logical :: yes
-    character :: name(2)*24
+    character(state_name_length+1) :: name(2)
     character(len=128) :: isotope_file_path
 
     type(biorthogonal_pair) :: pair

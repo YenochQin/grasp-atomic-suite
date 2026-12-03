@@ -14,7 +14,7 @@ program gj
     use read_mixing_blocks_interface, only: read_mixing_blocks
 
     ! Module dependencies
-    use calculation_state_files, only: read_state_name
+    use calculation_state_files, only: state_name_length, read_state_name
     use yes_no_input, only: read_yes_no
     use physical_constants, only: initialize_physical_constants
     use csf_basis_loader, only: load_angular_csf_basis
@@ -34,7 +34,7 @@ program gj
     integer :: mixing_file_kind, unused_core_subshell_count
     logical :: prompt_answer
     real(real64), pointer :: lande_g_factors(:), lande_g_factor_corrections(:)
-    character :: state_name*24
+    character(state_name_length+1) :: state_name
     integer(int64) :: start_clock_count
 
     call begin_run_timer (start_clock_count, "GJ", log_unit=stderr_unit)
