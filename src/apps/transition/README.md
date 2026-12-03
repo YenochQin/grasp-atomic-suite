@@ -62,7 +62,7 @@
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`build_transition_bessel_functions.f90`](../../lib/transition_common/build_transition_bessel_functions.f90) | 根据跃迁频率、多极阶和径向长度准备球 Bessel 函数表，对不同自变量范围用适合的级数或递推，保存供规范积分使用的阶次。 |
-| [`calculate_biorthogonal_overlap.f90`](../../lib/transition_serial/calculate_biorthogonal_overlap.f90) | 在初、末轨道共用的径向区间求大、小分量乘积之和的积分，给出双正交准备完成后的检查矩阵。 |
+| [`calculate_biorthogonal_overlap.f90`](../../lib/transition_serial/calculate_biorthogonal_overlap.f90) | 对每对同 `κ` 的初末轨道，在共同有效的径向区间计算重叠并逐对打印。 |
 | [`single_particle_transition_element.f90`](../../lib/transition_common/single_particle_transition_element.f90) | 由合并轨道索引定位初末 $P,Q$，与需要的球 Bessel 阶次及相对论角因子组合后求积。电多极返回 Coulomb 和 Babushkin 振幅，磁多极返回相应磁振幅。 |
 
 ### 性质与后处理
@@ -80,7 +80,7 @@
 | [`check_transition_mixing_coefficients.f90`](../../lib/transition_common/check_transition_mixing_coefficients.f90) | 将已读进的两态维数、恢复偏移后的本征值、级和 CSF 系数完整打印供诊断。 |
 | [`transition_angular_cache.f90`](../../lib/transition_common/transition_angular_cache.f90) | 核对块头和末尾完成记录中的初末态描述符摘要、多极代码、J 筛选及进程布局。旧格式、截断或身份不符的角缓存会重算。 |
 | [`radiative_line_strengths.f90`](../../lib/transition_common/radiative_line_strengths.f90) | 按多极阶、频率和上下能级简并度计算各规范的 A、gf 与 S，并应用跃迁率阈值。 |
-| [`transition_line_report.f90`](../../lib/transition_common/transition_line_report.f90) | 按发射方向写 CSV。相位入口在表尾记录带符号矩阵元。 |
+| [`transition_line_report.f90`](../../lib/transition_common/transition_line_report.f90) | 按发射方向写 CSV。相位入口在每条谱线的末两列记录带符号矩阵元。 |
 
 ### 支持例程
 

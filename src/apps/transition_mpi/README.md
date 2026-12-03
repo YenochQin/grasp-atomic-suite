@@ -30,7 +30,7 @@ rank 0 在启动目录生成唯一的跃迁参数文件 `A.B.mcdhf.transition.cs
 | [`read_multipole_options.f90`](../transition_mpi/read_multipole_options.f90) | 把 `E1`、`M2` 等词元解析成同时编码阶数和宇称的整数，拒绝不可识别的输入，并读取 M1/E2 是否限于异 $J$ 态。 |
 | [`mpi_calculation_state.f90`](../../lib/mpi/mpi_calculation_state.f90) | 读取初态与末态状态名，按顺序交给文件加载和跨态输出路径解析。 |
 | [`read_transition_mixing_coefficients.f90`](../../lib/transition_common/read_transition_mixing_coefficients.f90) | 读取已定位的初、末态混合块，分别提取各级编号、对称性、平均能量、本征值和 CSF 向量。 |
-| [`read_transition_options.f90`](../transition_mpi/read_transition_options.f90) | 设置核和径向网格，选择电／磁多极，装入两态双正交轨道并检查跨态径向重叠。 |
+| [`read_transition_options.f90`](../transition_mpi/read_transition_options.f90) | 广播可选的光速和网格设置，选择电／磁多极，装入两态径向轨道并计算跨态重叠。 |
 | [`rtransition_mpi_main.f90`](../transition_mpi/rtransition_mpi_main.f90) | 由 rank 0 取得状态名和设置并广播，准备初末基组与轨道，各 rank 在本地临时目录处理角数据。归约跃迁振幅后由 rank 0 在启动目录写 CSV。 |
 
 ### 矩阵与角向系数
