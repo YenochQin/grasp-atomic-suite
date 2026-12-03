@@ -169,6 +169,9 @@
         "rdensity_mpi_2",
         "rdensity_mpi_4",
         "spin-angular_pair_coefficients",
+        "spin-angular_lbl_reuse",
+        "csfs-interact_matrix_reuse",
+        "cross_basis_interrupted_retry",
         "csfs-interact_restart_mpi_1",
         "csfs-interact_restart_mpi_2",
         "csfs-interact_restart_mpi_4"

@@ -33,6 +33,7 @@ contains
         ! Determine the physical effects specifications
         !
         !   Commenting out the EAL option
+        active_csf_cutoffs = 0
         diagonal_only = .false.
         if (diagonal_only) then
             use_first_order_restriction = .false.

@@ -29,6 +29,11 @@ contains
         use sparse_hamiltonian_storage, only: stored_matrix_element_count, block_stored_element_count, block_assembly_csf_count
         use standard_io_units, only: stderr_unit
         use file_positioning, only: position_calculation_file
+        use rci_matrix_reuse, only: reuse_block, open_reuse_block, finish_reuse_block
+        use mpi_reuse_checksum, only: verify_mpi_block_rows
+        use hamiltonian_correction_flags, only: include_transverse_interaction
+        use breit_core_occupations, only: breit_core_orbital_occupations
+        use subshell_occupation_class, only: classify_subshell_occupation
         use rci_restart_records, only: scan_rci_matrix_block
 
         use mpi_io_errors, only: abort_input_mpi
@@ -49,6 +54,7 @@ contains
 
         ! Local declarations
         integer :: restart_rows_read, io_status, ipos, row_count, i, j, first_unrestored_csf_index
+        type(reuse_block) :: cache
         integer :: mpi_status
         logical :: local_saved_header, any_saved_header
 
@@ -85,17 +91,29 @@ contains
 
         if (io_status /= 0) write (restart_matrix_unit) csf_count, active_csf_cutoffs(1), mpi_rank, mpi_process_count
 
+        if (include_transverse_interaction .and. restart_rows_read < row_count) then
+            do i = 1, orbital_count
+                do j = 1, csf_count
+                    if (classify_subshell_occupation(i,j) <= 0) exit
+                end do
+                breit_core_orbital_occupations(i) = merge(1, 0, j > csf_count)
+            end do
+        end if
+        ! All ranks enter package verification, including ranks with complete restart rows.
+        call open_reuse_block(symmetry_block_index, csf_count, cache, verify_mpi_block_rows)
         if (restart_rows_read < row_count) then
             first_unrestored_csf_index = restart_rows_read*mpi_process_count + mpi_rank + 1
             ! ...Generate the rest of the Hamiltonian matrix
             call assemble_hamiltonian_block (mpi_rank, mpi_process_count, symmetry_block_index, closed_shell_breit_shift, &
                 & first_unrestored_csf_index, &
                 & stored_matrix_element_count, inverse_nuclear_mass, &
-                slf_en)
+                slf_en, cache)
         else
             block_stored_element_count = stored_matrix_element_count
             block_assembly_csf_count = csf_count
         end if
+
+        call finish_reuse_block(cache, symmetry_block_index, mpi_rank)
 
         ! Even if only some ranks had saved rows, every rank must take the same reporting branch.
         local_saved_header = io_status == 0

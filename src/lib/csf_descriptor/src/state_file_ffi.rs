@@ -8,7 +8,7 @@
 use sha2::{Digest, Sha256};
 use std::ffi::{CStr, OsStr, c_char};
 use std::fs::{File, OpenOptions};
-use std::io;
+use std::io::{self, BufReader, Read, Seek, SeekFrom};
 use std::os::fd::{FromRawFd, IntoRawFd, RawFd};
 use std::os::unix::ffi::OsStrExt;
 
@@ -35,6 +35,160 @@ unsafe extern "C" fn grasp_file_sha256(path: *const c_char, digest: *mut u8) -> 
     // provides 64 writable bytes disjoint from that storage.
     unsafe { digest.copy_from_nonoverlapping(encoded.as_ptr(), 64) };
     0
+}
+
+/// Hash a freshly written R92RS3 header, normalizing only its per-run nonce.
+/// The original restart bytes are always retained for full-file receipt verification.
+fn rci_header_digest(mut file: File) -> io::Result<String> {
+    // GNU sequential records: marker, signature, marker; marker, basis identity, marker.
+    let mut signature = [0; 14];
+    file.read_exact(&mut signature)?;
+    let mut identity = [0; 4 + 100 + 4];
+    file.read_exact(&mut identity)?;
+    if &signature[..4] != 6_i32.to_le_bytes()
+        || &signature[4..10] != b"R92RS3"
+        || &signature[10..] != 6_i32.to_le_bytes()
+        || &identity[..4] != 100_i32.to_le_bytes()
+        || &identity[104..] != 100_i32.to_le_bytes()
+    {
+        return Err(io::Error::from(io::ErrorKind::InvalidData));
+    }
+    // Five i32 fields (including the self-energy cutoff), then two i64s and the basis digest.
+    identity[4 + 5 * 4..4 + 5 * 4 + 16].fill(0);
+    let mut hash = Sha256::new();
+    hash.update(signature);
+    hash.update(identity);
+    io::copy(&mut file, &mut hash)?;
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+/// # Safety
+/// `path` must be a live NUL-terminated C string and `digest` a disjoint 64-byte writable buffer.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn grasp_rci_header_sha256(path: *const c_char, digest: *mut u8) -> i32 {
+    // SAFETY: Both pointers satisfy the caller contract for the duration of this call.
+    let path = OsStr::from_bytes(unsafe { CStr::from_ptr(path) }.to_bytes());
+    let Ok(encoded) = File::open(path).and_then(rci_header_digest) else {
+        return 1;
+    };
+    unsafe { digest.copy_from_nonoverlapping(encoded.as_ptr(), 64) };
+    0
+}
+
+/// Hash the common header and the round-robin rows of an indexed block. The root
+/// authenticates the whole file in the same pass that produces each owner's digest.
+/// Workers read only their own rows, including when using a node-local replica.
+fn hash_block_rows(
+    file: &mut File,
+    header_bytes: u64,
+    offsets: &[i64],
+    entry_bytes: u32,
+    owners: usize,
+    owner: Option<usize>,
+    digests: &mut [u8],
+) -> io::Result<Option<String>> {
+    let invalid = || io::Error::from(io::ErrorKind::InvalidData);
+    let byte_offset = |end: i64| {
+        u64::try_from(end)
+            .ok()?
+            .checked_mul(u64::from(entry_bytes))?
+            .checked_add(header_bytes)
+    };
+    if offsets.first() != Some(&0)
+        || byte_offset(*offsets.last().ok_or_else(invalid)?) != Some(file.metadata()?.len())
+    {
+        return Err(invalid());
+    }
+    // Coalesce small sequential rows on the root. Workers must not prefetch other ranks' data.
+    let capacity = if owner.is_none() { 65536 } else { 1 };
+    let mut reader = BufReader::with_capacity(capacity, file);
+    let mut header = Sha256::new();
+    if io::copy(&mut reader.by_ref().take(header_bytes), &mut header)? != header_bytes {
+        return Err(invalid());
+    }
+    let mut whole = header.clone();
+    let mut initial = Sha256::new();
+    initial.update(header.finalize());
+    let mut hashes = vec![initial; if owner.is_some() { 1 } else { owners }];
+    let mut buffer = [0u8; 65536];
+    for row in
+        (owner.unwrap_or(0)..offsets.len() - 1).step_by(if owner.is_some() { owners } else { 1 })
+    {
+        let start = byte_offset(offsets[row]).ok_or_else(invalid)?;
+        let end = byte_offset(offsets[row + 1]).ok_or_else(invalid)?;
+        let mut remaining = end.checked_sub(start).ok_or_else(invalid)?;
+        if remaining == 0 {
+            continue;
+        }
+        let slot = if owner.is_some() {
+            reader.seek(SeekFrom::Start(start))?;
+            0
+        } else {
+            row % owners
+        };
+        while remaining > 0 {
+            let bytes = remaining.min(buffer.len() as u64) as usize;
+            let data = &mut buffer[..bytes];
+            reader.read_exact(data)?;
+            hashes[slot].update(&*data);
+            if owner.is_none() {
+                whole.update(&*data);
+            }
+            remaining -= bytes as u64;
+        }
+    }
+    for (hash, output) in hashes.into_iter().zip(digests.chunks_exact_mut(32)) {
+        output.copy_from_slice(&hash.finalize());
+    }
+    Ok(owner.is_none().then(|| format!("{:x}", whole.finalize())))
+}
+
+/// Compute all owner digests and the whole-file checksum for owner -1, or just one owner's digest.
+///
+/// # Safety
+/// `path` is a live C string. `offsets` holds `rows + 1` readable i64 values.
+/// `digests` has 32 writable bytes per requested owner and `whole` has 64 writable bytes.
+/// The buffers are disjoint and remain valid throughout the call.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn grasp_hash_block_rows(
+    path: *const c_char,
+    header: i64,
+    offsets: *const i64,
+    rows: i32,
+    entry_bytes: i32,
+    owners: i32,
+    owner: i32,
+    digests: *mut u8,
+    whole: *mut u8,
+) -> i32 {
+    if header < 0 || rows < 0 || entry_bytes <= 0 || owners <= 0 || owner < -1 || owner >= owners {
+        return 1;
+    }
+    // SAFETY: All slice lengths follow the buffer contract checked above.
+    let path = OsStr::from_bytes(unsafe { CStr::from_ptr(path) }.to_bytes());
+    let offsets = unsafe { std::slice::from_raw_parts(offsets, rows as usize + 1) };
+    let count = if owner == -1 { owners as usize } else { 1 };
+    let output = unsafe { std::slice::from_raw_parts_mut(digests, 32 * count) };
+    let Ok(mut file) = File::open(path) else {
+        return 1;
+    };
+    match hash_block_rows(
+        &mut file,
+        header as u64,
+        offsets,
+        entry_bytes as u32,
+        owners as usize,
+        usize::try_from(owner).ok(),
+        output,
+    ) {
+        Ok(Some(digest)) => {
+            // SAFETY: The caller provides 64 writable bytes for the full hex digest.
+            unsafe { digest.as_ptr().copy_to_nonoverlapping(whole, 64) };
+            0
+        }
+        Ok(None) => 0,
+        Err(_) => 1,
+    }
 }
 
 /// Acquire a shared lock for zero or an exclusive lock for a nonzero `writing`.
@@ -90,6 +244,39 @@ mod tests {
     use std::fs::{self, TryLockError};
 
     #[test]
+    fn rci_physics_digest_normalizes_only_the_run_id() {
+        let encode_record = |data: &[u8]| {
+            let marker = (data.len() as i32).to_le_bytes();
+            [marker.as_slice(), data, marker.as_slice()].concat()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cold-header");
+        let mut identity = vec![0u8; 100];
+        let header = |identity: &[u8]| {
+            [
+                encode_record(b"R92RS3"),
+                encode_record(identity),
+                encode_record(b"radial"),
+            ]
+            .concat()
+        };
+        let canonical = header(&identity);
+        identity[20..36].fill(0xdc);
+        fs::write(&path, header(&identity)).unwrap();
+        let hash = || rci_header_digest(File::open(&path).unwrap()).unwrap();
+        assert_eq!(hash(), format!("{:x}", Sha256::digest(&canonical)));
+        identity[16] = 5; // The physical self-energy cutoff precedes the nonce.
+        fs::write(&path, header(&identity)).unwrap();
+        assert_ne!(hash(), format!("{:x}", Sha256::digest(&canonical)));
+        identity[16] = 0;
+        identity[36] = b'a'; // The basis digest follows it.
+        fs::write(&path, header(&identity)).unwrap();
+        assert_ne!(hash(), format!("{:x}", Sha256::digest(&canonical)));
+        fs::write(&path, encode_record(b"R92RS2")).unwrap();
+        assert!(rci_header_digest(File::open(&path).unwrap()).is_err());
+    }
+
+    #[test]
     fn hashes_file_to_exactly_64_bytes() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("state");
@@ -111,6 +298,53 @@ mod tests {
             b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
         assert_eq!(digest[64], 0xa5);
+    }
+
+    #[test]
+    fn block_checksums_follow_rank_owned_rows_and_header() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("block.bin");
+        let offsets = [0, 2, 2, 3, 4, 7];
+        let payload = b"HdrABCDEFGHIJKLMN";
+        fs::write(&path, payload).unwrap();
+        let mut digests = [0; 3 * 32];
+        let checksum = hash_block_rows(
+            &mut File::open(&path).unwrap(),
+            3,
+            &offsets,
+            2,
+            3,
+            None,
+            &mut digests,
+        )
+        .unwrap();
+        assert_eq!(checksum.unwrap(), format!("{:x}", Sha256::digest(payload)));
+        let local = |rank| {
+            let mut digest = [0; 32];
+            hash_block_rows(
+                &mut File::open(&path).unwrap(),
+                3,
+                &offsets,
+                2,
+                3,
+                Some(rank),
+                &mut digest,
+            )
+            .unwrap();
+            digest
+        };
+        for rank in 0..3 {
+            assert_eq!(local(rank), digests[32 * rank..32 * (rank + 1)]);
+        }
+        let mut changed = *payload;
+        changed[7] ^= 1; // Row 2 belongs to rank 2. Row 1 is empty.
+        fs::write(&path, changed).unwrap();
+        assert_eq!(local(0), digests[..32]);
+        assert_eq!(local(1), digests[32..64]);
+        assert_ne!(local(2), digests[64..]);
+        changed[0] ^= 1;
+        fs::write(&path, changed).unwrap();
+        assert_ne!(local(0), digests[..32]);
     }
 
     #[test]

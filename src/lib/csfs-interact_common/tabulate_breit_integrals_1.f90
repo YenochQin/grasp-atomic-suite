@@ -64,7 +64,8 @@ contains
 
         do
             nb = 0
-            do k = 0, max_orbital_two_j
+            ! The group-1 triangle tests l=k-1,k,k+1. Its last allowed k is max(2j)+1.
+            do k = 0, max_orbital_two_j+1
                 do orbital_index = 1, orbital_count
                     do ib = 1, orbital_count
                         do ic = 1, orbital_count

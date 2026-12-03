@@ -21,6 +21,7 @@ program rangular_main
     use grasp_parameters,   only:  max_orbitals
     use rangular_input, only: angular_input_options, parse_angular_options, load_angular_header, &
         load_angular_block, close_angular_input
+    use lbl_angular_reuse, only: lbl_prefix_block, open_lbl_block, finish_lbl_block, save_lbl_source
     use rangular_profile, only: stage_clock, record_stage, close_stage_profile
     use calculation_input_defaults, only: nondefault_options_flag
     use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
@@ -58,6 +59,7 @@ program rangular_main
     character(len=8):: block_labels(maximum_input_symmetry_blocks)
     integer :: mpi_rank,mpi_process_count
     type(angular_input_options) :: input_options
+    type(lbl_prefix_block) :: lbl_prefix
     type(state_files) :: files
     character(state_name_length+1) :: state
     integer(int64) :: program_start_count, stage_start_count
@@ -122,10 +124,14 @@ program rangular_main
         ! Open the temporary spin-angular channels for this symmetry block.
         call open_temporary_mcp_channels (symmetry_block_index, 30, files%temporary)
         ! Generate this symmetry block’s spin-angular data.
+        call open_lbl_block(input_options%lbl_directory, input_options%descriptors%basis_id, symmetry_block_index, &
+            csf_count, lbl_prefix)
         call compute_spin_angular_coefficients (symmetry_block_index, is_restart, mpi_rank, mpi_process_count, &
             spin_angular_prefix, &
-            & files%temporary)
+            & files%temporary, lbl_prefix)
+        if (len(input_options%lbl_directory) > 0) call finish_lbl_block(lbl_prefix, symmetry_block_index, mpi_rank)
     end do
+    if (input_options%save_lbl) call save_lbl_source(spin_angular_prefix, input_options%descriptors%basis_id, .false.)
     call close_angular_input(input_options)
     call record_stage("program_total_including_interaction_input", 0, program_start_count)
     call close_stage_profile()

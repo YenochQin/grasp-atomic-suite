@@ -22,6 +22,76 @@
 [自旋角系数解析与比较工具](../docs/implemented/design-0024-mcp-compare.md)，入口为
 [spin_angular_compare.py](spin_angular_compare.py)。支持普通串行与 MPI 输出，不运行原子计算。
 
+## 跨基组 LBL 角系数复用
+
+源层和目标层各使用独立的工作目录。源作业在全相互作用计算时加 `--save-lbl-source`，结束时写出 `spin-angular.lbl-source`（串行）或每个 `mpi_RRR.spin-angular-index.lbl-source`（MPI）。这些文件把实际通道或分片与基组、计算约定和 SHA-256 绑定。旧作业缺少该记录时，需要用源层描述符重新生成一次才能作为来源。复用生成的目标也可同时加此选项，供下一层使用。
+
+下例从含 `AS1/`、`AS2/` 及相邻层清单的计算目录运行。两层描述符均以 `atom` 命名，`suite` 指向 Suite 源码目录，`spin-angular` 和 rCSFs 4.3 或兼容版本在 PATH 上。准备步骤使用含 NumPy 的 Python 3.11 或以上版本。
+
+```fish
+pushd AS1
+printf 'atom\ny\n' | spin-angular --save-lbl-source
+popd
+
+python "$suite/scripts/prepare_lbl_angular.py" \
+    --source AS1/atom_desc.parquet --source-header AS1/atom_header.toml \
+    --target AS2/atom_desc.parquet --target-header AS2/atom_header.toml \
+    --manifest layers.lbl-prefix.json --source-output AS1 --output AS1-to-AS2
+
+pushd AS2
+printf 'atom\ny\n' | spin-angular --lbl-reuse ../AS1-to-AS2
+popd
+```
+
+MPI 源的 `--source-output` 指向已收齐全部平铺分片及其完成记录的目录。目标 `spin-angular_mpi` 接受相同的 `--lbl-reuse`，所有 rank 须能读取该目录；相对路径按作业启动目录解析。MPI 的交互问题是是否采用 zero-first 分区，全相互作用回答 `n`。目标按自己的 rank 数分配列。LBL 和 RCI 复用相同的 MPI 校验方式。rank 0 顺序读取整块，核对已发布的 SHA-256，同时为每个 rank 生成其负责行或列的摘要。其余 rank 只读取块头、行列目录及自己的载荷进行校验，空分片只需校验元数据。
+
+[准备程序](prepare_lbl_angular.py) 调用 `rcsfs match-csfs` 读取并验证两组实际描述符和 header。省略 `--manifest` 时按精确行匹配提取同序前缀；重复对称块可传入 `--block 旧块=新块`（从 0 开始）。程序校验源文件后用临时 SQLite 文件将积分组转为稀疏列，写出各块校验和和 `provenance.json`，全部成功后才发布新的输出目录。各块使用准备主机的字节序。保持已发布目录只读，保留源层普通角系数文件和完成记录以便追溯。
+
+目标程序核对块文件 SHA-256、目标基组、块号、行数、通道上限、标签基数和阈值。块文件缺失或不兼容时，该块回到原生成内核；合法前缀之后的列也由原内核生成。每个 rank 按块打印 `reused_pairs` 和 `regular_pair_visits`，后者是进入原成对循环的次数。源制品或分片不完整时，准备程序返回非零并报告原因；目标可直接运行全算。[计划与数值对照](../docs/archive/plan-0008-cross-basis-csf-pair-reuse.md)
+
+## 固定轨道的 RCI 子矩阵复用
+
+`csfs-interact` 和 `csfs-interact_mpi` 可在两次固定轨道、全相互作用的 RCI 计算间复用共同 CSF 的主子矩阵。支持 Dirac–Coulomb、Breit、真空极化、正常与比质量位移，以及写入矩阵对角元的自能。源层使用 `--save-matrix-source`，正常完成冷启动后，每个普通 `.restart` 文件旁会出现 `.restart.source`。它记录基组、生成批次、rank 布局、筛选阈值、工作精度及分片 SHA-256。第 2 版完成记录还在 rank 0 绑定最终 `.cimix` 的 SHA-256。第 1 版可继续用于准备子矩阵，验证本轮完成状态需要重新冷启动并封存。带修正的冷启动还写出 `.restart.settings`，记录各块的满壳层分类及实际逐轨道自能积分，其 SHA-256 写入完成记录。准备程序要求全部源分片及其配套文件。
+
+本分支使用 `R92RS3` 重启文件。准备器核对源分片的基组、自能截止和共同运行标识。跨作业比较物理输入时，双方只把头内的 16 字节运行标识归零后计算摘要；磁盘上的作业标识和分片完成记录的整文件校验保留原值。来自 `R92RS2` 的旧重启文件需要用当前程序冷启动并重新封存。
+
+以下纯 Coulomb 串行示例从计算目录运行。两个单块算例各自已有 `case_desc.parquet`、`case_header.toml`、`case.wfn` 和 `isodata`，并选取第一根。`suite`、`tools_root` 分别指向 Suite 和 GraspKit Tools 的源码目录，两个有绑定的 NPY 来自同一全池。
+
+```fish
+pushd previous
+printf '%s\n' y case n n n n n n 1 | csfs-interact --save-matrix-source
+popd
+
+env PYTHONPATH="$tools_root" "$tools_root/.venv/bin/python" "$suite/scripts/prepare_rci_matrix.py" \
+    --source previous/case_desc.parquet --source-header previous/case_header.toml \
+    --target next/case_desc.parquet --target-header next/case_header.toml \
+    --source-restart previous/case.rci.restart --output rci-common \
+    --pool pool_desc.parquet --source-indices previous/case_sampled_idxs.npy \
+    --target-indices next/case_sampled_idxs.npy
+
+pushd next
+printf '%s\n' y case n n n n n n 1 | csfs-interact --reuse-matrix ../rci-common
+popd
+```
+
+- **匹配与准备。** `--pool` 路径调用 Tools 的 `match_sampled_rounds` 校验两个 NPY、伴随 JSON 和实际描述符行。独立生成的基组可省略三个全池参数，程序调用 `rcsfs match-csfs` 做精确匹配；重复对称块可用 `--block 旧块=新块` 显式对应。两轮须有相同的有序 core、peel 轨道表。准备程序逐行校验源矩阵，按目标块和下三角坐标重排稀疏项，只保存两端都留用的元素。完整数据和 `provenance.json` 一起发布到新目录。[准备程序](prepare_rci_matrix.py)
+- **计算与续算。** 目标作业使用自己的实际输入。准备程序根据源头记录构造预期目标头，仅替换基组身份、块数及全相互作用的逐块行数。目标比较自己刚写出的头摘要，核对核势、光速、网格、有效径向轨道 P/Q 等记录，并核对数值阈值。每个块输出 `reused_pairs` 和 `computed_pairs`。普通 RCI 装配写出目标稀疏行、重新累计能量位移并求解所选根。随后可从目标的标准重启文件续算；目标冷启动同时加 `--save-matrix-source` 可供下一轮使用。
+- **MPI 与回退。** MPI 源向 `--source-restart` 传入所有 rank 的文件，例如 `previous/*/case.rci.rank*.restart`。目标进程读取同一已发布目录，按本轮 rank 数分行。沿用 RCI 对每个显式块至少一个 CSF/rank 的要求。当前准备器支持 Suite 的小端 GNU 顺序无格式重启文件（4 字节记录标记和整数、binary64 数值）。源数据或索引绑定校验失败时，准备程序报错。目标包损坏、径向输入或设置不符时，目标重算相应范围。zero-first、预运行筛选和普通 restart 使用原计算路径。
+
+带修正的两轮计算使用相同的物理选项。目标先校验实际核质量、横向光子频率比例、算符、网格及径向头记录，再逐块核对满壳层掩码、自能最大主量子数及逐轨道积分。分类发生变化的块全量重算。分类相同时，Breit 块的第一个对角元仍走内核，为本轮生成独立的闭壳层位移。旧稀疏行中的对角元已经含自能，复用时保留原值；新增对角元加上本轮自能。输出中的 `reused_pairs` 统计实际跳过的候选对。
+
+Tools 生成的生产 ML 作业可通过 `server_settings.rci_matrix_preparer` 指定本仓库的 `scripts/prepare_rci_matrix.py` 来启用这条路径。第一轮保存源分片，后续轮通过实际发布的采样绑定做准备并继续保存下一轮的来源。缺少可验证的前轮数据时，作业记录原因，继续全算。不同算例的对照见 [plan-0008](../docs/archive/plan-0008-cross-basis-csf-pair-reuse.md)。
+
+**中断与恢复。** LBL 或 RCI 源文件写出中断后，可在本轮目录使用相同输入与保存来源的选项冷启动重试。若中断的是准备程序，向同一尚未发布的 `--output` 路径重新运行即可。进程被强制停止后，私有暂存目录或 MPI 角系数的 `.part-*` 文件可能保留；读取器从正式发布路径读取。
+
+Tools 启用跨轮矩阵复用且要求跳过已完成步骤时，使用以下检查核对混合文件的完成签名、基组、块目录、文件长度及 rank 0 封存的混合文件 SHA-256，以及全部源分片的完成记录、批次、修正元数据和实际文件 SHA-256。任一检查失败就重跑 RCI。手工核验示例（MPI 分片位于各编号目录）：
+
+```fish
+python "$suite/scripts/prepare_rci_matrix.py" verify-source \
+    --source case_desc.parquet --mixing case.cimix \
+    --source-restart mpi_tmp/*/case.rci.rank*.restart
+```
+
 ## 批量修改 grasp-atomic-suite 径向网格
 
 `patch_grasp_grid.py` 根据脚本文件的实际位置找到与 `scripts/` 同级的 `src/`。

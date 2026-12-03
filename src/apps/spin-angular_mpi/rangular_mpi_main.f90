@@ -15,11 +15,13 @@ program rangular_mpi_main
     use, intrinsic :: iso_fortran_env, only: output_unit
     use calculation_file_units, only: angular_log_unit, summary_output_unit
     use debug_output_settings, only: angular_debug_unit
+    use mpi_reuse_checksum, only: verify_mpi_block_rows
     use mpi_indexed_mcp, only: indexed_mcp, finish_indexed_mcp, mpi_spin_angular_prefix
     use mpi_csf_collectives, only: allocate_descriptor_arrays
     use iso_fortran_env, only: int64
     use rangular_mpi_input, only: mpi_angular_input_options, parse_mpi_angular_options, &
         open_mpi_angular_profile, load_mpi_angular_header, load_mpi_angular_block, close_mpi_angular_input
+    use lbl_angular_reuse, only: lbl_prefix_block, open_lbl_block, finish_lbl_block, save_lbl_source
     use rangular_profile, only: stage_clock, record_stage, close_stage_profile
     use mpi_state, only: mpi_process_count, mpi_rank, processor_name, processor_name_length
     use calculation_input_defaults, only: nondefault_options_flag
@@ -64,6 +66,7 @@ program rangular_mpi_main
     character(len=8):: block_labels(maximum_input_symmetry_blocks)
     character(len=3) :: block_label_text
     type(mpi_angular_input_options) :: input_options
+    type(lbl_prefix_block) :: lbl_prefix
     type(state_files) :: files
     type(indexed_mcp) :: indexed_output
     character(state_name_length+1) :: state
@@ -78,6 +81,10 @@ program rangular_mpi_main
         & start_clock_count, &
         startup_directory, permanent_directory, scratch_directory, "RANGULAR_MPI")
     write (block_label_text, "(I3.3)") mpi_rank
+    if (len(input_options%lbl_directory) > 0) then
+        if (input_options%lbl_directory(1:1) /= "/") &
+            input_options%lbl_directory = trim(startup_directory)//"/"//input_options%lbl_directory
+    end if
     call read_mpi_state_name(state)
     call read_mpi_state_settings("Use zero-first partition from descriptor header? (y/n)", yes)
     files = files_for_state(state)
@@ -131,9 +138,13 @@ program rangular_mpi_main
         ! Open the temporary spin-angular channels for this symmetry block.
         call open_temporary_mcp_channels (symmetry_block_index, max_coulomb_multipole_rank, files%temporary//block_label_text)
         ! Generate this symmetry block’s spin-angular data.
-        call compute_spin_angular_coefficients_mpi (symmetry_block_index, is_restart, indexed_output)
+        call open_lbl_block(input_options%lbl_directory, indexed_output%basis_id, symmetry_block_index, csf_count, &
+            lbl_prefix, verify_mpi_block_rows)
+        call compute_spin_angular_coefficients_mpi (symmetry_block_index, is_restart, indexed_output, lbl_prefix)
+        if (len(input_options%lbl_directory) > 0) call finish_lbl_block(lbl_prefix, symmetry_block_index, mpi_rank)
     end do
     call finish_indexed_mcp(indexed_output)
+    if (input_options%save_lbl) call save_lbl_source(indexed_output%output_path, indexed_output%basis_id, .true.)
     call close_mpi_angular_input(input_options)
     if (summary_output_unit /= -1) close(summary_output_unit)                                  ! Summary file
     if (mpi_rank == 0) close(angular_log_unit)                                 ! rangular.log

@@ -199,6 +199,19 @@ if(Python3_Interpreter_FOUND)
                 LABELS "f2018_io;f2018_mpi")
         endforeach()
     endif()
+    if(UNIX AND TARGET spin-angular AND TARGET spin-angular_mpi AND TARGET csfs-interact AND
+       TARGET csfs-interact_mpi AND MPIEXEC_EXECUTABLE)
+        add_test(NAME cross_basis_interrupted_retry
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_cross_basis_retry.py"
+            $<TARGET_FILE_DIR:csfs-interact> --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
+        set_tests_properties(cross_basis_interrupted_retry PROPERTIES TIMEOUT 240 PROCESSORS 2 LABELS "f2018_io;f2018_mpi")
+    endif()
+    if(TARGET csfs-interact AND TARGET csfs-interact_mpi AND TARGET wfn-estimate AND MPIEXEC_EXECUTABLE)
+        add_test(NAME csfs-interact_matrix_reuse
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_rci_matrix_reuse.py"
+            $<TARGET_FILE_DIR:csfs-interact> --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
+        set_tests_properties(csfs-interact_matrix_reuse PROPERTIES TIMEOUT 240 PROCESSORS 4 LABELS "f2018_io;f2018_mpi")
+    endif()
     if(TARGET spin-angular_mpi AND MPIEXEC_EXECUTABLE)
         add_test(NAME spin-angular_mpi_descriptors
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_mpi_descriptors.py"
@@ -208,6 +221,12 @@ if(Python3_Interpreter_FOUND)
         set_tests_properties(spin-angular_mpi_descriptors PROPERTIES TIMEOUT 180 PROCESSORS 4
             LABELS "f2018_io;f2018_mpi")
         if(TARGET spin-angular)
+            if(TARGET mcdhf AND TARGET mcdhf_mpi AND TARGET wfn-estimate)
+                add_test(NAME spin-angular_lbl_reuse
+                    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_lbl_angular.py"
+                    $<TARGET_FILE_DIR:spin-angular> --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
+                set_tests_properties(spin-angular_lbl_reuse PROPERTIES TIMEOUT 180 PROCESSORS 4 LABELS "f2018_io;f2018_mpi")
+            endif()
             add_test(NAME spin-angular_pair_coefficients
                 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_pair_coefficients.py"
                 --serial $<TARGET_FILE:spin-angular> --mpi $<TARGET_FILE:spin-angular_mpi>

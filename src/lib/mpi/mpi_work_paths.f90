@@ -11,7 +11,6 @@ contains
         ! Module dependencies
         use mpi_state, only: mpi_abort, mpi_allreduce, mpi_barrier, mpi_character, mpi_comm_world, mpi_error_code, &
             mpi_in_place, mpi_integer, mpi_process_count, mpi_rank, mpi_recv, mpi_send, mpi_status_ignore, mpi_sum
-        use mpi_runtime, only: finalize_mpi_runtime
         use mpi_change_directory, only: change_mpi_directory
         use mpi_current_directory, only: get_mpi_working_directory
         use mpi_make_directory, only: create_mpi_directory
@@ -26,7 +25,6 @@ contains
         character(len=scratch_path_capacity) :: scratch_path
         character(len=rank_directory_name_width) :: rank_directory_name
         integer ::   scratch_path_length, destination_rank, startup_directory_length
-        integer :: retry_delay_value, retry_attempt, delay_iteration
         logical :: disks_file_exists
         character(:), allocatable :: scratch_environment_path, user_name
 
@@ -82,64 +80,17 @@ contains
         end if
         scratch_path_length = len_trim (scratch_path)
 
-        ! Create the scratch root if the initial directory change fails.
-        call change_mpi_directory (scratch_path, scratch_path_length, mpi_error_code)
-        if (mpi_error_code/=0) call create_mpi_directory (scratch_path, scratch_path_length, mpi_error_code)
-        if (mpi_error_code/=0) then
-            ! Retry the failed directory operation up to twice.
-            do retry_attempt = 1, 2
-                do delay_iteration = 1, mpi_rank+1
-                    retry_delay_value = 2
-                    retry_delay_value = retry_delay_value * int(sqrt(real(3*delay_iteration)))
-                    retry_delay_value = retry_delay_value / int(sqrt(real(5*delay_iteration)))
-                end do
-
-                call create_mpi_directory (scratch_path, scratch_path_length, mpi_error_code)
-                if (mpi_error_code==0) exit
-            end do
-        end if
+        call enter_or_create(scratch_path(:scratch_path_length), mpi_error_code)
         if (mpi_error_code /= 0) then
-            print *, " error141 cannot create MPI scratch directory, rank = ", mpi_rank
+            print *, " error161 cannot enter MPI scratch directory ", trim(scratch_path), ", rank = ", mpi_rank
         else
-            call change_mpi_directory (scratch_path, scratch_path_length, mpi_error_code)
-            if (mpi_error_code /= 0) then
-                ! Retry the failed directory operation up to twice.
-                do retry_attempt = 1, 2
-                    do delay_iteration = 1, mpi_rank+1
-                        retry_delay_value = 2
-                        retry_delay_value = retry_delay_value * int(sqrt(real(3*delay_iteration)))
-                        retry_delay_value = retry_delay_value / int(sqrt(real(5*delay_iteration)))
-                    end do
-
-                    retry_delay_value = int(1 + 4 * retry_attempt * real(mpi_rank) / real(mpi_process_count))
-                    call change_mpi_directory (scratch_path, scratch_path_length, mpi_error_code)
-                    if (mpi_error_code==0) exit
-                end do
-                if (mpi_error_code /= 0) then
-                    print *, " error161 cannot enter MPI scratch directory, rank = ", mpi_rank
-                end if
-            end if
-        end if
-
-        if (mpi_error_code == 0) then
-            ! Enter a numbered subdirectory for this rank's local files.
             write (rank_directory_name,"(I3.3)") mpi_rank
-            call change_mpi_directory (rank_directory_name, rank_directory_name_width, mpi_error_code)
-            if (mpi_error_code /= 0) then
-                call create_mpi_directory (rank_directory_name, rank_directory_name_width, mpi_error_code)
-                if (mpi_error_code /= 0) then
-                    print *, " error181 cannot create MPI rank directory " // rank_directory_name
-                else
-                    call change_mpi_directory (rank_directory_name, rank_directory_name_width, mpi_error_code)
-                    if (mpi_error_code /= 0) then
-                        print *, " error183 cannot enter MPI rank directory " // rank_directory_name
-                    end if
-                end if
-            end if
+            call enter_or_create(rank_directory_name, mpi_error_code)
+            if (mpi_error_code /= 0) print *, " error183 cannot enter MPI rank directory ", rank_directory_name
         end if
 
         ! Use the sum of directory statuses to select the collective error path.
-        directory_status_sum = mpi_error_code
+        directory_status_sum = merge(1, 0, mpi_error_code /= 0)
         call mpi_barrier(mpi_comm_world, mpi_return_code)
         call mpi_allreduce (mpi_in_place,directory_status_sum,1, &
             mpi_integer, mpi_sum, mpi_comm_world, mpi_return_code)
@@ -148,13 +99,28 @@ contains
             if (mpi_rank == 0) then
                 print *, " error201 MPI work directory setup failed, rank = ", mpi_rank
             end if
-            call finalize_mpi_runtime (" MPI work directory setup failed ", mpi_rank)
+            call mpi_abort(mpi_comm_world, 1, mpi_return_code)
         end if
 
         rank_scratch_root = scratch_path
         return
 
     contains
+
+        ! A successful chdir consumes a relative path. Retry only while still in the original directory.
+        subroutine enter_or_create(path, status)
+            character(*), intent(in) :: path
+            integer, intent(out) :: status
+            integer :: attempt
+
+            call change_mpi_directory(path, len(path), status)
+            do attempt = 1, 3
+                if (status == 0) return
+                call create_mpi_directory(path, len(path), status)
+                ! Another rank may have created the same root concurrently.
+                call change_mpi_directory(path, len(path), status)
+            end do
+        end subroutine enter_or_create
 
         ! Read an environment value into an exactly sized allocation. An absent value leaves it intact.
         function getenv_allocating(variable_name, value) result(is_defined)

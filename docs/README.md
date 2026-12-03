@@ -58,7 +58,6 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [Plan 0008 · LBL 角系数与 ML 筛选 RCI 矩阵元复用](plans/plan-0008-cross-basis-csf-pair-reuse.md) | rCSFs 已实现 LBL 显式块前缀和共用匹配，Tools 可校验两轮 ML 的子集行号。Suite 角系数和固定轨道矩阵元复用待实施。 |
 | [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 复用同服务器作业 47，作业 54 候选版完整收敛耗时减少 32.63%，最终文件哈希相同。作业 53 的 48 个 rank 仍均采到 D，矩阵组装与收缩扫描是后续目标。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
 | [F2018 现代化实施与验收计划](plans/plan-0004-f2018-follow-up-validation.md) | `rangular_omp` 已退役。后续验收按变更和发布需求触发，暂无实际需求的 P2 暂缓。[剩余验收](plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序) · [暂缓的 P2](plans/plan-0004-f2018-follow-up-validation.md#暂缓的-p2-工作)。P0 续算与 V3 基线、P1 MPI 绑定及 BLAS/LAPACK LP64 配置验收已完成。串行和 MPI RMCDHF 已取得 Zn I AS1 的七根收敛轨迹及逐 rank 峰值内存。P1 生产规模固定轨道 RCI 验收已完成，覆盖默认存储分支、完整与部分续算，以及单节点 8-rank 默认磁盘运行。双正交和三个跃迁入口已完成单电子及 Ni I 谱线对照。[三个跃迁入口的计算与输出](plans/plan-0004-f2018-follow-up-validation.md#p2--三个跃迁入口的计算与输出)已合并并通过本机回归。Landé 因子已完成解析 LS、Ni I 九根态匹配与 MPI 归约核对。RHFS 已核对 A、B、非对角矩阵元相位及 F 分辨能移。RIS4 与 FICAL 已核对正常质量位移、比质量位移、场位移及两态差。RDENSITY 已完成单电子及 Ni I 九根的密度矩阵与自然轨道对照。[串行自旋角系数基组身份校验](plans/plan-0004-f2018-follow-up-validation.md#p1--串行-mcp-基组身份)已通过。[多电子双正交与 E1 跃迁对照](reviews/evidence-0036-multielectron-biorthogonal-e1.md)已通过。[候选版共享库与部署回归](reviews/evidence-0037-shared-library-deployment.md)在 Linux 目标机通过 72/72 项定向 CTest。Linux 候选 `2224205d` 的 24 组 CTest 共通过 2,364/2,364 项次，16 个严格配置中上轮 28 项边界告警和 isodata 的 `path_length` 均为零。16 组严格告警预算均已通过目标机定向复验。整合版 `b4ca4e49` 在 Linux 通过一组 Audit 默认告警预算和两项 MPI 回归。本机已通过单电子 E3/M2 和 `rlevels` 多文件回归。[整合版 Linux 结果](reviews/evidence-0038-candidate-matrix.md#b4ca4e49-整合版-linux-定向验收) · [预算复验记录](reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) |
@@ -114,6 +113,7 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
+| [Plan 0008 · LBL 角系数与 ML 筛选 RCI 矩阵元复用](archive/plan-0008-cross-basis-csf-pair-reuse.md) | 2026-12-02 结项。串行/MPI 的中断、重试和后续消费已验证。Ni I 相邻 ML 轮次在本机 XFS 的单次目标端耗时缩短 7.97%，Zn I 小型 LBL 层的准备开销超过生成收益。 |
 | [应用共用 Fortran 过程迁库计划](archive/plan-0007-shared-application-procedures.md) | 五步迁移已完成。覆盖 126 组应用副本，以及跨家族的径向网格、轨道重叠、混合块、调试输出与文件服务。第五步通过 25 项串行和 MPI 回归以及 Rust CTest。排除 `rmcdhf_mem` 和 `rmcdhf_mem_mpi`。 |
 | [CSF 描述符 V3 接入计划](archive/plan-0006-csf-descriptor-v3-integration.md) | 四步接入已完成，2026-11-28 归档。保留逐轨道累计耦合码设计及验收用例。 |
 | [Plan 0005 · RMCDHF MPI 的自旋角系数生产验收](archive/plan-0005-rmcdhf-mcp-production-io.md) | 普通 MPI 的 EOL 路径已完成生产验收，2026-11-30 结项。Cd I 在 48 ranks 上完成 12 轮收敛，生成和求解均在实测 498.05 GiB 限额内。扩展对照、串行链和更低内存配额按需验证。 |

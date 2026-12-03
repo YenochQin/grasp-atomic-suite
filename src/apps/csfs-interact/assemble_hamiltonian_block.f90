@@ -43,6 +43,8 @@ contains
         use radial_wavefunctions, only: max_orbitals
         use distributed_slater_integrals, only: local_slater_integral_values, rk_local_count
         use rci_prerun_settings, only: prerun_one_body_weight_cutoff, prerun_two_body_weight_cutoff, prerun_stage, prerun_csf_count
+        use rci_matrix_reuse, only: rci_element_cutoff, reuse_block, open_reuse_block, load_reuse_row, &
+            take_reused_element, finish_reuse_block
         use ci_restart_units, only: restart_matrix_unit
         use scf_previous_eigenvectors, only: previous_csf_mixing_coefficients
         use angular_coefficient_buffer, only: manage_angular_coefficient_buffer
@@ -96,10 +98,12 @@ contains
             & coulomb_two_body_coefficient_count, &
             i, j, nmcbp, closed_shell_contribution_count, ic, nelc, irstart, ket_csf_index, orbital_index, ket_orbital_index,  &
             itype, iia
+        type(reuse_block) :: cache
+        logical :: reuse_row
         real(real64) :: elemnt, precoeff, tcoeff, vcoeff, contr
         print *, "Calling assemble_hamiltonian_block ..."
         ! CUTOFF = 1.0D-12
-        matrix_element_screening_cutoff = 1.0e-12_real64
+        matrix_element_screening_cutoff = rci_element_cutoff
 
         stored_matrix_element_count = initial_stored_element_count
 
@@ -149,12 +153,14 @@ contains
 
         ! Loop over rows of the Hamiltonian matrix - distributed
 
+        call open_reuse_block(symmetry_block_index, csf_count, cache)
         do ic = first_local_csf_column, csf_count, mpi_process_count
 
             nelc = 0    ! counter - Number of non-zeros of this row
 
             ! Loop over columns of the current row
 
+            reuse_row = load_reuse_row(cache, ic)
             irstart = 1
             do ket_csf_index = irstart, ic
 
@@ -164,6 +170,10 @@ contains
                 end if
                 ! PER
 
+                if (reuse_row) then
+                    if (take_reused_element(cache, ket_csf_index, nelc, matrix_partner_indices, hamiltonian_values)) cycle
+                end if
+                if (cache%report) cache%calculated = cache%calculated + 1
                 elemnt = 0.0_real64     ! accumulates various contributions to H
 
                 ! Generate the integral list for the matrix element of the
@@ -337,7 +347,8 @@ contains
                 end if
             end do
 
-            if(estimate_self_energy) hamiltonian_values(nelc) = hamiltonian_values(nelc) + slf_en(ic)
+            ! A replayed diagonal already contains its verified one-electron self-energy.
+            if (estimate_self_energy .and. .not. reuse_row) hamiltonian_values(nelc) = hamiltonian_values(nelc) + slf_en(ic)
             !   This column is done; write it to disk
             write (restart_matrix_unit) nelc, closed_shell_breit_shift, (hamiltonian_values(ket_csf_index), ket_csf_index = &
                 & 1, nelc),            &
@@ -355,6 +366,7 @@ contains
             stored_matrix_element_count = stored_matrix_element_count + nelc
         end do
         ! Deallocate storage for the arrays in /BUFFER/
+        call finish_reuse_block(cache, symmetry_block_index, mpi_rank)
         call manage_angular_coefficient_buffer (3)
 
         ! ...Locals

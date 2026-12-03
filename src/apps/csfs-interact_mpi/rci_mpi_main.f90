@@ -26,6 +26,11 @@ program rci_mpi_main
     use mpi_io_errors, only: abort_input_mpi
     use breit_radial_integral_coefficients, only: set_breit_abort_handler
 
+    use rci_matrix_reuse, only: parse_matrix_reuse_options, bind_matrix_run, seal_matrix_source, save_matrix_source
+    use calculation_state_files, only: rci_restart_path, ci_mixing_suffix
+    use rci_matrix_reuse, only: resolve_matrix_reuse_directory
+    use mpi_state, only: mpi_integer8
+
     ! Procedure interfaces
     use configure_ci_debug_output_interface, only: configure_ci_debug_output
 
@@ -55,6 +60,8 @@ program rci_mpi_main
     implicit none (type, external)
     integer, parameter :: maximum_input_symmetry_blocks = 50
     integer, parameter :: nblk=50
+    integer(int64) :: matrix_generation
+    character(:), allocatable :: matrix_path
     integer(int64) :: start_clock_count
     integer :: core_subshell_count, max_orbital_two_j
     logical :: yes
@@ -64,9 +71,11 @@ program rci_mpi_main
     character(len=8) :: block_labels(maximum_input_symmetry_blocks)
     ! Initialize MPI and set up the I/O and scratch directories.
 
+    call parse_matrix_reuse_options()
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count,       &
         startup_directory, permanent_directory, scratch_directory, "RCI_MPI")
+    call resolve_matrix_reuse_directory(startup_directory)
     call set_breit_abort_handler(abort_input_mpi)
 
     ! Read the calculation options on rank 0 and broadcast them.
@@ -93,6 +102,12 @@ program rci_mpi_main
     orbital_path = ""
     descriptor_file_path = ""
     call read_mpi_state_name(state_name)
+    matrix_path = rci_restart_path(state_name, mpi_rank)
+    matrix_generation = 0_int64
+    if (save_matrix_source) then
+        if (mpi_rank == 0) call system_clock(matrix_generation)
+        call mpi_bcast(matrix_generation,1,mpi_integer8,0,mpi_comm_world,mpi_error_code)
+    end if
     if (mpi_rank == 0) then
         open(newunit=calculation_log_unit,file=trim(state_name)//".cilog",status="unknown")
         write(calculation_log_unit,"(a)") "y            ! Default settings"
@@ -118,6 +133,7 @@ program rci_mpi_main
         ! Validate the requested eigenpairs before writing mixing and restart records.
         call open_mixing_output_mpi (name, block_labels)
         if (.not. is_restart) call write_ci_restart_header()
+        call bind_matrix_run(matrix_path, is_restart)
         if (mpi_rank == 0)  call write_input_summary
         call initialize_log_factorial_table
 
@@ -135,6 +151,7 @@ program rci_mpi_main
         write (output_unit, *) "Calling solve_hamiltonian_blocks..."
 
         call solve_hamiltonian_blocks (core_subshell_count, max_orbital_two_j)
+        call seal_matrix_source(matrix_path, trim(name)//ci_mixing_suffix, mpi_rank, mpi_process_count, matrix_generation)
 
         if (prerun_stage /= 1) exit
         prerun_stage = 2

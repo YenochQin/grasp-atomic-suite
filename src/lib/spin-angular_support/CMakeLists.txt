@@ -1,5 +1,6 @@
 add_library(rangular_support STATIC
     angular_coefficient_channels.f90
+    lbl_angular_reuse.f90
     locate_mcp_restart_position.f90
     mcp_generation_options.f90
     rangular_input_summary.f90
