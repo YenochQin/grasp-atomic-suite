@@ -10,6 +10,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
@@ -45,7 +46,6 @@ REFERENCE_CONTRACTIONS = {
     (1, 1, 32, 10031042): (7.786105044937689e-5, 7.589283564856227e-5),
     (1, 1, 33, 10077268): (-0.00027816800855936624, -0.0002800647836122092),
     (1, 1, 33, 10077483): (4.9094352311670344e-6, 4.880027384137663e-6),
-    (1, 1, 33, 20015858): (3.043886011593465e-7, 3.036282487311838e-7),
 }
 
 
@@ -176,6 +176,44 @@ def execute(
     return output
 
 
+def check_multiplier_sides(indexed: Path, solver: list[str]) -> None:
+    def read_potentials(work: Path, rank: str) -> list[list[bytes]]:
+        lines = (work / rank / "case.spin-angular.bits").read_bytes().splitlines()
+        return [line.split() for line in lines if line.startswith((b"multiplier_radial ", b"multiplier "))]
+
+    # 27 prints the exchange-potential composition, including the frozen member.
+    # Five general flags and nine radial flags precede it. Six debug flags follow.
+    debug = "case\nn\ny\n\n" + "n\n" * 14 + "y\n" + "n\n" * 6
+    for varied, orbital_ids in [("1s", {1}), ("2s", {2}), ("1s,2s", {1, 2})]:
+        controls = f"1\n1\n1\n{varied}\n{varied}\n1\n"
+        runs = []
+        for name, answers in [("ordinary", "case\ny\n" + controls),
+                              ("debug", debug + "n\nn\n" + controls + "n\n1\n")]:
+            work = shutil.copytree(indexed, indexed.parent / f"multipliers-{varied}-{name}")
+            execute([*solver, "--spin-angular-verify", "--spin-angular-trace"], work, answers, name="scf")
+            runs.append(work)
+        ordinary, diagnostic = runs
+        for output in ("case.mix", "case.wfn"):
+            assert (ordinary / output).read_bytes() == (diagnostic / output).read_bytes()
+        for rank in ("000", "001"):
+            used, both = read_potentials(ordinary, rank), read_potentials(diagnostic, rank)
+            assert {int(row[2]) for row in used if row[0] == b"multiplier_radial"} == orbital_ids
+            assert {int(row[2]) for row in both if row[0] == b"multiplier_radial"} == {1, 2}
+            assert any(row[0] == b"multiplier" for row in used)
+            assert used == [row for row in both if row[0] == b"multiplier" or int(row[2]) in orbital_ids]
+        if varied == "1s":
+            for work in runs:
+                (work / "scf.log").rename(work / "scf.stdout")
+            compare = Path(__file__).resolve().parents[1] / "scripts/compare_frozen_multiplier_runs.py"
+            command = [sys.executable, str(compare), str(diagnostic), str(ordinary), "--state", "case",
+                       "--ranks", "2", "--pairs", "1", "--before-calls", "7", "--after-calls", "6"]
+            subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+            wrong_count = subprocess.run([*command[:-1], "5"], capture_output=True, text=True)
+            assert wrong_count.returncode != 0 and "wrong potential count" in wrong_count.stderr
+            capped = subprocess.run([*command, "--converged"], capture_output=True, text=True)
+            assert capped.returncode != 0 and "SCF convergence criterion" in capped.stderr
+
+
 def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
     launcher = [mpiexec, "-n", "2"]
     template = root / "template"
@@ -213,7 +251,7 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
                 trace = list(csv.DictReader(stream))
             calls = [row for row in trace if row["phase"] == "potential_coefficients"]
             assert {row["epoch"] for row in calls} == {"1", "2"}
-            assert {row["orbital"] for row in calls} == {"1", "2"}, "frozen multiplier side must be assembled"
+            assert {row["orbital"] for row in calls} == {"1"}, "only the varied 1s needs a potential"
             assert Counter((row["epoch"], row["orbital"]) for row in calls)["1", "1"] > 2
             scans = [row for row in trace if row["source"] == "contraction"]
             assert not any(row["source"] == "potential" for row in trace)
@@ -222,6 +260,10 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
                 used = check_group_sums(lines, int(rank), int(epoch))
                 hits = sum(int(row["groups_read"]) for row in scans if row["epoch"] == epoch)
                 assert hits == used, (rank, epoch, hits, used)
+                if rank == "001":
+                    # This block contains a V group coupling only the fixed 2s and 2p-.
+                    row = next(row for row in scans if (row["epoch"], row["block"], row["channel"]) == (epoch, "1", "33"))
+                    assert int(row["groups_skipped"]) == 1 and int(row["bytes_skipped"]) > 0
             run_reads += sum(int(row["bytes_read"]) for row in scans)
             assert not any(row["source"] == "matrix_skip" for row in trace)
             assert {row["block"] for row in trace if row["source"] == "matrix"} == {"1", "2"}
@@ -235,10 +277,11 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
                     assert int(row["groups_read"]) == len(groups)
                     assert int(row["contributions"]) == sum(group[1] for group in groups)
                     assert int(row["bytes_read"]) == sum(32 + len(group[2]) for group in groups)
-        assert run_reads == 1088, (name, run_reads)
+        assert run_reads == 1056, (name, run_reads)
         total_reads = run_reads
     assert {b"group", b"DA", b"YA", b"XA", b"H", b"multiplier", b"radial"} <= stages
     print(f"Two MPI ranks, two iterations: potential record bytes = {total_reads}")
+    check_multiplier_sides(indexed, [*launcher, solver])
 
     work = shutil.copytree(indexed, root / "four-MiB-boundary")
     shard = work / "mpi_001.spin-angular-index"

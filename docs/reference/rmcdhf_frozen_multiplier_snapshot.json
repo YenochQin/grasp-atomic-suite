@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "previous_manifest_sha256": "b31a4fc7152e2a1d2d62fdab4a715dcf986cafd854e850d2f76a1d79363a5089",
+  "note": "Use only varied-side potentials for MPI multipliers and density contractions, retaining both sides for radial potential debug output.",
+  "files": {
+    "src/appl/rmcdhf_mpi/setlagmpi.f90": {
+      "before_suite_sha256": "9ea99ab8cb8c952156be7e21722660c2305518117a73b1cdd1ce34bdc1a376f7",
+      "after_suite_sha256": "f02b90fcf57cfe3f37d56aa433454d286101d04bf51d713a788589df2d5f86b9"
+    },
+    "src/apps/rmcdhf_mpi/mcp_density_contractions.f90": {
+      "before_suite_sha256": "991222a7723b55ed510d12463eaf5c287f37a4486166a75e1bd0ef57fed607ea",
+      "after_suite_sha256": "23b6d34c5a60ac062b8eb22c9b2e1f190377ea3c11051e5afda87d5c37082df9"
+    }
+  }
+}

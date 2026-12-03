@@ -43,6 +43,7 @@ READ_BATCH_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_snapshot.json")
 SPIN_ANGULAR_NAMES_SNAPSHOT = Path("docs/reference/rmcdhf_spin_angular_names_snapshot.json")
 BATCH_LIMIT_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_limit_snapshot.json")
 BATCH_DEFAULT_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_default_snapshot.json")
+FROZEN_MULTIPLIER_SNAPSHOT = Path("docs/reference/rmcdhf_frozen_multiplier_snapshot.json")
 VARIATION_STEP_SNAPSHOT = Path("docs/reference/rmcdhf_variation_step_snapshot.json")
 
 
@@ -650,6 +651,18 @@ def main(root: Path) -> None:
     for name, record in directories["files"].items():
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= directories["files"]
+
+    frozen = read_snapshot(root / FROZEN_MULTIPLIER_SNAPSHOT)
+    assert frozen["schema_version"] == 1
+    assert frozen["previous_manifest_sha256"] == hashlib.sha256(
+        (root / "docs/reference/rmcdhf_source_directory_snapshot.json").read_bytes()
+    ).hexdigest()
+    assert set(frozen["files"]) == {
+        "src/appl/rmcdhf_mpi/setlagmpi.f90", "src/apps/rmcdhf_mpi/mcp_density_contractions.f90"
+    }
+    for name, record in frozen["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= frozen["files"]
 
     actual = {
         path

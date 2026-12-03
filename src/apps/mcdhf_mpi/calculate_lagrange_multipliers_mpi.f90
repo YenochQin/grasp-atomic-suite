@@ -24,6 +24,7 @@ contains
         use closed_core_subshells, only: closed_core_subshell_count
         use atomic_calculation_state, only: working_tolerance, max_radial_points, speed_of_light_au
         use fixed_orbital_flags, only: is_orbital_fixed
+        use mcp_density_contractions, only: print_multiplier_potentials
         use radial_grid_state, only: radial_point_count, radial_derivative_over_radius
         use orbital_lagrange_multipliers, only: lagrange_multiplier_values, lagrange_orbital_pair_labels, lagrange_multiplier_count
         use orbital_csf_basis, only: orbital_count, orbital_kappa, orbital_principal_n, orbital_symmetry_labels, orbital_two_j
@@ -57,7 +58,7 @@ contains
             xqj(max_radial_points), xqm(max_radial_points)
         real(real64) :: eps, orbital_j_occupation, orbital_m_occupation, result, one_electron_radial_integral, &
             inverse_occupation_sum, tmp, started
-        logical :: first, fulli, fullj, vli, vlj
+        logical :: first, fulli, fullj, vli, vlj, include_frozen_potentials
 
         ! Initial values
         data first/ .true./
@@ -139,13 +140,14 @@ contains
         if (mpi_rank == 0) write (*, '(/,"Lagrange multipliers:"/)')
         jlast = 0
         mlast = 0
+        include_frozen_potentials = print_multiplier_potentials()
 
         do li = 1, lagrange_multiplier_count
             ! Decode index ***
             ieccli = lagrange_orbital_pair_labels(li)
             m = ieccli/orbital_index_radix
             j = ieccli - orbital_index_radix*m
-            if (j /= jlast) then
+            if (j /= jlast .and. (include_frozen_potentials .or. .not. is_orbital_fixed(j))) then
                 orbital_j_occupation = orbital_occupation_weights(j)
                 call assemble_orbital_potential_coefficients (extended_optimal_level, j)
                 started = mcp_now()
@@ -157,9 +159,8 @@ contains
                 ypj(:radial_point_count) = orbital_y_potential(:radial_point_count)
                 xpj(:radial_point_count) = large_exchange_source(:radial_point_count)
                 xqj(:radial_point_count) = small_exchange_source(:radial_point_count)
-                jlast = j
             end if
-            if (m /= mlast) then
+            if (m /= mlast .and. (include_frozen_potentials .or. .not. is_orbital_fixed(m))) then
                 orbital_m_occupation = orbital_occupation_weights(m)
                 call assemble_orbital_potential_coefficients (extended_optimal_level, m)
                 started = mcp_now()
@@ -171,8 +172,9 @@ contains
                 ypm(:radial_point_count) = orbital_y_potential(:radial_point_count)
                 xpm(:radial_point_count) = large_exchange_source(:radial_point_count)
                 xqm(:radial_point_count) = small_exchange_source(:radial_point_count)
-                mlast = m
             end if
+            jlast = j
+            mlast = m
             integration_last_index = max(orbital_last_grid_index(j),orbital_last_grid_index(m))
             if (is_orbital_fixed(m)) then
                 radial_workspace_a(1) = 0.0_real64

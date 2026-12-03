@@ -7,6 +7,7 @@ module mcp_density_contractions
     use orbital_csf_basis, only: orbital_count
     use orbital_lagrange_multipliers, only: lagrange_multiplier_count, lagrange_orbital_pair_labels
     use fixed_orbital_flags, only: is_orbital_fixed
+    use debug_output_settings, only: rmcdhf_debug_flags
     use mpi_indexed_mcp, only: decode_mcp_label, contribution_bytes
     use mpi_io_errors, only: fail_input_io_mpi
     use csf_density_matrix_element_interface, only: csf_density_matrix_element
@@ -17,7 +18,7 @@ module mcp_density_contractions
     private
 
     public :: begin_density_epoch, release_contractions, prepare_contractions, contraction_bounds, &
-        contracted_labels, contracted_values, record_solver_workspace
+        contracted_labels, contracted_values, record_solver_workspace, print_multiplier_potentials
 
     integer, allocatable :: contracted_labels(:)
     real(real64), allocatable :: contracted_values(:)
@@ -25,6 +26,11 @@ module mcp_density_contractions
     integer(int64) :: solver_reserve = 0
     logical :: cache_ready = .false.
 contains
+
+    logical function print_multiplier_potentials()
+        ! The direct/exchange debug listings include both members of each multiplier pair.
+        print_multiplier_potentials = any(rmcdhf_debug_flags(27:30))
+    end function print_multiplier_potentials
 
     subroutine release_contractions()
         if (allocated(contracted_labels)) deallocate(contracted_labels)
@@ -110,13 +116,16 @@ contains
         table_bytes = 12*indexed_input%group_count + 16_int64*(max_mcp_file_multipole_rank+2)*symmetry_block_count
         peak = max(solver_reserve,structure_bytes + table_bytes + contribution_bytes*buffer_capacity + directory_buffer_bytes)
 
-        ! Ordinary and extra updates can use any free orbital. Multipliers also use both frozen/varied sides.
+        ! Each multiplier formula uses only the varied sides. Frozen orbitals may still
+        ! occur in a group with a varied orbital and contribute to its potential.
         needed = .not. is_orbital_fixed(:orbital_count)
-        do pair = 1, lagrange_multiplier_count
-            label = lagrange_orbital_pair_labels(pair)
-            needed(mod(label,orbital_index_radix)) = .true.
-            needed(label/orbital_index_radix) = .true.
-        end do
+        if (print_multiplier_potentials()) then
+            do pair = 1, lagrange_multiplier_count
+                label = lagrange_orbital_pair_labels(pair)
+                needed(mod(label,orbital_index_radix)) = .true.
+                needed(label/orbital_index_radix) = .true.
+            end do
+        end if
 
         total = 0
         bytes_used = 0
