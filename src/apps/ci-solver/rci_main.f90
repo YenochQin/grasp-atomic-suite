@@ -21,7 +21,7 @@ program rci_main
     use yes_no_input, only: read_yes_no
 
     use rci_matrix_reuse, only: parse_matrix_reuse_options, bind_matrix_run, seal_matrix_source, save_matrix_source
-    use calculation_state_files, only: rci_restart_path, ci_mixing_suffix
+    use calculation_state_files, only: rci_restart_path, ci_mixing_suffix, ci_solver_log_suffix
 
     ! Procedure interfaces
     use configure_ci_debug_output_interface, only: configure_ci_debug_output
@@ -70,7 +70,7 @@ program rci_main
 
     write(*,*) "This is the configuration interaction program "
     write(*,*) "Input file:  isodata, name_desc.parquet, name_header.toml, name.wfn"
-    write(*,*) "Outputfiles: name.cimix, name.cisum, name.cilog "
+    write(*,*) "Outputfiles: name.cimix, name.cisum, name"//ci_solver_log_suffix
     write(*,*) "             name.rci.restart (can be used for restart)"
     write(*,*)
 
@@ -92,7 +92,7 @@ program rci_main
 
     ! Now the name of the state is known, open the log file
 
-    open(newunit=calculation_log_unit, file=trim(name)//".cilog",status="unknown")
+    open(newunit=calculation_log_unit, file=trim(name)//ci_solver_log_suffix,status="unknown")
     write(calculation_log_unit,"(a)") "y            ! Default settings"
     write(calculation_log_unit,"(a)") trim(name)
 

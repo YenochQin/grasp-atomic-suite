@@ -9,7 +9,7 @@ endif
 # Link the filtered RCI collector explicitly, ahead of the fallback in the Breit library.
 APP_EXTRA_OBJECTS = rci_breit_collector.o
 APP_RETIRED_MODULES = lookup_slater_integral_interface.mod
-RCI_COLLECTOR_SOURCE = ../../lib/csfs-interact_common/collect_breit_angular_coefficient.f90
+RCI_COLLECTOR_SOURCE = ../../lib/ci-solver_common/collect_breit_angular_coefficient.f90
 include ../../lib/legacy-application.mk
 
 rci_breit_collector.o: $(RCI_COLLECTOR_SOURCE)
@@ -22,7 +22,7 @@ solve_hamiltonian_blocks.o: assemble_ci_matrix.o assemble_ci_matrix_from_restart
 	diagonalize_hamiltonian_block.o tabulate_self_energy_integrals.o
 assemble_ci_matrix.o: assemble_hamiltonian_block.o
 
-ifeq ($(APP_NAME),csfs-interact_mpi)
+ifeq ($(APP_NAME),ci-solver_mpi)
 open_mixing_output_mpi.o: read_ci_mixing_coefficients_mpi.o
 else
 open_mixing_output.o: read_ci_mixing_coefficients.o

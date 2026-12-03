@@ -9,7 +9,7 @@
 ## 文件名和标识符
 
 - 审查确认，串行和 MPI 双正交程序均在 `prepare_biorthogonal_subshells` 中检查初、末态轨道顺序。[串行检查](../../src/apps/biorthtransform/prepare_biorthogonal_subshells.f90#L190) · [MPI 检查](../../src/apps/biorthtransform_mpi/prepare_biorthogonal_subshells.f90#L190)
-- 串行和 MPI 的 `tabulate_slater_integrals` 将原 `n` 和 `key` 改为 `slater_integral_count` 和 `orbital_index_base`。基数仍为 `orbital_count + 1`。串行主程序和 MPI 归约包装过程中的计数名称也已同步。[串行 Slater 积分表](../../src/lib/csfs-interact_common/tabulate_slater_integrals.f90#L27) · [MPI Slater 积分表](../../src/lib/csfs-interact_common/tabulate_slater_integrals.f90#L27) · [MPI 归约](../../src/apps/csfs-interact_mpi/tabulate_slater_integrals_mpi.f90#L27)
+- 串行和 MPI 的 `tabulate_slater_integrals` 将原 `n` 和 `key` 改为 `slater_integral_count` 和 `orbital_index_base`。基数仍为 `orbital_count + 1`。串行主程序和 MPI 归约包装过程中的计数名称也已同步。[串行 Slater 积分表](../../src/lib/ci-solver_common/tabulate_slater_integrals.f90#L27) · [MPI Slater 积分表](../../src/lib/ci-solver_common/tabulate_slater_integrals.f90#L27) · [MPI 归约](../../src/apps/ci-solver_mpi/tabulate_slater_integrals_mpi.f90#L27)
 - `rwfnestimate` 将原 `b1` 至 `b4` 改为表示当前点及沿积分方向前三个已知点的权重名称。声明旁说明这些权重作用于径向大、小分量采样值，导数权重来自 `starting_step_weights`。[径向传播常量](../../src/apps/wfn-estimate/integrate_homogeneous_radial_segment.f90#L34)
 
 ## 源码注释

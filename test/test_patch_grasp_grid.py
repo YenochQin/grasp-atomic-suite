@@ -51,7 +51,7 @@ def fixture(root: Path) -> None:
     for relative in grid.SUITE_GRID_FILES:
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        block = FINITE if "/csfs-interact" in relative else POINT_AND_FINITE
+        block = FINITE if "/ci-solver" in relative else POINT_AND_FINITE
         text = block + "      working_tolerance = transformed_grid_step**6\n"
         if "/mcdhf" in relative:
             text += (
@@ -524,7 +524,7 @@ class PatchGridTests(unittest.TestCase):
         for entry in grid.SUITE_GRID_FILES:
             self.assertIn(b"radial_point_count = 1179", output[entry])
             self.assertIn(b"transformed_grid_step = 2.5d-2", output[entry])
-            if "/csfs-interact" not in entry:
+            if "/ci-solver" not in entry:
                 self.assertIn(b"radial_point_count = MIN(220,max_radial_points)", output[entry])
         backup = grid.apply(root, changes, Path(self.temporary.name) / "suite-backup")
         self.assertEqual(grid.plan(root, settings), [])
@@ -744,7 +744,7 @@ class PatchGridTests(unittest.TestCase):
             self.assertIn("radial_point_count = 1179", output[relative])
             self.assertIn("transformed_grid_step = 2.5d-2", output[relative])
             self.assertIn("! max_radial_points = 590 is a historical comment", output[relative])
-            if "/csfs-interact" not in relative:
+            if "/ci-solver" not in relative:
                 self.assertIn("radial_point_count = MIN(220,max_radial_points)", output[relative])
                 self.assertIn("transformed_grid_step = 0.0625D0", output[relative])
         self.assertIn("max_radial_points = 1990", output[grid.SUITE_CONFIG_FILE])

@@ -30,8 +30,8 @@ import tomllib
 
 SUITE_GRID_FILES = (
     "src/apps/wfn-estimate/read_calculation_options.f90",
-    "src/apps/csfs-interact/read_ci_options.f90",
-    "src/apps/csfs-interact_mpi/read_ci_options.f90",
+    "src/apps/ci-solver/read_ci_options.f90",
+    "src/apps/ci-solver_mpi/read_ci_options.f90",
     "src/apps/biorthtransform/configure_radial_grid.f90",
     "src/apps/biorthtransform_mpi/configure_radial_grid.f90",
     "src/lib/transition_serial/read_transition_options.f90",  # rtransition and rtransition_phase
@@ -40,7 +40,7 @@ SUITE_GRID_FILES = (
     "src/apps/mcdhf_mpi/read_scf_options_mpi.f90",
     "src/lib/core/property_radial_grid.f90",  # hyperfine, gj, isotope and rdensity (serial and MPI)
 )
-SUITE_RESTART_FILES = ("src/lib/csfs-interact_common/rci_restart_records.f90",)  # shared by rci and rci_mpi
+SUITE_RESTART_FILES = ("src/lib/ci-solver_common/rci_restart_records.f90",)  # shared by the serial and MPI CI solvers
 SUITE_CONFIG_FILE = "src/lib/grasp_shared/cal_constants.f90"
 SUITE_EXPORT_FILE = "src/lib/grasp_shared/grasp_parameters.f90"
 PATCHABLE_FILES = (SUITE_CONFIG_FILE, *SUITE_GRID_FILES, *SUITE_RESTART_FILES)
@@ -133,7 +133,7 @@ def patch_grid(
 ) -> str:
     lines = text.splitlines(keepends=True)
     starts = [i for i, line in enumerate(lines) if assignment(line, "radial_grid_scale")]
-    expected = 1 if "/csfs-interact" in relative else 2
+    expected = 1 if "/ci-solver" in relative else 2
     if len(starts) != expected:
         raise ValueError(
             f"expected {expected} default radial_grid_scale assignments, found {len(starts)}"

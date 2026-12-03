@@ -139,7 +139,7 @@ def exercise(
                 options.append("--save-lbl-source")
             answers = "case\n" + ("n\n" if ranks else "y\n")
         else:
-            program = "csfs-interact"
+            program = "ci-solver"
             for filename in ("case_desc.parquet", "case_header.toml"):
                 shutil.copyfile(layers[basis] / filename, work / filename)
             shutil.copyfile(SUITE / "data/test.wfn", work / "case.wfn")

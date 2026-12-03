@@ -51,7 +51,7 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 
 | Program | Source directory | CMake targets and executables | Purpose |
 | --- | --- | --- | --- |
-| Ordinary GRASP calculation chain | `src/apps/spin-angular*`, `wfn-estimate`, `csfs-interact*`, `biorthtransform*`, `transition*` | `spin-angular{,_mpi}`, `wfn-estimate`, `csfs-interact{,_mpi}`, `biorthtransform{,_mpi}`, `transition{,_phase,_mpi}` | Ten targets reuse the suite libraries and central capacities. See the [import record](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md). |
+| Ordinary GRASP calculation chain | `src/apps/spin-angular*`, `wfn-estimate`, `ci-solver*`, `biorthtransform*`, `transition*` | `spin-angular{,_mpi}`, `wfn-estimate`, `ci-solver{,_mpi}`, `biorthtransform{,_mpi}`, `transition{,_phase,_mpi}` | Ten targets reuse the suite libraries and central capacities. See the [import record](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md). |
 | `jj2lsj_omp` | `src/apps/jj2lsj` | `jj2lsj_omp` | Ordinary-CSF jj–LS conversion with OpenMP LS rows and ordered truncation; [build, runtime controls and validation](docs/implemented/design-0028-jj2lsj-openmp.md). |
 | `rlevels` | `src/apps/rlevels` | Energy tables from RMCDHF `.mix` and RCI `.cimix` files with optional `jj2lsj` labels. [Usage and output format](docs/implemented/design-0025-rlevels.md). |
 | `gj` | `src/apps/gj` | `gj`, `gj_mpi` | Standalone Landé `g_J` calculator extracted from the RHFS path. It reads `isodata`, the state's CSF descriptor pair, `name.mix/name.cimix`, and `name.wfn`, then writes `name.gj/name.cigj`. |
@@ -177,7 +177,7 @@ enter the same name at each `Name of state:` prompt. For example, the state
 | `wfn-estimate` | `name_header.toml` | `name.initial.wfn` (initial radial orbitals) |
 | `spin-angular` | `name_desc.parquet` and its header | `spin-angular.NN`, `name.rangular.log` |
 | `mcdhf` | Same descriptor pair, `name.initial.wfn`, `spin-angular.NN` | `name.wfn` (optimized orbitals), `name.mix` (OL/EOL mixing), `name.rmcdhf.summary`, `name.rmcdhf.log` |
-| `csfs-interact` | Same descriptor pair and `name.wfn` | `name.cimix` (CI mixing), `name.cisum`, `name.cilog`, `name.rci.restart` |
+| `ci-solver` | Same descriptor pair and `name.wfn` | `name.cimix` (CI mixing), `name.cisum`, `name.ci-solver.log`, `name.rci.restart` |
 
 MPI uses the same state name for the inputs. Each `spin-angular_mpi` rank writes
 `mpi_RRR.spin-angular-index` directly in its configured scratch root, such as

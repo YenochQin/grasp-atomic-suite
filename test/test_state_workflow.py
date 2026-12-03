@@ -83,7 +83,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         run("spin-angular" + suffix, name + ("\nn\n" if launcher else "\ny\n"))
         run(solver, f"{name}\ny\n1\n1s\n\n1\n")
         run(
-            "csfs-interact" + suffix,
+            "ci-solver" + suffix,
             f"y\n{name}\n" + ("n\n" if launcher else "") + "n\n" * 6 + "1\n",
         )
 
@@ -146,7 +146,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     archived_wave = saved_wave.with_suffix(".w")
     saved_wave.rename(archived_wave)
     result = subprocess.run(
-        [*launcher, binaries / ("csfs-interact" + suffix)],
+        [*launcher, binaries / ("ci-solver" + suffix)],
         cwd=launch,
         input="y\nN_3s\n" + ("n\n" if launcher else "") + "n\n" * 6 + "1\n",
         text=True,
@@ -159,7 +159,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     assert archived_wave.read_bytes() == previous_files[saved_wave]
 
     # Resume the first state after the second state has generated its own MCP and RCI files.
-    run("csfs-interact" + suffix, "n\nN\ny\nn\n1\n")
+    run("ci-solver" + suffix, "n\nN\ny\nn\n1\n")
     assert (permanent / "N.cimix").read_bytes() == previous_files[permanent / "N.cimix"]
 
     if not launcher:
@@ -248,12 +248,12 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         assert path.read_bytes() == original
 
     ci_answers = "y\nblocks\n" + ("n\n" if launcher else "") + "n\n" * 6
-    run("csfs-interact" + suffix, ci_answers + "1\t2\n1\n")
+    run("ci-solver" + suffix, ci_answers + "1\t2\n1\n")
     path = permanent / "blocks.cimix"
     check_roots(path)
     outputs = {item: item.read_bytes() for item in [path, *root.rglob("blocks.rci*.restart")]}
     assert len(outputs) == (3 if launcher else 2)
-    run("csfs-interact" + suffix, ci_answers + "\n1\n", failure="Missing ASF selection. Block 1 (0+)")
+    run("ci-solver" + suffix, ci_answers + "\n1\n", failure="Missing ASF selection. Block 1 (0+)")
     assert all(item.read_bytes() == previous for item, previous in outputs.items())
     bad_choices = [(choice, missing_root) for choice in blank_selections]
     bad_choices += [(choice, root_requirement) for choice in ("0\n", "1-3\n", "1-\n")]
@@ -261,9 +261,9 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         # Open MPI's stdin forwarding may leave rank 0 waiting after the launcher sees EOF.
         bad_choices.append(("", missing_root))
     for bad_choice, expected_error in bad_choices:
-        run("csfs-interact" + suffix, ci_answers + "1\n" + bad_choice, failure=expected_error)
+        run("ci-solver" + suffix, ci_answers + "1\n" + bad_choice, failure=expected_error)
         assert all(item.read_bytes() == previous for item, previous in outputs.items())
-    run("csfs-interact" + suffix, "n\nblocks\ny\nn\n1-2\n1\n")
+    run("ci-solver" + suffix, "n\nblocks\ny\nn\n1-2\n1\n")
     check_roots(path)
 
     # Mark the disposable MCP headers as diagonal-only to exercise the legacy EAL rejection.

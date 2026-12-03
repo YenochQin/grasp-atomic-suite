@@ -22,7 +22,7 @@ H_{LR}^{\mathrm{DC}}=
 +\sum_{abcd,k}V_{LR}^{k}(abcd)\,R^k(abcd).
 $$
 
-$T$ 对应 `shell_coefficients` 输出的单电子权重，$V^k$ 对应传给 `speak` 的 Coulomb 角向贡献。$I$ 是单电子积分，$R^k$ 是 Slater 双电子径向积分。Coulomb 的 $V^k$ 已含单轨道球张量因子。Breit 路径传给 `collect_breit_angular_coefficient` 的权重按径向积分类型累加。见 [RMCDHF 的矩阵装配](../../apps/mcdhf/assemble_hamiltonian_block.f90)和 [RCI 的 Coulomb/Breit 装配](../../apps/csfs-interact/assemble_hamiltonian_block.f90)。
+$T$ 对应 `shell_coefficients` 输出的单电子权重，$V^k$ 对应传给 `speak` 的 Coulomb 角向贡献。$I$ 是单电子积分，$R^k$ 是 Slater 双电子径向积分。Coulomb 的 $V^k$ 已含单轨道球张量因子。Breit 路径传给 `collect_breit_angular_coefficient` 的权重按径向积分类型累加。见 [RMCDHF 的矩阵装配](../../apps/mcdhf/assemble_hamiltonian_block.f90)和 [RCI 的 Coulomb/Breit 装配](../../apps/ci-solver/assemble_hamiltonian_block.f90)。
 
 ## 三角选择、Racah 与 Wigner 符号
 

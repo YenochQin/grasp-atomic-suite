@@ -18,7 +18,7 @@ def candidates() -> list[tuple[str, str, int]]:
     cases += [("src/apps/wfn-estimate/generate_initial_radial_wavefunctions.f90", "0.05", 1),
               ("src/apps/wfn-estimate/solve_homogeneous_radial_equation.f90", "0.1e00", 1),
               ("src/apps/wfn-estimate/solve_homogeneous_radial_equation.f90", "0.2e00", 2)]
-    cases += [("src/lib/csfs-interact_common/radial_density_ratio.f90", "0.0219", 1)]
+    cases += [("src/lib/ci-solver_common/radial_density_ratio.f90", "0.0219", 1)]
     cases += [("src/lib/biorthogonal_common/invert_banded_matrix.f90", "1.0e-8", 1)]
     cases += [("src/apps/jj2lsj/jj2lsj_conversion.f90", literal, 1)
               for literal in ("0.01", "1.0001", "0.00001", "1.001", ".998")]

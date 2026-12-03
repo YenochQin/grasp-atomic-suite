@@ -273,8 +273,8 @@ are identities, not an automatic proof of matching build provenance.
 
 ## RCI Davidson storage paths
 
-The `f2018_csfs-interact_{sparse,disk}_serial` tests and the
-`f2018_csfs-interact_{sparse,dense,disk}_mpi_{1,2,4}` tests run the RCI block solver
+The `f2018_ci-solver_{sparse,disk}_serial` tests and the
+`f2018_ci-solver_{sparse,dense,disk}_mpi_{1,2,4}` tests run the RCI block solver
 on the same 12-column symmetric tridiagonal matrix. Each rank writes its
 own restart records. The fixture supplies a leading-block limit of three,
 uses a zero memory limit for disk, and stores explicit zero entries to select
@@ -285,7 +285,7 @@ against the analytic sine modes. The production applications pass limits of
 
 ## RCI restart records
 
-`csfs-interact_restart_serial` and `csfs-interact_restart_mpi_{1,2,4}` use `wfn-estimate` and
+`ci-solver_restart_serial` and `ci-solver_restart_mpi_{1,2,4}` use `wfn-estimate` and
 the production RCI writer to prepare a four-CSF block with two selected roots.
 Each test compares a fresh calculation, a restart with a complete matrix and
 a restart where one file ends cleanly before its matrix block. Each layout
