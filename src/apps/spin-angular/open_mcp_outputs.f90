@@ -7,10 +7,6 @@ module open_mcp_outputs_interface
     public :: open_mcp_outputs
 contains
 
-    ! A wrapper for setmcp/getinf. setmcp/getinf are then shared by serial
-    ! and MPI programs.
-    !
-    ! Written by Xinghong He. Last revision: 30 Jun 1998
     subroutine open_mcp_outputs(mpi_rank, mpi_process_count, core_subshell_count, block_labels, output_file_prefix)
         ! Module dependencies
         use mcp_generation_options, only: mcp_output_units
@@ -34,10 +30,9 @@ contains
 
         call connect_mcp_files (mpi_rank, mpi_process_count, core_subshell_count, block_labels, output_file_prefix)
 
-        ! DIAG, ICCUTblk, LFORDR are set in GETINF
-
         if (mpi_rank == 0) call read_calculation_options
 
+        ! Record the interaction flags and first block cutoff in each channel header.
         do mcp_channel_index = 30, 32 + max_coulomb_multipole_rank
             write (mcp_output_units(mcp_channel_index)) diagonal_only, active_csf_cutoffs(1), use_first_order_restriction
         end do

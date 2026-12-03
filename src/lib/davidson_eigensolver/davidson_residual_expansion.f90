@@ -5,12 +5,12 @@ module davidson_residual_expansion
     private
     public :: expand_davidson_residuals
 contains
+    ! Test full-space residuals in the supplied priority order and prepare a block of corrections.
     subroutine expand_davidson_residuals(matrix_order, extreme_pair_count, subspace_limit, expansion_block_size, subspace_size, &
         residual_tolerance, candidate_count, pending_pair_indices, ritz_coefficients, ritz_values, &
         previous_ritz_values, operator_basis, basis_vectors, convergence_flags, residual_norms, &
         preconditioner_shifts, targets_converged)
         ! Module dependencies
-        ! Form residuals in priority order and prepare up to one block of correction vectors.
         use, intrinsic :: iso_fortran_env, only: real64
         use blas_lapack_interfaces, only: daxpy, ddot, dgemv
         implicit none (type, external)
@@ -48,8 +48,8 @@ contains
         do candidate_position = 1, candidate_count
             pair_index = pending_pair_indices(candidate_position)
 
-            ! Form x = B*c and A*x from the same Ritz coefficients and cached products. The first
-            ! unused columns hold x and the residual until a correction is accepted.
+            ! Form x = B*c and r = W*c - theta*x with W = (sigma*A)*B for the selected spectrum end.
+            ! Reuse the next unfilled expansion slot when a residual is already below tolerance.
             call dgemv ("N", matrix_order, subspace_size, 1.0_real64, basis_vectors, matrix_order, &
                 ritz_coefficients((pair_index-1)*subspace_size+1), 1, 0.0_real64, &
                 basis_vectors(expansion_vector_start), 1)
@@ -70,7 +70,7 @@ contains
                 targets_converged = .true.
                 return
             else
-                ! Estimate the local spectral gap from adjacent Ritz values.
+                ! Compare the nearest Ritz gap with the full residual norm to choose the correction shift.
                 if (pair_index == 1) then
                     lower_ritz_gap = 1.0e99_real64
                     nearest_ritz_gap = abs(ritz_values(2)-ritz_values(1))

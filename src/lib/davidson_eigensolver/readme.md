@@ -1,6 +1,6 @@
 # Davidson 本征求解器
 
-`solve_davidson_eigenpairs` 使用分块 Davidson 迭代，求实对称矩阵 $A$ 谱端的若干本征对。调用方给出 $A$ 的对角元、初始向量，以及对一批列向量执行 $AV$ 的回调 `davidson_matrix_vector_operator`。完整矩阵的存储由调用方负责。下列公式按 `2d4c721` 基础上的工作树源码核对（2026-11-20）。[入口源码](davidson_eigensolver.f90)
+`solve_davidson_eigenpairs` 使用分块 Davidson 迭代，求实对称矩阵 $A$ 谱端的若干本征对。调用方给出 $A$ 的对角元，把正交归一的初始向量按列放入工作区，并提供对一批列向量执行 $AV$ 的回调 `davidson_matrix_vector_operator`。完整矩阵的存储由调用方负责。本文按 Suite `00661c0b` 的工作树核对。 [入口源码](davidson_eigensolver.f90)
 
 | 文件 | 过程 | 职责 |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ $$
 \widehat A=\sigma A .
 $$
 
-以下的 Ritz 值 $\theta_i$ 属于 $\widehat A$，索引 $i$ 使用内部顺序。回调始终计算原矩阵 $A$ 的作用，初始化和迭代在把结果写入工作投影前应用 $\sigma$。[目标选择与结果打包](davidson_solver_control.f90)
+以下的 Ritz 值 $\theta_i$ 属于 $\widehat A$，索引 $i$ 使用内部顺序。高端求解将工作区内的目标序号改写为 $N-j+1$。回调始终计算原矩阵 $A$ 的作用，初始化和迭代在把结果写入工作投影前应用 $\sigma$。 [目标选择与结果打包](davidson_solver_control.f90)
 
 ## 稀疏初猜与初始子空间
 
@@ -53,7 +53,9 @@ d_{t+1}=d_t+\sum_{r=r_t}^{r_{t+1}}\mathbf{1}_{\operatorname{block}(r)\ne\beta},
 i_t=r_t-d_t .
 $$
 
-该存储项写入一基下三角打包位置 $i_t+(j-1)(2h-j)/2$。`DSPEVX` 求小矩阵的最低 `initial_vector_count` 个本征对。输出工作区把回填后的全空间列向量依次堆叠，再接上对应的 $\mu_i$。[稀疏初猜源码](davidson_sparse_initial_estimates.f90)
+该接口使用下三角稀疏列。同一列中存储目标对称块的行号，按全空间序号递增。`column_end_offsets(0)=0`，后续偏移包括该列末项。存储项写入一基下三角打包位置 $i_t+(j-1)(2h-j)/2$。`DSPEVX` 求小矩阵的最低 `initial_vector_count` 个本征对。输出工作区把回填后的全空间列向量依次堆叠，再接上对应的 $\mu_i$。 [稀疏初猜源码](davidson_sparse_initial_estimates.f90)
+
+CI 和 MCDHF 的常用内存路径使用上三角稀疏列，列末项为对角元。核心初猜过程用 64 位累计偏移取前导主子矩阵并按上三角打包。串行乘法回调把每个存储的非对角元贡献加到两个对称位置。MPI 回调按 rank 轮转分列，再归约局部乘积。 [核心初猜](../core/sparse_eigensolver_initial_basis.f90) · [串行稀疏乘法](../core/sparse_symmetric_matvec.f90) · [MPI 稀疏乘法](../mpi/mpi_sparse_matrix_product.f90)
 
 调用方也可提供已有初猜。`initialize_davidson_subspace` 计算这些初始列的 $Ab_j$，取上一批矩阵乘积中所需的前几列正交化，作为下一批初始基。`control_davidson_solver` 传入的目标初始列数为 $m+1$，实际扩充受子空间容量限制。令 $B_{\rm batch}$ 为上一批基的相应列，$\operatorname{MGS}_2(V;Q)$ 表示将 $V$ 相对已有列 $Q$ 做两遍正交归一化，则新增基列为
 
@@ -93,7 +95,7 @@ $$
 
 [投影源码](davidson_projected_matrix.f90) · [主迭代源码](davidson_iteration.f90)
 
-`check_davidson_convergence` 先检查所有选中态的 Ritz 值变化 $\Delta_i$。若每个 $\Delta_i<\varepsilon_E$，则结束迭代。否则对每个目标态计算最近一批基列上的绝对系数最大值 $g_i$。此处 $s$ 是提交给 `check_davidson_convergence` 的新增列数，取值至少为 1 时使用对应的最后 $s$ 列。代码在 $s=0$ 时也保留最后一个系数参与检查。
+`check_davidson_convergence` 用 Ritz 值变化 $\Delta_i$ 和最近一批基列上的绝对系数最大值 $g_i$ 决定残差检查的顺序。当所有 $\Delta_i<\varepsilon_E$ 时，主迭代将全部目标态直接送交残差检查。否则按下式计算 $g_i$，其中 $s$ 为提交给该过程的新增列数。即使 $s=0$，也使用最后一个系数。
 
 $$
 \Delta_i=|\theta_i-\theta_i^{\mathrm{old}}|,
@@ -101,7 +103,7 @@ $$
 g_i=\max_{\ell=k-\max(1,s)+1,\ldots,k}|(c_i)_\ell| .
 $$
 
-低于系数阈值 $\varepsilon_C$ 的态标记为收敛。其余态按 $g_i$ 降序送去计算残差。若没有待处理态，系数判据结束迭代。[收敛检查源码](davidson_convergence.f90)
+系数筛选后，主迭代先按 $g_i$ 降序处理 $g_i\ge\varepsilon_C$ 的目标态，再补上其余目标态。若全部通过系数筛选，则按选择次序检查全部残差。子空间尚未达到全空间阶数时，只有全部目标态的全空间残差范数都低于阈值才接受当前解。 [优先级筛选](davidson_convergence.f90) · [主迭代](davidson_iteration.f90)
 
 ## 残差修正与对角预条件
 
@@ -112,7 +114,7 @@ r_i=Wc_i-\theta_i Bc_i,\qquad
 \rho_i=\sqrt{r_i^{\mathsf T}r_i}.
 $$
 
-若 $\rho_i<\varepsilon_R$，该候选态跳过扩展。待处理态都达到这一残差阈值时，残差判据结束迭代。否则用相邻 Ritz 值间隔 $\gamma_i$ 与 $\rho_i$ 比较，决定沿 $x_i$ 方向修正残差的幅度 $\eta_i$。此幅度使用前一轮保存的 Ritz 值变化 $\Delta_i$。
+若 $\rho_i<\varepsilon_R$，该候选态跳过扩展，保留扩展槽给下一个候选态。否则用相邻 Ritz 值间隔 $\gamma_i$ 与 $\rho_i$ 比较，决定沿 $x_i$ 方向修正残差的幅度 $\eta_i$。此幅度使用当前 Ritz 值与上轮 Ritz 值的差 $\Delta_i$。
 
 $$
 \gamma_i=
@@ -165,7 +167,7 @@ S'=\operatorname{diag}(\theta_1,\dots,\theta_d),\qquad
 C'=I_d.
 $$
 
-`transform_davidson_basis` 每次暂存一整行乘积后才覆盖原数组的前 $d$ 列。用于返回结果时，乘积列数改为 $m$。满足收敛判据或子空间达到全空间阶数时，主迭代进入结果回写。超过迭代上限时回写上轮已求得的近似，并返回状态码。原谱中的本征值及用变换后的向量和乘积重新计算的残差范数满足
+`transform_davidson_basis` 每次暂存一整行乘积后才覆盖原数组的前 $d$ 列。用于返回结果时，乘积列数改为 $m$。残差通过或子空间达到全空间阶数时，主迭代进入结果回写。超过迭代上限时返回上轮已求得的近似，状态码为 `2048`。原谱中的本征值及用变换后的向量和乘积重新计算的残差范数满足
 
 $$
 \lambda_i=\sigma\theta_i,

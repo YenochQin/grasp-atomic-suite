@@ -6,7 +6,6 @@ module try_allocate_sort_buffers_interface
     public :: try_allocate_sort_buffers
 contains
 
-    ! Written by G. Gaigalas. Last revision: 27 October 2017
     subroutine try_allocate_sort_buffers(coefficient_capacity_to_probe, allocation_succeeded_flag)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

@@ -6,12 +6,7 @@ module rangular_summary_file
     public :: open_summary_file
 contains
 
-    !  Open the  .sum  file on stream 24.
-    !
-    ! Written by Farid A. Parpia. Last revision: 11 Nov 1992
-    ! Modified by Xinghong He. Last revision:  3 Jul 1998
-    !
-    ! File shared by mcpblk, mcpmpi
+    ! Open a new formatted summary. A blank response selects the proposed path.
     subroutine open_summary_file(file_path)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit
@@ -24,7 +19,7 @@ contains
 
         ! Local declarations
         integer :: open_status
-        character(len=120) :: output_file_path  ! The original did not compile
+        character(len=120) :: output_file_path
         character(len=11) :: form
         character(len=3)  :: status
 

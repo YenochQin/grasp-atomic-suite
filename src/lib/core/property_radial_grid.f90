@@ -4,7 +4,7 @@ module property_radial_grid
     private
     public :: initialize_property_radial_grid
 contains
-    ! Follows the property input sequence introduced by Farid A. Parpia.
+    ! The caller loads the nuclear model before choosing the property grid.
     subroutine initialize_property_radial_grid
         use, intrinsic :: iso_fortran_env, only: input_unit, output_unit, real64
         use grasp_parameters, only: max_radial_points
@@ -20,8 +20,6 @@ contains
         implicit none (type, external)
 
         logical :: yes
-
-        ! Determine the physical effects specifications
 
         if (nondefault_options_flag /= 0) then
             write (output_unit, *) "The physical speed of light in"
@@ -56,13 +54,12 @@ contains
             use_first_order_csf_perturbation = .false.
             first_order_csf_cutoff = 0
         end if
-        ! Choose the radial grid parameters.
+        ! The point-nucleus default uses up to 220 points. Finite nuclei use the full grid capacity.
         if (nuclear_model_parameter_count == 0) then
             radial_grid_scale = exp((-65.0_real64/16.0_real64))/nuclear_charge
             transformed_grid_step = 0.5_real64**4
             radial_point_count = min(220,max_radial_points)
         else
-            ! The screening estimate could be refined to depend on nuclear charge Z.
             radial_grid_scale = 2.0e-6_real64/nuclear_charge
             transformed_grid_step = 5.0e-2_real64
             radial_point_count = max_radial_points
@@ -88,11 +85,9 @@ contains
                 read (input_unit, *) radial_point_count
             end if
         end if
-        ! ACCY is an estimate of the accuracy of the numerical procedures
+        ! Derive the working tolerance from the final transformed-grid step.
         working_tolerance = transformed_grid_step**6
-        ! Initialize the radial integration and derivative stencils.
         call initialize_radial_stencil_weights
-        ! Build the radial grid and its derivative arrays.
         call initialize_radial_grid
     end subroutine initialize_property_radial_grid
 end module property_radial_grid

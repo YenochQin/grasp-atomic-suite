@@ -40,7 +40,6 @@ contains
         if (open_status /= 0) error stop "Cannot open radial wavefunction: "//trim(saved_wavefunction_path)
         call read_wavefunction_header(wavefunction_input_unit, saved_wavefunction_layout, io_status)
         if (io_status /= 0) call fail_input_io(io_status, wavefunction_input_unit, "Invalid radial wavefunction header")
-        ! The debug report records the energy and radial norm of each imported orbital.
         if (rmcdhf_debug_flags(3)) then
             call ensure_debug_output()
             write (angular_debug_unit, '(/,"From SUBROUTINE FRMRWF:"/," Orbital",8x,"Eigenvalue",19x,"Norm")')
@@ -50,7 +49,7 @@ contains
                 saved_orbital_energy_parameter, saved_grid_point_count, io_status)
             if (is_iostat_end(io_status)) exit
             if (io_status /= 0) call fail_input_io(io_status, wavefunction_input_unit, "Invalid orbital metadata")
-            ! Import only selected, uninitialized orbitals with matching n and kappa.
+            ! Match selected, uninitialized orbitals by (n, kappa) before reading and interpolating the radial samples.
             do matched_subshell_index = 1, matched_subshell_count
                 orbital_index = matched_orbital_indices(matched_subshell_index)
                 if (.not.(.not.orbital_initialized(orbital_index) .and. &

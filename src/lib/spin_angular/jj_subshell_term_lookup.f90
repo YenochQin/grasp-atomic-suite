@@ -1,4 +1,4 @@
-! Find the tabulated term that matches the given subshell quantum numbers.
+! Resolve a tabulated term from 2Q, 2J, and orbital 2j. The index stays zero if the search finds no match.
 module jj_subshell_term_lookup
     implicit none (type, external)
 
@@ -47,7 +47,7 @@ contains
             end do
             term_index=table_index
         else if(two_orbital_j == 9) then
-            ! The j=9/2 few-electron terms use a separate table and a 300-offset index.
+            ! The j=9/2 table requires both occupations below 3. Return its index plus 300.
             if(max0(ket_occupation,bra_occupation) < 3) then
                 first_term_index=1
                 last_term_index=6

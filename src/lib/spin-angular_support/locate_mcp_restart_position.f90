@@ -1,4 +1,4 @@
-! Find a stored position in the spin-angular calculation files for restart handling.
+! Recover a position from the legacy sequential scratch channels used by the restart branch.
 module locate_mcp_restart_position_interface
     implicit none (type, external)
 
@@ -30,10 +30,7 @@ contains
         integer, save :: sms_restart_unit = -1
         real(real64) :: stored_coefficient
         character :: sort_status_label*8, mcp_channel_label*3
-        ! Begin by examining file 30; this is the last to be updated by
-        ! SUBROUTINE spin-angular
-        !
-        ! Read and check the character part of the file header
+        ! Channel 30 provides the sort marker and the last complete sparse matrix position.
         rewind (mcp_temporary_units(30))
         read (mcp_temporary_units(30)) mcp_channel_label, sort_status_label
         if (sort_status_label == "  SORTED") then
@@ -57,14 +54,15 @@ contains
             matrix_element_position = stored_matrix_element_position
         end do
 
-        ! All coefficients are present. Tell the caller to proceed to sorting.
+        ! The last diagonal pair marks the end of generation. Return indices past the block.
         if (first_bra_csf_index == csf_count .and. first_ket_csf_index == csf_count) then
             first_bra_csf_index = csf_count + 1
             first_ket_csf_index = csf_count + 1
             return
         end if
 
-        ! Position each coefficient channel after the records that will be kept.
+        ! In this scratch layout each T/V channel starts with three header records.
+        ! Keep records through the last complete sparse position from channel 30.
         do channel_unit_index = 31, 32 + max_coulomb_multipole_rank
             rewind (mcp_temporary_units(channel_unit_index))
             retained_record_count = 3
@@ -89,7 +87,7 @@ contains
             end if
         end do
 
-        ! The SMS file has the same number of data records as channel 33.
+        ! Align the legacy SMS stream with the retained rank-one V records in channel 33.
         if (sms_restart_unit == -1 .and. two_electron_counts_by_rank(1) > 0) then
             open(newunit=sms_restart_unit, file="fort.20", status="unknown", form="unformatted")
         end if

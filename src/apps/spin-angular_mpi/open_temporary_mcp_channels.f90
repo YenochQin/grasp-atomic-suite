@@ -22,7 +22,7 @@ contains
         ! Local declarations
         integer :: mcp_channel_index, text_length, open_status, opened_channel_index, prefix_length
         character :: channel_number_text*2
-        ! All files  filehead.XX  are UNFORMATTED;
+        ! Scratch files use sequential unformatted records, starting with the block identifier.
         prefix_length = len_trim(temporary_file_prefix)
         do mcp_channel_index = 30, 32 + max_coulomb_multipole_rank
             call format_integer (mcp_channel_index, channel_number_text, text_length)

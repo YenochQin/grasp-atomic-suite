@@ -1,4 +1,4 @@
-! Set diagnostic output options for the calculation.
+! Reset the angular diagnostics. The entry point returns before the interactive prompts.
 module configure_debug_output_interface
     implicit none (type, external)
 
@@ -7,13 +7,6 @@ module configure_debug_output_interface
     public :: configure_debug_output
 contains
 
-    ! This routine opens the  .dbg  file and sets the arrays that con-
-    ! trol debug printout from the GENMCP program.
-    !
-    ! Written by Farid A Parpia. Last update: 08 Dec 1992
-    ! Modified by Xinghong He. Last update: 03 Jul 1998
-    !
-    ! Used by mcpvu, mcpmpivu
     subroutine configure_debug_output (debug_output_enabled, default_debug_path)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit
@@ -42,7 +35,7 @@ contains
             ldbpa(debug_flag_index) = .false.
             ldbpg(debug_flag_index) = .false.
         end do
-        return        ! Skip these questions and return immediatel
+        return
         if (nondefault_options_flag == 0) then
             return
         end if
@@ -50,7 +43,7 @@ contains
         write (stderr_unit,*) "Generate debug printout?"
         debug_output_enabled = read_yes_no ()
         if (debug_output_enabled) then
-            ! The  .dbg  file is formatted; open it on unit 99
+            ! Create a new formatted file on the configured angular debug unit.
             file_form = "FORMATTED"
             file_status = "NEW"
             write (stderr_unit,*) "File ", default_debug_path," will be created as the"    &

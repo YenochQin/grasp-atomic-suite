@@ -1,4 +1,4 @@
-! Set diagnostic output options for the calculation.
+! Reset property diagnostics and open formatted debug output when requested.
 module property_debug_output
     implicit none (type, external)
 
@@ -7,12 +7,6 @@ module property_debug_output
     public :: configure_property_debug_output
 contains
 
-    !    This subroutine sets the arrays that control debug printout from
-    !    the radial and angular modules of the GRASP92 suite.
-    !
-    ! Written by Farid A Parpia. Last update: 24 Dec 1992
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
     subroutine configure_property_debug_output(application_name, default_file_path, &
         prompt_unit, debug_unit)
         ! Module dependencies
@@ -32,7 +26,7 @@ contains
         character(256) :: file_path
         character(11), parameter :: form = "FORMATTED"
         character(3), parameter :: status = "NEW"
-        ! Initialize the diagnostic output flags.
+        ! Clear all shared debug flags even when the caller uses default settings.
         ldbpa = .false.
         ldbpg = .false.
         rmcdhf_debug_flags = .false.
@@ -57,14 +51,14 @@ contains
                     if (len_trim(file_path) /= 0) exit
                 end do
             end do
-            ! Read the general output options.
+            ! General diagnostics cover machine and physical constants.
             write (prompt_unit, *) " Print out the machine constants used?"
             yes = read_yes_no()
             if (yes) ldbpg(1) = .true.
             write (prompt_unit, *) " Print out the physical constants used?"
             yes = read_yes_no()
             if (yes) ldbpg(2) = .true.
-            ! Set options for radial modules
+            ! Radial diagnostics cover the grid, nuclear potential and orbital loading.
             write (prompt_unit, *) " Printout from radial modules?"
             yes = read_yes_no()
             if (yes) then
@@ -78,7 +72,7 @@ contains
                 yes = read_yes_no()
                 if (yes) rmcdhf_debug_flags(3) = .true.
             end if
-            ! Set options for angular modules
+            ! Angular diagnostics cover CSF loading and two-electron V coefficients.
             write (prompt_unit, *) " Printout from angular modules?"
             yes = read_yes_no()
             if (yes) then

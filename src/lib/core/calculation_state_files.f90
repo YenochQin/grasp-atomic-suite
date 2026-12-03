@@ -54,7 +54,7 @@ contains
         files%scf_debug        = trim(name)//".rmcdhf.dbg"
     end function
 
-    ! Select a complete naming convention from its structure channel; never mix channels.
+    ! Use the first available .30 structure file to choose a single prefix for every channel.
     function spin_angular_input_prefix(name) result(prefix)
         character(*), intent(in) :: name
         character(:), allocatable :: prefix

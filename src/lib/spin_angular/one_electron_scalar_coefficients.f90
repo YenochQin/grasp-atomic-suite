@@ -1,4 +1,4 @@
-! Generate angular coefficients for an even scalar one-electron operator.
+! Generate even scalar one-electron angular coefficients, including the transfer weights used for MCP T.
 module one_electron_scalar_coefficients
     implicit none (type, external)
 
@@ -149,7 +149,7 @@ contains
                     call calculate_scalar_transfer_coefficient(bra_csf_index,ket_csf_index,bra_shell_position, &
                         & ket_shell_position,angular_coefficient)
 
-                    ! Store a transfer coefficient in slot 1 and return the orbital indices separately.
+                    ! For a transfer, return the T weight in slot 1 and the bra and ket orbital indices separately.
                     shell_coefficients(1) = angular_coefficient
                     return
                 end if

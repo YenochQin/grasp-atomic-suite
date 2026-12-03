@@ -6,7 +6,8 @@ module isotope_properties
     ! Module interface
     private :: real64
 
-    ! Module state
+    ! Nuclear input stores spin in units of hbar, dipole moment in nuclear magnetons,
+    ! and quadrupole moment in barns. Hyperfine routines convert the moments when forming factors.
     real(real64) :: nuclear_spin,nuclear_magnetic_dipole_moment,nuclear_electric_quadrupole_moment
     real(real64) :: hfsi, hfsd, hfsq
     real(real64) :: smsi, smsd, smsq

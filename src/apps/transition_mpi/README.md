@@ -12,11 +12,9 @@ rank 0 在启动目录生成唯一的跃迁参数文件 `A.B.mcdhf.transition.cs
 ## 计算流程
 
 1. 广播初末态、CI 模式与多极设置，协调基组合并。各 rank 关联自己的角记录，使用同一频率和径向网格获得单电子径向矩阵元。[MPI 主程序](../transition_mpi/rtransition_mpi_main.f90) · [多极径向内核](../../lib/transition_common/single_particle_transition_element.f90)
-2. 局部角系数与各态混合系数及径向积分收缩，形成电跃迁两个规范或磁跃迁振幅的局部和。程序在对振幅平方前对各 rank 求和，rank 0 用总振幅计算线强和跃迁率。[MPI 振幅归约](../transition_mpi/rtransition_mpi_main.f90) · [辐射参数](../../lib/transition_common/radiative_line_strengths.f90)
+2. 局部角系数与各态混合系数及径向积分收缩，形成电跃迁两个规范或磁跃迁振幅的局部和。每对能级的带符号振幅通过 `MPI_ALLREDUCE` 求和，rank 0 用总振幅计算线强和跃迁率并写出 CSV。 [MPI 振幅归约](rtransition_mpi_main.f90) · [能级配对及报告](../../lib/transition_common/transition_level_pairs.f90)
 
 ## 逐文件计算与数据流程
-
-以 Suite `72eaa7b0` 为基线，按当前工作树中的应用源码和 CMake 清单核对。
 
 ### 流程与输入
 
@@ -47,7 +45,7 @@ rank 0 在启动目录生成唯一的跃迁参数文件 `A.B.mcdhf.transition.cs
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`build_transition_bessel_functions.f90`](../../lib/transition_common/build_transition_bessel_functions.f90) | 根据跃迁频率、多极阶和径向长度准备球 Bessel 函数表，对不同自变量范围用适合的级数或递推，保存供规范积分使用的阶次。 |
-| [`calculate_biorthogonal_overlap.f90`](../transition_mpi/calculate_biorthogonal_overlap.f90) | 在初、末轨道共用的径向区间求大、小分量乘积之和的积分，给出双正交准备完成后的检查矩阵。 |
+| [`calculate_biorthogonal_overlap.f90`](../transition_mpi/calculate_biorthogonal_overlap.f90) | 逐对计算同 `κ` 的初、末轨道径向重叠，积分上限取两条轨道有效网格的较短者。 |
 | [`single_particle_transition_element.f90`](../../lib/transition_common/single_particle_transition_element.f90) | 由合并轨道索引定位初末 $P,Q$，与需要的球 Bessel 阶次及相对论角因子组合后求积。电多极返回 Coulomb 和 Babushkin 振幅，磁多极返回相应磁振幅。 |
 
 ### 性质与后处理
@@ -65,7 +63,7 @@ rank 0 在启动目录生成唯一的跃迁参数文件 `A.B.mcdhf.transition.cs
 | [`check_transition_mixing_coefficients.f90`](../../lib/transition_common/check_transition_mixing_coefficients.f90) | 将已读进的两态维数、恢复偏移后的本征值、级和 CSF 系数完整打印供诊断。 |
 | [`transition_angular_cache.f90`](../../lib/transition_common/transition_angular_cache.f90) | 核对块头和末尾完成记录中的初末态描述符摘要、多极代码、J 筛选及进程布局。旧格式、截断或身份不符的角缓存会重算。 |
 | [`radiative_line_strengths.f90`](../../lib/transition_common/radiative_line_strengths.f90) | 按多极阶、频率和上下能级简并度计算各规范的 A、gf 与 S，并应用跃迁率阈值。 |
-| [`transition_line_report.f90`](../../lib/transition_common/transition_line_report.f90) | 按发射方向写 CSV。相位入口在表尾记录带符号矩阵元。 |
+| [`transition_line_report.f90`](../../lib/transition_common/transition_line_report.f90) | rank 0 按发射方向写出常规的 18 列跃迁 CSV。 |
 
 ### 支持例程
 

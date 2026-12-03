@@ -1,11 +1,7 @@
 ! Tabulate LS–jj coefficients for the supported p, d, and f shell occupations.
-!     Set-up the LS-jj transformation coefficients
-!       * for p^N shell, N = 3, 4, 5, 6
-!       * for d^N shell, N = 3, 4, 5, 6, 7, 8, 9, 10
-!       * for f^N shell, N = 3, 4, 5
-!
-! Written by G. Gaigalas,
-! NIST                                     last update: May 2011
+! Tables cover p^N shell, N = 3, 4, 5, 6
+! Tables cover d^N shell, N = 3, 4, 5, 6, 7, 8, 9, 10
+! Tables cover f^N shell, N = 3, 4, 5
 module ls_jj_coefficients_low_j
     ! Module dependencies
     use ls_jj_subshell_terms, only: ls_jj_me, ls_jj_number_d10, ls_jj_number_d3, ls_jj_number_d4, &

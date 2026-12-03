@@ -1,13 +1,4 @@
 ! Transform jj-coupled CSF expansions into LSJ expansions and write spectroscopic labels.
-!     This module contains the procedures which are used to performe
-!     the jj-LSJ transformation.
-!
-! Written by G. Gaigalas,
-! Vilnius                                  last update: Jan 2017
-! Modified by Chongyang Chen. 2023
-!     Some minor fixes labelled by CYC-2023
-! Modified by G. Gaigalas. 2024
-! Modified by G. Gaigalas. 2025
 module jj2lsj_conversion
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: real64
@@ -312,11 +303,6 @@ contains
     ! which is represented in a jj-coupling CSF basis into a basis
     ! of LS-coupling CSF.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    ! Modified by C. Cychen. 2021
-    ! Modified by G. Gaigalas. 2022
-    ! Modified by G. Gaigalas. 2024
     subroutine transform_asf_to_ls_serial(parity_reference_position,retained_csf_mask,selected_level_count, &
         & symmetry_block_index,levels,first_csf_index,     &
         last_csf_index,transformation_output_mode)
@@ -349,14 +335,12 @@ contains
         do ls_csf_index = 1, asf_set_ls%csf_set_ls%ls_csf_count
             if (mod(ls_csf_index,2000) == 0) write (*,"(A,I0)") "  ls_csf_index = ",ls_csf_index
             if ((asf_set_ls%csf_set_ls%csf(ls_csf_index)%parity == "+"       &
-                ! CYC-2023 Corrections, perform transfermation for both even and odd
                 ! states
                 ! .and.  ISPAR(iw1) == 1)  .or.                              &
                 .and.  csf_parity_code(first_csf_index+parity_reference_position-1) == 1)  .or.                     &
                 (asf_set_ls%csf_set_ls%csf(ls_csf_index)%parity  == "-"       &
                 ! .and.  ISPAR(iw1) == -1)) then
                 .and.  csf_parity_code(first_csf_index+parity_reference_position-1) == -1)) then
-                ! CYC-2023 end
                 ls_amplitudes = zero
                 do jj_number = first_csf_index, last_csf_index
                     if(retained_csf_mask(jj_number) == 1 .and.                        &
@@ -416,8 +400,6 @@ contains
     !     Note that all (generalized) angular momentum quantum numbers
     !     except for l_shell are supplied as twice the physical value.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
     recursive function ls_jj_recoupling_coefficient(l_shell, subshell_occupation, w, two_ls_quasispin, &
         & two_ls_term_l, two_ls_term_s, two_ls_term_j, lower_partner_orbital_two_j, lower_j_partner_occupation, &
         & lower_j_partner_two_quasispin, lower_j_partner_two_term_j, upper_partner_orbital_two_j, &
@@ -497,8 +479,6 @@ contains
     !     except for l must be given as twice the original numbers, i.e.
     !     for the quantum numbers L, S, J, jm_shell, jp_shell.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
     recursive function single_partner_ls_jj_coefficient(l_shell,l,s,j,jm_shell,jp_shell)   result(coefficient_value)
         ! Module dependencies
         use numeric_constants,          only: zero, one
@@ -546,8 +526,6 @@ contains
     !     except for l must be given as twice the original numbers, i.e.
     !     for the quantum numbers Q, L, S, J, Qm, Jm, Qp, Jp.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
     recursive function lookup_ls_jj_subshell_coefficient(lshell,subshell_occupation,w,two_ls_quasispin,two_ls_term_l, &
         & two_ls_term_s,two_ls_term_j,lower_j_partner_occupation,lower_j_partner_two_quasispin,lower_j_partner_two_term_j, &
             & upper_j_partner_two_quasispin,upper_j_partner_two_term_j)  result(coefficient_value)
@@ -836,8 +814,6 @@ contains
 
     !     Dellocates the storage of asf_set_LS.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
     subroutine release_ls_expansion(asf_set_ls)
         ! Module dependencies
         use selected_level_indices,             only: active_level_count
@@ -868,8 +844,6 @@ contains
 
     !     The spectroscopic notation of a shell in LS coupling is returned.*
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
     subroutine format_ls_csf(csf_index,shell_number,string_ls, string_xls)
         ! Module dependencies
         use half_integer_format, only: format_half_integer
@@ -910,8 +884,6 @@ contains
 
     !     The spectroscopic notation of a shell in LS coupling is returned.*
     !
-    ! Written by G. Gaigalas,
-    ! Modified by G. Gaigalas. 2024
     subroutine format_ls_csf_label(csf_index,shell_number,string_ls,string_xls)
         ! Module dependencies
         use half_integer_format, only: format_half_integer
@@ -1096,8 +1068,6 @@ contains
     !     This procedure returns all allowed subshell terms (l,w,Q,L,S)
     !     for given l^N, N = 0, 1, 2 or 3.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
     subroutine enumerate_ls_subshell_terms(l_shell,n,ls,number)
         ! Module dependencies
         use ls_jj_subshell_terms, only: subshell_term_ls, term_ls_d, term_ls_f, term_ls_g1, term_ls_g2, term_ls_h1, term_ls_h2, &
@@ -1295,10 +1265,6 @@ contains
     !
     ! inscreenlev.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
-    ! Modified by G. Gaigalas. 2022
-    ! Modified by G. Gaigalas. 2024
     subroutine read_ls_conversion_options(thresh,levels,number_of_levels,write_csf_list,write_j_vectors,  &
         unique,transformation_output_mode)
         ! Module dependencies
@@ -1657,8 +1623,6 @@ contains
     !     The procedure assumes that this vector has a sufficient
     !     dimension to store all level numbers.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
     subroutine parse_level_selection(record,levels,number_of_levels,fail)
         ! Procedure interfaces
         use ascii_digit_value_interface, only: ascii_digit_value
@@ -1730,11 +1694,6 @@ contains
     !
     !        setLS.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
-    ! Modified by G. Gaigalas,. May 2021
-    ! Modified by C. Cychen. 2021
-    ! Modified by G. Gaigalas. 2022
     subroutine run_ls_coupling_conversion
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real32
@@ -1750,11 +1709,9 @@ contains
 
         ! Local declarations
         save  ! Preserve the legacy serial controller workspace.
-        ! GG NIST
         integer :: i, j, jj, string_l,symmetry_block_index,write_csf_list,write_j_vectors,unique,transformation_output_mode
         integer :: level, nocsf_min, lev, string_length
         integer :: nocsf_max, sum_nocsf_min, before_j
-        ! GG NIST
         integer :: first_csf_index, last_csf_index, ncf_ls_jj_max
         type(ls_ranking), allocatable :: rankings(:)
         integer :: post_lev, post_workers
@@ -1820,7 +1777,6 @@ contains
             end do
             asf_set_ls%asf_count = number_of_levels(symmetry_block_index)
             nocsf_max = asf_set_ls%csf_set_ls%ls_csf_count
-            ! GG NIST
             ncf_ls_jj_max = max(1000,last_csf_index-first_csf_index+1,asf_set_ls%csf_set_ls%ls_csf_count+1)
             allocate (weights(ncf_ls_jj_max))
             allocate (weights2(ncf_ls_jj_max))
@@ -1908,11 +1864,9 @@ contains
                         exit
                     end if
                 end do
-                ! CYC-2023 Corrections, fix the wrong output information.
                 if(csf_parity_code(iw(1)+first_csf_index-1) == -1) then
                     asf_set_ls%asf(level)%parity = "-"
                 else if(csf_parity_code(iw(1)+first_csf_index-1) == 1) then
-                    ! CYC-2023 end
                     asf_set_ls%asf(level)%parity = "+"
                 else
                     stop "run_ls_coupling_conversion: program stop D."
@@ -2083,8 +2037,6 @@ contains
     !        3. If Qi=1 or Qi>=4l+1, omit ALFAi
     !        4. If i=1 or (Qi=4l+2 and i<>m), insert '.'; else _BETAi.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
     subroutine pack_ls_csf_label(csf_set_ls,csf_index,string_csf)
         ! Procedure interfaces
         use ls_jj_subshell_terms, only: subshell_term_ls
@@ -2162,8 +2114,6 @@ contains
     !     Print all information about the single CSF scheme csf_set in
     !     a nead format on stream.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
     subroutine write_jj_csf(stream,csf_index,csf_number_local)
         ! Module dependencies
         use orbital_csf_basis,           only: orbital_count, orbital_principal_n, orbital_kappa
@@ -2236,8 +2186,6 @@ contains
     !     Print all information about the single CSF scheme csf_set in
     !     a nead format on stream.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
     subroutine write_ls_csf(stream,csf_set_ls,csf_index)
         ! Module dependencies
         use half_integer_format, only: format_half_integer
@@ -2297,8 +2245,6 @@ contains
     ! Print all information about the CSF scheme csf_set in a nead
     ! format on stream.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
     subroutine write_ls_csf_list(stream,csf_set_ls,before_j)
         implicit none (type, external)
 
@@ -2341,8 +2287,6 @@ contains
     !          * recursive subroutine  setLS_job_count
     !          * function              setLS_equivalent_csfs
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
     subroutine build_ls_basis(retained_csf_mask,first_csf_index,last_csf_index)
         ! Module dependencies
         use atomic_calculation_state,           only: electron_count
@@ -2515,8 +2459,6 @@ contains
         ! asf_set_LS%csf_set_LS%csf(...) with the corresponding
         ! quantum nubers.
         !
-        ! Written by G. Gaigalas,
-        ! NIST                                     last update: May 2011
         subroutine apply_ls_basis_action(basis_action,generated_csf_count)
             implicit none (type, external)
 
@@ -2538,8 +2480,6 @@ contains
         !     corresponding quantum numbers of the wave function in LS
         !     coupling).
         !
-        ! Written by G. Gaigalas,
-        ! NIST                                     last update: May 2011
         subroutine add_ls_quantum_numbers()
             ! Module dependencies
             use csf_quantum_queries, only: csf_parity_code
@@ -2574,8 +2514,6 @@ contains
         !     Recursive subroutine for the calculation of the
         !     number of csfs_LS and corresponding quantum numbers.
         !
-        ! Written by G. Gaigalas,
-        ! NIST                                     last update: Dec 2015
         recursive subroutine count_ls_basis_jobs(isubc, rez)
             ! Module dependencies
             use ls_jj_subshell_terms, only: subshell_term_ls
@@ -2588,7 +2526,6 @@ contains
             ! Local declarations
             type(subshell_term_ls) :: ls_terms(120)
             integer :: iterm
-            ! GG 2015.12.02 NIST
             integer :: number, numbergg
             integer :: templmax,templmin,tempsmax,tempsmin,temps,templ
             integer :: l_shell, n
@@ -2612,18 +2549,15 @@ contains
                         si(isubc)  = 0;          s_i(isubc) = 0
                         !  Modification for configurations with empty 1s subshell
                         call count_ls_basis_jobs(isubc + 1, rez)
-                        ! CYC-2023 end
                     end if
                 else
                     n = all_occupation(isubc)
                     l_shell = asf_set_ls%csf_set_ls%shell(isubc)%l
                     call enumerate_ls_subshell_terms(l_shell,n,ls_terms,number)
                     do iterm=1, number, 1
-                        ! GG 2015.12.02 NIST
                         n = all_occupation(isubc)
                         l_shell = asf_set_ls%csf_set_ls%shell(isubc)%l
                         call enumerate_ls_subshell_terms(l_shell,n,ls_terms,numbergg)
-                        ! GG 2015.12.02 NIST
                         li(isubc)  = ls_terms(iterm)%subshell_two_l
                         si(isubc)  = ls_terms(iterm)%subshell_two_s
                         w(isubc)   = ls_terms(iterm)%w
@@ -2664,8 +2598,6 @@ contains
         !     in the sence of generation of csfs_LS
         !     number of csfs_LS and corresponding quantum numbers.
         !
-        ! Written by G. Gaigalas,
-        ! NIST                                     last update: May 2011
         function are_ls_csfs_equivalent(first_csf_index,second_csf_index)         result(equivalent)
             ! Module dependencies
             use orbital_csf_basis,           only: orbital_count
@@ -2706,8 +2638,6 @@ contains
     !     from jj- to LS-coupling scheme in the case of any number of
     !     open shells.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
     recursive function ls_jj_csf_overlap(jj_csf_index,ls_csf_index)          result(coefficient_value)
         ! Module dependencies
         use orbital_csf_basis,           only: orbital_kappa
@@ -2786,9 +2716,6 @@ contains
     !     jj- to LS-coupling scheme in the case of any number of open
     !     shells.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    ! Modified by G. Gaigalas. Jan 2025
     recursive function ls_jj_shell_recoupling_factor(shell_number,jj_csf_index,ls_csf_index)   result(coefficient_value)
         ! Module dependencies
         use orbital_csf_basis,           only: orbital_kappa
@@ -2806,9 +2733,7 @@ contains
         ! Local declarations
         real(real64) :: wa_sum, rac6, rac9
         integer      :: delta_j, number_minus, number_plus,   &
-            ! GG begin  2025
             number_plus_1,                        &
-            ! GG end    2025
             jj_minus, n_minus, q_minus,           &
             jj_plus, n_plus, q_plus,              &
             j_i_min, j_i_max, j_i_minus,          &
@@ -2855,19 +2780,15 @@ contains
         w_i     = asf_set_ls%csf_set_ls%csf(ls_csf_index)%w(shell_number)
         q_i     = 2 * l_shell + 1 -                                          &
             asf_set_ls%csf_set_ls%csf(ls_csf_index)%seniority(shell_number)
-        ! GG begin  2025
         if (n_ls == n_minus + n_plus .and. n_ls == 0) then
             coefficient_value = one
         else if (n_ls == n_minus + n_plus .and. n_ls /= 0) then
-            ! GG end    2025
             l_i = asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_l(shell_number)
             s_i = asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_s(shell_number)
             l_1_i = asf_set_ls%csf_set_ls%csf(ls_csf_index)%intermediate_two_l(shell_number)
             s_1_i = asf_set_ls%csf_set_ls%csf(ls_csf_index)%intermediate_two_s(shell_number)
             if (shell_number == 2) then
-                ! GG begin  2025
                 j_1_i1 = intermediate_two_j(number_plus_1,jj_csf_index)
-                ! GG end    2025
                 l_1_i1 =asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_l(shell_number-1)
                 s_1_i1 =asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_s(shell_number-1)
             else
@@ -2898,10 +2819,8 @@ contains
         end if
     end function ls_jj_shell_recoupling_factor
 
-    ! Subroutine defines a unique labels for energy levels
+    ! Assign unique spectroscopic labels to the saved energy levels.
     !
-    ! Written by  G. Gaigalas                        Vilnius, May 2017 *
-    ! Written by  G. Gaigalas                        Vilnius, Feb 2024 *
     subroutine assign_unique_lsj_labels(lsj_label_unit, unique_summary_unit, unique_label_unit)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: iostat_end

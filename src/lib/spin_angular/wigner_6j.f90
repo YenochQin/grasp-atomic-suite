@@ -1,4 +1,4 @@
-! Evaluate a Wigner 6j symbol using symmetry, special cases and a small cache.
+! Evaluate a Wigner 6j symbol from doubled angular momenta, with a thread-local cache for small arguments.
 module wigner_6j
     implicit none (type, external)
 
@@ -37,7 +37,7 @@ contains
         data uncached_six_j_sentinel/ 1.0e-20_real64/
 !$OMP THREADPRIVATE(small_six_j_cache)
         six_j_value = zero
-        ! Callers that have already established the triangle conditions can skip the check.
+        ! A zero flag assumes that the caller has established the four triangle conditions.
         if (check_triangle_conditions /= 0) then
             if (allows_wigner_6j_triangles(two_j_1,two_j_2,two_j_3,two_j_4,two_j_5,two_j_6) == 0) return
         end if
@@ -75,7 +75,7 @@ contains
                 twice_phase_exponent = two_j_1 + two_j_2 + two_j_3
             end if
             six_j_value = one/dsqrt(normalization_squared)
-            ! The sign is (-1)**phase. The stored exponent is doubled, hence the modulus of four.
+            ! For a sign (-1)**p, the even integer 2*p is tested modulo four.
             if (mod(twice_phase_exponent,4) /= 0) six_j_value = -six_j_value
 
         ! Use 6j symmetries to move the small argument to the sixth slot.

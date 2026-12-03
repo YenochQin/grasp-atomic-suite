@@ -75,7 +75,7 @@ program wfn_estimator_main
     end if
     call generate_initial_radial_wavefunctions(calculation_files%orbitals)
     call orthogonalize_radial_orbitals
-    ! Report the orbitals after orthogonalization, while the radial arrays are still allocated.
+    ! The final table uses orthogonalized orbitals. The binary writer then releases the radial arrays.
     write (stdout_unit, "(/,A)") "Initial orbitals after orthogonalization"
     call write_initial_wavefunction_summary(stdout_unit)
     flush(stdout_unit)

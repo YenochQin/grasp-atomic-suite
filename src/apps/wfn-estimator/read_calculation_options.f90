@@ -29,7 +29,7 @@ contains
         logical :: revise_setting
 
         call read_nucleus_data (nucleus_data_filename)
-        ! Default grid parameters depend on whether the nucleus is pointlike or finite.
+        ! The point-nucleus default uses up to 220 points. The finite-nucleus default uses the full radial grid capacity.
         speed_of_light_au = vacuum_speed_of_light_au
         if (nuclear_model_parameter_count == 0) then
             radial_grid_scale = exp((-65.0_real64/16.0_real64))/nuclear_charge
@@ -74,7 +74,7 @@ contains
                 end if
             end if
         end if
-        ! Scale the numerical tolerance with the transformed radial step.
+        ! Compute the working tolerance from the final transformed grid step, including any user change.
         working_tolerance = transformed_grid_step**6
         call initialize_radial_stencil_weights
         call initialize_radial_grid

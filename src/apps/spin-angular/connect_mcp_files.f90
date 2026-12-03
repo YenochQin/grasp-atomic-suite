@@ -7,14 +7,7 @@ module connect_mcp_files_interface
     public :: connect_mcp_files
 contains
 
-    ! Open and check the  .mcp  files. File 30 stores the structure of
-    ! H(DC) ; file 31 stores the  T  coefficients;  files 32, 33, ...,
-    ! store V(0), V(1), ... .
-    !
-    ! Written by Farid A. Parpia. Last revision: 08 Dec 1992
-    ! MPI version by Xinghong He. Last revision: 30 Jun 1998
-    !
-    ! Used by mcpvu, mcpmpivu
+    ! Create sequential channels .30 for structure, .31 for T, and .(32+k) for V^k.
     subroutine connect_mcp_files(mpi_rank, mpi_process_count, core_subshell_count, block_labels, output_file_prefix)
         ! Module dependencies
         use mcp_generation_options, only: mcp_output_units, mcp_temporary_units
@@ -37,8 +30,7 @@ contains
         integer :: mcp_channel_index, prefix_length, text_length, open_status, symmetry_block_index
         integer :: orbital_index, opened_channel_index
         character :: number_text*2
-        ! The maximum multipole rank determines the number of two-electron channels.
-
+        ! Allocate V channels for ranks zero through the largest orbital 2j, inclusive.
         max_coulomb_multipole_rank = 0
         do orbital_index = 1, orbital_count
             max_coulomb_multipole_rank = max(max_coulomb_multipole_rank,orbital_two_j(orbital_index))
@@ -62,7 +54,7 @@ contains
                 & ", iostat=", open_status
             error stop 1
         end do
-        ! The structure channel tells the solver which coefficient channels to open.
+        ! The .30 metadata precedes the MC2 basis header shared by all channels.
         write (mcp_output_units(30)) core_subshell_count, symmetry_block_count, max_coulomb_multipole_rank
         write (mcp_output_units(30)) (csf_counts_by_block(symmetry_block_index),symmetry_block_index=1,symmetry_block_count)
         write (mcp_output_units(30)) (block_labels(symmetry_block_index),symmetry_block_index=1,symmetry_block_count)

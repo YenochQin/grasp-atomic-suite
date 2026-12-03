@@ -6,19 +6,8 @@ module sort_mcp_coefficients_interface
     public :: sort_mcp_coefficients
 contains
 
-    ! This routine sorts lists
-    !
-    !                   (ICLMN,INDEX,LABEL,COEFF)
-    ! into lists
-    !                   (LABEL,ICLMN,INDEX,COEFF)
-    !
-    ! using Heapsort. File NFILE is closed by this routine.  NCOEFF is
-    ! the number of triads (INDEX, ...) and is an input. NTGRAL is the
-    ! number of different values of LABEL, and is an output. If LPRINT
-    ! is  .TRUE. , the contents of the sorted file are interpreted and
-    ! printed to unit 99.
-    !
-    ! Written by Farid A. Parpia. Last revision: 21 Dec 1992
+    ! Read one spilled T or V channel, sort its contributions by packed radial-integral label,
+    ! and append its equal-label groups to the sequential channel file.
     subroutine sort_mcp_coefficients(mcp_channel_index, coefficient_count, distinct_integral_count, print_details, &
         & symmetry_block_index, &
         & output_file_prefix)
@@ -61,11 +50,6 @@ contains
         real(real64) :: saved_coefficient
         character :: number_text*20, mcp_record_signature*3, channel_number_text*2
         character (len = len (output_file_prefix) + 3):: file_path
-        !  : (PLABEL,LABEL(1)), (PNSWAP,NSWAP(1))
-        !
-        ! This is the encoding key
-        !
-        ! Message
         call format_integer (coefficient_count, number_text, text_length)
         if (mcp_channel_index > 31) then
             call format_integer (mcp_channel_index - 32, channel_number_text, channel_number_text_length)
@@ -96,9 +80,7 @@ contains
                 & stored_symmetry_block_index, ")"
             stop
         end if
-        ! Sort the list
         if (coefficient_count > 0) then
-            ! Allocate storage for all required arrays
             call alloc (angular_coefficients, coefficient_count, "angular_coefficients", "sort_mcp_coefficients")
             call alloc (csf_column_indices, coefficient_count, "csf_column_indices", "sort_mcp_coefficients")
             call alloc (matrix_element_positions, coefficient_count, "matrix_element_positions", "sort_mcp_coefficients")
@@ -106,7 +88,7 @@ contains
 
             if (mcp_channel_index == 33) call alloc (orbital_swap_counts, coefficient_count,"orbital_swap_counts", &
                 "sort_mcp_coefficients"  )
-            ! Read arrays into memory from NFILE
+            ! Scratch records store (column, sparse position, packed label, coefficient).
             do coefficient_index = 1, coefficient_count
                 read (mcp_temporary_units(mcp_channel_index)) csf_column_indices(coefficient_index), &
                     & matrix_element_positions(coefficient_index), &
@@ -114,9 +96,7 @@ contains
             end do
 
         end if
-        ! Sort LABEL into ascending order using the heapsort algorithm;
-        ! move the associated members of COEFF and INDEX in the same
-        ! manner; the code below is adapted from Press et al.
+        ! Heapsort after Press et al. Move the column, position and coefficient with each label.
         if (mcp_channel_index==33 .and. coefficient_count>1) then
 
             heap_root_index = coefficient_count/2 + 1
@@ -177,9 +157,7 @@ contains
             end do
 
         else if (mcp_channel_index/=33 .and. coefficient_count>1) then
-            ! Sort LABEL into ascending order using the heapsort algorithm;
-            ! move the associated members of COEFF and INDEX in the same
-            ! manner; the code below is adapted from Press et al.
+            ! Heapsort after Press et al. Move the column, position and coefficient with each label.
             heap_root_index = coefficient_count/2 + 1
             heap_end_index = coefficient_count
             do
@@ -232,9 +210,9 @@ contains
             end do
 
         end if
-        ! Sorting complete; rewrite the file header
+        ! Append the block header after the channel-wide header written at startup.
         write (mcp_append_unit) "MCP", symmetry_block_index, csf_count, coefficient_count
-        !    Write the sorted list to mcp.xx
+        ! Each group stores its label and count, then (column, sparse position, coefficient) triples.
         if (coefficient_count > 0) then
             group_orbital_label = packed_orbital_labels(1)
             first_group_index = 1
@@ -249,8 +227,6 @@ contains
                         & (csf_column_indices(group_coefficient_index), &
                             & matrix_element_positions(group_coefficient_index),angular_coefficients(group_coefficient_index), &
                             group_coefficient_index=first_group_index,last_group_index)
-                    ! GG        DO J = IBEG,IEND
-                    ! GG        END DO
 
                     distinct_integral_count = distinct_integral_count + 1
                     group_orbital_label = packed_orbital_labels(coefficient_index)
@@ -271,10 +247,9 @@ contains
         else
             distinct_integral_count = 0
         end if
-        ! write the terminator record for this block
+        ! A zero label and count terminate this block, including an empty channel.
         write (mcp_append_unit) 0, 0
         close(mcp_append_unit)
-        !    Completion message
         if (print_details) then
             call ensure_debug_output()
             write (angular_debug_unit, '(/,"From sort_mcp_coefficients:")')
@@ -336,7 +311,6 @@ contains
             call ensure_debug_output()
             write (angular_debug_unit, '("  Number of integrals is ",1i4)') distinct_integral_count
         end if
-        ! Deallocate storage
         if (coefficient_count > 0) then
             call dalloc (angular_coefficients,"angular_coefficients", "sort_mcp_coefficients")
             call dalloc (csf_column_indices, "csf_column_indices", "sort_mcp_coefficients")

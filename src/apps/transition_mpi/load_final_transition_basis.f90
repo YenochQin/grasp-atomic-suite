@@ -7,10 +7,6 @@ module load_final_transition_basis_interface
     public :: load_final_transition_basis
 contains
 
-    ! Written by Farid A. Parpia. Last revision: 23 Dec 1992
-    !
-    ! Translated by Charlotte Froese Fischer
-    !                        Gediminas Gaigalas  10/05/17
     subroutine load_final_transition_basis(final_core_subshell_count, state_name)
         ! Module dependencies
         use csf_descriptor_reader, only: loaded_csf_basis_id

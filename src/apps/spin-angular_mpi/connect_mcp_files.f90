@@ -8,6 +8,7 @@ module connect_mcp_files_interface
     public :: configure_mcp_channels
 contains
     subroutine configure_mcp_channels()
+        ! Allocate scratch channels 30, 31 and 32+k through the largest orbital 2j.
         max_coulomb_multipole_rank = maxval(orbital_two_j(:orbital_count))
         if (max_coulomb_multipole_rank > 67) &
             call fail_input_io_mpi(0,-1,"spin-angular temporary channel exceeds two-digit suffix")

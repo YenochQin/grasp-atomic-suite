@@ -1,4 +1,4 @@
-! Dispatch Coulomb or Breit coefficients by symmetry and CSF occupation changes.
+! Dispatch two-electron angular coefficients by CSF symmetry and occupation changes.
 module two_electron_angular_coefficients
     implicit none (type, external)
 
@@ -27,7 +27,7 @@ contains
         use closed_shell_mcp, only: calculate_closed_shell_mcp
         implicit none (type, external)
 
-        ! Arguments
+        ! Arguments. Interaction type 1 emits Coulomb V and type 2 emits Breit radial weights.
         procedure(calculate_closed_shell_mcp) :: coefficient_consumer
         integer, intent(in) :: bra_csf_index,ket_csf_index,include_closed_shell_terms,interaction_type
 

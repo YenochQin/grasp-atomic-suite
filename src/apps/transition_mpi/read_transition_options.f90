@@ -7,10 +7,6 @@ module read_transition_options_interface
     public :: read_transition_options
 contains
 
-    ! Interactively determines the data governing the transition prob-
-    ! lem.
-    !
-    ! Written by Per Jonsson. Last revision: June 1996
     subroutine read_transition_options(paths)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: input_unit, output_unit
@@ -46,7 +42,7 @@ contains
 
         ! Local declarations
         logical :: yes
-        ! Determine the physical effects specifications
+        ! Rank zero reads changes to the speed of light and broadcasts its choice.
         if (nondefault_options_flag /= 0) then
             if (mpi_rank == 0) then
                 print *, "The physical speed of light in"
@@ -59,7 +55,7 @@ contains
                 else
                     speed_of_light_au = vacuum_speed_of_light_au
                 end if
-            end if !myid=0
+            end if
             call mpi_bcast(speed_of_light_au,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
         else
             speed_of_light_au = vacuum_speed_of_light_au
@@ -75,7 +71,7 @@ contains
             transformed_grid_step = 0.5_real64**4
             radial_point_count = min(220,max_radial_points)
         else
-            ! ... should be Z-dependent
+            ! Finite nuclei use the full grid capacity and a scale proportional to 1/Z.
             radial_grid_scale = 2.0e-6_real64/nuclear_charge
             transformed_grid_step = 5.0e-2_real64
             radial_point_count = max_radial_points
@@ -101,15 +97,14 @@ contains
                     write (output_unit, *) "Enter N:"
                     read (input_unit, *) radial_point_count
                 end if
-            end if !myid=0
+            end if
             call mpi_bcast(radial_grid_scale,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
             call mpi_bcast(transformed_grid_step,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
             call mpi_bcast(asymptotic_grid_step,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
             call mpi_bcast (radial_point_count, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
         end if
-        ! ACCY is an estimate of the accuracy of the numerical procedures
+        ! Derive the numerical tolerance from the final, shared grid spacing.
         working_tolerance = transformed_grid_step**6
-        ! Set up the coefficients for the numerical proceduRes
         call initialize_radial_stencil_weights
         ! Build the radial grid and its derivative arrays.
         call initialize_radial_grid

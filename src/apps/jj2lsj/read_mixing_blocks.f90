@@ -7,18 +7,6 @@ module read_mixing_blocks_interface
     public :: read_mixing_blocks
 contains
 
-    ! Reads mixing coefficient file from block-structured format
-    !
-    ! Note:
-    ! eav is not compatible with the non-block version if some blocks
-    ! were not diagonalized
-    !
-    ! This is a modified version of cvtmix.f
-    !
-    ! Written by Per Jonsson,                           September 2003
-    ! Modified by G. Gaigalas,. May 2011
-    !
-    ! Modified by C. Cychen. 2021
     subroutine read_mixing_blocks(state_name, ci_input_mode)
         ! Module dependencies
         use mixing_file_format, only: mixing_file, open_mixing_input, next_mixing_block, &
@@ -69,7 +57,7 @@ contains
             "  block_count = ", block_count
         ncftot_i8 = total_csf_count
 
-        ! Allocate memory for old format data
+        ! Allocate the flattened level and CSF arrays used by LSJ conversion.
 
         allocate (shifted_eigenvalues(nvectot))
         allocate (csf_mixing_coefficients(ncftot_i8*nvectot))
@@ -80,14 +68,7 @@ contains
         ! Initialize mixing coefficients to zero; others are fine
         csf_mixing_coefficients(:nvectot*ncftot_i8) = 0.0_real64
 
-        ! Initialize counters and sum registers
-        !
-        !    nvecpat:    total number of eigenstates of the previous blocks
-        !    ncfpat:     total number of CSF of the previous blocks
-        !    nvecsizpat: vector size of the previous blocks
-        !    eavsum:     sum of diagonal elements of the previous blocks where
-        !                at least one eigenstate is calculated
-        !    neavsum:    total number CSF contributing to eavsum
+        ! Track preceding levels, CSFs and vector entries, and accumulate the block energy origins.
 
         nvecpat = 0
         ncfpat = 0
@@ -133,9 +114,7 @@ contains
             nvecsizpat = nvecsizpat + block_level_count*ncftot_i8
         end do
 
-        ! ...Here eav is the average energy of the blocks where at least
-        !    one eigenstate is calculated. It is not the averge of the
-        !    total Hamiltonian.
+        ! Weight the energy origin by CSF counts only for blocks with a computed level.
 
         if (nvecpat /= nvectot) error stop "JJ2LSJ mixing blocks disagree with total level count"
         hamiltonian_energy_shift = eavsum/neavsum
@@ -143,7 +122,7 @@ contains
         if (total_csf_count /= neavsum) write (output_unit, *) &
             "Not all blocks are diagonalized --- Average E ", "not correct"
 
-        ! ...Substrct the overal average energy
+        ! Express all retained energies relative to the shared origin.
         shifted_eigenvalues(:nvectot) = shifted_eigenvalues(:nvectot) - hamiltonian_energy_shift
         close(input_file%unit)
         active_level_count = nvectot

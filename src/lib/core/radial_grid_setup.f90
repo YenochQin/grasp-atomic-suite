@@ -23,7 +23,7 @@ contains
             & grid_step_ratio, previous_radius_estimate, radius_estimate, transformed_coordinate, shifted_radius_estimate, &
             & grid_equation_residual, &
             inverse_grid_equation_derivative, radius_correction
-        ! Initialize the extra points used by the radial stencils as well as the active grid.
+        ! Add ten workspace samples beyond the active grid.
         grid_points_with_padding = radial_point_count + 10
         radial_grid(1) = 0.0_real64
         radial_derivative_over_radius(1) = 0.0_real64

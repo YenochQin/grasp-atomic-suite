@@ -1,4 +1,4 @@
-! Loads nucleus data and applies it to the shared calculation state.
+! Read validated nuclear parameters and convert them to the shared calculation units.
 module nucleus_data_input
     use, intrinsic :: iso_fortran_env, only: real64
     use nucleus_data_format, only: nucleus_data, transfer_nucleus_namelist, nucleus_data_error
@@ -20,6 +20,7 @@ contains
 
         call load_nucleus_data(nucleus_file_path, nucleus, abort_handler)
         nuclear_charge = nucleus%nuclear_charge
+        ! Preserve zero as the static-nucleus selection. Convert positive masses from u to electron masses.
         nuclear_mass_in_electron_masses = 0.0_real64
         if (nucleus%nuclear_mass_u /= 0.0_real64) nuclear_mass_in_electron_masses = nucleus%nuclear_mass_u/electron_mass_u
         nuclear_spin = nucleus%nuclear_spin
@@ -29,6 +30,7 @@ contains
         nuclear_model_parameter_count = 0
         nuclear_model_parameters = 0.0_real64
         if (nucleus%nuclear_mass_number /= 0.0_real64) then
+            ! The finite-nucleus state stores the half-density radius followed by the diffuseness, in Bohr.
             nuclear_model_parameter_count = 2
             nuclear_model_parameters = [nucleus%fermi_half_density_radius_fm, nucleus%fermi_diffuseness_fm]*femtometer_to_bohr
         end if
@@ -50,7 +52,7 @@ contains
         if (io_status /= 0) call fail_input_io(io_status, -1, &
             "Opening nucleus data file: "//trim(nucleus_file_path)//": "//trim(io_message), abort_handler)
 
-        ! Missing fields in a successful NAMELIST read retain their initial values.
+        ! Missing fields retain their initial values. Zero defaults are valid for the two point-nucleus Fermi fields.
         missing_value = ieee_value(0.0_real64, ieee_quiet_nan)
         nucleus = nucleus_data(missing_value, missing_value, 0.0_real64, 0.0_real64, &
             missing_value, missing_value, missing_value, missing_value)

@@ -1,4 +1,4 @@
-! Suite radial wavefunction streams.
+! Read and write RAD--WFN streams on little-endian hosts with IEEE binary64 support.
 module radial_wavefunction_format
     use, intrinsic :: iso_fortran_env, only: int8, int32, int64, real64, file_storage_size, iostat_end
     use, intrinsic :: ieee_arithmetic, only: ieee_support_datatype
@@ -51,10 +51,12 @@ contains
         if (longest > size(grid)) error stop "Orbital exceeds the radial grid"
 
         allocate(orbitals(orbital_bytes,orbital_count), radial(longest,2*orbital_count+1))
+        ! Store the shared grid, then one P and Q column per orbital, padded with zeros.
         radial = 0.0_real64
         radial(:,1) = grid(:longest)
         do orbital = 1, orbital_count
             points = point_counts(orbital)
+            ! Store n, kappa, point count and a reserved zero before the energy and origin coefficient.
             orbitals(:16,orbital) = transfer([int(principal_n(orbital),int32), &
                 int(kappa(orbital),int32), int(points,int32), 0_int32], [0_int8])
             orbitals(17:,orbital) = transfer([energies(orbital), origins(orbital)], [0_int8])
@@ -117,6 +119,7 @@ contains
         real(real64), intent(out) :: energy
         integer(int32) :: integers(4)
 
+        ! Advance the shared metadata/payload cursor by one orbital.
         status = iostat_end
         if (layout%orbital == size(layout%orbitals,2)) return
         layout%orbital = layout%orbital+1

@@ -6,19 +6,8 @@ module sort_mcp_coefficients_interface
     public :: sort_mcp_coefficients
 contains
 
-    ! This routine sorts lists
-    !
-    !                   (ICLMN,INDEX,LABEL,COEFF)
-    ! into lists
-    !                   (LABEL,ICLMN,INDEX,COEFF)
-    !
-    ! using Heapsort. File NFILE is closed by this routine.  NCOEFF is
-    ! the number of triads (INDEX, ...) and is an input. NTGRAL is the
-    ! number of different values of LABEL, and is an output. If LPRINT
-    ! is  .TRUE. , the contents of the sorted file are interpreted and
-    ! printed to unit 99.
-    !
-    ! Written by Farid A. Parpia. Last revision: 21 Dec 1992
+    ! Sort a rank's scratch contributions by packed radial-integral label.
+    ! Store each equal-label group in the indexed shard.
     subroutine sort_mcp_coefficients(mcp_channel_index, coefficient_count, distinct_integral_count, print_details, &
         & symmetry_block_index, &
         indexed_output)
@@ -77,23 +66,19 @@ contains
                 & stored_symmetry_block_index, ")"
             stop
         end if
-        ! Sort the list
         if (coefficient_count > 0) then
-            ! Allocate storage for all required arrays
             call alloc (angular_coefficients, coefficient_count, "angular_coefficients", "sort_mcp_coefficients")
             call alloc (csf_column_indices, coefficient_count, "csf_column_indices", "sort_mcp_coefficients")
             call alloc (matrix_element_positions, coefficient_count, "matrix_element_positions", "sort_mcp_coefficients")
             call alloc (packed_orbital_labels, coefficient_count, "packed_orbital_labels", "sort_mcp_coefficients")
-            ! Read arrays into memory from NFILE
+            ! Scratch records store (column, sparse position, packed label, coefficient).
             do coefficient_index = 1, coefficient_count
                 read (mcp_temporary_units(mcp_channel_index)) csf_column_indices(coefficient_index), &
                     & matrix_element_positions(coefficient_index), &
                     & packed_orbital_labels(coefficient_index), angular_coefficients(coefficient_index)
             end do
         end if
-        ! Sort LABEL into ascending order using the heapsort algorithm;
-        ! move the associated members of COEFF and INDEX in the same
-        ! manner; the code below is adapted from Press et al.
+        ! Heapsort after Press et al. Move the column, position and coefficient with each label.
         if (coefficient_count > 1) then
             heap_root_index = coefficient_count/2 + 1
             heap_end_index = coefficient_count
@@ -148,6 +133,7 @@ contains
             end do
 
         end if
+        ! A change of label ends the current group in the shard's channel directory.
         first_group_index = 1
         distinct_integral_count = 0
         do coefficient_index = 2, coefficient_count
@@ -156,7 +142,6 @@ contains
             first_group_index = coefficient_index
         end do
         if (coefficient_count > 0) call write_group(first_group_index,coefficient_count)
-        ! Completion message
         if (print_details) then
             call ensure_debug_output()
             write (angular_debug_unit, '(/,"From sort_mcp_coefficients:")')
@@ -218,7 +203,6 @@ contains
             call ensure_debug_output()
             write (angular_debug_unit, '("  Number of integrals is ",1i4)') distinct_integral_count
         end if
-        ! Deallocate storage
         if (coefficient_count > 0) then
             call dalloc (angular_coefficients,"angular_coefficients", "sort_mcp_coefficients")
             call dalloc (csf_column_indices, "csf_column_indices", "sort_mcp_coefficients")

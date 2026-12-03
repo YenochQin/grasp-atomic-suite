@@ -12,7 +12,7 @@ module orbital_csf_basis
     ! Module state
     character(len=2) :: orbital_symmetry_labels(max_orbitals)
     character(len=2) :: left_orbital_labels(max_orbitals)
-    ! The radial solvers use a positive binding-energy convention for bound orbitals.
+    ! Energies are in Hartree. The radial solvers use a positive binding-energy convention for bound orbitals.
     real(real64) :: orbital_energy_parameters(max_orbitals), orbital_origin_exponents(max_orbitals), &
         previous_orbital_energy_changes(max_orbitals)
     integer :: csf_count, orbital_count, left_csf_count, left_orbital_count

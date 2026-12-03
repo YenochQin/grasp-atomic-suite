@@ -7,12 +7,7 @@ module vinti_radial_integral_interface
     public :: vinti_radial_integral
 contains
 
-    ! The value of this  function is the one-electron integral V (J,K)
-    ! for  orbitals  J, K. The analytical expression for this quantity
-    ! is given as  eq (3.23) in  F A  Parpia, M. Tong and C F Fischer,
-    ! to appear.
-    !
-    ! Written by M Tong and F A Parpia,. Last revision: 15 Oct 1992
+    ! Use the larger final grid index of the two orbitals for both parts of the integral.
     real(real64) function vinti_radial_integral (first_orbital, second_orbital)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
@@ -35,7 +30,7 @@ contains
         real(real64) :: piece1, fact1, fact2, piece2
 
         integration_last_index = max(orbital_last_grid_index(first_orbital),orbital_last_grid_index(second_orbital))
-        ! Piece involving derivatives
+        ! Differentiate the second orbital and remove the grid-step factor after quadrature.
         call differentiate_radial_wavefunctions (second_orbital)
         radial_workspace_a(1) = 0.0_real64
         do i = 2, integration_last_index
@@ -44,7 +39,7 @@ contains
         end do
         call integrate_radial_grid (piece1)
         piece1 = piece1/transformed_grid_step
-        ! Pieces not involving derivatives
+        ! Form the 1/r correction from the two kappa values and subtract it from the derivative term.
         kpj = orbital_kappa(first_orbital)
         kpk = orbital_kappa(second_orbital)
         ifact1 = kpj*(kpj + 1) - kpk*(kpk + 1)

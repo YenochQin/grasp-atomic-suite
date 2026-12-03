@@ -5,10 +5,10 @@ module davidson_projected_matrix
     private
     public :: update_davidson_projected_matrix
 contains
+    ! Append the new columns of B^T W, where W is the cached signed matrix product.
     subroutine update_davidson_projected_matrix(matrix_order, subspace_limit, subspace_size, new_vector_count, basis_vectors, &
         operator_basis, projected_matrix)
         ! Module dependencies
-        ! Append projection columns from the stored operator products in packed upper-triangular form.
         use, intrinsic :: iso_fortran_env, only: real64
         use blas_lapack_interfaces, only: ddot
         implicit none (type, external)

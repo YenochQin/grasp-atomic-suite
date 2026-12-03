@@ -50,7 +50,7 @@ contains
         logical, save :: revise_estimates = .false.
         character(len=max(128, len(default_orbital_path))) :: input_orbital_path
 
-        ! Ignore small extrema when counting radial nodes.
+        ! The node counter ignores extrema below 5% of the sampled peak amplitude.
         relative_extremum_cutoff = 0.05_real64
         call build_thomas_fermi_potential
         call alloc (radial_large_components,max_radial_points,orbital_count,"radial_large_components", &
@@ -58,7 +58,7 @@ contains
         call alloc (radial_small_components,max_radial_points,orbital_count,"radial_small_components", &
             "generate_initial_radial_wavefunctions")
 
-        ! Form (Z/c)**2 for the point-nucleus origin exponent.
+        ! The point-nucleus origin exponent is sqrt(kappa**2 - (Z/c)**2).
         nuclear_charge_ratio_squared = nuclear_charge/speed_of_light_au
         nuclear_charge_ratio_squared = nuclear_charge_ratio_squared*nuclear_charge_ratio_squared
 

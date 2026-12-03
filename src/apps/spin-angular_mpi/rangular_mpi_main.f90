@@ -1,15 +1,4 @@
-! Generate rank-local spin-angular channels for the MPI MCDHF solvers.
-! Program for generating the energy expression for H(DC). This
-! program is a derivative of GRASP2 (F. A. Parpia, I. P. Grant,
-! and C. F. Fischer, 1990).
-!
-! GRASP92 Version
-! F. A. Parpia, C. F. Fischer, and I. P. Grant
-! Written by Farid A. Parpia. Last revision: 11 Dec 1992
-! MPI version by Xinghong He. Last revision: 29 Jun 1998
-! Updated by Charlotte F. Fischer
-!
-! Modified by Gediminas Gaigalas for new spin-angular integration.
+! Generate indexed rank-local angular-coefficient shards for MPI MCDHF.
 program rangular_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: output_unit
@@ -59,7 +48,7 @@ program rangular_mpi_main
     use open_mcp_outputs_mpi_interface, only: open_mcp_outputs_mpi
     use compute_mcp_angular_coefficients_mpi_interface, only: compute_spin_angular_coefficients_mpi
     implicit none (type, external)
-    integer, parameter :: maximum_input_symmetry_blocks = 50   !-----------------------------------------------
+    integer, parameter :: maximum_input_symmetry_blocks = 50
     integer :: core_subshell_count, symmetry_block_index
     integer(int64) :: start_clock_count
     logical ::  debug_output_enabled, is_restart, use_zero_first_partition
@@ -110,6 +99,7 @@ program rangular_mpi_main
     call load_mpi_angular_header(input_options,permanent_directory,core_subshell_count,maximum_input_symmetry_blocks,block_labels)
     call record_stage("input_header_and_broadcast",0,stage_start_count,storage=input_format_name)
     stage_start_count = stage_clock()
+    ! Start a new generation. LBL input can supply verified columns within each block.
     is_restart = .false.
 
     call open_mcp_outputs_mpi (core_subshell_count, block_labels, &
@@ -122,12 +112,11 @@ program rangular_mpi_main
     ! Generate and sort the angular contributions one symmetry block at a time.
 
     do symmetry_block_index = 1, symmetry_block_count
-        csf_count = csf_counts_by_block(symmetry_block_index)                        ! This ncf goes to common
+        csf_count = csf_counts_by_block(symmetry_block_index)
         if (mpi_rank == 0) then
             write (output_unit, *)
             write (output_unit, *) "Block ", symmetry_block_index, ",  ncf = ", csf_count
         end if
-        ! Load the current descriptor block before computing its angular coefficients.
         stage_start_count = stage_clock()
         call allocate_descriptor_arrays(csf_count,csf_subshell_occupations, &
             csf_subshell_quantum_codes,csf_angular_codes)
@@ -139,21 +128,20 @@ program rangular_mpi_main
         ! Open the temporary spin-angular channels for this symmetry block.
         call open_temporary_mcp_channels (symmetry_block_index, max_coulomb_multipole_rank, &
             & calculation_files%temporary//rank_suffix)
-        ! Generate this symmetry block’s spin-angular data.
         call open_lbl_block(input_options%lbl_directory, indexed_output%basis_id, symmetry_block_index, csf_count, &
             lbl_prefix, verify_mpi_block_rows)
         call compute_spin_angular_coefficients_mpi (symmetry_block_index, is_restart, indexed_output, lbl_prefix)
         if (len(input_options%lbl_directory) > 0) call finish_lbl_block(lbl_prefix, symmetry_block_index, mpi_rank)
     end do
+    ! Complete all staging shards collectively before promoting them to their final paths.
     call finish_indexed_mcp(indexed_output)
     if (input_options%save_lbl) call save_lbl_source(indexed_output%output_path, indexed_output%basis_id, .true.)
     call close_mpi_angular_input(input_options)
-    if (summary_output_unit /= -1) close(summary_output_unit)                                  ! Summary file
-    if (mpi_rank == 0) close(angular_log_unit)                                 ! rangular.log
-    if (debug_output_enabled .and. angular_debug_unit /= -1) close(angular_debug_unit)                       ! Debug file
+    if (summary_output_unit /= -1) close(summary_output_unit)
+    if (mpi_rank == 0) close(angular_log_unit)
+    if (debug_output_enabled .and. angular_debug_unit /= -1) close(angular_debug_unit)
     call record_stage("program_before_finalize_including_interaction_input",0,program_start_count)
     call close_stage_profile()
-    ! Report elapsed time.
     call finish_mpi_application (mpi_rank, start_clock_count, "RANGULAR_MPI")
     stop
 end program rangular_mpi_main

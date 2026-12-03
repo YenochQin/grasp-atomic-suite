@@ -1,5 +1,4 @@
 ! Merge MCDHF or CI levels into an energy table with optional LSJ labels.
-! Based on GRASP src/tool/rlevels.f90 (Xinghong He, 1998; G. Gaigalas, 2011).
 program rlevels
     ! Module dependencies
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
@@ -119,6 +118,7 @@ contains
             call read_mixing_levels(input_file, entries(first:last)%root_position_in_symmetry_block, &
                 hamiltonian_energy_shift, entries(first:last)%energy)
             if (any(entries(first:last)%root_position_in_symmetry_block < 1)) call fail(name, 'invalid root position')
+            ! Restore each block's energy origin before comparing levels across files.
             entries(first:last)%energy = entries(first:last)%energy + hamiltonian_energy_shift
             entries(first:last)%j_text = j_text
             entries(first:last)%parity = parity
@@ -187,7 +187,7 @@ contains
             if (status /= 0) call fail(name, 'cannot read leading LSJ component')
             if (line(:7) /= '' .or. len_trim(line) < label_column) call fail(name, 'missing leading LSJ configuration')
 
-            ! jj2lsj prints the ordinal in the block, which can differ from the root position in the mixing stream.
+            ! Match the printed LSJ ordinal within each block, then check J, parity and total energy.
             do block = 1, size(blocks)
                 if (ordinal > blocks(block)%block_level_count) cycle
                 index_in_table = blocks(block)%first_level_index + ordinal - 1

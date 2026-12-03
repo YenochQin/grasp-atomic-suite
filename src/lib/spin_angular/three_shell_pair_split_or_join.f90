@@ -125,7 +125,7 @@ contains
             ket_shell_codes_1(5)*ket_shell_codes_1(4)-ket_shell_codes_2(5)*ket_shell_codes_2(4)+ &
             bra_shell_codes_3(5)*bra_shell_codes_3(4)-ket_shell_codes_3(5)*ket_shell_codes_3(4)
 
-        ! Apply the orbital-order phase from the occupations and orbital l on each side.
+        ! The orbital-order phase tests sum(l*(N_bra-N_ket)) modulo four, separately from the permutation sign.
         if((phase_sum/4)*4 /= phase_sum)subshell_order_sign=-subshell_order_sign
         if(shell_position_a > shell_position_b) then
             first_ordered_shell=shell_position_b
@@ -136,6 +136,7 @@ contains
         end if
         intervening_electron_count=0
         phase_end_before_b=second_ordered_shell-1
+        ! Use the bra occupations from the lower position up to the higher position, excluding the latter.
         do work_index=first_ordered_shell,phase_end_before_b
             phase_orbital=peel_orbital_indices(work_index)
             intervening_electron_count=bra_occupations(phase_orbital)+intervening_electron_count

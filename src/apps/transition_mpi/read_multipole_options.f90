@@ -7,10 +7,7 @@ module read_multipole_options_interface
     public :: read_multipole_options
 contains
 
-    ! Interactively  determines the  list of radiation multipolarities
-    ! and parities. This is loadad into COMMON/OSC6/.
-    !
-    ! Written by Farid A. Parpia. Last revision: 28 Dec 1992
+    ! Parse the requested multipoles on rank zero and broadcast the codes and J restrictions.
     subroutine read_multipole_options
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit

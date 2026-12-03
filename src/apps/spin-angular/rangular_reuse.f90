@@ -1,6 +1,5 @@
-! Support reuse of previously generated angular coefficients for matching CSF pairs.
-! Exact, order-preserving memoization for the ordinary scalar/Coulomb pair.
-! This module owns no scientific cutoffs and never changes the spin-angular writer.
+! Cache scalar and Coulomb contributions for matching CSF pairs within a block.
+! Replay the kernel's coefficient order using the current pair's orbital indices.
 module rangular_reuse
     ! Module dependencies
     use iso_fortran_env, only: int64
@@ -169,7 +168,7 @@ contains
         if (bra_csf_index /= ket_csf_index) call calculate_one_electron_scalar_coefficients(bra_csf_index,ket_csf_index, &
             & bra_orbital_index,ket_orbital_index, &
             & shell_coefficients)
-        ! ONESCALAR leaves its other outputs undefined on some early returns.
+        ! The scalar kernel can return before assigning the other outputs when orbital_a is zero.
         scalar_coefficient = 0
         if (bra_orbital_index /= 0) then
             if (bra_orbital_index /= ket_orbital_index) scalar_coefficient = shell_coefficients(1)

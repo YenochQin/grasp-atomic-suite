@@ -10,7 +10,7 @@ module breit_angular_coefficient_buffer
     procedure(store_breit_angular_coefficient) :: collect_breit_angular_coefficient
 contains
 
-    ! Store every input coefficient, including zero, with its radial-integral labels.
+    ! Append each Breit weight, including zero. The CSF indices are used only in the debug trace.
     subroutine store_breit_angular_coefficient(bra_csf_index, ket_csf_index, radial_integral_order, bra_orbital_1, bra_orbital_2, &
         ket_orbital_1, ket_orbital_2, integral_type_code, coefficient)
         ! Module dependencies
@@ -43,7 +43,8 @@ contains
         ! Buffer operation 2 doubles capacity while preserving existing entries.
         if (angular_coefficient_count > angular_buffer_capacity) call manage_angular_coefficient_buffer (2)
 
-        ! Consumers read the four orbital indices, then the order and signed integral type.
+        ! Store the ordered orbital labels and radial order. RCI uses abs(type) to select the
+        ! integral and a negative type to route the contribution to the closed-shell shift.
         angular_coefficient_labels(1,angular_coefficient_count) = bra_orbital_1
         angular_coefficient_labels(2,angular_coefficient_count) = bra_orbital_2
         angular_coefficient_labels(3,angular_coefficient_count) = ket_orbital_1

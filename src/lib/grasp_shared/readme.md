@@ -2,9 +2,15 @@
 
 `grasp_shared` 为各 GRASP 程序提供共享状态、查找表和基础接口。每个 `.f90` 文件对应一个同名模块。库和模块的旧名对照见[命名迁移表](../../../docs/implemented/design-0006-shared-library-naming.md)。
 
-[轨道与 CSF 基组](orbital_csf_basis.f90)、[径向网格](radial_grid_state.f90)、[径向波函数](radial_wavefunctions.f90)和[本征态展开](eigenstate_expansions.f90)等模块保存由调用方填充的数据。[BLAS/LAPACK 接口](blas_lapack_interfaces.f90)声明外部例程的调用约定。下文给出库内实际执行的运算，以及读取查找表所需的编码约定。公式依据当前 suite 工作树，Git 基点为 `2d4c721`。
+[轨道与 CSF 基组](orbital_csf_basis.f90)、[径向网格](radial_grid_state.f90)、[径向波函数](radial_wavefunctions.f90)和[本征态展开](eigenstate_expansions.f90)等模块保存调用方填充的数据。[BLAS/LAPACK 接口](blas_lapack_interfaces.f90)声明外部例程的 LP64 调用约定。
 
-## 库内计算
+## 常量、单位与共享状态
+
+- Core 的初始化例程写入 `atomic_calculation_state`。机器精度和指数范围来自 LAPACK 的 `DLAMCH`，物理常量例程按源码内的参考值初始化转换因子。Hartree 乘相应因子可转成 `cm⁻¹` 或 `eV`，Einstein A 系数从原子单位转成 `s⁻¹`。`vacuum_speed_of_light_au` 存真空值 $1/\alpha$，`speed_of_light_au` 存输入选定的计算值。 [机器常量](../core/machine_constants.f90) · [物理常量](../core/physical_constants.f90) · [共享计算状态](atomic_calculation_state.f90)
+- 核输入将质量从 u 转为电子质量，将 Fermi 半密度半径和弥散度从 fm 转为 Bohr。核自旋以 $\hbar$ 为单位，磁偶极矩用核磁子，电四极矩用 barn。核势数组在活动网格上保存 $-rV_{\rm nuc}$，点核对应常量 $Z$。 [核输入](../core/nucleus_data_input.f90) · [同位素属性](isotope_properties.f90) · [核势状态](nuclear_potential_state.f90)
+- 这些模块的状态属于各自进程。应用负责初始化和分配所需数组。活动径向网格包含原点，网格构造另填十个工作点。径向波函数按网格点和轨道索引，跃迁调用方为初、末态保留各自的数组。混合系数按根连续存放，能量恢复时将相应的平移量加到本征值上。 [径向网格](radial_grid_state.f90) · [径向波函数](radial_wavefunctions.f90) · [本征态展开](eigenstate_expansions.f90)
+
+## 数组与积分接口
 
 ### 每个 MPI rank 负责的 Slater 积分数
 
@@ -20,7 +26,7 @@ N_r=q+
 q=\left\lfloor\frac{N}{P}\right\rfloor.
 $$
 
-余下的 $s$ 个条目从 rank 1 开始分配。比如 $N=10$、$P=4$ 时，rank 0 到 3 分别计算 $2,3,3,2$ 个条目，合计 10 个。函数要求 $N\ge0$、$P\ge1$ 且 $0\le r<P$。`GENINTRK` 在每个 rank 上仍为全部 $N$ 个条目分配缓存。
+余下的 $s$ 个条目从 rank 1 开始分配。比如 $N=10$、$P=4$ 时，rank 0 到 3 分别计算 $2,3,3,2$ 个条目，合计 10 个。函数要求 $N\ge0$、$P\ge1$ 且 $0\le r<P$。`tabulate_slater_integrals` 在每个 rank 上仍为全部 $N$ 个条目分配缓存。
 
 ### 数组有效载荷的字节数
 
@@ -43,13 +49,11 @@ A_{\mathrm{new}}(i_1,\ldots,i_d)=A_{\mathrm{old}}(i_1,\ldots,i_d)
 \quad\text{对所有 } 1\le i_k\le m_k.
 $$
 
-带显式上下界 $[\ell,u]$ 的一维整数与字节重载使用旧目标的元素数 $s$ 计算复制终点。这个表达式把 $s-1$ 当作旧目标的末索引，对应旧目标从 0 开始编号。
+带显式上下界的一维整数与字节重载按实际下标复制。设旧目标的界为 $[\ell_s,u_s]$，新目标的界为 $[\ell_t,u_t]$。只有两个范围相交时才复制。
 
 $$
-u_{\mathrm{copy}}=\min(s,u+1)-1,
-\qquad
 A_{\mathrm{new}}(i)=A_{\mathrm{old}}(i)
-\quad\text{对所有 } \ell\le i\le u_{\mathrm{copy}}.
+\quad\text{对所有 } \max(\ell_s,\ell_t)\le i\le\min(u_s,u_t).
 $$
 
 新目标中超出复制范围的元素由调用方按需初始化。

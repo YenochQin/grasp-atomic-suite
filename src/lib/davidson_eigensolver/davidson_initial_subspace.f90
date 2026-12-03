@@ -5,11 +5,11 @@ module davidson_initial_subspace
     private
     public :: initialize_davidson_subspace
 contains
+    ! Extend the supplied basis with orthogonalized matrix-vector products and build its first projection.
     subroutine initialize_davidson_subspace(operation_code, request_slots, matrix_order, constraint_count, initial_vector_count, &
         minimum_initial_basis_size, subspace_limit, solve_high_end, orthogonalization_work, &
         basis_with_constraints, basis_vectors, operator_basis, projected_matrix)
         ! Module dependencies
-        ! Extend the supplied basis with orthogonalized matrix-vector products and build its projection.
         use, intrinsic :: iso_fortran_env, only: real64
         use real_vector_initialization, only: initialize_real_vector
         use davidson_orthonormalization, only: orthonormalize_davidson_vectors
@@ -41,6 +41,7 @@ contains
         save first_batch_vector, last_basis_vector, batch_vector_count, subspace_size
         target_basis_size = min(minimum_initial_basis_size, subspace_limit)
         if (operation_code /= 2) then
+            ! Direct calls at this stage can seed a normalized constant column.
             if (initial_vector_count == 0) then
                 call initialize_real_vector (matrix_order, 1.0_real64/sqrt(dble(matrix_order)), basis_vectors, 1)
                 initial_vector_count = 1
@@ -49,7 +50,7 @@ contains
             last_basis_vector = initial_vector_count
             batch_vector_count = initial_vector_count
         else if (last_basis_vector < target_basis_size) then
-            ! Reuse the products from the previous batch to generate new trial vectors.
+            ! Copy the needed leading products of the previous batch and orthonormalize the new columns.
             batch_vector_count = min(target_basis_size - last_basis_vector, &
                 last_basis_vector - first_batch_vector + 1)
             call dcopy (matrix_order*batch_vector_count, operator_basis((first_batch_vector-1)*matrix_order+1), 1, &

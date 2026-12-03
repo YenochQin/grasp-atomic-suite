@@ -1,4 +1,4 @@
-//! Validate and stream native V3 descriptor rows.
+//! Validate indexed V3 Parquet/TOML pairs and stream their descriptor rows.
 use anyhow::{Context, Result, ensure};
 use arrow_array::{Array, Int8Array};
 use parquet::arrow::arrow_reader::{
@@ -43,7 +43,8 @@ pub struct DescriptorReader {
     file: File,
     metadata: ArrowReaderMetadata,
     batch_size: usize,
-    // Cumulative logical row offsets, including the end sentinel.
+    // Parquet row-group starts followed by the end sentinel. The TOML block starts
+    // index the same logical row sequence and can fall inside a row group.
     row_group_offsets: Vec<u64>,
     block_starts: Vec<u64>,
     basis_id: [u8; 64],
@@ -57,7 +58,7 @@ pub struct DescriptorReader {
     orbitals: Vec<Orbital>,
     block_symmetries: Vec<BlockSymmetry>,
     electron_count: i32,
-    // Physical states may be readable by consumers that do not use the spin-angular library.
+    // Enable the spin-angular term-table restriction after the whole-basis preflight succeeds.
     require_spin_angular: bool,
     block_index: usize,
     block_rows: u64,
@@ -174,6 +175,7 @@ pub(crate) struct RadialHeader {
 
 #[cfg(feature = "descriptor-ffi")]
 impl RadialHeader {
+    /// Read the ordered orbital lists and declared electron count from `[header_info]` alone.
     pub fn read(path: &Path) -> Result<Self> {
         let (_, document) = read_header(path)?;
         let info = header_info(&document)?;
@@ -207,8 +209,9 @@ impl RadialHeader {
 }
 
 impl DescriptorReader {
-    /// Open with a bounded output batch size. Header hashing and parsing use
-    /// the same byte snapshot. No application global state is modified.
+    /// Open and verify the bound file pair, footer schema, and explicit block directory.
+    /// `batch_size` bounds the number of rows decoded in one batch, from 1 to 8192.
+    /// Header parsing and hashing use the same bytes. CSF contents are validated as they are read.
     pub fn open(path: &Path, header: &Path, batch_size: usize) -> Result<Self> {
         ensure!(
             batch_size > 0 && batch_size <= 8192,
@@ -227,6 +230,8 @@ impl DescriptorReader {
             "invalid descriptor_sha256"
         );
         let prefix = format!("descriptor_sha256 = \"{expected}\"\n");
+        // The exact first line (including LF) binds the full Parquet file.
+        // The Parquet footer's source_header_sha256 binds every TOML byte after that line.
         let body = bytes
             .strip_prefix(prefix.as_bytes())
             .context("invalid descriptor_sha256 header line")?;
@@ -257,6 +262,7 @@ impl DescriptorReader {
             })
             .collect::<Result<Vec<_>>>()?;
         ensure!(!block_lengths.is_empty(), "no blocks");
+        // Zero-first counts are optional and describe a prefix of each explicit block.
         let zero_order_counts = document
             .get("block_info")
             .and_then(|v| v.get("zero_order_counts"))
@@ -284,6 +290,7 @@ impl DescriptorReader {
         let mut block_starts = Vec::with_capacity(blocks.len());
         let mut block_symmetries = Vec::with_capacity(blocks.len());
         let mut total = 0u64;
+        // Match the redundant lengths and require a contiguous, zero-based row directory.
         for (block, &length) in blocks.iter().zip(&block_lengths) {
             let integer = |name: &str| {
                 block
@@ -435,7 +442,7 @@ impl DescriptorReader {
         &self.basis_id
     }
 
-    /// Original GRASP text header in file order.
+    /// The five GRASP header lines from the TOML `header_info.header_lines` array.
     #[must_use]
     pub fn header_lines(&self) -> &[String; 5] {
         &self.header_lines
@@ -483,8 +490,8 @@ impl DescriptorReader {
         self.electron_count
     }
 
-    /// Whole-basis angular programs need this decision before creating MCP files.
-    /// Check only high-j shells whose occupation statistics overlap the unsupported range.
+    /// Preflight high-j occupations before whole-basis angular programs create MCP files.
+    /// Scan a row group if its statistics cannot rule out an unsupported open shell.
     pub fn check_spin_angular(&mut self) -> Result<()> {
         use parquet::arrow::ProjectionMask;
         use parquet::file::statistics::Statistics;
@@ -572,6 +579,7 @@ impl DescriptorReader {
             .get(index)
             .context("block index out of range")?;
         let length = self.block_lengths[index];
+        // Locate overlapping row groups, then apply an intra-group offset and a logical row limit.
         let first = self
             .row_group_offsets
             .partition_point(|&offset| offset <= start)
@@ -595,13 +603,15 @@ impl DescriptorReader {
         Ok(())
     }
 
-    /// Returns rows copied into caller-owned channel-major Fortran storage
-    /// (`channel + row_width * row`). An error invalidates this reader.
+    /// Replace `output` with one batch, storing each row contiguously as
+    /// `channel + row_width * row`. Return zero at the end of the selected
+    /// block or stream. A failed batch makes the output unusable and requires
+    /// reopening the reader before any further reads or block selections.
     pub fn read_batch(&mut self, output: &mut Vec<i8>) -> Result<usize> {
         output.clear();
         ensure!(!self.failed, "reader failed; close and reopen it");
         self.failed = true;
-        // The sequential C/Rust API still starts at row zero if no block was selected.
+        // Without a block selection, start at the first row and traverse the full indexed stream.
         let reader = match &mut self.reader {
             Some(reader) => reader,
             empty @ None => empty.insert(

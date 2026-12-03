@@ -117,7 +117,7 @@ contains
                 solve_failed = .true.
                 return
             end if
-            ! Compute the Dirac coefficients and select the matching point.
+            ! Recompute the Dirac coefficients and matching point for each trial energy.
             call calculate_radial_dirac_coefficients (orbital_index, matching_grid_index)
             radial_equation_type = 1
             call solve_radial_origin (orbital_index, radial_equation_type, orbital_origin_parameters(orbital_index), &
@@ -179,10 +179,8 @@ contains
                     solve_failed = .true.
                     return
                 end if
-                ! A large correction (notably for the first h/i orbitals) can make
-                ! the old multiplicative upper bound negative. Keep the current
-                ! trial inside the updated interval; the next iteration bisects it
-                ! if the proposed correction falls outside the bounds.
+                ! Clip the revised bound at the current energy to avoid crossing it.
+                ! If the corrected trial lies outside the new bracket, the next iteration bisects the bracket.
                 if (orbital_energy_correction < 0.0_real64) then
                     upper_binding_energy_bound = max(orbital_energy_parameters(orbital_index), &
                         upper_binding_energy_bound*(1.0_real64 - 0.2e00_real64* &

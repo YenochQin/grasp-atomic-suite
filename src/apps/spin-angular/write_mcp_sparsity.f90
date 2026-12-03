@@ -6,16 +6,7 @@ module write_mcp_sparsity_interface
     public :: write_mcp_sparsity
 contains
 
-    !  This routine examines lists
-    !                              (IC,IR,npos)
-    !  to set up the array  IENDC  required by the Davidson eigensolver
-    !  of Stathopoulos and Fischer.
-    !
-    ! Written by Farid A. Parpia. Last revision: 10 Dec 1992
-    !  Modified for block interactions by C. F. Fischer        May 1997
-    !  Modified for multi-processors   by Xinghong He       03 Jul 1998
-    !
-    ! Currently shared by mcpblk, mcpmpi
+    ! Convert scratch triples (column, row, cumulative position) to column ends and row indices.
     subroutine write_mcp_sparsity(write_sparsity_summary,nonzero_element_count,print_details,symmetry_block_index,mpi_rank, &
         & mpi_process_count,output_file_prefix)
         ! Module dependencies
@@ -53,15 +44,10 @@ contains
             write (stderr_unit, *) "write_mcp_sparsity: nb = ", symmetry_block_index, ".NE. mb (=", stored_symmetry_block_index, ")"
             stop
         end if
-        ! Allocate storage for IENDC(0:NCF)
         call alloc (column_end_positions, 0,  csf_count,"column_end_positions","write_mcp_sparsity"  )
         if (nonzero_element_count < size(column_end_positions(mpi_rank+1::mpi_process_count))) &
             error stop "write_mcp_sparsity: missing diagonal entries"
         call alloc (row_indices, nonzero_element_count, "row_indices", "write_mcp_sparsity" )
-        !   Analyse data on file 30; set up IENDC and IROW
-        ! In multiprocessor environment, iendc of each node will have the
-        ! same length (ncf+1); but will have its own part filled. irow is
-        ! local, and its length is determined by the local parameter nnonz.
 
         column_end_positions = 0
         previous_column_end = 0
@@ -74,10 +60,8 @@ contains
             end if
             previous_column_end = cumulative_nonzero_count
         end do
-        ! xhh - changed to suits MPI environment as well
-        !       IENDC(NCF) = IEND
         column_end_positions(previous_column_index) = previous_column_end
-        ! Sorting complete; rewrite to mcpXXX.30 file
+        ! Append this block after the .30 header and interaction settings.
         open(newunit=mcp_append_unit, file=output_file_prefix//".30", status="OLD", form="UNFORMATTED", iostat=io_status&
             , position="APPEND")
         if (io_status /= 0) then
@@ -91,7 +75,6 @@ contains
             & mpi_process_count), &
             & (row_indices(sparse_entry_index),sparse_entry_index=1,nonzero_element_count)
         close(mcp_append_unit)
-        !    Deallocate storage
         call dalloc (column_end_positions, "column_end_positions", "write_mcp_sparsity")
         call dalloc (row_indices, "row_indices", "write_mcp_sparsity")
         call write_sparsity_summary (print_details, nonzero_element_count, csf_count)

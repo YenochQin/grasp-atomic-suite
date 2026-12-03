@@ -1,4 +1,4 @@
-! Keep this default archive entry separate so RCI can supply its own collector.
+! Default Breit collector in its own archive member. RCI links a collector that screens small weights.
 subroutine collect_breit_angular_coefficient(bra_csf_index, ket_csf_index, radial_integral_order, bra_orbital_1, bra_orbital_2, &
     ket_orbital_1, ket_orbital_2, integral_type_code, coefficient)
     ! Module dependencies

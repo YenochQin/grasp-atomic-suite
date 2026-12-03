@@ -1,4 +1,4 @@
-! Defines the names, units and validation shared by the nucleus data reader and writer.
+! Define the &isodata NAMELIST fields and validation shared by the nucleus data reader and writer.
 module nucleus_data_format
     use, intrinsic :: iso_fortran_env, only: real64
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite

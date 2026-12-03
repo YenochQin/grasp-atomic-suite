@@ -1,4 +1,4 @@
-! Indexed little-endian ASF mixing streams.
+! Read and write indexed little-endian ASF mixing streams with one coefficient matrix per symmetry block.
 module mixing_file_format
     use, intrinsic :: iso_fortran_env, only: int8, int32, int64, real64, file_storage_size, iostat_end, error_unit
     use, intrinsic :: ieee_arithmetic, only: ieee_support_datatype, ieee_is_finite
@@ -19,6 +19,7 @@ module mixing_file_format
         integer :: electron_count = 0, orbital_count = 0, csf_count = 0, level_count = 0, block_count = 0
         integer(int64) :: coefficient_count = 0
         character(64) :: basis_id = ""
+        ! Per block: 2J, parity, CSF count, ASF count, preceding ASF count and zero-based coefficient byte offset.
         integer(int64), allocatable :: directory(:,:)
         integer :: block = 0, active_csfs = 0, active_levels = 0
     end type
@@ -90,7 +91,7 @@ contains
         unit = -1
         status = 1
         if (output%unit /= -1) return
-        ! The transformation changes coefficients, not the source block layout or basis digest.
+        ! Reuse the source block layout and basis digest for the transformed coefficients.
         output = input_file
         output%unit = -1
         output%block = 0
@@ -275,7 +276,7 @@ contains
     end subroutine
 
     subroutine validate_mixing_basis(file, abort_handler)
-        ! The stored digest identifies the descriptor, but cannot certify the mixing directory.
+        ! The descriptor digest identifies the input basis. Also check the mixing block layout and symmetries.
         use atomic_calculation_state, only: electron_count
         use orbital_csf_basis, only: csf_count, orbital_count
         use transition_basis_blocks, only: transition_block_count, cumulative_csf_counts

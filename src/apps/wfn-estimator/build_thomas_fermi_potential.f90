@@ -31,7 +31,7 @@ contains
         screening_electron_count = max(nuclear_charge - residual_charge,0.0_real64)
         inverse_screening_length = screening_electron_count**one_third/0.8853_real64
         do radial_index = 1, radial_point_count
-            ! Evaluate the rational approximation to the Thomas–Fermi screening function.
+            ! Interpolate -r*V between the nuclear potential and residual charge with the squared screening amplitude.
             sqrt_scaled_radius = sqrt(inverse_screening_length*radial_grid(radial_index))
             screening_numerator = sqrt_scaled_radius*(0.60112_real64*sqrt_scaled_radius + 1.81061_real64) + 1.0_real64
             screening_denominator = sqrt_scaled_radius*(sqrt_scaled_radius*(sqrt_scaled_radius*(sqrt_scaled_radius* &

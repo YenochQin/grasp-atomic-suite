@@ -1,4 +1,4 @@
-! Configure diagnostic output consistently across MPI ranks.
+! Take the diagnostic flags from rank zero and broadcast them to every rank.
 module configure_debug_output_mpi_interface
     implicit none (type, external)
 
@@ -7,10 +7,6 @@ module configure_debug_output_mpi_interface
     public :: configure_debug_output_mpi
 contains
 
-    !   This routine calls setdbg to open the  .dbg  file and sets the
-    !   arrays that control debug printout from the GENMCP program.
-    !
-    ! Written by Xinghong He. Last update: 29 Jun 1998
     subroutine configure_debug_output_mpi (debug_output_enabled, default_debug_path)
         ! Module dependencies
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_error_code, mpi_logical, mpi_rank

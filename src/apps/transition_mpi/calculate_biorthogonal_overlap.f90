@@ -1,4 +1,4 @@
-! Form overlaps between the initial and final orbital sets for the biorthogonal transformation.
+! Evaluate radial overlaps of equal-kappa pairs after loading the biorthogonal orbital sets.
 module calculate_biorthogonal_overlap_interface
     implicit none (type, external)
 
@@ -7,10 +7,6 @@ module calculate_biorthogonal_overlap_interface
     public :: calculate_biorthogonal_overlap
 contains
 
-    !   This subroutine calculates the initial and final state
-    !   radial overlap matrix
-    !
-    ! Written by Per Jonsson
     subroutine calculate_biorthogonal_overlap
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

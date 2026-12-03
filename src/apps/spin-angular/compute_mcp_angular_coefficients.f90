@@ -7,22 +7,8 @@ module compute_mcp_angular_coefficients_interface
     public :: compute_spin_angular_coefficients
 contains
 
-    ! This routine controls the computation  and storage of the values
-    ! and all indices of the angular coefficients
-    !
-    !                                     k
-    !                 T  (ab)            V  (abcd)
-    ! rs
-    !
-    ! k is the multipolarity of a two-particle Coulomb integral. a, b,
-    ! c and d are orbital sequence numbers.  r and s are configuration
-    ! state function indices.
-    !
-    ! Written by Farid A. Parpia. Last revision: 28 Sep 1993
-    ! Modified by C. Froese Fischer for block computation.
-    ! Modified by Gediminas Gaigalas: Feb 2017
-    !                             1) for new spin-angular integration,
-    !                             2) for sorting in the memory.
+    ! For each retained CSF pair, generate scalar T(ab) and Coulomb V^k(abcd) contributions.
+    ! The orbital indices a, b, c and d label the radial integral of multipole rank k.
     subroutine compute_spin_angular_coefficients (symmetry_block_index, is_restart, mpi_rank, mpi_process_count, &
         & output_file_prefix, temporary_file_prefix, lbl_prefix)
         ! Module dependencies
@@ -83,14 +69,9 @@ contains
 
         ! Local constants
         integer, parameter :: orbital_index_radix_squared = orbital_index_radix*orbital_index_radix
-        ! GG begin
-        !     2^(23)
         integer, parameter :: initial_sort_buffer_capacity = 8388608
 
         ! Local declarations
-        !     2^(24)
-        !     2^(27)
-        ! GG end
         integer, pointer :: two_electron_counts_by_rank(:)
         logical :: channel_spilled_to_disk(31:32+max_coulomb_multipole_rank)
         integer :: first_bra_csf_column_index,first_ket_csf_row_index,matrix_element_position, &
@@ -103,10 +84,7 @@ contains
         logical :: is_direct_monopole_integral, increment_matrix_position
         integer :: sort_capacity_per_channel
         integer(int64) :: stage_start_count
-        !   Allocate storage to the array that stores the lengths
-        !   of the lists of V coefficients of each multipolarity
-        !
-        ! GG begin
+        ! Divide the initial buffer capacity among T and all V channels.
         stage_start_count = stage_clock()
         sort_capacity_per_channel = initial_sort_buffer_capacity/(2+max_coulomb_multipole_rank)
         call alloc(two_electron_counts_by_rank, 0, max_coulomb_multipole_rank, "two_electron_counts_by_rank", &
@@ -120,12 +98,8 @@ contains
         call alloc (channel_packed_orbital_labels,sort_capacity_per_channel,max_coulomb_multipole_rank+2, &
             "channel_packed_orbital_labels","compute_spin_angular_coefficients")
         channel_spilled_to_disk = .false.
-        ! GG end
         !
-        !   If this is a restart, determine the pair of CSFs with which
-        !   the computation should begin.
-        !   If not restart, initialize the counters for the total number of
-        !   T coefficients and V coefficients of each multipolarity.
+        ! The application entry point starts a fresh generation for each block.
         if (is_restart) then
             print *, "Not ready for RESTART"
             stop
@@ -140,19 +114,17 @@ contains
                 two_electron_counts_by_rank(multipole_rank) = 0
             end do
         end if
-        ! Allocate storage for the arrays in BUFFER
         call manage_angular_coefficient_buffer (1)
         if (reuse_requested) call begin_reuse_block()
         call record_stage("coefficient_buffer_allocation", symmetry_block_index, stage_start_count)
         stage_start_count = stage_clock()
-        ! Write header to  .dbg  file if appropriate
         if (ldbpa(2) .or. ldbpa(3)) then
             call ensure_debug_output()
             write (angular_debug_unit,'(/"From compute_spin_angular_coefficients:")')
         end if
-        ! JA and JB respectively refer to the initial and final states
-        ! in the list of NCF configurations
+        ! Visit the bra columns in block order.
         do bra_csf_column_index = first_bra_csf_column_index, csf_count, mpi_process_count
+            ! Replay verified LBL columns with fresh sparse positions for this output.
             if (allocated(lbl_prefix%offsets)) then
                 if (read_lbl_column(lbl_prefix, bra_csf_column_index, retained_column_records)) then
                     do retained_record_index = 1, size(retained_column_records)
@@ -171,14 +143,15 @@ contains
                 end if
             end if
             first_ket_csf_row_index = 1
+            ! Visit the stored half of the matrix. Beyond the cutoff, keep only the diagonal.
             do ket_csf_row_index = first_ket_csf_row_index, bra_csf_column_index
                 if (diagonal_only .or. (use_first_order_restriction .and. (ket_csf_row_index > &
                     active_csf_cutoffs(symmetry_block_index))) ) then
                     if (ket_csf_row_index/=bra_csf_column_index) cycle
                 end if
                 if (lbl_prefix%report_visits) lbl_prefix%generated_pairs = lbl_prefix%generated_pairs + 1
-                ! LINCR is .TRUE. if npos is to be incremented by 1; there
-                ! is always a diagonal element in each column
+                ! Reserve a position immediately for the diagonal. An off-diagonal pair
+                ! receives one position when its first retained contribution is emitted.
                 if (ket_csf_row_index /= bra_csf_column_index) then
                     increment_matrix_position = .true.
                 else
@@ -198,9 +171,7 @@ contains
                         call store_contribution(31, packed_orbital_label, one_electron_shell_coefficients(1))
                     end if
                 end if
-                ! Call the MCP package to generate V coefficients; ac and bd
-                ! are the density pairs. NVCOEF is initialized here but changed
-                ! in /rkco/cor[d] via COMMON.
+                ! The Coulomb kernel groups the orbital indices into density pairs (a,c) and (b,d).
                 if (.not. reuse_requested) then
                     angular_coefficient_count = 0
                     call calculate_two_electron_angular_coefficients (bra_csf_column_index, ket_csf_row_index, &
@@ -214,10 +185,10 @@ contains
                         orbital_c = angular_coefficient_labels(3,angular_coefficient_index)
                         orbital_d = angular_coefficient_labels(4,angular_coefficient_index)
                         multipole_rank  = angular_coefficient_labels(5,angular_coefficient_index)
+                        ! MCDHF assembles direct monopole terms separately from the MCP groups.
                         is_direct_monopole_integral=(multipole_rank==0).and.(orbital_a==orbital_c).and.(orbital_b==orbital_d)
                         if (.not. is_direct_monopole_integral) then
-                            ! Swap index to make sure IA <= IC, IB <= ID and record the number
-                            ! of swaps
+                            ! Order each density pair and pack the two pair labels in ascending order.
                             orbital_swap_count = 0
                             if (orbital_a > orbital_c) then
                                 orbital_swap_temporary = orbital_c
@@ -249,8 +220,7 @@ contains
                         end if
                     end if
                 end do
-                ! All angular coefficients for this pair of CSFs have been
-                ! generated; update file 30
+                ! Scratch channel 30 records the column, row and cumulative sparse position.
                 if ((ket_csf_row_index == bra_csf_column_index) .or. (.not. increment_matrix_position))   &
                     write (mcp_temporary_units(30)) bra_csf_column_index, ket_csf_row_index, matrix_element_position
             end do
@@ -265,13 +235,11 @@ contains
             & storage="memory_or_spill")
         if (reuse_requested) call end_reuse_block(symmetry_block_index)
         stage_start_count = stage_clock()
-        ! Deallocate storage that is no longer required
         deallocate(csf_subshell_occupations)
         deallocate(csf_subshell_quantum_codes)
         deallocate(csf_angular_codes)
         call manage_angular_coefficient_buffer (3)
         call record_stage("csf_and_pair_buffer_release", symmetry_block_index, stage_start_count)
-        ! Write out a report for this run
         if (nondefault_options_flag /= 0 .and. mpi_rank == 0) then
             write (summary_output_unit,*)
             write (summary_output_unit,*) one_electron_coefficient_count, " T coefficients generated;"
@@ -280,7 +248,7 @@ contains
                     ") coefficients generated;"
             end do
         end if
-        ! Set up sparse structure definition arrays in file 30
+        ! Convert scratch channel 30 to the column ends and row indices in the .30 file.
         stage_start_count = stage_clock()
         rewind (mcp_temporary_units(30))
         call write_mcp_sparsity (write_mcp_sparsity_summary, matrix_element_position, ldbpa(4), symmetry_block_index, mpi_rank, &
@@ -288,9 +256,7 @@ contains
         close (mcp_temporary_units(30), status = "DELETE")
         call record_stage("sparse_structure_and_output", symmetry_block_index, stage_start_count, &
             & int(matrix_element_position,int64), storage="disk")
-        !   Sort spin-angular coefficients into integral-based lists
-        !
-        ! 1) the T coefficient
+        ! Sort T contributions by packed radial-integral label.
         stage_start_count = stage_clock()
         if (.not. channel_spilled_to_disk(31)) then
             call sort_mcp_coefficients_in_memory(31,sort_capacity_per_channel,(one_electron_coefficient_count), &
@@ -309,7 +275,7 @@ contains
         end if
         if (nondefault_options_flag /= 0 .and. mpi_rank == 0)                   &
             write (summary_output_unit,*) distinct_radial_integral_count, " I(ab) integrals;"
-        ! 2) the V coefficient
+        ! Sort each V multipole channel separately.
         do multipole_rank = 0, max_coulomb_multipole_rank
             stage_start_count = stage_clock()
             if (.not. channel_spilled_to_disk(32+multipole_rank)) then

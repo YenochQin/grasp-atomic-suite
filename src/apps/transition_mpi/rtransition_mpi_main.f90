@@ -1,10 +1,5 @@
 ! Calculate radiative multipole transitions using MPI-distributed angular contributions.
 ! Use orbitals transformed by biorthtransform so the two orbital sets are biorthogonal.
-! Written by Per Jonsson,   Department of Computer Science
-!                         Vanderbilt University, USA
-!
-! Modified by Gediminas Gaigalas for new spin-angular integration
-! and for reducing usage of CPU memory.        NIST, October 2017
 program rtransition_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
@@ -84,13 +79,10 @@ program rtransition_mpi_main
         else
             input_mixing_file_kind = 1
         end if
-    end if   !myid=0
+    end if
     call mpi_bcast (nondefault_options_flag,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
     call mpi_bcast (angular_output_dump_flag,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
     call mpi_bcast (input_mixing_file_kind,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
-    ! start
-    ! end
-    !
     ! Initialize machine-dependent constants.
     call initialize_machine_constants
     ! Initialize physical constants.
@@ -109,18 +101,14 @@ program rtransition_mpi_main
     pair = files_for_biorthogonal_pair(name, input_mixing_file_kind == 0, startup_directory)
     if (mpi_rank == 0) call validate_biorthogonal_input(pair, name, transition_csf_basis_ids, abort_input_mpi)
     call mpi_barrier(mpi_comm_world, mpi_error_code)
-    !
-    !
-    !
-    !
     ! Read the nuclear parameters from nucleus.nml.
     call read_mpi_nucleus_data(trim(startup_directory)//"/"//nucleus_data_filename)
 
-    ! Get the remaining information
+    ! Use the validated state-pair paths for both radial inputs.
     call read_transition_options (pair%sides)
     ! Initialize the log-factorial table for angular algebra.
     call initialize_log_factorial_table
-    ! Proceed with the transition calculation
+    ! Sum the rank-local amplitudes before forming strengths and let rank zero write the CSV.
     call calculate_oscillator_strengths(name, pair%sides, signed_elements=.false., &
         process_layout=[mpi_process_count, mpi_rank], reduce_amplitudes=sum_transition_amplitudes, &
         report_directory=startup_directory)

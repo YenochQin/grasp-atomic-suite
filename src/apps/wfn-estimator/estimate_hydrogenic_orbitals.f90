@@ -31,7 +31,7 @@ contains
         integer, intent(in) :: estimation_method
         real(real64) :: effective_nuclear_charge, effective_nuclear_charge_shift
 
-        ! Method 4 applies a user-supplied shift to the screened nuclear charge.
+        ! The same additive shift applies to every selected orbital in method 4.
         effective_nuclear_charge_shift = 0.0_real64
         if (estimation_method == 4)  then
             write (stderr_unit, "(A)") "Enter the shift to the screened nuclear charge:"

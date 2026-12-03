@@ -265,7 +265,8 @@ contains
         end do
     end subroutine install_descriptor_header
 
-    ! Rust has validated each V3 row. Install the core and copy the complete peel codes.
+    ! Reconstruct closed shells from the orbital table. Decode each validated peel tuple as
+    ! occupation, seniority, subshell 2J+1 and cumulative 2K+1. Copy total 2J+1 and parity from the row suffix.
     subroutine install_descriptor_rows(source, rows, occupations, subshell_quantum_numbers, angular_codes)
         type(descriptor_source), intent(in) :: source
         integer(int8), intent(in) :: rows(:,:)
@@ -306,6 +307,7 @@ contains
         ! Local declarations
         integer :: block_status
         call read_descriptor_block_impl(source,block_index,occupations,subshell_quantum_numbers,angular_codes,block_status)
+        ! Discard any partially decoded block and release the reader on failure.
         if (block_status /= 0) then
             occupations=0_int8
             if (present(subshell_quantum_numbers)) subshell_quantum_numbers=0_int8

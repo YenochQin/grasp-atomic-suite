@@ -1,4 +1,4 @@
-! Replay complete, SHA-256-bound LBL prefix columns into the ordinary target sorter.
+! Validate SHA-256-bound LBL prefix columns for replay through the target's T/V sort path.
 module lbl_angular_reuse
     use iso_c_binding, only: c_null_char
     use iso_fortran_env, only: int32, int64, real64, error_unit
@@ -11,6 +11,9 @@ module lbl_angular_reuse
     private
     public :: prefix_record, lbl_prefix_block, open_lbl_block, read_lbl_column, finish_lbl_block, save_lbl_source
 
+    ! Each stream record has three int32 fields and one real64 value (20 bytes).
+    ! Channel 30 starts a sparse row within this column. Subsequent T/V records
+    ! carry that row, a packed integral label, and the signed coefficient.
     type :: prefix_record
         integer(int32) :: row, channel, label
         real(real64) :: coefficient
@@ -38,6 +41,7 @@ contains
         open(newunit=unit, file=prefix//".lbl-source", status="replace", action="write")
         write(unit,'(a)') "GRASP-LBL-SOURCE-1", basis_id
         write(unit,'(i0,1x,es24.16e3)') orbital_index_radix, angular_coefficient_cutoff
+        ! Hash every serial output channel or the single indexed shard for this rank.
         do channel = 30, 32 + max_coulomb_multipole_rank
             path = prefix
             if (.not. indexed) then
@@ -65,6 +69,7 @@ contains
         write(number,'(i0)') block
         path = directory//"/block-"//trim(number)
         reason = check_block_file(path, basis_id, block, rows, prefix)
+        ! Validate the payload after checking the target identity, options and column directory.
         valid = verify_block_payload(path, len(reason) == 0, prefix%payload_position, prefix%offsets, 20, verify_rows)
         if (.not. valid .and. len(reason) == 0) reason = "missing or invalid block checksum"
         if (len(reason) /= 0) then
@@ -109,6 +114,7 @@ contains
         payload_bytes = bytes - prefix%payload_position + 1
         if (mod(payload_bytes,20_int64) /= 0 .or. prefix%offsets(0) /= 0) return
         if (prefix%offsets(prefix_rows) /= payload_bytes/20) return
+        ! Offsets count records. Every retained column has at least one sparse-row record.
         if (any(prefix%offsets(1:) <= prefix%offsets(:prefix_rows-1))) return
         reason = ""
     end function
@@ -129,7 +135,7 @@ contains
         end if
         allocate(records(count),stat=status)
         if (status == 0) read(prefix%unit,pos=prefix%payload_position+20*prefix%offsets(column-1),iostat=status) records
-        ! Check the entire column before writing even the first target temporary record.
+        ! Accept the whole column only after its rows and coefficients pass validation through the diagonal.
         row = 0
         if (status == 0) then
             do i = 1, size(records)

@@ -34,6 +34,7 @@ contains
         ket_shell_codes(4)=ket_occupations(orbital_index)
         bra_shell_codes(5)=(bra_shell_codes(3)+orbital_kappa(orbital_index)/iabs(orbital_kappa(orbital_index)))/2
         ket_shell_codes(5)=bra_shell_codes(5)
+        ! Convert the CSF's 2J+1 code to the term table's doubled 2J.
         bra_shell_codes(6)=bra_subshell_quantum_codes(3,orbital_index)-1
         ket_shell_codes(6)=ket_subshell_quantum_codes(3,orbital_index)-1
         ! With v the seniority and N the occupation, 2Q = |kappa|-v and 2M_Q = N-|kappa|.

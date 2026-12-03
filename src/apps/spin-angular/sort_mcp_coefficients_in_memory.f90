@@ -6,19 +6,8 @@ module sort_mcp_coefficients_in_memory_interface
     public :: sort_mcp_coefficients_in_memory
 contains
 
-    ! This routine sorts lists
-    !
-    !                   (ICLMN,INDEX,LABEL,COEFF)
-    ! into lists
-    !                   (LABEL,ICLMN,INDEX,COEFF)
-    !
-    ! using Heapsort. File NFILE is closed by this routine.  NCOEFF is
-    ! the number of triads (INDEX, ...) and is an input. NTGRAL is the
-    ! number of different values of LABEL, and is an output. If LPRINT
-    ! is  .TRUE. , the contents of the sorted file are interpreted and
-    ! printed to unit 99.
-    !
-    ! Written by Farid A. Parpia. Last revision: 21 Dec 1992
+    ! Sort one buffered T or V channel by packed radial-integral label.
+    ! Append its block and equal-label groups to the sequential channel file.
     subroutine sort_mcp_coefficients_in_memory(mcp_channel_index,sort_capacity_per_channel,coefficient_count, &
         & distinct_integral_count,print_details, &
         & symmetry_block_index,output_file_prefix)
@@ -66,8 +55,6 @@ contains
         else
             channel_array_index = mcp_channel_index - 30
         end if
-        !    IGG = IGGMAX_K*(IGG-1)
-        ! Message
         call format_integer (coefficient_count, number_text, text_length)
         if (mcp_channel_index > 31) then
             call format_integer (mcp_channel_index - 32, channel_number_text, channel_number_text_length)
@@ -91,15 +78,11 @@ contains
             write (stderr_unit, *) " Error when opening the file ", file_path
             stop
         end if
-        ! Sort the list
         if (coefficient_count > 0) then
-            ! Allocate storage for all required arrays
             if (mcp_channel_index == 33) call alloc (orbital_swap_counts, coefficient_count,"NSWAP", &
                 & "sort_mcp_coefficients_in_memory")
         end if
-        ! Sort LABEL into ascending order using the heapsort algorithm;
-        ! move the associated members of COEFF and INDEX in the same
-        ! manner; the code below is adapted from Press et al.
+        ! Heapsort after Press et al. Move the column, position and coefficient with each label.
         if (mcp_channel_index==33 .and. coefficient_count>1) then
 
             heap_root_index = coefficient_count/2 + 1
@@ -166,9 +149,7 @@ contains
             end do
 
         else if (mcp_channel_index/=33 .and. coefficient_count>1) then
-            ! Sort LABEL into ascending order using the heapsort algorithm;
-            ! move the associated members of COEFF and INDEX in the same
-            ! manner; the code below is adapted from Press et al.
+            ! Heapsort after Press et al. Move the column, position and coefficient with each label.
             heap_root_index = coefficient_count/2 + 1
             heap_end_index = coefficient_count
             do
@@ -227,9 +208,9 @@ contains
             end do
 
         end if
-        ! Sorting complete; rewrite the file header
+        ! Append the block header after the channel-wide header written at startup.
         write (mcp_append_unit) "MCP", symmetry_block_index, csf_count, coefficient_count
-        !    Write the sorted list to mcp.xx
+        ! Each group stores its label and count, then (column, sparse position, coefficient) triples.
         if (coefficient_count > 0) then
             group_orbital_label = channel_packed_orbital_labels(1,channel_array_index)
             first_group_index = 1
@@ -245,8 +226,6 @@ contains
                         & channel_array_index),channel_coefficients( &
                         & group_coefficient_index,channel_array_index), &
                         group_coefficient_index=first_group_index,last_group_index)
-                    ! GG              DO J = IBEG,IEND
-                    ! GG              END DO
 
                     distinct_integral_count = distinct_integral_count + 1
                     group_orbital_label = channel_packed_orbital_labels(coefficient_index,channel_array_index)
@@ -266,10 +245,9 @@ contains
         else
             distinct_integral_count = 0
         end if
-        ! write the terminator record for this block
+        ! A zero label and count terminate this block, including an empty channel.
         write (mcp_append_unit) 0, 0
         close(mcp_append_unit)
-        !    Completion message
         if (print_details) then
             call ensure_debug_output()
             write (angular_debug_unit, '(/,"From sort_mcp_coefficients_in_memory:")')
@@ -335,7 +313,6 @@ contains
             call ensure_debug_output()
             write (angular_debug_unit, '("  Number of integrals is ",1i4)') distinct_integral_count
         end if
-        ! Deallocate storage
         if (coefficient_count > 0) then
             if (mcp_channel_index == 33) call dalloc (orbital_swap_counts, "NSWAP", "sort_mcp_coefficients_in_memory")
         end if

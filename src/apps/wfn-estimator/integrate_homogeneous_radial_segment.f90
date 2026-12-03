@@ -27,8 +27,7 @@ contains
         real(real64) , intent(inout) :: small_component_values(max_radial_points)
 
         ! Local constants
-        ! Weight the current and three preceding P and Q samples in the direction of integration.
-        ! The starting_step_weights imported above weight the derivatives.
+        ! Weight the current and three preceding P and Q values in the direction of integration.
         real(real64), parameter :: current_value_weight = -0.50_real64
         real(real64), parameter :: one_step_back_value_weight = 0.50_real64
         real(real64), parameter :: two_steps_back_value_weight = 0.75_real64
@@ -40,13 +39,13 @@ contains
         real(real64) :: twice_inverse_grid_step, twice_next_derivative_weight_factor, kappa, weighted_step_times_kappa
         real(real64) :: diagonal_derivative_coefficient, weighted_next_diagonal
 
-        ! The next-point derivative weight is dimensionless. The weights for known points include the grid step.
+        ! The next-point derivative weight is dimensionless. Known-point weights include the transformed grid step.
         real(real64) :: next_derivative_weight_factor, current_derivative_weight
         real(real64) :: one_step_back_derivative_weight, two_steps_back_derivative_weight
         real(real64) :: three_steps_back_derivative_weight, four_steps_back_derivative_weight
 
-        ! Inner and outer offsets identify points below and above the current radial grid index.
-        ! Derivatives are taken with respect to the transformed radial coordinate.
+        ! Inner and outer samples have smaller and larger grid indices, respectively.
+        ! Derivatives are with respect to the transformed radial coordinate.
         real(real64) :: current_large, current_small, current_large_derivative, current_small_derivative
         real(real64) :: large_inner_1, large_inner_2, large_inner_3, large_inner_4
         real(real64) :: small_inner_1, small_inner_2, small_inner_3, small_inner_4

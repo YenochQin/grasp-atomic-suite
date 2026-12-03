@@ -1,4 +1,4 @@
-! Common identity and dimension records of the sorted serial MCP channels.
+! Read and write the MC2 layout and basis-identity records on every serial MCP channel.
 module serial_mcp_header
     use atomic_calculation_state, only: electron_count
     use csf_descriptor_reader, only: loaded_csf_basis_id

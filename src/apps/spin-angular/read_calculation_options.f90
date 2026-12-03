@@ -7,15 +7,6 @@ module read_calculation_options_interface
     public :: read_calculation_options
 contains
 
-    ! Interactively determines data governing the generation of spin-angular co-
-    ! efficients.
-    !
-    ! Written by Farid A. Parpia. Last revision: 19 Dec 1992
-    ! Modified Xinghong He. Last revision: 30 Jun 1998
-    !
-    ! File shared (hard link) by mcpmpi, mcpblk
-    !
-    ! Updated to treat ICCUT for block
     subroutine read_calculation_options
         ! Module dependencies
         use calculation_file_units, only: angular_log_unit
@@ -30,9 +21,6 @@ contains
         ! Local declarations
         integer :: symmetry_block_index
 
-        ! Determine the physical effects specifications
-        !
-        !   Commenting out the EAL option
         active_csf_cutoffs = 0
         diagonal_only = .false.
         if (diagonal_only) then
@@ -47,6 +35,7 @@ contains
             else
                 use_first_order_restriction = .false.
             end if
+            ! The first ICCUT CSFs in each block remain in the variational space.
             if (use_first_order_restriction) then
                 write (stderr_unit,*) "The contribution of CSFs 1 -- ICCUT will",&
                     " be treated variationally;"

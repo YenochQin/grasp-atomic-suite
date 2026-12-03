@@ -2,14 +2,7 @@
 ! When both relativistic partners occupy a shell, list j = l - 1/2 before j = l + 1/2.
 ! The LS basis follows the same shell order.
 ! The LS–jj coefficient tables are in the ls_jj_coefficients modules.
-! Written by G. Gaigalas,
-!     NIST                                                  May 2011
-!     VILNIUS                                               May 2017
 !
-! Modified by G. Gaigalas and C. Cychen. 2021
-! Modified by G. Gaigalas. 2022
-! Modified by G. Gaigalas. Jan 2024
-! Modified by G. Gaigalas. Jan 2025
 ! Original jj2lsj copyright (c) 2025 G. Gaigalas and Ch. F. Fischer.
 program jj2lsj_main
     ! Module dependencies

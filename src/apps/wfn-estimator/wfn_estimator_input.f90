@@ -93,7 +93,7 @@ contains
             int(max_orbitals,c_size_t), header_counts, header_error_message, len(header_error_message,kind=c_size_t))
         if (header_read_status /= 0) call require_input(.false., header_error_message(:index(header_error_message,c_null_char)-1))
 
-        ! The reader returns orbital, closed-core subshell and electron counts in that order.
+        ! Counts are ordered as orbitals, closed-core subshells and electrons. The table stores (n, kappa) pairs.
         header_orbital_count = int(header_counts(1))
         core_subshell_count = int(header_counts(2))
         header_electron_count = int(header_counts(3))

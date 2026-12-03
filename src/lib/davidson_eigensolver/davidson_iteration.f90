@@ -5,6 +5,7 @@ module davidson_iteration
     private
     public :: iterate_davidson_solver
 contains
+    ! Solve the projected problem, test full residuals, and expand or restart the trial subspace.
     subroutine iterate_davidson_solver(operation_code, request_slots, matrix_order, solve_high_end, subspace_limit, &
         expansion_block_size, constraint_count, extreme_pair_count, initial_vector_count, selected_pair_count, &
         selected_pair_indices, eigenvalue_tolerance, coefficient_tolerance, residual_tolerance, &
@@ -12,7 +13,6 @@ contains
         lapack_packed_copy, ritz_coefficients, real_scratch, integer_scratch, pending_pair_indices, &
         convergence_flags, previous_ritz_values, iteration_count, solver_status)
         ! Module dependencies
-        ! Solve the projected eigenproblem and expand or restart the Davidson subspace.
         use, intrinsic :: iso_fortran_env, only: real64
         use blas_lapack_interfaces, only: slamch
         use davidson_subspace_restart, only: restart_davidson_subspace
@@ -94,6 +94,7 @@ contains
 
             iteration_limit_reached = iteration_count > iteration_limit
             if (iteration_limit_reached) then
+                ! Discard this expansion and return the last solved Ritz approximation with status 2048.
                 solver_status = solver_status + 2048
                 iteration_count = iteration_count - 1
                 subspace_size = subspace_size - expansion_count
@@ -114,7 +115,7 @@ contains
         end select
 
         if (.not. iteration_limit_reached) then
-            ! The correction step uses neighboring Ritz values to estimate each target's spectral gap.
+            ! Request the lowest working Ritz roots, including neighbors needed by the correction step.
             requested_ritz_count = min(subspace_size,restart_size)
             lapack_abs_tolerance = slamch("S")
             call dcopy (requested_ritz_count, ritz_values, 1, previous_ritz_values, 1)
@@ -134,8 +135,8 @@ contains
                 ritz_coefficients, ritz_values, convergence_flags, eigenvalue_tolerance, coefficient_tolerance, &
                 real_scratch, integer_scratch, previous_ritz_values, expansion_count, pending_pair_indices)
             if (subspace_size < matrix_order) then
-                ! The recent coefficient and energy changes prioritize expansion. Use the full
-                ! residual for acceptance, including roots whose Ritz values have stopped changing.
+                ! Test every target's actual residual before acceptance. If the convergence
+                ! screen produced a priority list, append the remaining targets after it.
                 if (targets_converged) then
                     expansion_count = selected_pair_count
                     pending_pair_indices(:selected_pair_count) = selected_pair_indices(:selected_pair_count)

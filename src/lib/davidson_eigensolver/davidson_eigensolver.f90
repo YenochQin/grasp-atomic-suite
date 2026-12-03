@@ -1,3 +1,4 @@
+! Block Davidson driver for a real symmetric operator supplied by the caller.
 module davidson_eigensolver
     implicit none (type, external)
 
@@ -7,7 +8,7 @@ module davidson_eigensolver
     public :: davidson_matrix_vector_operator
 
     ! Procedure interfaces
-    ! Apply the original matrix to a block of column vectors.
+    ! Read vector_count input columns and overwrite their products with the original matrix A.
     abstract interface
         subroutine davidson_matrix_vector_operator(matrix_order, vector_count, input_vectors, output_vectors)
             ! Module dependencies
@@ -22,6 +23,8 @@ module davidson_eigensolver
     end interface
 contains
 
+    ! Supply orthonormal initial vectors in the leading workspace columns, the full diagonal of A,
+    ! and a callback for A times a batch of vectors. The caller owns the matrix storage.
     subroutine solve_davidson_eigenpairs(matrix_vector_callback, matrix_order, subspace_limit, matrix_diagonal, lowest_pair_index, &
         highest_pair_index, selected_pair_indices, initial_vector_count, expansion_block_size, &
         eigenvalue_tolerance, coefficient_tolerance, residual_tolerance, &
@@ -31,7 +34,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         use, intrinsic :: iso_fortran_env, only: real64
 
-        ! Service the solver requests with a matrix callback or diagonal preconditioning.
         use davidson_solver_control, only: control_davidson_solver
         implicit none (type, external)
 
@@ -56,8 +58,8 @@ contains
         integer  :: selected_pair_indices(subspace_limit)
         integer, intent(inout) :: integer_workspace(integer_workspace_size)
         real(real64), intent(inout) :: matrix_diagonal(matrix_order)
-        ! The workspace starts with the input guesses. On return its leading blocks contain
-        ! Ritz vectors, eigenvalues, eigenvalue changes and residual norms.
+        ! When results are packed, the leading workspace blocks hold Ritz vectors,
+        ! eigenvalues, absolute eigenvalue changes, and residual norms in spectrum-end order.
         real(real64), intent(inout) :: real_workspace(real_workspace_size)
 
         ! Local declarations
@@ -67,7 +69,7 @@ contains
             pair_offset, component_index
         real(real64) :: preconditioning_value, stored_shift, residual_norm, preconditioner_shift
 
-        ! The public wrapper starts with an unconstrained, caller-supplied basis.
+        ! The public wrapper requires a caller-supplied basis and uses no constraint columns.
         constraint_count = 0
         operation_code = 0
 
@@ -92,7 +94,7 @@ contains
             residual_norms_start = request_slots(6)
             preconditioner_shifts_start = request_slots(7)
 
-            ! Precondition the corrected residuals with the shifted diagonal of the original matrix.
+            ! Divide each corrected residual by diag(A) minus the supplied Ritz value.
             if (operation_code == 1) then
                 vector_offset = 0
                 do vector_index = 1, vector_count
@@ -102,6 +104,7 @@ contains
                     residual_norm = real_workspace(residual_norms_start+pair_offset)
                     preconditioner_shift = real_workspace(residual_norms_start+subspace_limit+pair_offset)
                     matrix_diagonal(:matrix_order) = matrix_diagonal(:matrix_order) - preconditioning_value
+                    ! For a near-zero denominator, scale the component by +1e6.
                     do component_index = 1, matrix_order
                         if (abs(matrix_diagonal(component_index)) > 1.0e-6_real64) then
                             real_workspace(output_start + vector_offset + component_index - 1) = &

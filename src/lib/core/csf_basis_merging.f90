@@ -1,4 +1,4 @@
-! Merge two CSF bases into a common orbital order, with the left basis preceding the right.
+! Preserve both orbital orders in a common table, then place the left CSF columns before the right ones.
 module csf_basis_merging
     ! Module dependencies
     use iso_fortran_env, only: int8, int64
@@ -102,7 +102,7 @@ contains
             subshell_quantum_codes(max_orbitals,3,merged_csf_count), &
             angular_codes(csf_angular_code_count,merged_csf_count), stat=allocation_status)
         if (allocation_status /= 0) return
-        ! When a side has no orbital at this position it inherits its own preceding 2K+1.
+        ! A missing orbital is empty and carries forward that side's preceding 2K+1, starting from 1.
         occupations=0_int8
         subshell_quantum_codes=0_int8
         subshell_quantum_codes(:merged_orbital_count,3,:)=1_int8

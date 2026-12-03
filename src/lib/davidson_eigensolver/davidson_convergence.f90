@@ -5,12 +5,13 @@ module davidson_convergence
     private
     public :: check_davidson_convergence
 contains
+    ! Screen selected Ritz pairs using value changes and recent basis coefficients.
+    ! With room to expand, the iteration checks full-space residuals before accepting the selected roots.
     logical function check_davidson_convergence (subspace_size, extreme_pair_count, selected_pair_count, selected_pair_indices, &
         ritz_coefficients, ritz_values, convergence_flags, eigenvalue_tolerance, coefficient_tolerance, &
         recent_coefficient_maxima, unsorted_pair_indices, previous_ritz_values, recent_or_pending_count, &
         pending_pair_indices) result (targets_converged)
         ! Module dependencies
-        ! Check the selected Ritz values and rank unconverged pairs by their newest basis coefficients.
         use, intrinsic :: iso_fortran_env, only: real64
         use blas_lapack_interfaces, only: idamax
         implicit none (type, external)
@@ -47,7 +48,8 @@ contains
             targets_converged = .true.
             return
         end if
-        ! Only the coefficients on the most recently appended columns enter this test.
+        ! Test the newest coefficients, using at least the last one. A flag of 1 here
+        ! means the coefficient screen passed. The caller still checks that root's residual.
         pending_count = 0
         do target_position = 1, selected_pair_count
             last_coefficient_index = subspace_size*selected_pair_indices(target_position)
@@ -70,7 +72,7 @@ contains
         if (recent_or_pending_count == 0) then
             coefficients_converged = .true.
         end if
-        ! Order the pending pairs by descending coefficient magnitude for residual evaluation.
+        ! Prioritize the remaining pairs by descending recent coefficient magnitude.
         do target_position = 1, recent_or_pending_count
             relative_max_index = idamax(recent_or_pending_count - target_position + 1, &
                 recent_coefficient_maxima(target_position),1)

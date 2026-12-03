@@ -6,6 +6,7 @@ module davidson_solver_control
     private
     public :: control_davidson_solver
 contains
+    ! Select target roots and dispatch reverse-communication requests over the same workspace.
     subroutine control_davidson_solver(operation_code, request_slots, matrix_order, subspace_limit, constraint_count, &
         lowest_pair_index, highest_pair_index, selected_pair_indices, initial_vector_count, &
         expansion_block_size, eigenvalue_tolerance, coefficient_tolerance, residual_tolerance, &
@@ -13,7 +14,6 @@ contains
         solve_high_end, iteration_count, solver_status)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
-        ! Set up the target pairs and work arrays, then dispatch reverse-communication requests.
         use, intrinsic :: iso_fortran_env, only: real64
         use davidson_initial_subspace, only: initialize_davidson_subspace
         use davidson_iteration, only: iterate_davidson_solver
@@ -59,7 +59,8 @@ contains
 
                 solve_high_end = .false.
 
-                ! Use an explicit index list when the range start is outside the spectrum.
+                ! Number roots in the original ascending spectrum. A valid start selects a range.
+                ! Otherwise read the explicit list up to its first nonpositive entry or the array end.
                 if (lowest_pair_index <= 0 .or. lowest_pair_index > matrix_order) then
                     if (selected_pair_indices(1) <= 0) then
                         solver_status = solver_status + 4
@@ -91,7 +92,8 @@ contains
                 if (solver_status /= 0) return
 
                 extreme_pair_count = highest_pair_index
-                ! Map upper-end indices to the low end of the negated spectrum.
+                ! The span includes all roots from the nearer edge through the farthest selected root.
+                ! For the high end, reflect the indices and solve for the low end of -A.
                 if (lowest_pair_index + highest_pair_index - 1 > matrix_order) then
                     solve_high_end = .true.
                     extreme_pair_count = matrix_order - lowest_pair_index + 1
@@ -179,7 +181,7 @@ contains
             return
         end if
 
-        ! Return Ritz vectors, eigenvalues, eigenvalue changes and residual norms in contiguous blocks.
+        ! After the Ritz vectors, pack energies in original coordinates, then changes and residual norms.
         if (solve_high_end) call dscal (extreme_pair_count, -1.0_real64, real_workspace(ritz_values_start), 1)
         call dcopy (extreme_pair_count, real_workspace(ritz_values_start), 1, &
             real_workspace(basis_start+matrix_order*extreme_pair_count), 1)

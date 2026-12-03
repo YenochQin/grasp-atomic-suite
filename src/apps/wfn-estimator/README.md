@@ -22,14 +22,12 @@ Thomas–Fermi 估计警告输出到标准错误。选择非默认设置时，�
 
 ## 逐文件计算与数据流程
 
-以 Suite `72eaa7b0` 为基线，按当前工作树中的应用源码和 CMake 清单核对。
-
 ### 流程与输入
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`configure_debug_output.f90`](../wfn-estimator/configure_debug_output.f90) | 读取轨道估算和积分的诊断位，按需打开调试输出，供径向势、网格和轨道检查使用。 |
-| [`read_calculation_options.f90`](../wfn-estimator/read_calculation_options.f90) | 读取 `nucleus.nml` 与可选网格参数，设置计算精度和光速，依次初始化径向网格、差分／求积权重和核 Coulomb 势。 |
+| [`read_calculation_options.f90`](../wfn-estimator/read_calculation_options.f90) | 读取 `nucleus.nml` 并设置默认光速和径向网格。点核默认至多使用 220 点，有限核默认使用全部网格容量。根据最终网格步长设置数值容差，再初始化网格、差分和求积权重及核 Coulomb 势。 |
 | [`wfn_estimator_input.f90`](../wfn-estimator/wfn_estimator_input.f90) | 解析 `--header` 或状态对应的默认路径，通过 header-only 接口读取轨道表、闭核数和电子数。由 `n,κ` 生成轨道量子数及标签，安装到共享轨道数组。 |
 | [`wfn_estimator_main.f90`](../wfn-estimator/wfn_estimator_main.f90) | 解析状态和头文件，读取轨道元数据及总电子数并初始化屏蔽常数。读取核和网格设置，按轨道生成初猜，最后同 κ 正交化并写径向记录。 |
 
@@ -39,7 +37,7 @@ Thomas–Fermi 估计警告输出到标准错误。选择非默认设置时，�
 | --- | --- |
 | [`build_thomas_fermi_potential.f90`](../wfn-estimator/build_thomas_fermi_potential.f90) | 置剩余电荷 $Z_r=Z-(N_e-1)$，以 $\sqrt[3]{N_e-1}/0.8853$ 缩放半径。用有理函数 $s(r)$ 插值屏蔽振幅，计算 $-rV_{TF}=Z_r+[-rV_{nuc}-Z_r]s^2$。 |
 | [`estimate_from_saved_orbitals.f90`](../wfn-estimator/estimate_from_saved_orbitals.f90) | 逐记录读取已保存的 GRASP 径向波函数，按 $(n,\kappa)$ 匹配待初始化轨道。在目标网格插值大、小分量并保存能量参数和来源标记。 |
-| [`estimate_hydrogenic_orbitals.f90`](../wfn-estimator/estimate_hydrogenic_orbitals.f90) | 用核电荷减去屏蔽或用菜单指定的有效电荷构造 Coulomb 场，调用解析 Dirac–Coulomb 轨道例程，保存径向分量、能量和有效范围。 |
+| [`estimate_hydrogenic_orbitals.f90`](../wfn-estimator/estimate_hydrogenic_orbitals.f90) | 用核电荷减去各轨道的屏蔽常数。方法 4 再对所选轨道统一叠加用户输入的电荷偏移。解析 Dirac–Coulomb 轨道例程返回径向分量、能量和有效范围。 |
 | [`estimate_thomas_fermi_orbitals.f90`](../wfn-estimator/estimate_thomas_fermi_orbitals.f90) | 逐一挑出请求 Thomas–Fermi 初猜的轨道，调用齐次径向求解器，保存成功得到的径向分量及来源。 |
 | [`generate_initial_radial_wavefunctions.f90`](../wfn-estimator/generate_initial_radial_wavefunctions.f90) | 初始化轨道占用标记与来源，建立 Thomas–Fermi 势，按菜单选择分批导入或生成轨道。非默认模式在询问是否重估之前显示当前初猜。 |
 | [`integrate_homogeneous_radial_segment.f90`](../wfn-estimator/integrate_homogeneous_radial_segment.f90) | 按输入的起止下标和方向推进齐次 Dirac 大、小分量。用相邻点系数构造差分递推，重缩放中间解以控制振幅，返回积分段的径向分量。 |

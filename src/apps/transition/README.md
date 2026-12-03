@@ -33,8 +33,6 @@
 
 ## 逐文件计算与数据流程
 
-以 Suite `72eaa7b0` 为基线，按当前工作树中的应用源码和 CMake 清单核对。
-
 ### 流程与输入
 
 | 源文件 | 计算或数据处理步骤 |
@@ -50,7 +48,7 @@
 | [`calculation_state_files.f90`](../../lib/core/calculation_state_files.f90) | 读取初态与末态状态名，按顺序交给文件加载和跨态输出路径解析。 |
 | [`read_transition_mixing_coefficients.f90`](../../lib/transition_common/read_transition_mixing_coefficients.f90) | 读取已定位的初、末态混合块，分别提取各级编号、对称性、平均能量、本征值和 CSF 向量。 |
 | [`read_transition_options.f90`](../../lib/transition_serial/read_transition_options.f90) | 设置核和径向网格，选择电／磁多极，装入两态双正交轨道并检查跨态径向重叠。 |
-| [`rtransition_main.f90`](../transition/rtransition_main.f90) | 载入初末态名，合并描述符基组并建立径向及多极设置。读双正交轨道和混合块后进入振幅收缩，写跃迁 CSV。 |
+| [`rtransition_main.f90`](../transition/rtransition_main.f90) | 调用共享串行驱动，选择常规的 18 列跃迁 CSV。 |
 
 ### 矩阵与角向系数
 

@@ -42,7 +42,7 @@ contains
         energy_over_speed_of_light_squared = energy_over_speed_of_light/speed_of_light_au
         tail_decay_constant = sqrt((-orbital_energy_relative_to_rest*(2.0_real64 + energy_over_speed_of_light_squared)))
         kappa = dble(orbital_kappa(orbital_index))
-        ! Choose the inward starting point beyond the matching radius, leaving four outer samples.
+        ! Search beyond the matching radius for the decay threshold and reserve four outer samples for the inward stencil.
         radial_index = matching_grid_index
         outermost_inward_start_index = radial_point_count - 4
         matching_radius = radial_grid(matching_grid_index)
@@ -58,7 +58,7 @@ contains
             end if
             exit
         end do
-        ! Scale the exponential factor to one at the inward starting point.
+        ! Normalize the exponential factor to one at the start of the inward segment.
         tail_exponential_offset = tail_decay_constant*radial_grid(inward_start_grid_index)
         first_zeroed_tail_index = radial_point_count + 1
         do radial_index = inward_start_grid_index, radial_point_count

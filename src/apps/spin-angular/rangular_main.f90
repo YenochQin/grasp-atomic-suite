@@ -1,18 +1,4 @@
 ! Generate sparse Hamiltonian structure and angular coefficients for serial MCDHF runs.
-
-! Program for generating the energy expression for H(DC). This
-! program is a derivative of GRASP2 (F. A. Parpia, I. P. Grant,
-! and C. F. Fischer, 1990).
-!
-! GRASP92 Version
-! F. A. Parpia, C. F. Fischer, and I. P. Grant
-! Written by Farid A. Parpia. Last revision: 11 Dec 1992
-! MPI version by Xinghong He. Last revision: 29 Jun 1998
-! Updated by Charlotte F. Fischer
-!
-! Modified by Gediminas Gaigalas: Feb 2017
-!                             1) for new spin-angular integration,
-!                             2) for sorting in the memory.
 program rangular_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
@@ -53,7 +39,7 @@ program rangular_main
     ! Procedure interfaces
     use compute_mcp_angular_coefficients_interface, only: compute_spin_angular_coefficients
     implicit none (type, external)
-    integer, parameter :: maximum_input_symmetry_blocks = 50   !-----------------------------------------------
+    integer, parameter :: maximum_input_symmetry_blocks = 50
     integer(int64) :: start_clock_count
     integer :: core_subshell_count, symmetry_block_index
     logical ::  debug_output_enabled, is_restart, use_full_interaction
@@ -94,12 +80,12 @@ program rangular_main
         end if
     end if
     ! Read the descriptor header and initialize the output channels for the angular coefficients.
-    ! delete chkplt
     call configure_debug_output (debug_output_enabled, calculation_files%angular_debug)
     call initialize_machine_constants
     stage_start_count = stage_clock()
     call load_angular_header(input_options, core_subshell_count, maximum_input_symmetry_blocks, block_labels)
     call record_stage("input_header", 0, stage_start_count, int(csf_count,int64), storage=input_format_name)
+    ! Start a new generation. LBL input can supply verified columns within each block.
     is_restart = .false.
     stage_start_count = stage_clock()
     call open_mcp_outputs (mpi_rank, mpi_process_count, core_subshell_count, block_labels, spin_angular_prefix)
@@ -108,12 +94,11 @@ program rangular_main
     call record_stage("setup_including_interaction_input", 0, stage_start_count)
     ! Generate and sort the angular contributions one symmetry block at a time.
     do symmetry_block_index = 1, symmetry_block_count
-        csf_count = csf_counts_by_block(symmetry_block_index)                        ! This ncf goes to common
+        csf_count = csf_counts_by_block(symmetry_block_index)
         if (mpi_rank == 0) then
             write (output_unit, *)
             write (output_unit, *) "Block ", symmetry_block_index, ",  ncf = ", csf_count
         end if
-        ! Load the current descriptor block before computing its angular coefficients.
         stage_start_count = stage_clock()
         allocate(csf_subshell_occupations(max_orbitals, csf_count))
         allocate(csf_subshell_quantum_codes(max_orbitals,3,csf_count))
@@ -122,9 +107,8 @@ program rangular_main
         stage_start_count = stage_clock()
         call load_angular_block(input_options, core_subshell_count, symmetry_block_index)
         call record_stage("csf_load", symmetry_block_index, stage_start_count, int(csf_count,int64), storage=input_format_name)
-        ! Open the temporary spin-angular channels for this symmetry block.
+        ! Open the structure scratch channel. Coefficient channels open only when buffers spill.
         call open_temporary_mcp_channels (symmetry_block_index, 30, calculation_files%temporary)
-        ! Generate this symmetry block’s spin-angular data.
         call open_lbl_block(input_options%lbl_directory, input_options%descriptors%basis_id, symmetry_block_index, &
             csf_count, lbl_prefix)
         call compute_spin_angular_coefficients (symmetry_block_index, is_restart, mpi_rank, mpi_process_count, &
@@ -136,10 +120,9 @@ program rangular_main
     call close_angular_input(input_options)
     call record_stage("program_total_including_interaction_input", 0, program_start_count)
     call close_stage_profile()
-    if (summary_output_unit /= -1) close(summary_output_unit)                                  ! Summary file
-    close(angular_log_unit)                                  ! rangular.log
-    if (debug_output_enabled .and. angular_debug_unit /= -1) close(angular_debug_unit)                       ! Debug file
-    ! Report elapsed time.
+    if (summary_output_unit /= -1) close(summary_output_unit)
+    close(angular_log_unit)
+    if (debug_output_enabled .and. angular_debug_unit /= -1) close(angular_debug_unit)
     call finish_run_timer (start_clock_count, "RANGULAR")
     stop
 end program rangular_main

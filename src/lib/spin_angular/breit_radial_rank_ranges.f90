@@ -1,4 +1,4 @@
-! Classify Breit orbital pairings and find their admissible radial ranks.
+! Find Breit radial-order ranges and classify the direct and exchange coincidences.
 module breit_radial_rank_ranges
     implicit none (type, external)
 
@@ -25,8 +25,8 @@ contains
         integer :: relative_kappa_sign_1, relative_kappa_sign_2, second_direct_lower_nu, second_direct_upper_nu, &
             second_exchange_lower_nu, second_exchange_upper_nu
 
-        ! Direct terms pair orbitals (1,3) and (2,4). Exchange terms pair (1,4) and (2,3).
-        ! The allowed orders are first_nu + 2*(i-1), where i runs through the returned count.
+        ! Direct pairing is (1,3),(2,4). Exchange pairing is (1,4),(2,3).
+        ! A valid range lists first_nu + 2*(i-1) for i = 1..count. A type of -1 skips the pairing.
         direct_nu_count = 0
         exchange_nu_count = 0
         relative_kappa_sign_1 = 1
@@ -51,6 +51,7 @@ contains
             first_direct_nu = max(first_direct_nu,second_direct_lower_nu)
             direct_nu_count = min(direct_nu_count,second_direct_upper_nu)
             direct_nu_count = (direct_nu_count - first_direct_nu)/2 + 1
+            ! Cases 1, 2 and 3 have zero, one and two coincident direct pairs, respectively.
             direct_integral_type = 1
             if (integral_orbitals(1)==integral_orbitals(3) .and. integral_orbitals(2)/=integral_orbitals(4) .or. &
                 integral_orbitals(1)/=integral_orbitals(3) .and. integral_orbitals(2)==integral_orbitals(&
@@ -85,6 +86,8 @@ contains
         first_exchange_nu = max(first_exchange_nu,second_exchange_lower_nu)
         exchange_nu_count = min(exchange_nu_count,second_exchange_upper_nu)
         exchange_nu_count = (exchange_nu_count - first_exchange_nu)/2 + 1
+        ! In the exchange path a single coincidence uses case 2. Identical bra and ket
+        ! pairs in the original order use case 4, before the kernel swaps the ket labels.
         exchange_integral_type = 1
         if (integral_orbitals(1)==integral_orbitals(4) .and. integral_orbitals(2)/=integral_orbitals(3) .or. &
             integral_orbitals(1)/=integral_orbitals(4) .and. integral_orbitals(2)==integral_orbitals(3)&

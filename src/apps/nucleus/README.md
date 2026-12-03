@@ -19,7 +19,8 @@ nucleus
 | `nuclear_magnetic_dipole_moment` | 核磁偶极矩，单位为核磁子 |
 | `nuclear_electric_quadrupole_moment` | 核电四极矩，单位 `b` |
 
-有限核使用调用者提供的 `a`、`c` 和核质量。选择点核时，程序跳过两个 Fermi 参数并写入 `0`。
+质量数 `A > 0` 时，程序要求输入正的 `a` 和 `c`。选择点核时，程序跳过这两个提示并写入 `0`。
+两种核模型都单独读取核质量。核质量填 `0` 选择静止核。
 文件由名为 `&isodata` 的 Fortran NAMELIST 组成，字段可换序，名称大小写等价，点核可省略
 两个 Fermi 参数。其余字段须显式给出。完整示例见 [Suite 样例](../../../data/nucleus.nml)。
 

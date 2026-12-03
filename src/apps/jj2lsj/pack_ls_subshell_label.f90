@@ -7,17 +7,7 @@ module pack_ls_subshell_label_interface
     public :: pack_ls_subshell_label
 contains
 
-    ! Subroutine written by Bin LIU
-    !
-    !    Rules for encoding
-    !    1. All blanks deleted
-    !    2. If Qi=1, omit Qi
-    !    3. If Qi=1 or Qi>=4l+1, omit ALFAi
-    !    4. If i=1 or (Qi=4l+2 and i<>m), insert '.'; else _BETAi.
-    !
-    ! Modified by G. Gaigalas,. May 2011
-    !
-    ! ...Switches:
+    ! Combine occupied shell labels, their optional occupations and the coupling terms.
     subroutine pack_ls_subshell_label(subshell_count, subshell_labels, subshell_occupations, coupling_labels, packed_label)
         !  Procedure interfaces
         use orbital_letter_to_l_interface, only: orbital_letter_to_l
@@ -34,18 +24,13 @@ contains
         integer          :: l, previous_q
         character(len=1) :: ch1
         character(len=3) :: ch3
-        ! FULL   :  4l+2
-        ! CONST  :   constant for converting lowercase to uppercase
-        ! CH*    :  temporary variables
         const = ichar("a") - ichar("A")
         packed_label = " "
         j = 1
         icore = 0
         full = 0; n = 0; full1 = 0; n1 = 0
-        ! -----  begin to encode  -----
         do i = 1, subshell_count
-            ! Fortran does not guarantee short-circuit evaluation of .AND.;
-            ! never reference Q(0), even when a condition starts with I /= 1.
+            ! Access the previous occupation only when a previous subshell exists.
             previous_q = 0
             if (i > 1) previous_q = subshell_occupations(i-1)
             if (subshell_occupations(i) == 0) cycle
@@ -63,13 +48,11 @@ contains
             if(i /= 1) n1 = n
             l = orbital_letter_to_l(ch1)
             full = 4*l + 2
-            ! -----  convert Qi into character  -----
             j = j + k
             n = subshell_occupations(i)
             if (n > 14) stop "Too many electrons"
             if(i /= 1 .and. full1 /= n1) icore = icore + full1 - n1
-            ! -----  If Qi<>1, add Qi
-            !          If Qi<4l+1, add TERMi for the shell -----
+            ! Omit an occupation of one and add term labels where the occupation requires them.
             if (n /= 1) then
                 packed_label(j:j) = "("
                 j = j + 1
@@ -418,8 +401,7 @@ contains
                     end if
                 end if
             end if
-            ! -----  If i=1 or Qi=4l+2 and i<>m,
-            !          insert '.'; else _RESULTANTi.  -----
+            ! Append the intermediate resultant or a separator for the next shell.
             if(i/=1 .and. previous_q==full1 .and. n==1 .and. subshell_count/=i .and.      &
                 icore<2) then
                 continue
@@ -442,9 +424,6 @@ contains
             packed_label(j:j) = "."
             j = j + 1
         end do
-        ! >>>>>    Because of a compiler error on the SUN, the following is
-        !          needed to have the string printed correctly.
-        !          STR = STR(1:J)
         return
     end subroutine pack_ls_subshell_label
 end module pack_ls_subshell_label_interface

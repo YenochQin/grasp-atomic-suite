@@ -19,7 +19,7 @@ module array_memory_management
     end interface
 
     ! Procedure interfaces
-    ! Resizing preserves the overlapping elements of an associated target.
+    ! Resizing copies the overlapping elements to a new target and rebinds the pointer.
     interface ralloc
         module procedure ralloc_0i, ralloc_1i, ralloc_2i, ralloc_3i, &
             ralloc_1r, ralloc_2r,                       &

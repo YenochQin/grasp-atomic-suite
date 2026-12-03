@@ -1,4 +1,4 @@
-! Re-exports the central capacities and orbital packing radix.
+! Re-exports the shared capacities and orbital and CSF encoding constants from cal_constants.
 module grasp_parameters
 
     ! Module dependencies

@@ -1,9 +1,8 @@
 //! Private file-integrity and locking operations for the Suite Fortran applications.
 //!
-//! The Fortran C ABI passes paths and outputs as raw pointers and transfers file
-//! ownership as a POSIX descriptor. Unsafe operations are needed to translate
-//! those ABI values to Rust borrows and an owned file. Rust's safe I/O and
-//! locking APIs perform the file operations.
+//! Callers retain all path and output buffers. Digest calls return 0 on success
+//! or 1 on failure. A successful lock call transfers one owned POSIX descriptor
+//! to the caller, which returns it to the unlock call.
 
 use sha2::{Digest, Sha256};
 use std::ffi::{CStr, OsStr, c_char};
@@ -39,7 +38,7 @@ unsafe extern "C" fn grasp_file_sha256(path: *const c_char, digest: *mut u8) -> 
 
 const RCI_SIGNATURE: &[u8] = b"ci-restart";
 
-/// Hash a ci-restart header, clearing only the run ID for cross-run physics comparisons.
+/// Hash the complete ci-restart file with the header's run ID zeroed for cross-run comparisons.
 fn rci_header_digest(mut file: File) -> io::Result<String> {
     // GNU little-endian sequential records: marker, payload, marker.
     let marker = (RCI_SIGNATURE.len() as u32).to_le_bytes();
@@ -79,9 +78,9 @@ unsafe extern "C" fn grasp_rci_header_sha256(path: *const c_char, digest: *mut u
     0
 }
 
-/// Hash the common header and the round-robin rows of an indexed block. The root
-/// authenticates the whole file in the same pass that produces each owner's digest.
-/// Workers read only their own rows, including when using a node-local replica.
+/// Compute per-owner digests from the header digest followed by each owner's
+/// round-robin rows. The root also hashes the original file bytes in the same pass.
+/// A worker reads the common header and its own rows, including on a node-local replica.
 fn hash_block_rows(
     file: &mut File,
     header_bytes: u64,
@@ -147,12 +146,14 @@ fn hash_block_rows(
     Ok(owner.is_none().then(|| format!("{:x}", whole.finalize())))
 }
 
-/// Compute all owner digests and the whole-file checksum for owner -1, or just one owner's digest.
+/// For `owner == -1`, write one binary SHA-256 per owner and the whole-file hex digest.
+/// For a specific owner, write only its binary digest.
 ///
 /// # Safety
 /// `path` is a live C string. `offsets` holds `rows + 1` readable i64 values.
-/// `digests` has 32 writable bytes per requested owner and `whole` has 64 writable bytes.
-/// The buffers are disjoint and remain valid throughout the call.
+/// `digests` has 32 writable bytes per requested owner. `whole` has 64 writable bytes
+/// for `owner == -1`. In single-owner mode `whole` is unused and may be null.
+/// The buffers used by the call are disjoint and remain valid throughout it.
 #[unsafe(no_mangle)]
 unsafe extern "C" fn grasp_hash_block_rows(
     path: *const c_char,
@@ -168,7 +169,7 @@ unsafe extern "C" fn grasp_hash_block_rows(
     if header < 0 || rows < 0 || entry_bytes <= 0 || owners <= 0 || owner < -1 || owner >= owners {
         return 1;
     }
-    // SAFETY: All slice lengths follow the buffer contract checked above.
+    // SAFETY: The caller provides the path and buffers described by the checked counts.
     let path = OsStr::from_bytes(unsafe { CStr::from_ptr(path) }.to_bytes());
     let offsets = unsafe { std::slice::from_raw_parts(offsets, rows as usize + 1) };
     let count = if owner == -1 { owners as usize } else { 1 };

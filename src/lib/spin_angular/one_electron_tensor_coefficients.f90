@@ -38,7 +38,7 @@ contains
             two_bra_j_plus_one,two_ket_j_plus_one,orbital_difference,peel_coupling_count,subshell_occupation
         real(real64) :: angular_coefficient
 
-        ! A zero bra orbital index signals that no coefficient channel has been identified.
+        ! Zero bra index signals rejection. A zero operator parity requests no parity filter.
         bra_orbital_index = 0
         two_rank_plus_one = tensor_rank+tensor_rank+1
         if(satisfies_angular_triangle(csf_total_j_code(bra_csf_index),csf_total_j_code(ket_csf_index),two_rank_plus_one)==0)return

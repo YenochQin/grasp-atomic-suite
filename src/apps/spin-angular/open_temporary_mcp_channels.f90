@@ -6,9 +6,6 @@ module open_temporary_mcp_channels_interface
     public :: open_temporary_mcp_channels
 contains
 
-    ! Modified by Gediminas Gaigalas: Feb 2017
-    !                             1) for new spin-angular integration,
-    !                             2) for sorting in the memory.
     subroutine open_temporary_mcp_channels(symmetry_block_index, mcp_channel_index, temporary_file_prefix)
         ! Module dependencies
         use mcp_generation_options, only: mcp_temporary_units
@@ -25,7 +22,7 @@ contains
         ! Local declarations
         integer   :: text_length, open_status, prefix_length
         character :: channel_number_text*2
-        ! All files  filehead.XX  are UNFORMATTED;
+        ! Scratch files use sequential unformatted records, starting with the block identifier.
         prefix_length = len_trim(temporary_file_prefix)
         call format_integer (mcp_channel_index, channel_number_text, text_length)
         call open_calculation_file (mcp_temporary_units(mcp_channel_index), temporary_file_prefix(1:prefix_length)// &

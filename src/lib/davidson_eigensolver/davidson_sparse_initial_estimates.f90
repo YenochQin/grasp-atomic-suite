@@ -5,11 +5,13 @@ module davidson_sparse_initial_estimates
     private
     public :: estimate_davidson_sparse_eigenpairs
 contains
+    ! Extract at most the first 1000 basis functions from the requested symmetry block.
+    ! Storage is grouped by full-space column, with increasing lower-triangle row indices
+    ! from the same block. column_end_offsets(0) is zero and each following entry is inclusive.
     subroutine estimate_davidson_sparse_eigenpairs(full_matrix_order, block_order, initial_vector_count, stored_matrix_values, &
         column_end_offsets, stored_row_indices, initial_estimates, csf_block_indices, target_block)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
-        ! Diagonalize a leading principal submatrix of the requested sparse symmetry block for initial guesses.
         use, intrinsic :: iso_fortran_env, only: real64
         use real_vector_initialization, only: initialize_real_vector
         use blas_lapack_interfaces, only: dcopy, dspevx
@@ -59,7 +61,7 @@ contains
         allocate (block_to_full_index(estimate_matrix_order),stat=status_code)
         if (status_code/=0) call mem_fail(6,estimate_matrix_order,"iniest::jsh",status_code)
 
-        ! Extract the block columns in lower packed storage and retain the full-space index map.
+        ! Convert the sparse columns to LAPACK lower packed storage and save the full-space index map.
         block_column = 0
 
         do column_index = 1, full_matrix_order
@@ -80,6 +82,7 @@ contains
                 if (stored_row_indices(storage_index) - row_index_shift > estimate_matrix_order) exit
             end do
         end do
+        ! Request the lowest initial_vector_count roots of the packed estimate matrix.
         call dspevx ("Vectors also", "In a range", "Lower triangular", estimate_matrix_order, &
             packed_estimate_matrix, -1.0_real64, -1.0_real64, 1, initial_vector_count, 0.0_real64, &
             computed_pair_count, initial_eigenvalues, initial_block_vectors, estimate_matrix_order, &

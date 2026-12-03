@@ -150,7 +150,7 @@ contains
             orbital_phase_sum=bra_shell_codes_1(5)*bra_shell_codes_1(4)+bra_shell_codes_2(5)*bra_shell_codes_2(4)- &
                 ket_shell_codes_1(5)*ket_shell_codes_1(4)-ket_shell_codes_2(5)*ket_shell_codes_2(4)
 
-            ! Apply the orbital-order phase from the occupations and orbital l on each side.
+            ! The Coulomb orbital-order sign flips when sum(l*(N_bra-N_ket)) is not a multiple of four.
             if((orbital_phase_sum/4)*4 /= orbital_phase_sum)subshell_order_sign=-subshell_order_sign
             if (interaction_type == 1) then
                 angular_coefficient=coulomb_angular_factor*angular_sum*dble(subshell_order_sign)

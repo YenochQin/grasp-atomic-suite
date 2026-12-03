@@ -7,8 +7,6 @@ module load_initial_transition_basis_interface
     public :: load_initial_transition_basis
 contains
 
-    ! Translated by Charlotte Froese Fischer
-    !                        Gediminas Gaigalas  10/05/17
     subroutine load_initial_transition_basis (initial_core_subshell_count,state_name)
         ! Module dependencies
         use csf_descriptor_reader, only: loaded_csf_basis_id
@@ -36,7 +34,7 @@ contains
 
         ! Local declarations
         integer :: i, j, io_status, core_subshell_count
-        ! Check the first record of the file; if not as expected, try again
+        ! Load the initial V3 descriptor pair before loading the final state.
         call load_csf_basis_mpi(trim(state_name),core_subshell_count)
         io_status=0
         if (io_status /= 0) error stop "Transition descriptor load failed"
@@ -46,7 +44,7 @@ contains
         initial_cumulative_csf_counts(:transition_block_count)=cumulative_csf_counts(:transition_block_count)
         ! Keep the closed-core count from the descriptor basis.
         initial_core_subshell_count = core_subshell_count
-        ! Copy data to reference arrays
+        ! Save the initial CSFs and metadata before the final basis replaces the working arrays.
         left_electron_count = electron_count
         initial_electron_count = electron_count
         left_csf_count = csf_count
@@ -76,7 +74,7 @@ contains
             left_kappa(i) = orbital_kappa(i)
             left_orbital_labels(i) = orbital_symmetry_labels(i)
         end do
-        ! Deallocate storage so that LODCSL can restart correctly
+        ! Release the working CSF arrays before loading the final basis.
         deallocate(csf_subshell_occupations)
         deallocate(csf_subshell_quantum_codes)
         deallocate(csf_angular_codes)
