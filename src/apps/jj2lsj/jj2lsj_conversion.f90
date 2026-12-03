@@ -2146,9 +2146,9 @@ contains
                 call enumerate_ls_subshell_terms(csf_set_ls%shell(shell_number)%l, q(i), &
                                                 subshell_terms, subshell_term_count)
                 if (count(subshell_terms(:subshell_term_count)%subshell_two_l == &
-                          csf_set_ls%csf(csf_index)%shell_two_l(shell_number) .and. &
-                          subshell_terms(:subshell_term_count)%subshell_two_s == &
-                          csf_set_ls%csf(csf_index)%shell_two_s(shell_number)) == 1) couple(i)(3:3) = " "
+                    csf_set_ls%csf(csf_index)%shell_two_l(shell_number) .and. &
+                    subshell_terms(:subshell_term_count)%subshell_two_s == &
+                    csf_set_ls%csf(csf_index)%shell_two_s(shell_number)) == 1) couple(i)(3:3) = " "
             end if
             elc(i)(1:3) = string_nl(i)(1:3)
         end do
