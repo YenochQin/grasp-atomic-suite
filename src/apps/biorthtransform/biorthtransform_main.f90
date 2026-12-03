@@ -56,6 +56,7 @@ program biorthtransform_main
     use prepare_biorthogonal_mcp_interface, only: prepare_biorthogonal_mcp
 
     ! Module dependencies
+    use program_banners, only: biorthtransform_banner
     use run_timer, only: begin_run_timer, finish_run_timer
     implicit none (type, external)
     integer, parameter :: orbital_transformation_workspace_size = 10000000
@@ -74,7 +75,7 @@ program biorthtransform_main
     type(biorthogonal_pair) :: pair
     character(64) :: basis_ids(2)
 
-    call begin_run_timer (start_clock_count, "BIORTHTRANSFORM")
+    call begin_run_timer (start_clock_count, "BIORTHTRANSFORM", banner=biorthtransform_banner)
     isotope_file_path = "isodata"
     ! Debug flags
     global_trace_level = 0

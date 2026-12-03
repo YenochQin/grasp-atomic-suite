@@ -4,12 +4,13 @@ module run_timer
     implicit none (type, external)
 
     private
-    public :: begin_run_timer, finish_run_timer
+    public :: begin_run_timer, finish_run_timer, write_program_banner
 contains
-    subroutine begin_run_timer (start_clock_count, program_name, log_unit)
+    subroutine begin_run_timer (start_clock_count, program_name, log_unit, banner)
         integer(int64), intent(out) :: start_clock_count
         character(len=*), intent(in) :: program_name
         integer, optional, intent(in) :: log_unit
+        character(len=*), optional, intent(in) :: banner(:)
 
         integer :: unit
 
@@ -17,9 +18,24 @@ contains
         unit = output_unit
         if (present(log_unit)) unit = log_unit
         write (unit, *)
-        write (unit, "(a)") trim(program_name)
+        if (present(banner)) then
+            call write_program_banner (unit, banner)
+        else
+            write (unit, "(a)") trim(program_name)
+        end if
         call write_timestamp (unit, "Date and Time:")
     end subroutine begin_run_timer
+
+    subroutine write_program_banner (unit, banner)
+        integer, intent(in) :: unit
+        character(len=*), intent(in) :: banner(:)
+        integer :: row_index
+
+        do row_index = 1, size(banner)
+            write (unit, "(a)") trim(banner(row_index))
+        end do
+        write (unit, "(a)") ""
+    end subroutine write_program_banner
 
     subroutine finish_run_timer (start_clock_count, program_name, log_unit)
         integer(int64), intent(in) :: start_clock_count

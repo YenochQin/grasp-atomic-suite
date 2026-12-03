@@ -17,11 +17,12 @@ program jj2lsj_main
     use jj2lsj_conversion, only: run_ls_coupling_conversion
     use log_factorial_table, only: initialize_log_factorial_table
     use isotope_data_input, only: read_isotope_data
+    use program_banners, only: jj2lsj_banner
     use run_timer, only: begin_run_timer, finish_run_timer
     use physical_constants, only: initialize_physical_constants
     implicit none (type, external)
     integer(int64) :: start_clock_count
-    call begin_run_timer (start_clock_count, "jj2lsj_omp")
+    call begin_run_timer (start_clock_count, "jj2lsj_omp", banner=jj2lsj_banner)
     call profile_start()
     print *, " "
     print *, "jj2lsj_omp: Transformation of ASFs from a jj-coupled CSF basis"

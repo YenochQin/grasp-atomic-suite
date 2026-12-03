@@ -55,6 +55,7 @@ program rci_mpi_main
     use tabulate_slater_integrals_mpi_interface, only: tabulate_slater_integrals_mpi
 
     ! Module dependencies
+    use program_banners, only: ci_solver_banner
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
     implicit none (type, external)
@@ -75,7 +76,7 @@ program rci_mpi_main
     call parse_matrix_reuse_options()
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count,       &
-        startup_directory, permanent_directory, scratch_directory, "RCI_MPI")
+        startup_directory, permanent_directory, scratch_directory, "RCI_MPI", banner=ci_solver_banner)
     call resolve_matrix_reuse_directory(startup_directory)
     call set_breit_abort_handler(abort_input_mpi)
 

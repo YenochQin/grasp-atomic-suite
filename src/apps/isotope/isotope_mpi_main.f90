@@ -35,6 +35,7 @@ program isotope_mpi_main
 
     ! Module dependencies
     use mpi_utilities, only: finish_mpi_application
+    use program_banners, only: isotope_shift_banner
     use mpi_utilities, only: start_mpi_application
     use mpi_io_errors, only: abort_input_mpi
     implicit none (type, external)
@@ -46,7 +47,7 @@ program isotope_mpi_main
     call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
         "ISOTOPE_MPI", "This is the MPI RIS program", &
         "isodata, descriptor Parquet/header, name.mix/name.cimix, name.wfn", &
-        "name.mcdhf.isotope-shift or name.ci.isotope-shift", .true.)
+        "name.mcdhf.isotope-shift or name.ci.isotope-shift", .true., banner=isotope_shift_banner)
 
     name = " "
     mixing_file_kind = 1

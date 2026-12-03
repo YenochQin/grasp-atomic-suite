@@ -4,6 +4,7 @@ program gj
     use, intrinsic :: iso_fortran_env, only: int64, real64
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
+    use program_banners, only: g_factor_banner
     use run_timer, only: begin_run_timer, finish_run_timer
     use array_memory_management, only: alloc, dalloc
     use selected_level_indices,          only: active_level_count
@@ -37,7 +38,7 @@ program gj
     character(state_name_length+1) :: state_name
     integer(int64) :: start_clock_count
 
-    call begin_run_timer (start_clock_count, "GJ", log_unit=stderr_unit)
+    call begin_run_timer (start_clock_count, "GJ", log_unit=stderr_unit, banner=g_factor_banner)
     write (stderr_unit, *) "This is the serial Lande-factor program"
     write (stderr_unit, *) "Input files:  isodata, name_desc.parquet, name_header.toml, name.mix/name.cimix, name.wfn"
     write (stderr_unit, *) "Output files: name.gj or name.cigj"

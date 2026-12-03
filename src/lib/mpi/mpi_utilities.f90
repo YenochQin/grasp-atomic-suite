@@ -22,7 +22,7 @@ contains
     ! Start MPI in the caller's working directory and optionally redirect worker output.
     subroutine start_mpi_application (rank, process_count, processor_name, processor_name_length, start_ticks, &
         program_name, description, input_file_description, &
-        output_file_description, quiet_workers)
+        output_file_description, quiet_workers, banner)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: error_unit, int64, output_unit
         use mpi_run_logging, only: report_mpi_rank_values
@@ -37,6 +37,7 @@ contains
         character(len=*), intent(in) :: program_name, description
         character(len=*), intent(in) :: input_file_description, output_file_description
         logical, intent(in) :: quiet_workers
+        character(len=*), optional, intent(in) :: banner(:)
 
         ! Local declarations
         integer :: output_open_status
@@ -44,7 +45,7 @@ contains
 
         call initialize_mpi_runtime (rank, process_count, processor_name, processor_name_length)
         start_ticks = 0_int64
-        if (rank == 0) call begin_run_timer (start_ticks, program_name)
+        if (rank == 0) call begin_run_timer (start_ticks, program_name, banner=banner)
 
         if (rank == 0) then
             write (output_unit, *) trim(description)
@@ -67,7 +68,7 @@ contains
 
     ! Start MPI, report the participating ranks and set up rank-local working directories.
     subroutine initialize_mpi_runtime_with_status (rank, process_count, processor_name, processor_name_length, start_ticks, &
-        startup_directory, serial_io_directory, rank_scratch_root, program_name)
+        startup_directory, serial_io_directory, rank_scratch_root, program_name, banner)
 
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: int64, output_unit
@@ -83,10 +84,11 @@ contains
         character(len=*), intent(out) :: processor_name
         character(len=*), intent(in) :: program_name
         character(len=*), intent(out) :: startup_directory, serial_io_directory, rank_scratch_root
+        character(len=*), optional, intent(in) :: banner(:)
 
         call initialize_mpi_runtime (rank, process_count, processor_name, processor_name_length)
         start_ticks = 0_int64
-        if (rank == 0) call begin_run_timer (start_ticks, program_name)
+        if (rank == 0) call begin_run_timer (start_ticks, program_name, banner=banner)
         call report_mpi_rank_values (rank, process_count, "Participating nodes:", processor_name, as_hosts=.true.)
 
         ! Keep the serial I/O directory for rank 0 and select a scratch root for each rank.

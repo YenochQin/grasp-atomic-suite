@@ -74,8 +74,11 @@ add_library(core STATIC
     slater_radial_integral.f90
     sparse_symmetric_matvec.f90
     radial_origin_solution.f90
+    program_banners.f90
     run_timer.f90
 )
+# Keep the complete UTF-8 artwork rows together, including rows over 132 bytes.
+set_source_files_properties(program_banners.f90 PROPERTIES COMPILE_OPTIONS "-ffree-line-length-none")
 setup_fortran_modules(core)
 target_link_libraries(core PUBLIC csf_descriptor)
 target_link_libraries_Fortran(core PRIVATE grasp_shared)

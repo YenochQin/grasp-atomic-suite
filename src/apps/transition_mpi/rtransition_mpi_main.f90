@@ -30,6 +30,7 @@ program rtransition_mpi_main
     use mpi_state, only: mpi_barrier, mpi_bcast, mpi_comm_world, mpi_error_code, mpi_integer, mpi_process_count, mpi_rank, &
         processor_name, processor_name_length
 
+    use program_banners, only: transition_banner
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
     use isotope_data_input, only: read_isotope_data
@@ -49,7 +50,7 @@ program rtransition_mpi_main
     ! Initialize MPI and set up the I/O and scratch directories.
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count,           &
-        startup_directory, permanent_directory, scratch_directory, "RTRANSITION_MPI")
+        startup_directory, permanent_directory, scratch_directory, "RTRANSITION_MPI", banner=transition_banner)
     print*, scratch_directory , " = tmpdir"
 
 

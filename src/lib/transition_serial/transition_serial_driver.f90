@@ -32,6 +32,7 @@ contains
         use transition_strengths, only: calculate_oscillator_strengths
 
         ! Module dependencies
+        use program_banners, only: transition_banner
         use run_timer, only: begin_run_timer, finish_run_timer
         use biorthogonal_state_files, only: biorthogonal_pair, files_for_biorthogonal_pair, &
             validate_biorthogonal_input, release_biorthogonal_lock
@@ -45,7 +46,7 @@ contains
 
         type(biorthogonal_pair) :: pair
 
-        call begin_run_timer (start_clock_count, "RTRANSITION")
+        call begin_run_timer (start_clock_count, "RTRANSITION", banner=transition_banner)
         isotope_file_path = "isodata"
         write(*,*) "This program computes transition parameters from"
         write(*,*) "transformed wave functions"

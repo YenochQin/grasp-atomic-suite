@@ -49,6 +49,7 @@ program hyperfine_main
     use, intrinsic :: iso_fortran_env, only: int64
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
+    use program_banners, only: hyperfine_banner
     use run_timer, only: begin_run_timer, finish_run_timer
     use calculation_state_files, only: state_name_length, read_state_name
     use yes_no_input, only: read_yes_no
@@ -82,7 +83,7 @@ program hyperfine_main
     character(state_name_length+1) :: name
     integer(int64) :: start_clock_count
 
-    call begin_run_timer (start_clock_count, "HYPERFINE", log_unit=stderr_unit)
+    call begin_run_timer (start_clock_count, "HYPERFINE", log_unit=stderr_unit, banner=hyperfine_banner)
     write (stderr_unit, *) "This is the hyperfine structure program"
     write (stderr_unit, *) "Input files:  isodata, name_desc.parquet, name_header.toml, name.mix/name.cimix, name.wfn"
     write (stderr_unit, *) "Output files: name.(ci)hyperfine, name.(ci)hyperfine.off-diagonal"

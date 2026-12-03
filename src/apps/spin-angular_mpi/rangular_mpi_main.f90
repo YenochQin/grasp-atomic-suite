@@ -50,6 +50,7 @@ program rangular_mpi_main
     use open_temporary_mcp_channels_interface, only: open_temporary_mcp_channels
 
     ! Module dependencies
+    use program_banners, only: spin_angular_banner
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
 
@@ -79,7 +80,7 @@ program rangular_mpi_main
     ! Initialize MPI and set up the I/O and scratch directories.
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count, &
-        startup_directory, permanent_directory, scratch_directory, "RANGULAR_MPI")
+        startup_directory, permanent_directory, scratch_directory, "RANGULAR_MPI", banner=spin_angular_banner)
     write (block_label_text, "(I3.3)") mpi_rank
     if (len(input_options%lbl_directory) > 0) then
         if (input_options%lbl_directory(1:1) /= "/") &

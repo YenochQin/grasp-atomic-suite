@@ -66,6 +66,7 @@ program biorthtransform_mpi_main
     use read_biorthogonal_mcp_interface, only: read_biorthogonal_mcp
 
     ! Module dependencies
+    use program_banners, only: biorthtransform_banner
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
 
@@ -99,7 +100,7 @@ program biorthtransform_mpi_main
 
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count,            &
-        startup_directory, permdir, tmpdir, "BIORTHTRANSFORM_MPI")
+        startup_directory, permdir, tmpdir, "BIORTHTRANSFORM_MPI", banner=biorthtransform_banner)
     write (block_label_text, "(I3.3)") mpi_rank
     print*, tmpdir , " = tmpdir"
 

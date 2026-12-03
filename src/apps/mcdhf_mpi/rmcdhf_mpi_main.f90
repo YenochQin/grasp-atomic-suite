@@ -45,6 +45,7 @@ program rmcdhf_mpi_main
     use run_scf_iterations_mpi_interface, only: run_scf_iterations_mpi
 
     ! Module dependencies
+    use program_banners, only: mcdhf_banner
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
     implicit none (type, external)
@@ -68,7 +69,7 @@ program rmcdhf_mpi_main
     initial_radial_file_path = "  "
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count,       &
-        startup_directory, serial_io_directory, rank_scratch_root, "RMCDHF_MPI")
+        startup_directory, serial_io_directory, rank_scratch_root, "RMCDHF_MPI", banner=mcdhf_banner)
     call read_mcp_options()
     lenperm = len_trim (serial_io_directory)
 

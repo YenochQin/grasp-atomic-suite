@@ -9,6 +9,7 @@ program rwfnestimate_main
     use, intrinsic :: iso_fortran_env, only: int64
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
+    use program_banners, only: wfn_estimator_banner
     use run_timer, only: begin_run_timer, finish_run_timer
     use rwfnestimate_input, only: radial_input_options, parse_radial_options, load_radial_header
     use calculation_state_files, only: check_orbital_output
@@ -42,7 +43,7 @@ program rwfnestimate_main
     type(radial_input_options) :: input_options
 
     call parse_radial_options(input_options)
-    call begin_run_timer (start_clock_count, "RWFNESTIMATE", log_unit=stderr_unit)
+    call begin_run_timer (start_clock_count, "RWFNESTIMATE", log_unit=stderr_unit, banner=wfn_estimator_banner)
     write (stderr_unit, *) "This program estimates radial wave functions"
     write (stderr_unit, *) "for orbitals"
     write (stderr_unit, *) "Input files: isodata, descriptor header TOML, optional rwfn file"

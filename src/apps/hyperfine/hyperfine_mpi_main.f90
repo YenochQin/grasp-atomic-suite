@@ -37,6 +37,7 @@ program hyperfine_mpi_main
     ! Module dependencies
     use mpi_utilities, only: reduce_mpi_real_max_to_root
     use mpi_utilities, only: finish_mpi_application
+    use program_banners, only: hyperfine_banner
     use mpi_utilities, only: start_mpi_application
     implicit none (type, external)
     integer :: input_status, mixing_file_kind, unused_core_subshell_count
@@ -50,7 +51,7 @@ program hyperfine_mpi_main
     call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
         "HYPERFINE_MPI", "This is the MPI hyperfine structure program", &
         "isodata, descriptor Parquet/header, name.mix/name.cimix, name.wfn", &
-        "name.(ci)hyperfine, name.(ci)hyperfine.off-diagonal", .true.)
+        "name.(ci)hyperfine, name.(ci)hyperfine.off-diagonal", .true., banner=hyperfine_banner)
     name = " "
     mixing_file_kind = 1
     nondefault_options_flag = 0

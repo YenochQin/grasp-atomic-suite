@@ -29,6 +29,7 @@ program rangular_main
     use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes, csf_angular_code_count
     use calculation_state_files, only: state_files, state_name_length, files_for_state, read_state_name, read_state_settings
     use calculation_state_files, only: spin_angular_prefix
+    use program_banners, only: spin_angular_banner
     use run_timer, only: begin_run_timer, finish_run_timer
 
     ! Procedure interfaces
@@ -66,7 +67,7 @@ program rangular_main
     character(len=16) :: input_format_name
 
     call parse_angular_options(input_options)
-    call begin_run_timer (start_clock_count, "RANGULAR")
+    call begin_run_timer (start_clock_count, "RANGULAR", banner=spin_angular_banner)
     call read_state_name(state)
     call read_state_settings("Full interaction? (y/n)", yes)
     files = files_for_state(state)

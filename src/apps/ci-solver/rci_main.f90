@@ -48,6 +48,7 @@ program rci_main
     use tabulate_slater_integrals_interface, only: tabulate_slater_integrals
 
     ! Module dependencies
+    use program_banners, only: ci_solver_banner
     use run_timer, only: begin_run_timer, finish_run_timer
     implicit none (type, external)
     integer, parameter :: maximum_input_symmetry_blocks = 50
@@ -63,7 +64,7 @@ program rci_main
     character(len=8) :: block_labels(maximum_input_symmetry_blocks)
 
     call parse_matrix_reuse_options()
-    call begin_run_timer (start_clock_count, "RCI")
+    call begin_run_timer (start_clock_count, "RCI", banner=ci_solver_banner)
     prerun_stage = 0
     mpi_rank = 0
     mpi_process_count = 1

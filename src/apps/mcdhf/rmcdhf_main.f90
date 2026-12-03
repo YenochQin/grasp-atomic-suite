@@ -19,6 +19,7 @@ program rmcdhf_main
     use serial_mpi_context, only: mpi_process_count, mpi_rank
     use calculation_state_files, only: check_orbital_output, spin_angular_input_prefix
     use calculation_state_files, only: state_files, state_name_length, files_for_state, read_state_name, read_state_settings
+    use program_banners, only: mcdhf_banner
     use run_timer, only: begin_run_timer, finish_run_timer
 
     ! Procedure interfaces
@@ -51,7 +52,7 @@ program rmcdhf_main
     character(state_name_length+1) :: state
     logical :: extended_optimal_level, yes
     character :: block_labels(maximum_input_symmetry_blocks)*8
-    call begin_run_timer (start_clock_count, "RMCDHF")
+    call begin_run_timer (start_clock_count, "RMCDHF", banner=mcdhf_banner)
     ! Use a single-process context for the serial kernels.
     mpi_rank = 0
     mpi_process_count = 1

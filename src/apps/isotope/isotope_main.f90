@@ -9,6 +9,7 @@ program isotope_main
     use, intrinsic :: iso_fortran_env, only: int64, real64
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
+    use program_banners, only: isotope_shift_banner
     use run_timer, only: begin_run_timer, finish_run_timer
     use debug_output_settings,         only: matrix_element_screening_cutoff
     use calculation_state_files, only: state_name_length, read_state_name
@@ -43,7 +44,7 @@ program isotope_main
     integer :: mixing_file_kind, unused_core_subshell_count
     integer(int64) :: start_clock_count
 
-    call begin_run_timer (start_clock_count, "isotope_main", log_unit=stderr_unit)
+    call begin_run_timer (start_clock_count, "isotope_main", log_unit=stderr_unit, banner=isotope_shift_banner)
     ! Matrix elements smaller than CUTOFF are not accumulated
     matrix_element_screening_cutoff = 1.0e-10_real64
     write (stderr_unit, *)
