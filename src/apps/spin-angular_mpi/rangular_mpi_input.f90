@@ -38,10 +38,10 @@ contains
         character(len=:), allocatable, intent(out) :: argument_text
 
         ! Local declarations
-        integer :: text_length, argument_status
-        call get_command_argument(argument_index, length=text_length, status=argument_status)
-        if (argument_status /= 0 .or. text_length == 0) error stop "Missing rangular_mpi argument"
-        allocate(character(len=text_length) :: argument_text)
+        integer :: argument_length, argument_status
+        call get_command_argument(argument_index, length=argument_length, status=argument_status)
+        if (argument_status /= 0 .or. argument_length == 0) error stop "Missing rangular_mpi argument"
+        allocate(character(len=argument_length) :: argument_text)
         call get_command_argument(argument_index, value=argument_text, status=argument_status)
         if (argument_status /= 0) error stop "Cannot read rangular_mpi argument"
     end subroutine read_argument_text
@@ -120,7 +120,7 @@ contains
 
         ! Local declarations
         character(len=:), allocatable :: profile_prefix
-        character(len=16) :: rank_label
+        character(len=16) :: rank_suffix
         integer :: prefix_length
         if (len(options%timings_filename) == 0) return
         profile_prefix = options%timings_filename
@@ -128,16 +128,16 @@ contains
         if (prefix_length >= 4) then
             if (profile_prefix(prefix_length-3:) == ".csv") profile_prefix = profile_prefix(:prefix_length-4)
         end if
-        write(rank_label,"(I3.3)") mpi_rank
-        call open_stage_profile(profile_prefix//".rank"//trim(rank_label)//".csv")
+        write(rank_suffix,"(I3.3)") mpi_rank
+        call open_stage_profile(profile_prefix//".rank"//trim(rank_suffix)//".csv")
     end subroutine open_mpi_angular_profile
 
-    subroutine load_mpi_angular_header(options, serial_directory, core_count, maximum_blocks, block_labels)
+    subroutine load_mpi_angular_header(options, permanent_io_directory, core_subshell_count, maximum_symmetry_blocks, block_labels)
         ! Arguments
         type(mpi_angular_input_options), intent(inout) :: options
-        character(len=*), intent(in) :: serial_directory
-        integer, intent(out) :: core_count
-        integer, intent(in) :: maximum_blocks
+        character(len=*), intent(in) :: permanent_io_directory
+        integer, intent(out) :: core_subshell_count
+        integer, intent(in) :: maximum_symmetry_blocks
         character(len=8), intent(out) :: block_labels(:)
 
         ! Local declarations
@@ -145,15 +145,15 @@ contains
         integer :: mpi_status, allocation_status, input_status
         header_path = options%header_filename
         if (mpi_rank == 0 .and. len(header_path) > 0) then
-            if (header_path(1:1) /= "/") header_path = trim(serial_directory)//"/"//header_path
+            if (header_path(1:1) /= "/") header_path = trim(permanent_io_directory)//"/"//header_path
         end if
         input_path = options%input_filename
-        if (mpi_rank == 0 .and. input_path(1:1) /= "/") input_path = trim(serial_directory)//"/"//input_path
+        if (mpi_rank == 0 .and. input_path(1:1) /= "/") input_path = trim(permanent_io_directory)//"/"//input_path
         input_status = 0
         if (mpi_rank == 0) then
-            call open_descriptor_source(options%descriptors,input_path,maximum_blocks,header_path,status=input_status, &
+            call open_descriptor_source(options%descriptors,input_path,maximum_symmetry_blocks,header_path,status=input_status, &
                 spin_angular=.true.)
-            if (input_status == 0) call install_descriptor_header(options%descriptors,core_count,block_labels,input_status)
+            if (input_status == 0) call install_descriptor_header(options%descriptors,core_subshell_count,block_labels,input_status)
         end if
         call require_collective_success(input_status)
         allocation_status = 0
@@ -167,7 +167,7 @@ contains
         call require_collective_success(allocation_status)
         call mpi_bcast(csf_counts_by_block,symmetry_block_count+1,mpi_integer,0,mpi_comm_world,mpi_status)
         call mpi_bcast(block_labels,8*symmetry_block_count,mpi_character,0,mpi_comm_world,mpi_status)
-        call mpi_bcast(core_count,1,mpi_integer,0,mpi_comm_world,mpi_status)
+        call mpi_bcast(core_subshell_count,1,mpi_integer,0,mpi_comm_world,mpi_status)
         call mpi_bcast(electron_count,1,mpi_integer,0,mpi_comm_world,mpi_status)
         call mpi_bcast(orbital_count,1,mpi_integer,0,mpi_comm_world,mpi_status)
         call mpi_bcast(orbital_principal_n,orbital_count,mpi_integer,0,mpi_comm_world,mpi_status)
@@ -177,15 +177,15 @@ contains
         call mpi_bcast(orbital_symmetry_labels,2*orbital_count,mpi_character,0,mpi_comm_world,mpi_status)
     end subroutine load_mpi_angular_header
 
-    subroutine load_mpi_angular_block(options, core_count, block_index)
+    subroutine load_mpi_angular_block(options, core_subshell_count, symmetry_block_index)
         ! Arguments
         type(mpi_angular_input_options), intent(inout) :: options
-        integer, intent(in) :: core_count, block_index
+        integer, intent(in) :: core_subshell_count, symmetry_block_index
 
         ! Local declarations
         integer :: input_status
         input_status = 0
-        if (mpi_rank == 0) call read_descriptor_block(options%descriptors,block_index, &
+        if (mpi_rank == 0) call read_descriptor_block(options%descriptors,symmetry_block_index, &
             csf_subshell_occupations,csf_subshell_quantum_codes,csf_angular_codes,input_status)
         call require_collective_success(input_status)
         call broadcast_descriptor_arrays(csf_subshell_occupations,csf_subshell_quantum_codes,csf_angular_codes)

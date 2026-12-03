@@ -56,36 +56,36 @@ program rangular_main
     integer, parameter :: maximum_input_symmetry_blocks = 50   !-----------------------------------------------
     integer(int64) :: start_clock_count
     integer :: core_subshell_count, symmetry_block_index
-    logical ::  debug, is_restart, yes
+    logical ::  debug_output_enabled, is_restart, use_full_interaction
     character(len=8):: block_labels(maximum_input_symmetry_blocks)
     integer :: mpi_rank,mpi_process_count
     type(angular_input_options) :: input_options
     type(lbl_prefix_block) :: lbl_prefix
-    type(state_files) :: files
-    character(state_name_length+1) :: state
+    type(state_files) :: calculation_files
+    character(state_name_length+1) :: state_name
     integer(int64) :: program_start_count, stage_start_count
     character(len=16) :: input_format_name
 
     call parse_angular_options(input_options)
     call begin_run_timer (start_clock_count, "RANGULAR", banner=spin_angular_banner)
-    call read_state_name(state)
-    call read_state_settings("Full interaction? (y/n)", yes)
-    files = files_for_state(state)
-    if (input_options%input_filename == "") input_options%input_filename = files%descriptors
+    call read_state_name(state_name)
+    call read_state_settings("Full interaction? (y/n)", use_full_interaction)
+    calculation_files = files_for_state(state_name)
+    if (input_options%input_filename == "") input_options%input_filename = calculation_files%descriptors
     input_format_name = "descriptors"
     program_start_count = stage_clock()
     write(*,*) "This program performs angular integration "
     write(*,*) "Input file: ", input_options%input_filename
     write(*,*) "Output files: ", spin_angular_prefix, ".30, ", spin_angular_prefix, ".31, ..."
-    write(*,*) files%angular_log
+    write(*,*) calculation_files%angular_log
     write(*,*)
-    open(newunit=angular_log_unit,file=files%angular_log,status="UNKNOWN")
-    write(angular_log_unit,"(A)") trim(state)
+    open(newunit=angular_log_unit,file=calculation_files%angular_log,status="UNKNOWN")
+    write(angular_log_unit,"(A)") trim(state_name)
     mpi_rank = 0
     mpi_process_count = 1
     ! Record the choice of full or restricted CSF interactions.
     if (mpi_rank == 0) then
-        if (yes) then
+        if (use_full_interaction) then
             nondefault_options_flag = 0
             write(angular_log_unit,"(A)") "y            ! Full interaction"
         else
@@ -95,7 +95,7 @@ program rangular_main
     end if
     ! Read the descriptor header and initialize the output channels for the angular coefficients.
     ! delete chkplt
-    call configure_debug_output (debug, files%angular_debug)
+    call configure_debug_output (debug_output_enabled, calculation_files%angular_debug)
     call initialize_machine_constants
     stage_start_count = stage_clock()
     call load_angular_header(input_options, core_subshell_count, maximum_input_symmetry_blocks, block_labels)
@@ -123,13 +123,13 @@ program rangular_main
         call load_angular_block(input_options, core_subshell_count, symmetry_block_index)
         call record_stage("csf_load", symmetry_block_index, stage_start_count, int(csf_count,int64), storage=input_format_name)
         ! Open the temporary spin-angular channels for this symmetry block.
-        call open_temporary_mcp_channels (symmetry_block_index, 30, files%temporary)
+        call open_temporary_mcp_channels (symmetry_block_index, 30, calculation_files%temporary)
         ! Generate this symmetry block’s spin-angular data.
         call open_lbl_block(input_options%lbl_directory, input_options%descriptors%basis_id, symmetry_block_index, &
             csf_count, lbl_prefix)
         call compute_spin_angular_coefficients (symmetry_block_index, is_restart, mpi_rank, mpi_process_count, &
             spin_angular_prefix, &
-            & files%temporary, lbl_prefix)
+            & calculation_files%temporary, lbl_prefix)
         if (len(input_options%lbl_directory) > 0) call finish_lbl_block(lbl_prefix, symmetry_block_index, mpi_rank)
     end do
     if (input_options%save_lbl) call save_lbl_source(spin_angular_prefix, input_options%descriptors%basis_id, .false.)
@@ -138,7 +138,7 @@ program rangular_main
     call close_stage_profile()
     if (summary_output_unit /= -1) close(summary_output_unit)                                  ! Summary file
     close(angular_log_unit)                                  ! rangular.log
-    if (debug .and. angular_debug_unit /= -1) close(angular_debug_unit)                       ! Debug file
+    if (debug_output_enabled .and. angular_debug_unit /= -1) close(angular_debug_unit)                       ! Debug file
     ! Report elapsed time.
     call finish_run_timer (start_clock_count, "RANGULAR")
     stop

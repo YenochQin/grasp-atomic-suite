@@ -51,13 +51,15 @@ contains
         ! Local declarations
         integer, pointer :: csf_column_indices(:), matrix_element_positions(:), packed_orbital_labels(:), orbital_swap_counts(:)
         real(real64), pointer :: angular_coefficients(:)
-        integer :: text_length, channel_number_text_length, io_status, file_block_index, i, heap_root_index, heap_end_index, &
+        integer :: text_length, channel_number_text_length, io_status, stored_symmetry_block_index, coefficient_index, &
+            & heap_root_index, heap_end_index, &
             & saved_csf_column, &
             & saved_matrix_position, saved_orbital_label, &
-            & saved_swap_count, j,&
-            group_orbital_label, first_group_index, last_group_index, contribution_count, ia, ib, k, id, ic
+            & saved_swap_count, group_coefficient_index,&
+            group_orbital_label, first_group_index, last_group_index, group_contribution_count, orbital_a, orbital_b, &
+                & multipole_rank, orbital_d, orbital_c
         real(real64) :: saved_coefficient
-        character :: number_text*20, mcp_channel_label*3, channel_number_text*2
+        character :: number_text*20, mcp_record_signature*3, channel_number_text*2
         character (len = len (output_file_prefix) + 3):: file_path
         !  : (PLABEL,LABEL(1)), (PNSWAP,NSWAP(1))
         !
@@ -88,9 +90,10 @@ contains
             stop
         end if
 
-        read (mcp_temporary_units(mcp_channel_index)) mcp_channel_label, file_block_index
-        if (symmetry_block_index /= file_block_index) then
-            write (stderr_unit, *) "sort_mcp_coefficients: nb = ", symmetry_block_index, ".NE. mb (=", file_block_index, ")"
+        read (mcp_temporary_units(mcp_channel_index)) mcp_record_signature, stored_symmetry_block_index
+        if (symmetry_block_index /= stored_symmetry_block_index) then
+            write (stderr_unit, *) "sort_mcp_coefficients: nb = ", symmetry_block_index, ".NE. mb (=", &
+                & stored_symmetry_block_index, ")"
             stop
         end if
         ! Sort the list
@@ -104,9 +107,10 @@ contains
             if (mcp_channel_index == 33) call alloc (orbital_swap_counts, coefficient_count,"orbital_swap_counts", &
                 "sort_mcp_coefficients"  )
             ! Read arrays into memory from NFILE
-            do i = 1, coefficient_count
-                read (mcp_temporary_units(mcp_channel_index)) csf_column_indices(i), matrix_element_positions(i), &
-                    & packed_orbital_labels(i), angular_coefficients(i)
+            do coefficient_index = 1, coefficient_count
+                read (mcp_temporary_units(mcp_channel_index)) csf_column_indices(coefficient_index), &
+                    & matrix_element_positions(coefficient_index), &
+                    & packed_orbital_labels(coefficient_index), angular_coefficients(coefficient_index)
             end do
 
         end if
@@ -236,19 +240,20 @@ contains
             first_group_index = 1
             last_group_index = 1
             distinct_integral_count = 1
-            do i = 2, coefficient_count
-                if (packed_orbital_labels(i) == group_orbital_label) then
+            do coefficient_index = 2, coefficient_count
+                if (packed_orbital_labels(coefficient_index) == group_orbital_label) then
                     last_group_index = last_group_index + 1
                 else
                     write (mcp_append_unit) group_orbital_label, last_group_index - first_group_index + 1
                     write (mcp_append_unit) &
-                        & (csf_column_indices(j),matrix_element_positions(j),angular_coefficients(j), &
-                            j=first_group_index,last_group_index)
+                        & (csf_column_indices(group_coefficient_index), &
+                            & matrix_element_positions(group_coefficient_index),angular_coefficients(group_coefficient_index), &
+                            group_coefficient_index=first_group_index,last_group_index)
                     ! GG        DO J = IBEG,IEND
                     ! GG        END DO
 
                     distinct_integral_count = distinct_integral_count + 1
-                    group_orbital_label = packed_orbital_labels(i)
+                    group_orbital_label = packed_orbital_labels(coefficient_index)
                     first_group_index = last_group_index + 1
                     last_group_index = first_group_index
                 end if
@@ -256,9 +261,10 @@ contains
             if (first_group_index <= coefficient_count) then
                 write (mcp_append_unit) group_orbital_label, coefficient_count - first_group_index + 1
                 write (mcp_append_unit) &
-                    & (csf_column_indices(j),matrix_element_positions(j),angular_coefficients(j), &
-                            j=first_group_index,coefficient_count)
-                do j=first_group_index,coefficient_count
+                    & (csf_column_indices(group_coefficient_index),matrix_element_positions(group_coefficient_index), &
+                        & angular_coefficients(group_coefficient_index), &
+                            group_coefficient_index=first_group_index,coefficient_count)
+                do group_coefficient_index=first_group_index,coefficient_count
                 end do
 
             end if
@@ -277,44 +283,50 @@ contains
                 group_orbital_label = packed_orbital_labels(1)
                 first_group_index = 1
                 last_group_index = 1
-                do i = 2, coefficient_count
-                    if (packed_orbital_labels(i) == group_orbital_label) last_group_index = last_group_index + 1
+                do coefficient_index = 2, coefficient_count
+                    if (packed_orbital_labels(coefficient_index) == group_orbital_label) last_group_index = last_group_index + 1
                     do
-                        if (packed_orbital_labels(i)==group_orbital_label .and. i/=coefficient_count) exit
+                        if (packed_orbital_labels(coefficient_index)==group_orbital_label .and. &
+                            & coefficient_index/=coefficient_count) exit
                         saved_orbital_label = group_orbital_label
-                        contribution_count = last_group_index - first_group_index + 1
+                        group_contribution_count = last_group_index - first_group_index + 1
                         if (mcp_channel_index == 31) then
-                            ia = mod(saved_orbital_label,orbital_index_radix)
-                            ib = saved_orbital_label/orbital_index_radix
+                            orbital_a = mod(saved_orbital_label,orbital_index_radix)
+                            orbital_b = saved_orbital_label/orbital_index_radix
                             call ensure_debug_output()
                             write (angular_debug_unit, '(" I(",1i2,1a2,",",1i2,1a2,"):")') &
-                                orbital_principal_n(ia), orbital_symmetry_labels(ia), orbital_principal_n(ib), &
-                                & orbital_symmetry_labels(ib)
-                            do j = first_group_index, last_group_index
+                                orbital_principal_n(orbital_a), orbital_symmetry_labels(orbital_a), &
+                                    & orbital_principal_n(orbital_b), &
+                                & orbital_symmetry_labels(orbital_b)
+                            do group_coefficient_index = first_group_index, last_group_index
                                 call ensure_debug_output()
-                                write (angular_debug_unit, '("  T_[",1i2,",",1i4,"] = ",1p,d19.12)') csf_column_indices(j), &
-                                & matrix_element_positions(j), angular_coefficients(j)
+                                write (angular_debug_unit, &
+                                    & '("  T_[",1i2,",",1i4,"] = ",1p,d19.12)') csf_column_indices(group_coefficient_index), &
+                                & matrix_element_positions(group_coefficient_index), angular_coefficients(group_coefficient_index)
                             end do
                         else
-                            k = mcp_channel_index - 32
-                            id = mod(saved_orbital_label,orbital_index_radix)
+                            multipole_rank = mcp_channel_index - 32
+                            orbital_d = mod(saved_orbital_label,orbital_index_radix)
                             saved_orbital_label = saved_orbital_label/orbital_index_radix
-                            ib = mod(saved_orbital_label,orbital_index_radix)
+                            orbital_b = mod(saved_orbital_label,orbital_index_radix)
                             saved_orbital_label = saved_orbital_label/orbital_index_radix
-                            ic = mod(saved_orbital_label,orbital_index_radix)
-                            ia = saved_orbital_label/orbital_index_radix
+                            orbital_c = mod(saved_orbital_label,orbital_index_radix)
+                            orbital_a = saved_orbital_label/orbital_index_radix
                             call ensure_debug_output()
                             write (angular_debug_unit, '(" R^[(",1i2,")] (",1i2,1a2,",",1i2,1a2,";",1i2,1a2,",",1i2,1a2,"):")') &
-                                k, orbital_principal_n(ia), orbital_symmetry_labels(ia), orbital_principal_n(ib), &
-                                & orbital_symmetry_labels(ib), orbital_principal_n(ic), orbital_symmetry_labels&
-                                (ic), orbital_principal_n(id), orbital_symmetry_labels(id)
-                            do j = first_group_index, last_group_index
+                                multipole_rank, orbital_principal_n(orbital_a), orbital_symmetry_labels(orbital_a), &
+                                    & orbital_principal_n(orbital_b), &
+                                & orbital_symmetry_labels(orbital_b), orbital_principal_n(orbital_c), orbital_symmetry_labels&
+                                (orbital_c), orbital_principal_n(orbital_d), orbital_symmetry_labels(orbital_d)
+                            do group_coefficient_index = first_group_index, last_group_index
                                 call ensure_debug_output()
                                 write (angular_debug_unit, '("  V^[(",1i2,")]_[",1i8,",",1i8,"] = ",1p,d19.12)') &
-                                    k, csf_column_indices(j), matrix_element_positions(j), angular_coefficients(j)
+                                    multipole_rank, csf_column_indices(group_coefficient_index), &
+                                        & matrix_element_positions(group_coefficient_index), &
+                                        & angular_coefficients(group_coefficient_index)
                             end do
                         end if
-                        group_orbital_label = packed_orbital_labels(i)
+                        group_orbital_label = packed_orbital_labels(coefficient_index)
                         first_group_index = last_group_index + 1
                         last_group_index = first_group_index
                         if (last_group_index /= coefficient_count) exit

@@ -28,7 +28,7 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer :: i
+        integer :: symmetry_block_index
 
         ! Determine the physical effects specifications
         !
@@ -37,8 +37,8 @@ contains
         diagonal_only = .false.
         if (diagonal_only) then
             use_first_order_restriction = .false.
-            do i = 1,100
-                active_csf_cutoffs(i) = 0
+            do symmetry_block_index = 1,100
+                active_csf_cutoffs(symmetry_block_index) = 0
             end do
         else
             if (nondefault_options_flag /= 0) then
@@ -51,10 +51,10 @@ contains
                 write (stderr_unit,*) "The contribution of CSFs 1 -- ICCUT will",&
                     " be treated variationally;"
                 write (stderr_unit,*) "the remainder perturbatively; enter ICCUT:"
-                do i = 1,symmetry_block_count
-                    write(stderr_unit,*) "Give ICCUT for block",i
-                    read *, active_csf_cutoffs(i)
-                    write(angular_log_unit,*) active_csf_cutoffs(i), "! ICCUT FOR BLOCK",i
+                do symmetry_block_index = 1,symmetry_block_count
+                    write(stderr_unit,*) "Give ICCUT for block",symmetry_block_index
+                    read *, active_csf_cutoffs(symmetry_block_index)
+                    write(angular_log_unit,*) active_csf_cutoffs(symmetry_block_index), "! ICCUT FOR BLOCK",symmetry_block_index
 
                 end do
             end if

@@ -62,15 +62,15 @@ program rangular_mpi_main
     integer, parameter :: maximum_input_symmetry_blocks = 50   !-----------------------------------------------
     integer :: core_subshell_count, symmetry_block_index
     integer(int64) :: start_clock_count
-    logical ::  debug, is_restart, yes
+    logical ::  debug_output_enabled, is_restart, use_zero_first_partition
     character(len=128) :: startup_directory, permanent_directory, scratch_directory
     character(len=8):: block_labels(maximum_input_symmetry_blocks)
-    character(len=3) :: block_label_text
+    character(len=3) :: rank_suffix
     type(mpi_angular_input_options) :: input_options
     type(lbl_prefix_block) :: lbl_prefix
-    type(state_files) :: files
+    type(state_files) :: calculation_files
     type(indexed_mcp) :: indexed_output
-    character(state_name_length+1) :: state
+    character(state_name_length+1) :: state_name
     integer(int64) :: program_start_count, stage_start_count
     character(len=16) :: input_format_name
     call parse_mpi_angular_options(input_options)
@@ -81,30 +81,30 @@ program rangular_mpi_main
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count, &
         startup_directory, permanent_directory, scratch_directory, "RANGULAR_MPI", banner=spin_angular_banner)
-    write (block_label_text, "(I3.3)") mpi_rank
+    write (rank_suffix, "(I3.3)") mpi_rank
     if (len(input_options%lbl_directory) > 0) then
         if (input_options%lbl_directory(1:1) /= "/") &
             input_options%lbl_directory = trim(startup_directory)//"/"//input_options%lbl_directory
     end if
-    call read_mpi_state_name(state)
-    call read_mpi_state_settings("Use zero-first partition from descriptor header? (y/n)", yes)
-    files = files_for_state(state)
-    if (input_options%input_filename == "") input_options%input_filename = files%descriptors
+    call read_mpi_state_name(state_name)
+    call read_mpi_state_settings("Use zero-first partition from descriptor header? (y/n)", use_zero_first_partition)
+    calculation_files = files_for_state(state_name)
+    if (input_options%input_filename == "") input_options%input_filename = calculation_files%descriptors
     if (mpi_rank == 0) then
-        open(newunit=angular_log_unit,file=trim(startup_directory)//"/"//files%angular_log,status="UNKNOWN")
-        write(angular_log_unit,"(A)") trim(state)
+        open(newunit=angular_log_unit,file=trim(startup_directory)//"/"//calculation_files%angular_log,status="UNKNOWN")
+        write(angular_log_unit,"(A)") trim(state_name)
     end if
     call open_mpi_angular_profile(input_options)
     input_format_name = "descriptors"
     program_start_count = stage_clock()
     ! Log whether to take the zero-first partition from the descriptor header.
-    nondefault_options_flag = merge(1, 0, yes)
+    nondefault_options_flag = merge(1, 0, use_zero_first_partition)
     if (mpi_rank == 0) write(angular_log_unit,"(A)") &
-        merge("y", "n", yes)//"            ! Use zero-first partition from descriptor header"
+        merge("y", "n", use_zero_first_partition)//"            ! Use zero-first partition from descriptor header"
 
     ! Read the descriptor header and initialize the output channels for the angular coefficients.
 
-    call configure_debug_output_mpi (debug, trim(permanent_directory)//"/"//files%angular_debug)
+    call configure_debug_output_mpi (debug_output_enabled, trim(permanent_directory)//"/"//calculation_files%angular_debug)
     call initialize_machine_constants
     stage_start_count = stage_clock()
     call load_mpi_angular_header(input_options,permanent_directory,core_subshell_count,maximum_input_symmetry_blocks,block_labels)
@@ -137,7 +137,8 @@ program rangular_mpi_main
         call record_stage("csf_load_and_broadcast",symmetry_block_index,stage_start_count,int(csf_count,int64), &
             & storage=input_format_name)
         ! Open the temporary spin-angular channels for this symmetry block.
-        call open_temporary_mcp_channels (symmetry_block_index, max_coulomb_multipole_rank, files%temporary//block_label_text)
+        call open_temporary_mcp_channels (symmetry_block_index, max_coulomb_multipole_rank, &
+            & calculation_files%temporary//rank_suffix)
         ! Generate this symmetry block’s spin-angular data.
         call open_lbl_block(input_options%lbl_directory, indexed_output%basis_id, symmetry_block_index, csf_count, &
             lbl_prefix, verify_mpi_block_rows)
@@ -149,7 +150,7 @@ program rangular_mpi_main
     call close_mpi_angular_input(input_options)
     if (summary_output_unit /= -1) close(summary_output_unit)                                  ! Summary file
     if (mpi_rank == 0) close(angular_log_unit)                                 ! rangular.log
-    if (debug .and. angular_debug_unit /= -1) close(angular_debug_unit)                       ! Debug file
+    if (debug_output_enabled .and. angular_debug_unit /= -1) close(angular_debug_unit)                       ! Debug file
     call record_stage("program_before_finalize_including_interaction_input",0,program_start_count)
     call close_stage_profile()
     ! Report elapsed time.

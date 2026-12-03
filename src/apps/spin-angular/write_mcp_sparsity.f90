@@ -16,7 +16,7 @@ contains
     !  Modified for multi-processors   by Xinghong He       03 Jul 1998
     !
     ! Currently shared by mcpblk, mcpmpi
-    subroutine write_mcp_sparsity(write_coefficient_callback,nonzero_element_count,print_details,symmetry_block_index,mpi_rank, &
+    subroutine write_mcp_sparsity(write_sparsity_summary,nonzero_element_count,print_details,symmetry_block_index,mpi_rank, &
         & mpi_process_count,output_file_prefix)
         ! Module dependencies
         use mcp_generation_options, only: mcp_temporary_units
@@ -31,25 +31,26 @@ contains
 
         ! Arguments and local declarations
         integer :: mcp_append_unit
-        procedure(write_mcp_sparsity_summary) :: write_coefficient_callback
+        procedure(write_mcp_sparsity_summary) :: write_sparsity_summary
         integer, intent(in) :: nonzero_element_count
         integer, intent(in) :: symmetry_block_index
         integer, intent(in) :: mpi_rank
         integer, intent(in) :: mpi_process_count
         logical  :: print_details
         character, intent(in) :: output_file_prefix*(*)
-        integer :: file_block_index, previous_column_end, previous_column_index, i, column_index, cumulative_nonzero_count, &
-            & io_status
+        integer :: stored_symmetry_block_index, previous_column_end, previous_column_index, sparse_entry_index, &
+            & column_index, cumulative_nonzero_count, &
+            & io_status, csf_column_index
         integer, pointer :: column_end_positions(:)
         integer, pointer :: row_indices(:)
-        character :: mcp_channel_label*3
+        character :: mcp_record_signature*3
 
         if (mpi_rank == 0) write (output_unit, *) &
             "Analysing sparse matrix array definition file ...", 30
 
-        read (mcp_temporary_units(30)) mcp_channel_label, file_block_index
-        if (symmetry_block_index /= file_block_index) then
-            write (stderr_unit, *) "write_mcp_sparsity: nb = ", symmetry_block_index, ".NE. mb (=", file_block_index, ")"
+        read (mcp_temporary_units(30)) mcp_record_signature, stored_symmetry_block_index
+        if (symmetry_block_index /= stored_symmetry_block_index) then
+            write (stderr_unit, *) "write_mcp_sparsity: nb = ", symmetry_block_index, ".NE. mb (=", stored_symmetry_block_index, ")"
             stop
         end if
         ! Allocate storage for IENDC(0:NCF)
@@ -65,8 +66,8 @@ contains
         column_end_positions = 0
         previous_column_end = 0
         previous_column_index = 0
-        do i = 1, nonzero_element_count
-            read (mcp_temporary_units(30)) column_index, row_indices(i), cumulative_nonzero_count
+        do sparse_entry_index = 1, nonzero_element_count
+            read (mcp_temporary_units(30)) column_index, row_indices(sparse_entry_index), cumulative_nonzero_count
             if (column_index /= previous_column_index) then
                 column_end_positions(previous_column_index) = previous_column_end
                 previous_column_index = column_index
@@ -86,13 +87,14 @@ contains
 
         write (mcp_append_unit) "MCP", symmetry_block_index, csf_count
         write (mcp_append_unit) nonzero_element_count
-        write (mcp_append_unit) (column_end_positions(i),i=mpi_rank + 1,csf_count,mpi_process_count), &
-            & (row_indices(i),i=1,nonzero_element_count)
+        write (mcp_append_unit) (column_end_positions(csf_column_index),csf_column_index=mpi_rank + 1,csf_count, &
+            & mpi_process_count), &
+            & (row_indices(sparse_entry_index),sparse_entry_index=1,nonzero_element_count)
         close(mcp_append_unit)
         !    Deallocate storage
         call dalloc (column_end_positions, "column_end_positions", "write_mcp_sparsity")
         call dalloc (row_indices, "row_indices", "write_mcp_sparsity")
-        call write_coefficient_callback (print_details, nonzero_element_count, csf_count)
+        call write_sparsity_summary (print_details, nonzero_element_count, csf_count)
         return
     end subroutine write_mcp_sparsity
 end module write_mcp_sparsity_interface

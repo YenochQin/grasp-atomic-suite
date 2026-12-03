@@ -14,7 +14,7 @@ contains
     ! Modified by Xinghong He. Last update: 03 Jul 1998
     !
     ! Used by mcpvu, mcpmpivu
-    subroutine configure_debug_output (debug, file_path)
+    subroutine configure_debug_output (debug_output_enabled, default_debug_path)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit
         use debug_output_settings, only: angular_coefficient_debug_flag, ibug2, ibug3, ldbpa, ldbpg
@@ -25,22 +25,22 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        logical :: debug
-        character(len=*) :: file_path
+        logical :: debug_output_enabled
+        character(len=*) :: default_debug_path
 
         ! Local declarations
-        integer :: i, open_status
-        character(len = len (file_path)) :: output_file_path
-        character(len=11) :: form
-        character(len=3) :: status
+        integer :: debug_flag_index, open_status
+        character(len = len (default_debug_path)) :: debug_file_path
+        character(len=11) :: file_form
+        character(len=3) :: file_status
         ! Initialize the diagnostic output flags.
-        debug = .false.
+        debug_output_enabled = .false.
         angular_coefficient_debug_flag = 0
         ibug2 = 0
         ibug3 = 0
-        do i = 1, 5
-            ldbpa(i) = .false.
-            ldbpg(i) = .false.
+        do debug_flag_index = 1, 5
+            ldbpa(debug_flag_index) = .false.
+            ldbpg(debug_flag_index) = .false.
         end do
         return        ! Skip these questions and return immediatel
         if (nondefault_options_flag == 0) then
@@ -48,25 +48,25 @@ contains
         end if
 
         write (stderr_unit,*) "Generate debug printout?"
-        debug = read_yes_no ()
-        if (debug) then
+        debug_output_enabled = read_yes_no ()
+        if (debug_output_enabled) then
             ! The  .dbg  file is formatted; open it on unit 99
-            form = "FORMATTED"
-            status = "NEW"
-            write (stderr_unit,*) "File ", file_path," will be created as the"    &
+            file_form = "FORMATTED"
+            file_status = "NEW"
+            write (stderr_unit,*) "File ", default_debug_path," will be created as the"    &
                 &,                 " rangular debug File; "
             write (stderr_unit,*) " enter another file name if this is not "     &
                 &,                 "acceptable; null otherwise:"
-            read (*,"(A)") output_file_path
-            if (len_trim (output_file_path) == 0) output_file_path = file_path
+            read (*,"(A)") debug_file_path
+            if (len_trim (debug_file_path) == 0) debug_file_path = default_debug_path
             do
-                call open_calculation_file (angular_debug_unit, output_file_path, form, status, open_status)
+                call open_calculation_file (angular_debug_unit, debug_file_path, file_form, file_status, open_status)
                 if (open_status == 0) exit
                 do
                     write (stderr_unit,*) "Enter a name for the rangular debug"&
                         &,                    " file that is to be created:"
-                    read (*,"(A)") output_file_path
-                    if (len_trim(output_file_path) /= 0) exit
+                    read (*,"(A)") debug_file_path
+                    if (len_trim(debug_file_path) /= 0) exit
                 end do
             end do
             ! Read the general output options.

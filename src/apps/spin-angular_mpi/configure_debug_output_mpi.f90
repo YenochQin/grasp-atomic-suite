@@ -11,7 +11,7 @@ contains
     !   arrays that control debug printout from the GENMCP program.
     !
     ! Written by Xinghong He. Last update: 29 Jun 1998
-    subroutine configure_debug_output_mpi (debug, file_path)
+    subroutine configure_debug_output_mpi (debug_output_enabled, default_debug_path)
         ! Module dependencies
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_error_code, mpi_logical, mpi_rank
 
@@ -23,13 +23,13 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        logical :: debug
-        character(len=*) :: file_path
+        logical :: debug_output_enabled
+        character(len=*) :: default_debug_path
 
         if (mpi_rank == 0) then
-            call configure_debug_output (debug, file_path)
+            call configure_debug_output (debug_output_enabled, default_debug_path)
         end if
-        call mpi_bcast (debug,1,mpi_logical,0,mpi_comm_world,mpi_error_code)
+        call mpi_bcast (debug_output_enabled,1,mpi_logical,0,mpi_comm_world,mpi_error_code)
         call mpi_bcast (ldbpa,5,mpi_logical,0,mpi_comm_world,mpi_error_code)
         call mpi_bcast (ldbpg,5,mpi_logical,0,mpi_comm_world,mpi_error_code)
         return
