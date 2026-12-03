@@ -7,10 +7,6 @@ module connect_ci_restart_file_interface
     public :: connect_ci_restart_file
 contains
 
-    ! Open, validate and load the state-specific restart file.
-    !
-    ! Written by Farid A. Parpia. Last revision: 06 Oct 1992
-    ! Modified by Xinghong. Last revision: 23 Jun 1998
     subroutine connect_ci_restart_file(state, isotope_file_path, radial_file_path, block_labels, is_restart)
         ! Module dependencies
         use array_memory_management, only: alloc
@@ -44,9 +40,7 @@ contains
             is_restart = .false.
         end if
         call open_rci_restart_file(restart_matrix_unit, rci_restart_path(state), is_restart)
-        ! If restart, load the contents. Otherwise generate them via getcid
-        !
-        ! But first of all, iccutblk() is needed in both cases
+        ! Allocate the per-block CSF cutoffs for both new and restarted runs.
         call alloc (csf_cutoff_by_block, symmetry_block_count, "csf_cutoff_by_block", "connect_ci_restart_file")
 
         if (is_restart) then

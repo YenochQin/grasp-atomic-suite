@@ -6,16 +6,7 @@ module write_biorthogonal_mcp_interface
     public :: write_biorthogonal_mcp
 contains
 
-    ! This routine controls the computation  and storage of the values
-    ! and all indices of the angular coefficients
-    !
-    !                 T  (ab)
-    !
-    ! k is the multipolarity of a two-particle Coulomb integral. a, b,
-    ! are orbital sequence numbers.  r and s are configuration
-    ! state function indices.
-    !
-    ! Written by Per Jonsson. Last revision: JUne 1996
+    ! Compute and store the scalar one-electron angular coefficients for a state's CSF basis.
     subroutine write_biorthogonal_mcp(name, startup_directory, ik, ntestg, inpci)
         ! Module dependencies
         use biorthogonal_subshell_layout, only: kappa_coefficient_units
@@ -74,9 +65,7 @@ contains
         ! coefficients
         ka = 0
         iopar = 1
-        !   Check if angular data is available. If available read this data.
-        !   If not available calculate the data
-        !
+        ! Reuse the angular cache when it matches the current calculation.
         call open_biorthogonal_angular_cache(name, ik, cache_key, avail)
         write (output_unit, *) "AVAIL=", avail
         if (avail) return
@@ -89,7 +78,7 @@ contains
 
         ncf0 = 1
         do iblk = 1, transition_block_count
-            ! Open scratchfiles to dump the T coefficients for each kappa
+            ! Open a scratch file for the angular records of each kappa.
             do k = 1, kappa_group_count
                 write(coefficient_filename, "(A,I0)") "fort.", 80 + k
                 open(newunit=kappa_coefficient_units(k), file=coefficient_filename, &
@@ -97,8 +86,6 @@ contains
             end do
             ! Initialize the counters for the total number of T coefficients
             llistt(:max_biorthogonal_kappa_groups) = 0
-            ! JA and JB respectively refer to the initial and final states
-            ! in the list of NCF configurations
             do bra_csf_index = mpi_rank+ncf0,cumulative_csf_counts(iblk),mpi_process_count
                 if (mod(bra_csf_index,100)==0 .and. ik==1) then
                     write (*, *) " JA1 =", bra_csf_index, bra_csf_index - ncf0 + 1
@@ -106,7 +93,6 @@ contains
                     write (*, *) " JA2 =", bra_csf_index, bra_csf_index - ncf0 + 1
                 end if
                 do ket_csf_index = ncf0, cumulative_csf_counts(iblk)
-                    ! Call the MCT package to compute T coefficients
                     if (ntrans == 1) then
                         comp = .false.
                         if (ik == 1) then
@@ -131,9 +117,7 @@ contains
                     if (orbital_index == 0) cycle
                     if (orbital_index == ket_orbital_index) then
                         do orbital_index = 1, orbital_count
-                            ! If T coefficient is greater than zero and the kappa quantum numbers
-                            ! of the two orbitals are the same dump to file
-                            ! In a later version use a buffer with a reasonable record length
+                            ! Store occupations with magnitude above the cutoff.
                             if (dabs(shell_coefficients(orbital_index)) <= cutoff) cycle
                             llistt(nakinv(orbital_index)) = llistt(nakinv(orbital_index)) + 1
                             lab = orbital_index*orbital_index_radix + orbital_index
@@ -146,12 +130,12 @@ contains
                             & ket_orbital_index)) then
                             llistt(nakinv(orbital_index)) = llistt(nakinv(orbital_index)) + 1
                             if (initial_orbital_order_code==0 .and. final_orbital_order_code==0) then
-                                ! Experssion for normal orbital ordering
+                                ! Pack the orbital pair in its normal order.
                                 lab = orbital_index*orbital_index_radix + ket_orbital_index
                                 jan = bra_csf_index - ncf0 + 1
                                 jbn = ket_csf_index - ncf0 + 1
                             else if (initial_orbital_order_code==1 .and. final_orbital_order_code==1) then
-                                ! Experssion for reversed orbital ordering
+                                ! Swap the orbital and CSF indices for reversed ordering.
                                 lab = ket_orbital_index*orbital_index_radix + orbital_index
                                 jan = ket_csf_index - ncf0 + 1
                                 jbn = bra_csf_index - ncf0 + 1
@@ -165,7 +149,7 @@ contains
                 end do
             end do
 
-            ! sort the MCP data into inegral based lists.
+            ! Sort the angular records by orbital pair within each kappa.
             do l = 1, kappa_group_count
                 if (llistt(l) > 0) then
                     call sort_biorthogonal_mcp (l, llistt(l), ik, name, kappa_group_count, &
@@ -182,8 +166,6 @@ contains
             ncf0 = cumulative_csf_counts(iblk) + 1
         end do
         call finish_cache_file(biorthogonal_angular_unit, cache_key)
-        ! Deallocate storage that is no longer required. This was
-        ! allocated in lodcsl.
         deallocate(csf_subshell_occupations)
         deallocate(csf_subshell_quantum_codes)
         deallocate(csf_angular_codes)

@@ -1,6 +1,4 @@
 ! Diagonalize one-body density blocks and rotate the radial orbitals to their natural basis.
-! Density eigensystem and radial transformation, shared by serial/MPI targets.
-! Algorithm derived from GRASP rdensity/natorbnew.f90 (488e875d).
 module natural_orbitals
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: real64
@@ -96,9 +94,8 @@ contains
                 ordered_eigenvector_indices(orbital_slot) = eigenvector_index
             end do
         case(2)
-            ! Preserve pure orbitals first, then fill every other slot in
-            ! descending occupation order. Unlike upstream, no slot can be
-            ! overwritten or left unassigned by mixed/pure eigenvectors.
+            ! Keep pure eigenvectors in their dominant orbital slots.
+            ! Fill the remaining slots in descending order of occupation.
             do eigenvector_index = 1,orbital_count
                 orbital_slot = maxloc(abs(density_eigenvectors(:,eigenvector_index)), dim=1)
                 if (abs(density_eigenvectors(orbital_slot,eigenvector_index)) < 1.0_real64-1.0e-12_real64) cycle
@@ -136,7 +133,7 @@ contains
         large_components = matmul(large_components, natural_orbital_rotation)
         small_components = matmul(small_components, natural_orbital_rotation)
         large_component_origin_coefficients = matmul(large_component_origin_coefficients, natural_orbital_rotation)
-        ! Fix the phase after ALL origin coefficients have been transformed.
+        ! Use the transformed origin coefficients to fix the signs of the natural orbitals.
         do orbital_index = 1,size(large_component_origin_coefficients)
             if (large_component_origin_coefficients(orbital_index) >= 0.0_real64) cycle
             large_components(:,orbital_index) = -large_components(:,orbital_index)

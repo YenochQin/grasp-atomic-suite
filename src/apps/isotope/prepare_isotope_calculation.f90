@@ -7,9 +7,6 @@ module prepare_isotope_calculation_interface
     public :: prepare_isotope_calculation
 contains
 
-    ! Interactively determines the data governing the SMS problem.
-    !
-    ! Written by Farid A. Parpia. Last revision: 15 Dec 1992
     subroutine prepare_isotope_calculation(name)
         use calculation_state_files, only: orbital_input_path
         use isotope_data_input, only: read_isotope_data
@@ -24,7 +21,7 @@ contains
         ! Read the nuclear parameters from isodata.
         call read_isotope_data ("isodata")
         call initialize_property_radial_grid
-        ! Generate $- r \times V_nuc (r)$
+        ! Compute the radial nuclear Coulomb potential multiplied by -r.
         call calculate_nuclear_coulomb_potential
         ! Load the radial wavefunctions
         call read_radial_wavefunction_file (orbital_input_path(name))

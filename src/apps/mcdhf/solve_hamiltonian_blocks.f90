@@ -7,14 +7,7 @@ module solve_hamiltonian_blocks_interface
     public :: solve_hamiltonian_blocks
 contains
 
-    !   Calls routines to form the Hamiltonian matrix and to diagonalise
-    !   it. The total angular momenta and parity of each  ASF  is found;
-    !   the eigenvectors are normalised so  that the sign of the largest
-    !   element is positive.
-    !
-    ! Last revision: 24 Dec 1992
-    ! Block version by Xinghong He. 07 Aug 1998
-    ! Modified by G. Gaigalas. 05 Feb 2017
+    ! Use the dominant CSF to assign ASF symmetry and fix the sign of each eigenvector.
     subroutine solve_hamiltonian_blocks(first_davidson_solve)
         ! Module dependencies
         use mcp_file_metadata, only: mcp_input_units
@@ -67,7 +60,7 @@ contains
 
         if (mpi_rank == 0) write (output_unit, *)
 
-        ! Allocate memory for CMVL once (the maximum size)
+        ! Keep one workspace for the previous eigenvector estimates.
         ! Save previous estimate of eigenvectors
 
         if (.not.first) then
@@ -75,8 +68,7 @@ contains
             call dcopy (mixing_coefficient_storage_size, csf_mixing_coefficients, 1, cmvl, 1)
         end if
 
-        ! Position the files - MCP files (unit NFILE) for reading
-        ! and mixing coefficients file (unit 25) for writing
+        ! Rewind the MCP channels before starting the block solve.
 
         do mcp_channel = 30, 32 + max_mcp_file_multipole_rank
             rewind (mcp_input_units(mcp_channel))
@@ -92,11 +84,9 @@ contains
 
         ! Do the job block by block
 
-        do symmetry_block_index = 1, symmetry_block_count                      ! block do-loop
+        do symmetry_block_index = 1, symmetry_block_count
 
-            !   Read indeces of non-zero elements from mcp.30 file. Note the
-            !   format has been changed to lower-triangle-by-rows.
-            ! Length of iendc can be reduced
+            ! Read the lower-triangular row offsets and partner indices from MCP channel 30.
 
             read (mcp_input_units(30)) mcp_channel_label, file_block_index, csf_count
             if (file_block_index/=symmetry_block_index .or. csf_count/=csf_counts_by_block(symmetry_block_index)) error stop &
@@ -119,7 +109,7 @@ contains
             block_eigenvalue_offset = eigenvalue_offsets_by_block(symmetry_block_index)
             block_mixing_offset = mixing_offsets_by_block(symmetry_block_index)
 
-            ! Skip current block if no eigenlaue is required
+            ! Skip diagonalization for blocks with no requested eigenvalues.
 
             if (eigenvector_counts_by_block(symmetry_block_index) == 0) then
                 do mcp_channel = 31, 32 + max_mcp_file_multipole_rank
@@ -140,7 +130,7 @@ contains
 
             end if
 
-            ! Generate the Hamiltonian matrix - average energy is removed here
+            ! Assemble the Hamiltonian before computing the diagonal shift.
             allocate(hamiltonian_values(stored_matrix_element_count))
             hamiltonian_values = 0.0_real64
 
@@ -150,22 +140,18 @@ contains
             do csf_index = mpi_rank + 1, csf_count, mpi_process_count
                 hamiltonian_energy_shift = hamiltonian_energy_shift + hamiltonian_values(stored_segment_end_offsets(csf_index))
             end do
-            !    EAV = EAV + EMT(IENDC(NPROCS*(IR-1)+MYID+1))
 
             hamiltonian_energy_shift = hamiltonian_energy_shift/csf_count
             mean_energy_by_block(symmetry_block_index) = hamiltonian_energy_shift
 
             !  Print Hamiltonian matrix and average energy
-            !  hmout is not general
 
             if (mpi_rank == 0) write (*, '(" Average energy = ",1p,d18.10," Hartrees")') hamiltonian_energy_shift
 
             ! Subtract the average energy from the diagonal elements
             ! to reduce the condition number of the matrix
-            !            EMT(IENDC(NPROCS*(I-1)+MYID+1)) = EMT(IENDC(NPROCS*(I-1)+MYID+1))&
-            !                - EAV
             do i = mpi_rank + 1, csf_count, mpi_process_count
-                diagonal_element_index = stored_segment_end_offsets(i)     ! new mode: each row ends in diagonal
+                diagonal_element_index = stored_segment_end_offsets(i)
                 hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) - hamiltonian_energy_shift
             end do
 
@@ -183,9 +169,8 @@ contains
                     iofset = (level_index - 1)*csf_count + block_mixing_offset
                     jother = level_index
 
-                    ! cdamp has the original non-block feature
                     cdampj = mixing_damping_factors(level_index + block_eigenvalue_offset)
-                    if (cdampj == 0.0_real64) cycle         ! So SURE ???
+                    if (cdampj == 0.0_real64) cycle
 
                     omcdaj = 1.0_real64 - cdampj
 
@@ -205,7 +190,7 @@ contains
                             jofset = (jother - 1)*csf_count + block_mixing_offset
                             ovrlap = ddot(csf_count,csf_mixing_coefficients(iofset+1:iofset+(csf_count)),1, &
                                 & csf_mixing_coefficients(jofset+1:jofset+(csf_count)),1)
-                            if (ovrlap /= 0.0_real64) then          ! So SURE ???
+                            if (ovrlap /= 0.0_real64) then
                                 omcdaj = 1.0_real64
                                 cdampj = -ovrlap
                                 stage = "Schmidt projection"

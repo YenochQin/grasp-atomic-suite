@@ -6,12 +6,7 @@ module write_input_summary_interface
     public :: write_input_summary
 contains
 
-    !    Generates the first part of  grasp92.sum  (on stream 24).
-    !
-    ! Written by Farid A. Parpia. Last revision: 09 Dec 1992
-    ! Modified by Xinghong He. Last revision: 22 Dec 1997
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
+    ! Write the calculation settings and requested levels to the report.
     subroutine write_input_summary
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit

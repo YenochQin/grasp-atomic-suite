@@ -46,6 +46,8 @@ BATCH_DEFAULT_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_default_snapshot
 FROZEN_MULTIPLIER_SNAPSHOT = Path("docs/reference/rmcdhf_frozen_multiplier_snapshot.json")
 VARIATION_STEP_SNAPSHOT = Path("docs/reference/rmcdhf_variation_step_snapshot.json")
 
+APP_COMMENT_CLEANUP_SNAPSHOT = Path("docs/reference/rmcdhf_app_comment_cleanup_snapshot.json")
+
 
 ACTIVE_SOLVERS = ("rmcdhf", "rmcdhf_mpi")
 
@@ -651,6 +653,20 @@ def main(root: Path) -> None:
     for name, record in frozen["files"].items():
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= frozen["files"]
+
+    comment_cleanup = read_snapshot(root / APP_COMMENT_CLEANUP_SNAPSHOT)
+    assert comment_cleanup["schema_version"] == 1
+    assert comment_cleanup["previous_manifest_sha256"] == hashlib.sha256(
+        (root / FROZEN_MULTIPLIER_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    app_folders = {root / "src/apps" / app for app in ("mcdhf", "mcdhf_mpi")}
+    for name, record in comment_cleanup["files"].items():
+        assert name in expected or name in added, name
+        path = suite_source_path(root, name, renamed_paths) if name in expected else current_source_path(root, name)
+        assert path.parent in app_folders and path.suffix == ".f90", name
+        previous = reviewed_migration[name]["after_suite_sha256"] if name in reviewed_migration else added[name]
+        assert record["before_suite_sha256"] == previous, name
+    reviewed_migration |= comment_cleanup["files"]
 
     actual = {
         path

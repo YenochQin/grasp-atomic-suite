@@ -7,9 +7,6 @@ module configure_radial_grid_interface
     public :: configure_radial_grid
 contains
 
-    ! This subroutine sets the parameters controlling the radial grid
-    !
-    ! Last revision: June 1996
     subroutine configure_radial_grid
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: input_unit, output_unit
@@ -31,7 +28,6 @@ contains
             transformed_grid_step = 0.5_real64**4
             radial_point_count = min(220,max_radial_points)
         else
-            ! The screening estimate could be refined to depend on nuclear charge Z.
             radial_grid_scale = 2.0e-6_real64/nuclear_charge
             transformed_grid_step = 5.0e-2_real64
             radial_point_count = max_radial_points
@@ -57,13 +53,13 @@ contains
                     write (output_unit, *) "Enter N:"
                     read (input_unit, *) radial_point_count
                 end if
-            end if !myid=0
+            end if
             call mpi_bcast(radial_grid_scale,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
             call mpi_bcast(transformed_grid_step,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
             call mpi_bcast(asymptotic_grid_step,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
             call mpi_bcast (radial_point_count, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
         end if
-        ! ACCY is an estimate of the accuracy of the numerical procedures
+        ! Estimate the working tolerance from the radial grid step.
         working_tolerance = transformed_grid_step**6
 
         if (nondefault_options_flag /= 0) then
@@ -78,7 +74,7 @@ contains
                 else
                     speed_of_light_au = vacuum_speed_of_light_au
                 end if
-            end if !myid=0
+            end if
             call mpi_bcast(speed_of_light_au,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
         else
             speed_of_light_au = vacuum_speed_of_light_au

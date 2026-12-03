@@ -7,20 +7,6 @@ module calculate_seltzer_field_shift_factors_interface
     public :: calculate_seltzer_field_shift_factors
 contains
 
-    ! JE   SUBROUTINE DENSNEW(DOIT,DINT1,DINT2,DINT3,DINT4,DINT5,DINT6,DINT7)
-    !    IF angular coefficients must be calculated
-    !    This routine controls combines the radial and angular parts for the*
-    !    calculation of the NMS parameter, the electron density at the
-    !    origin and radial expectation values.
-    !
-    ! Written by Per Jonsson
-    !
-    ! Last revision: 10 Nov 1995
-    !
-    ! Modified by C. Naz\'e  Feb. 2012
-    ! Modified by J. Ekman   Nov. 2013
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
     subroutine calculate_seltzer_field_shift_factors(angular_cache_write_mode,contact_density_integrals, &
         & total_nms_integrals,radius_integrals, &
         radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals, &
@@ -54,8 +40,8 @@ contains
             radius_integrals(max_orbitals, max_orbitals), radius_squared_integrals(max_orbitals, max_orbitals), &
             inverse_radius_integrals(max_orbitals, max_orbitals), inverse_radius_squared_integrals(max_orbitals, max_orbitals), &
             leading_nms_integrals(max_orbitals, max_orbitals)
-        real(real64), intent(out)     :: level_density_profiles(active_level_count, nuclear_density_point_count) !  JE ADD
-        real(real64), intent(in) :: orbital_density_profiles(max_orbitals, max_orbitals, nuclear_density_point_count) !  JE ADD
+        real(real64), intent(out)     :: level_density_profiles(active_level_count, nuclear_density_point_count)
+        real(real64), intent(in) :: orbital_density_profiles(max_orbitals, max_orbitals, nuclear_density_point_count)
         integer, intent(in) :: angular_cache_write_mode
 
         ! Local constants
@@ -74,19 +60,17 @@ contains
         integer :: operator_rank, operator_parity, include_closed_shell_terms, csf_index, text_length, &
             & column_two_j_plus_one, row_csf, orbital_index, &
             ket_orbital_index, i, level_index
-        ! DOIT: IF DOIT=1 angular coefficients will be stored after creation
-        level_density_profiles(:,:) = 0.0_real64                                     ! JE ADD
+        ! Write angular coefficients to the cache when angular_cache_write_mode is 1.
+        level_density_profiles(:,:) = 0.0_real64
         ! Set the rank (zero) and parity (even) for the one-particle
         ! coefficients
         operator_rank = 0
         operator_parity = 1
         include_closed_shell_terms = 1
-        ! Allocate storage for the arrays in BUFFER
+        ! Allocate the angular coefficient buffer.
         call manage_angular_coefficient_buffer (1)
-        ! Sweep through the Hamiltonian matrix to determine the
-        ! sms parameter
+        ! Contract scalar one-electron matrix elements over the CSF pairs.
         do csf_index = 1,csf_count
-            ! Output IC on the screen to show how far the calculation has preceede
             call format_integer (csf_index,number_text,text_length)
             if (mod(csf_index,100)==0) then
                 print *, "Column "//number_text(1:text_length)//" complete;"
@@ -104,8 +88,7 @@ contains
                     inverse_radius_element = 0.0_real64
                     inverse_radius_squared_element = 0.0_real64
                     leading_nms_element = 0.0_real64
-                    csf_pair_density_profile(:) = 0.0_real64                                      ! JE ADD
-                    ! Call the MCT package to compute T coefficients
+                    csf_pair_density_profile(:) = 0.0_real64
                     call calculate_one_electron_scalar_coefficients(csf_index,row_csf,orbital_index,ket_orbital_index, &
                         & shell_coefficients)
                     if (orbital_index /= 0) then
@@ -118,11 +101,11 @@ contains
                                     contributing_orbitals(coefficient_count) = orbital_index
                                     contact_density_element = contact_density_element + &
                                         & contact_density_integrals(orbital_index,orbital_index)*shell_coefficients(orbital_index)
-                                    do l = 2,nuclear_density_point_count                                    ! JE ADD
+                                    do l = 2,nuclear_density_point_count
                                         csf_pair_density_profile(l) = csf_pair_density_profile(l)+ &
-                                            & orbital_density_profiles(orbital_index,orbital_index,l)*& ! JE ADD
-                                            shell_coefficients(orbital_index)                        ! JE ADD
-                                    end do  ! JE ADD
+                                            & orbital_density_profiles(orbital_index,orbital_index,l)*&
+                                            shell_coefficients(orbital_index)
+                                    end do
                                     total_nms_element = total_nms_element + total_nms_integrals(orbital_index, &
                                         & orbital_index)*shell_coefficients(orbital_index)
                                     radius_element = radius_element + radius_integrals(orbital_index,orbital_index)* &
@@ -153,11 +136,11 @@ contains
                                         & packed_orbital_label
                                     contact_density_element = contact_density_element + &
                                         & contact_density_integrals(orbital_index,ket_orbital_index)*shell_coefficients(1)
-                                    do l = 2,nuclear_density_point_count                                   ! JE ADD
+                                    do l = 2,nuclear_density_point_count
                                         csf_pair_density_profile(l) = csf_pair_density_profile(l)+ &
-                                            & orbital_density_profiles(orbital_index,ket_orbital_index,l)*& ! JE ADD
-                                            shell_coefficients(1)                         ! JE ADD
-                                    end do  ! JE ADD
+                                            & orbital_density_profiles(orbital_index,ket_orbital_index,l)*&
+                                            shell_coefficients(1)
+                                    end do
                                     total_nms_element = total_nms_element + total_nms_integrals(orbital_index, &
                                         & ket_orbital_index)*shell_coefficients(1)
                                     radius_element = radius_element + radius_integrals(orbital_index,ket_orbital_index)* &
@@ -180,7 +163,7 @@ contains
                             & csf_mixing_coefficients(row_csf+ &
                             & level_mixing_offset)*contact_density_element
                         level_density_profile_contribution(:) = csf_mixing_coefficients(csf_index+level_mixing_offset)* &
-                            & csf_mixing_coefficients(row_csf+level_mixing_offset)*csf_pair_density_profile(:)   ! JE ADD
+                            & csf_mixing_coefficients(row_csf+level_mixing_offset)*csf_pair_density_profile(:)
                         total_nms_contribution = csf_mixing_coefficients(csf_index+level_mixing_offset)* &
                             & csf_mixing_coefficients(row_csf+level_mixing_offset)* &
                             & total_nms_element
@@ -199,7 +182,7 @@ contains
                             & leading_nms_element
                         if (row_csf/=csf_index) then
                             contact_density_contribution = 2.0_real64 * contact_density_contribution
-                            level_density_profile_contribution(:) = 2.0_real64 * level_density_profile_contribution(:)                  ! JE ADD
+                            level_density_profile_contribution(:) = 2.0_real64 * level_density_profile_contribution(:)
                             total_nms_contribution = 2.0_real64 * total_nms_contribution
                             radius_contribution = 2.0_real64 * radius_contribution
                             radius_squared_contribution = 2.0_real64 * radius_squared_contribution
@@ -208,10 +191,10 @@ contains
                             leading_nms_contribution = 2.0_real64 * leading_nms_contribution
                         end if
                         contact_density_by_level(level_index) = contact_density_by_level(level_index) + contact_density_contribution
-                        do l = 2,nuclear_density_point_count                                         ! JE ADD
+                        do l = 2,nuclear_density_point_count
                             level_density_profiles(level_index,l) = level_density_profiles(level_index,l) + &
-                                & level_density_profile_contribution(l)           ! JE ADD
-                        end do  ! JE ADD
+                                & level_density_profile_contribution(l)
+                        end do
                         total_nms_by_level(level_index) = total_nms_by_level(level_index) + total_nms_contribution
                         radius_by_level(level_index) = radius_by_level(level_index) + radius_contribution
                         radius_squared_by_level(level_index) = radius_squared_by_level(level_index) + radius_squared_contribution
@@ -224,9 +207,9 @@ contains
             end do
         end do
         if (angular_cache_write_mode==1) call finish_angular_cache(one_body_cache_unit, 1)
-        ! Empty the buffer and close file
+        ! Write the cache end record and close the cache when saving.
         if (angular_cache_write_mode==1) close(one_body_cache_unit)
-        ! Deallocate storage for the arrays in BUFFER
+        ! Release the angular coefficient buffer.
         call manage_angular_coefficient_buffer (3)
         return
     end subroutine calculate_seltzer_field_shift_factors

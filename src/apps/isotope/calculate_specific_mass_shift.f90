@@ -7,17 +7,6 @@ module calculate_specific_mass_shift_interface
     public :: calculate_specific_mass_shift
 contains
 
-    !    This routine controls the main sequence of routine calls for the
-    !    calculation  of the  sms parameter, the electron density at the
-    !    origin.
-    !
-    ! Written by Per Jonsson
-    !
-    ! Last revision: 10 Nov 1995
-    !
-    ! Modified by C. Naz\'e  Mai. 2012
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
     subroutine calculate_specific_mass_shift(angular_cache_write_mode,vinti_integrals,recoil_corrected_vinti_integrals)
         ! Module dependencies
         use open_isotope_shift_angular_cache_interface, only: finish_angular_cache
@@ -44,7 +33,6 @@ contains
         real(real64), intent(in) :: vinti_integrals(max_orbitals, max_orbitals), &
             & recoil_corrected_vinti_integrals(max_orbitals, max_orbitals)
         integer, intent(in) :: angular_cache_write_mode
-        ! E x t e r n a l   F u n c t i o n s
 
         ! Local constants
 
@@ -56,24 +44,17 @@ contains
         integer      :: text_length
 
         include_closed_shell_terms = 1
-        ! Allocate storage for the arrays in BUFFER
+        ! Allocate the angular coefficient buffer.
         call manage_angular_coefficient_buffer (1)
-        ! Sweep through the Hamiltonian matrix to determine the
-        ! sms parameter
+        ! Contract the two-electron mass-shift operator over the CSF pairs.
         do csf_index = 1,csf_count
-            ! Output IC on the screen to show how far the calculation has preceede
             call format_integer (csf_index,number_text,text_length)
             if (mod(csf_index,100)==0) then
                 print *, "Column "//number_text(1:text_length)//" complete;"
             end if
             column_two_j_plus_one = csf_total_j_code (csf_index)
             do row_csf = csf_index,csf_count
-                ! Call the MCP package to generate V coefficients; ac and bd
-                ! are the density pairs
-                !
-                ! Initialize
-                !
-                ! Matrix elements are diagonal in J
+                ! The scalar mass-shift operator couples CSFs of the same J.
                 if (csf_total_j_code(row_csf) == column_two_j_plus_one) then
                     angular_coefficient_count = 0
                     call calculate_two_electron_angular_coefficients (csf_index, row_csf, calculate_closed_shell_mcp, &
@@ -86,7 +67,7 @@ contains
                             orbital_c = angular_coefficient_labels(3,i)
                             orbital_d = angular_coefficient_labels(4,i)
                             k   = angular_coefficient_labels(5,i)
-                            ! Only K = 1   LABEL(5,I) .EQ. 1
+                            ! Retain rank-1 terms in the two-electron tensor coupling.
                             if (angular_coefficient_labels(5,i) == 1) then
                                 if (ldbpa(2)) then
                                     call ensure_debug_output()
@@ -101,7 +82,7 @@ contains
                                         & orbital_symmetry_labels(orbital_d),angular_coefficient
                                 end if
                                 if(angular_cache_write_mode==1) write(two_body_cache_unit) csf_index,row_csf
-                                ! Storage sequence
+                                ! Pack the four orbital indices in the order a, c, b, d.
                                 packed_orbital_label  = ((orbital_a*orbital_index_radix + orbital_c)*orbital_index_radix+ &
                                     & orbital_b)*orbital_index_radix+orbital_d
                                 if(angular_cache_write_mode==1) then
@@ -140,9 +121,9 @@ contains
             end do
         end do
         if(angular_cache_write_mode==1) call finish_angular_cache(two_body_cache_unit, 2)
-        ! Empty the buffer and close file
+        ! Write the cache end record and close the cache when saving.
         if(angular_cache_write_mode==1) close(two_body_cache_unit)
-        ! Deallocate storage for the arrays in BUFFER
+        ! Release the angular coefficient buffer.
         call manage_angular_coefficient_buffer (3)
         return
     end subroutine calculate_specific_mass_shift

@@ -7,12 +7,7 @@ module calculate_lagrange_multipliers_interface
     public :: calculate_lagrange_multipliers
 contains
 
-    ! Sets up the data structure  pertaining to the Lagrange multipli-
-    ! ers  on the first entry;  on subsequent calls it  determines new
-    ! estimates for the multipliers.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 18 Dec 1992
-    ! MPI version by Xinghong He. Last update: 03 Aug 1998
+    ! Build the constrained orbital pairs on the first call and update their multipliers on every call.
     subroutine calculate_lagrange_multipliers(extended_optimal_level)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real32
@@ -62,18 +57,10 @@ contains
 
         if (first) then
 
-            ! Determine the total number of Lagrange multipliers and store
-            ! their indeces in IECC(1:NEC). Memories are allocated for IECC
-            ! and ECV. The only outputs are NEC and IECC(). This is done only
-            ! for the first time this routine is called.
-            !
-            ! Implementation changes:
-            ! The "DO LIraw ..." is executed twice (if NEC obtained in the
-            ! first time > 0) so the memory allocation is done only once.
-            !
-            ! This part is not distributed.
+            ! Count constrained pairs first, then allocate and fill the packed orbital-pair labels.
 
-            eps = working_tolerance*0.01_real64      ! criterion to see if an orb is occupied
+            ! Set the tolerance for identifying a fully occupied subshell.
+            eps = working_tolerance*0.01_real64
             do itwice = 1, 2
                 lagrange_multiplier_count = 0
                 do orbital_index = closed_core_subshell_count+1, orbital_count
@@ -86,11 +73,11 @@ contains
                         vli = .not. is_orbital_fixed(li)
                         fulli = abs ( orbital_occupation_weights(li)-dble (orbital_two_j(li)+1) ) < eps
                         if  (orbital_kappa(li) == naklj) then
-                            if  (vli  .or. vlj ) then       ! at least one orbital varied
-                                ! but not both (varied and full)
+                            if  (vli  .or. vlj ) then
+                                ! Two varied, fully occupied orbitals need no multiplier for this pair.
                                 if (.not. ((vli .and. vlj) .and. (fulli .and. fullj))) then
                                     lagrange_multiplier_count = lagrange_multiplier_count + 1
-                                    ! Encode index at 2nd round ***
+                                    ! Pack the two orbital indices on the second pass.
                                     if (itwice == 2) lagrange_orbital_pair_labels(lagrange_multiplier_count) = li + &
                                         orbital_index_radix * lj
                                 end if
@@ -107,7 +94,7 @@ contains
                 else
                     exit
                 end if
-            end do                                  !itwice
+            end do
 
             ! Print information about Lagrange multipliers
 
@@ -175,11 +162,9 @@ contains
                 end do
 
                 call integrate_radial_grid (result)
-                ! note      ..rinti(m,j,1) is symmetric in (j,m)
                 one_electron_radial_integral = integrate_one_electron_radial(m,j,1)
                 lagrange_multiplier_values(li) = (result - one_electron_radial_integral)*orbital_j_occupation
 
-                !           ENDDO ! dbg
 
             else if (is_orbital_fixed(j)) then
                 radial_workspace_a(1) = 0.0_real64
@@ -192,7 +177,7 @@ contains
 
                 call integrate_radial_grid (result)
 
-                one_electron_radial_integral = integrate_one_electron_radial(j,m,1)                  !/ nprocs
+                one_electron_radial_integral = integrate_one_electron_radial(j,m,1)
                 lagrange_multiplier_values(li) = (result - one_electron_radial_integral)*orbital_m_occupation
 
             else

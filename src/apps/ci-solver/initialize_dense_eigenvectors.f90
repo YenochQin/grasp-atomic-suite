@@ -7,12 +7,6 @@ module initialize_dense_eigenvectors_interface
     public :: initialize_dense_eigenvectors
 contains
 
-    !     Routine for providing initial estimates from the diagonal
-    !     of the matrix. This way was used by Dvdson in atomic structure
-    !     calculations. It should be used to obtain estimates when nothing
-    !     else is available.
-    !
-    ! Block version by Xinghong He. Last revision: 18 Jun 1998
     subroutine initialize_dense_eigenvectors (nmax, csf_count, initial_vector_count, basis, hmx)
 
         ! Module dependencies
@@ -55,16 +49,15 @@ contains
         call alloc (integer_workspace, 5*ns,  "integer_workspace", "initialize_dense_eigenvectors")
         call alloc (ifail,     ns,  "IFAIL", "initialize_dense_eigenvectors")
 
+        ! Diagonalize the leading submatrix for the initial trial vectors.
         call dspevx ("Vectors also","In a range","Upper triangular",      &
             &          ns,ap,-1.0_real64,-1.0_real64,1,initial_vector_count,0.0_real64,                               &
             &          nfound,eigval,vec,ns,real_workspace,integer_workspace,ifail,info)
         ierr = -abs (info)
 
-        ! Build the Basis.
-
         call initialize_real_vector (csf_count*initial_vector_count, 0.0_real64, basis, 1)
 
-        ! scatter the vectors
+        ! Embed the trial vectors in the full CSF basis.
 
         do j = 1, initial_vector_count
             call dcopy (ns, vec(ns*(j-1)+1:ns*(j-1)+(ns)),1, basis(csf_count*(j-1)+1), 1)

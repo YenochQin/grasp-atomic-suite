@@ -7,11 +7,6 @@ module configure_debug_output_mpi_interface
     public :: configure_debug_output_mpi
 contains
 
-    !   This subroutine sets the arrays that control debug printout from
-    !   the radial and angular modules of the GRASP92 suite.
-    !
-    ! Written by Farid A Parpia. Last update: 10 Dec 1992
-    ! Modified bu Xinghong He. Last update: 06 Jul 1998
     subroutine configure_debug_output_mpi(debug_file_path)
         ! Module dependencies
         use debug_output_settings, only: ldbpa, ldbpg, rmcdhf_debug_flags

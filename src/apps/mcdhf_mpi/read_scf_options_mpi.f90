@@ -7,11 +7,6 @@ module read_scf_options_mpi_interface
     public :: read_scf_options_mpi
 contains
 
-    !   Interactively determines the data governing the SCF problem.
-    !
-    ! Written by Farid A. Parpia. Last revision: 27 Dec 1992
-    !
-    ! Xinghong He 98-08-06
     subroutine read_scf_options_mpi(extended_optimal_level, block_labels, isotope_file_path, radial_file_path)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: input_unit
@@ -67,7 +62,7 @@ contains
         logical :: yes
         character :: record*80, number_text*20
         ! Read the nuclear parameters from isodata.
-        call read_mpi_isotope_data (isotope_file_path)  ! NOW ALSO GETS THE RADIAL PARAMETERS, Jon CGrumer (Lund, 2013)
+        call read_mpi_isotope_data (isotope_file_path)
         ! Set default speed of light and grid parameters
         speed_of_light_au = vacuum_speed_of_light_au
         ! DEFAULT IS SET ABOVE IN SETISO (from isodata), JG (Lund, 2013)
@@ -76,14 +71,12 @@ contains
             transformed_grid_step = 0.5_real64**4
             radial_point_count = min(220,max_radial_points)
         else
-            !          default comes here
-            ! ... RNT should be Z-dependent
             radial_grid_scale = 2.0e-6_real64/nuclear_charge
             transformed_grid_step = 5.0e-2_real64
             radial_point_count = max_radial_points
         end if
         asymptotic_grid_step = 0.0_real64
-        ! ACCY is an estimate of the accuracy of the numerical procedures
+        ! Estimate the working tolerance from the radial grid step.
         working_tolerance = transformed_grid_step**6
         if (nondefault_options_flag /= 0) then
 
@@ -116,25 +109,20 @@ contains
                         read (input_unit, *) asymptotic_grid_step
                         write (stderr_unit, *) "Enter N:"
                         read (input_unit, *) radial_point_count
-                        ! b Revised grid
                         write (stderr_unit,*) "Revised RNT = ", radial_grid_scale
                         write (stderr_unit,*) "Revised H   = ", transformed_grid_step
                         write (stderr_unit,*) "Revised HP  = ", asymptotic_grid_step
                         write (stderr_unit,*) "Revised N   = ", radial_point_count
                     end if
                 end if
-                ! b
-                ! b read ACCY on input
-                ! b
                 write (stderr_unit,*) "Revise the default ACCY = ", working_tolerance
                 yes = read_yes_no ()
                 if (yes) then
                     write (stderr_unit,*) "Enter ACCY:"
                     read *, working_tolerance
-                    ! b Revised ACCY
                     write (stderr_unit,*) "Revised ACCY = ", working_tolerance
                 end if
-            end if ! (myid .EQ. 0)
+            end if
 
             call mpi_bcast (speed_of_light_au,   1, mpi_double_precision, 0,    &
                 mpi_comm_world, mpi_error_code)
@@ -145,7 +133,6 @@ contains
             call mpi_bcast (asymptotic_grid_step,  1, mpi_double_precision, 0,    &
                 mpi_comm_world, mpi_error_code)
             call mpi_bcast (radial_point_count,   1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-            ! b ACCY
             call mpi_bcast (working_tolerance,  1, mpi_double_precision, 0,  &
                 mpi_comm_world, mpi_error_code)
         end if
@@ -153,18 +140,15 @@ contains
         call initialize_radial_stencil_weights
         ! Build the radial grid and its derivative arrays.
         call initialize_radial_grid
-        ! Generate $- r \times V_ (r)$
+        ! Tabulate the nuclear Coulomb potential multiplied by -r.
         call calculate_nuclear_coulomb_potential
         ! Load the subshell radial wavefunction estimates
         call read_mpi_radial_wavefunction_file (radial_file_path)
         ! Set some defaults
         relative_extremum_cutoff = 0.05_real64
 
-        ! IORDER(I) = I    ! Completely determined in GETOLDMPI
         radial_solution_methods(:orbital_count) = 3
         suppress_radial_inversion(:orbital_count) = .true.
-        ! FF      ... Revised Sep. 2014
-        ! ODAMP(:NW) = 1.D0
         orbital_damping_factors(:orbital_count) = 0.0_real64
         orbital_self_consistency_errors(:orbital_count) = 0.0_real64
 
@@ -199,11 +183,9 @@ contains
         end if
 
         if (.not.yes) return
-        ! From here to end, "other defaults" are handled. For simplicity
-        ! We'll let node-0 do the job and then broadcast results to all
-        ! nodes.
-        if (mpi_rank == 0) then                        ! This is a _big_ IF
-            ! THRESH
+        ! Read the remaining SCF overrides on rank 0.
+        if (mpi_rank == 0) then
+            ! Select the convergence threshold.
             write (stderr_unit,*)"An oscillation in the large-component of the ",&
                 "radial wavefunction is diregarded"
             write (stderr_unit, *) "for the purposes of node counting if its ", &
@@ -222,9 +204,8 @@ contains
                 end do
             end if
             yes = .false.
-            ! METHOD
+            ! Select radial integration methods for the varied orbitals.
 
-            ! Piece only for printing...
 
             do i = 1, 4
 
@@ -264,9 +245,6 @@ contains
                 write (stderr_unit, *) record(1:iend)
             end do
 
-            ! Reads user inputs and fills array indx(1:nsubs) where nsubs itself
-            ! is an output from getrsl.
-            ! METHOD(1:4) is the only output. indx() and nsubs are discarded
 
             write (stderr_unit, *) "Select a different integration method for ",&
                 "any subshell radial wavefunction?"
@@ -282,7 +260,7 @@ contains
                     end do
                 end do
             end if
-            ! NOINVT
+            ! Select the orbitals for which radial inversion is suppressed.
             write (stderr_unit, *) "The first oscillation of the large component"
 
             if (any(suppress_radial_inversion(:orbital_count) .and. .not.is_orbital_fixed(:orbital_count))) then
@@ -328,7 +306,7 @@ contains
                     suppress_radial_inversion(loc) = .true.
                 end do
             end if
-            ! ODAMP
+            ! Set the radial orbital damping factors.
             if (any(orbital_damping_factors(:orbital_count)/=0.0_real64 .and. .not.is_orbital_fixed(:orbital_count))) then
                 write (stderr_unit, *) "Subshell accelerating parameters have ", &
                     "been set.   Revise these?"
@@ -380,7 +358,7 @@ contains
                     end do
                 end if
             end if
-            ! CDAMP
+            ! Set the eigenvector damping factors.
             write (stderr_unit, *) "Set accelerating parameters for the ", &
                 "eigenvectors?"
             yes = read_yes_no()
@@ -399,7 +377,7 @@ contains
                     mixing_damping_factors(:selected_level_count) = cdampu
                 end if
             end if
-            ! NSIC
+            ! Set the number of extra orbital updates per SCF iteration.
             write (stderr_unit, *) "Following the improvement of each of the ", &
                 "subshell radial wavefunctions in turn, "
             write (stderr_unit, *) "the ", orbital_updates_per_scf_iteration, " least self-consistent", &
@@ -411,7 +389,7 @@ contains
                 write (stderr_unit, *) "Enter the number of additional ", "improvements:"
                 read (*, *) orbital_updates_per_scf_iteration
             end if
-            ! NSOLV
+            ! Set the minimum radial iteration count per unit of principal quantum number.
             write (stderr_unit, *) "The maximum number of cycles in attempting ", &
                 "to solve each radial equation is "
             write (stderr_unit, *) minimum_radial_solver_iterations, " times the principal quantum", &
@@ -440,7 +418,7 @@ contains
                 yes = read_yes_no()
                 if (yes) enforce_orbital_orthogonality = .true.
             end if
-        end if                                      ! end of the _big_ IF
+        end if
 
         call mpi_bcast (relative_extremum_cutoff,  1, mpi_double_precision, 0,            &
             mpi_comm_world, mpi_error_code)

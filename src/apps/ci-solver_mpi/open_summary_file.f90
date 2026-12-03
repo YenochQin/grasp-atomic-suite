@@ -6,8 +6,7 @@ module open_summary_file_interface
     public :: open_summary_file
 contains
 
-    ! Open the  .cisum  file on stream 24.
-    ! Xinghong He                                          10 Jun 1998
+    ! Open the state-specific CI summary file.
     subroutine open_summary_file(name)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit

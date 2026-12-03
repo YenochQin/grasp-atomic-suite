@@ -1,6 +1,5 @@
 ! Accumulate one-body densities by level and form statistically averaged natural orbitals.
-! MPI/serial migration of GRASP rdensity (upstream 488e875d).
-! Accumulate one-body density matrices before contracting radial functions.
+! Build the level density matrices before contracting them with the radial functions.
 module density_calculation
     ! Module dependencies
     use calculation_state_files, only: natural_orbital_path
@@ -48,15 +47,14 @@ contains
             csf_two_j_plus_one(csf_index) = csf_total_j_code(csf_index)
             parity(csf_index) = csf_parity_code(csf_index)
         end do
-        ! Same cyclic column ownership as RHFS/RIS. Each process has its
-        ! own angular-library workspace, including ranks with no columns.
+        ! Assign CSF columns cyclically. Each rank has its own angular workspace, including ranks with no columns.
         do csf_index = mpi_rank+1,csf_count,mpi_process_count
             if (mpi_rank == 0 .and. mod((csf_index-1)/mpi_process_count,100) == 0) &
                 write(*,"(a,i0)") "Processing root CSF column: ", csf_index
             do row_csf_index = csf_index,csf_count
                 if (csf_two_j_plus_one(csf_index) /= csf_two_j_plus_one(row_csf_index) .or. parity(csf_index) /= &
                     & parity(row_csf_index)) cycle
-                ! Exact one-body selection rules, also used by RIS_MPI.
+                ! Keep diagonal CSF pairs and pairs that differ by a one-electron transfer.
                 differing_subshell_count = 0
                 do orbital_index = 1,orbital_count
                     occupation_difference = int(csf_subshell_occupations(orbital_index,csf_index))- &
@@ -100,7 +98,7 @@ contains
             call sum_density(rho(:,:,state))
         end do
         if (mpi_rank == 0) then
-            ! Use the original radial basis before rotating PF and QF.
+            ! Write the density in the original radial basis before rotating the large and small components.
             call write_density(name, mixing_file_kind, rho)
             call make_natural_orbitals(natural_orbital_path(name, mixing_file_kind == 0), ordering, rho)
         end if
@@ -177,7 +175,7 @@ contains
             if (ndim == 0) cycle
             allocate(orbits(ndim), matrix(ndim,ndim), rotation(ndim,ndim), occupation(ndim))
             orbits = pack([(orbital_index,orbital_index=1,orbital_count)], orbital_kappa(:orbital_count) == kappa)
-            ! Enumerate actual orbitals, so gaps in n and n>20 are supported.
+            ! Sort the orbitals present in this kappa block by principal quantum number.
             do a = 2,ndim
                 b = a
                 do while (b > 1)

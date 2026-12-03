@@ -6,9 +6,7 @@ module read_seltzer_field_shift_factors_mpi_interface
     public :: read_seltzer_field_shift_factors_mpi
 contains
 
-    ! MPI version of DENSREAD_SELTZ. Each rank scans the full angular
-    ! file but only accumulates records whose IC belongs to its strided
-    ! subset.
+    ! Read the shared angular cache and contract only the CSF columns assigned to this rank.
     subroutine read_seltzer_field_shift_factors_mpi(contact_density_integrals,total_nms_integrals,radius_integrals, &
         & radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,&
         leading_nms_integrals,orbital_density_profiles,level_density_profiles,nuclear_density_point_count)

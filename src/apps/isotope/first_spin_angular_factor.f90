@@ -7,12 +7,7 @@ module first_spin_angular_factor_interface
     public :: first_spin_angular_factor
 contains
 
-    !   This  routine computes
-    !   [-kappa_a || sigma^(1) ||kappa_b]  for convention 1
-    !   <-kappa_a || sigma^(1) ||kappa_b>  for convention 2
-    !
-    ! Written by  G. Gaigalas
-    ! Last revision:  11 April 2019
+    ! Evaluate the reduced sigma^(1) matrix element between -kappa_a and kappa_b in the selected convention.
     subroutine first_spin_angular_factor (spin_matrix_element_convention,i1,i2,spin_angular_factor)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -27,7 +22,6 @@ contains
         ! Local declarations
         integer :: l1, l2, kap1, kap2, bra_two_j, ket_two_j, l1_tilda
         real(real64) :: rac
-        ! Set KAP1 and KAP2
         kap1 = orbital_kappa(i1)
         kap2 = orbital_kappa(i2)
         ! Determine the l quantum numbers
@@ -53,7 +47,7 @@ contains
         else
             spin_angular_factor = 0.0_real64
         end if
-        ! Determine the phase factori
+        ! Determine the phase factor.
         if(mod(2*l1_tilda+1+bra_two_j+2,4) == 0) spin_angular_factor=-spin_angular_factor
         if(spin_matrix_element_convention == 2) then
             spin_angular_factor = dsqrt(dble(bra_two_j+1))*spin_angular_factor

@@ -97,10 +97,6 @@ program isotope_shift_transition_main
     headeremev = '(1X,"Upper level",5X,"Lower level",5X,"Energy (cm-1)",6X,"MS (meV)",9X,"FS (meV)",10X,"IS (meV)")'
     headeremevlsj = '(1X,a,5X,a,5X,"Energy (cm-1)",6X,"MS (meV)",9X,"FS (meV)",10X,"IS (meV)")'
 
-    ! format1a = '(i4,a13,i3,a12,f12.2,1P,4d16.7)'
-    ! format1b = '(i4,a13,i3,a12,f12.2,1P,4d16.7)'
-    ! format1c = '(i4,a13,i3,a12,f12.2,1P,2d16.7)'
-    ! format2 = '(i4,a13,i3,a12,f12.2,1P,3d16.7)'
 
     format1a = "(i4,a13,i3,a12,f12.2,1P,4d18.7)"
     format1alsj = "(a,a10,a,a10,f12.2,1P,4d18.7)"
@@ -1034,7 +1030,6 @@ contains
         a = t/(4.0_real64*log(3.0_real64))
 
         rmax = 100.0_real64
-        ! h = 0.1d0
         h = 0.01_real64
         m = int(rmax/h)
         m = m + mod(m,2)
@@ -1155,11 +1150,8 @@ contains
                 read(lsj_label_input_unit,"(a36,a)") dummy,csflabel(i)
                 if(len(trim(csflabel(i)))>lmax) lmax = len(trim(csflabel(i)))
                 i = i + 1
-                !    spin(i) = spinpar(i)(1:4)
-                !    par(i) = spinpar(i)(10:10)
             end if
 
-            ! i = i + 1
         end do
         close(lsj_label_input_unit)
         nvec = i-1

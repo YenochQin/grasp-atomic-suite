@@ -7,10 +7,6 @@ module tabulate_breit_integrals_2_mpi_interface
     public :: tabulate_breit_integrals_2_mpi
 contains
 
-    ! Written by Per Jonsson. Last revision: October 2014
-    !
-    ! Translated by Charlotte Froese Fischer
-    !                        Gediminas Gaigalas  10/05/17
     subroutine tabulate_breit_integrals_2_mpi (mpi_rank, mpi_process_count, max_orbital_two_j)
 
         !  Module dependencies
@@ -33,7 +29,7 @@ contains
 
         call tabulate_breit_integrals_2 ((mpi_rank), (mpi_process_count), n, max_orbital_two_j)
 
-        ! Gather integrals (and their indeces) from- and send to- all nodes
+        ! Share the radial integrals and their indices across ranks.
 
         call allreduce_mpi_integer_sum (breit_integral_indices_2, n)
         call allreduce_mpi_real_sum (breit_integral_values_2, n)

@@ -7,10 +7,6 @@ module calculate_subshell_overlap_interface
     public :: calculate_subshell_overlap
 contains
 
-    !   This subroutine calculates the initial and final state
-    !   radial overlap matrix
-    !
-    ! Written by Per Jonsson
     subroutine calculate_subshell_overlap(overlap_matrix, initial_orbital_count, final_orbital_count)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -54,7 +50,6 @@ contains
                 overlap_matrix(initial_orbital_index,final_orbital_index) = radial_overlap
             end do
         end do
-        ! Print out
         write (*, *) "********************"
         write (*, *) " S matrix from calculate_subshell_overlap"
         write (*, *) "********************"

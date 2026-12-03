@@ -7,14 +7,7 @@ module solve_hamiltonian_blocks_interface
     public :: solve_hamiltonian_blocks
 contains
 
-    ! This SUBROUTINE calls routines to  form the  Hamiltonian  matrix
-    ! and to diagonalise it.   The total angular momenta and parity of
-    ! the ASF are found;  the eigenvectors are chosen so that the sign
-    ! of the largest element is positive.
-    !
-    ! Last revision: 28 Dec 1992
-    ! Modified by Xinghong He. Last revision: 31 Dec 1997
-    ! Block version Xinghong He. Last revision: 12 Jun 1998
+    ! Determine each ASF's symmetry and choose its eigenvector sign by the dominant CSF.
     subroutine solve_hamiltonian_blocks (unused_core_subshell_count, max_orbital_two_j)
         ! Module dependencies
         use calculation_file_units, only: mixing_output_unit, summary_output_unit
@@ -89,7 +82,7 @@ contains
 
         mpi_rank = 0
         mpi_process_count = 1
-        ! ...Common to all blocks - place here to save CPU time
+        ! Initialize the state shared by the symmetry blocks.
         call prepare_correction_integral_tables (max_orbital_two_j, inverse_nuclear_mass)
 
         ! Loop over blocks
@@ -106,8 +99,8 @@ contains
                 csf_self_energies(csf_index) = 0.0
             end do
 
-            nposition = 7 + orbital_count + orbital_count  ! File position of the previous block
-            ! in the .res file
+            ! Skip the fixed restart header and two radial records per orbital.
+            nposition = 7 + orbital_count + orbital_count
             do previous_block_index = 1, symmetry_block_index - 1
                 local_csf_record_count = (csf_counts_by_block(previous_block_index) - mpi_rank - 1 + mpi_process_count) / &
                     & mpi_process_count
@@ -116,11 +109,11 @@ contains
                 nposition = nposition + local_csf_record_count + 1
             end do
 
-            ! .. SETHAM does not handle this extrem case
+            ! Each rank must have at least one row in this block.
             if (mpi_process_count > csf_count)                                          &
                 stop "solve_hamiltonian_blocks: too many nodes"
 
-            ! ...Obtain ivec() from iccmin()
+            ! Collect the requested eigenpair indices for this block.
             if (active_level_count > 0) then
                 call alloc (active_level_indices, active_level_count, "active_level_indices", "solve_hamiltonian_blocks")
                 do level_index = 1, active_level_count
@@ -129,14 +122,11 @@ contains
                 selected_level_offset = selected_level_offset + active_level_count
             end if
 
-            ! ...These 3 were allocated in lodcsh2 and deallocated at the end
-            ! ... of this routine and in the setham. In this block version,
-            ! ... both allocation and deallocation are placed here.
+            ! Allocate descriptor data for the current block.
             allocate(csf_subshell_occupations(max_orbitals, csf_count))
             allocate(csf_subshell_quantum_codes(max_orbitals, 3, csf_count))
             allocate(csf_angular_codes(csf_angular_code_count, csf_count))
 
-            ! ...Load CSF list of the current block
             block
                 ! Local declarations
                 integer :: input_status
@@ -168,37 +158,24 @@ contains
             end if
 
             if (active_level_count <= 0) then
-                ! ...Generate H matrix of the current block and write to disk
-                ! ...eav, nelmnt are also obtained from genmat
+                ! Write the complete restart block even when no eigenpairs were requested.
                 call assemble_ci_matrix (inverse_nuclear_mass, symmetry_block_index, mpi_rank, mpi_process_count, &
                     & closed_shell_breit_shift, restart_header_status,&
                     csf_self_energies)
-                ! This call is optional, meaning the matrix of this block
-                ! does not need to be computed. But don't comment it out
-                ! since other programs may assume thet existence of them.
                 call assemble_ci_matrix_from_restart (restart_header_status, nelmnt_a, closed_shell_breit_shift)
             else
                 call assemble_ci_matrix (inverse_nuclear_mass, symmetry_block_index, mpi_rank, mpi_process_count, &
                     & closed_shell_breit_shift, restart_header_status,   &
                     csf_self_energies)
                 call assemble_ci_matrix_from_restart (restart_header_status, nelmnt_a, closed_shell_breit_shift)
-                ! Allocate and deallocate memory for the mixing coefficients
-                ! from the prerun
+                ! Manage the prerun mixing coefficients.
                 if (prerun_stage == 1) &
                     allocate(previous_csf_mixing_coefficients(int(csf_count,int64)*active_level_count))
                 if (prerun_stage == 2) deallocate(previous_csf_mixing_coefficients)
 
                 call diagonalize_hamiltonian_block (block_two_j_plus_one, block_parity_sign, &
                     dense_initial_csf_limit=2000, in_memory_matrix_element_limit=268435456)
-                !   Write out eigenvalues (ENGOUT), dominant components of the
-                !   eigenvectors (WGHTD5) to stream 24; write out ASF symmetries,
-                !   eigenvalues  and eigenvectors to RCI92 mixing coefficients file.
-                !   EAV and ELSTO are added back to energy here
-                !
-                ! ELSTO has never been in Hamiltonian matrix, yet it was
-                ! added to EAV which was later substracted from H. Thus at
-                ! this point, EAV is correct (it has ELSTO added), EVAL()
-                ! need ELSTO and the correct EAV.
+                ! Restore the closed-shell Breit shift for multi-CSF blocks. The one-CSF energy uses the block shift directly.
                 if (csf_count > 1) then
                     do level_index = 1, active_level_count
                         shifted_eigenvalues(level_index) = shifted_eigenvalues(level_index) + closed_shell_breit_shift
@@ -210,18 +187,12 @@ contains
                     active_level_count,3)
                 call read_ci_level_selection (block_two_j_plus_one, block_parity_sign)
 
-                ! ...Write ASF symmetries, eigenvalues, and eigenvectors to RCI92
-                ! ...MIXing coefficients File; close the file; print a report
+                ! Write eigenpairs and absolute energies to the indexed CI mixing stream.
                 call write_mixing_block(mixing_output_unit, symmetry_block_index, &
                     active_level_indices(:active_level_count), &
                     hamiltonian_energy_shift + shifted_eigenvalues(:active_level_count), &
                     csf_mixing_coefficients(:int(csf_count,int64)*active_level_count))
-                ! print '(5i5)',jblock, ncf, nvec, iiatjpo, iiaspar
-                ! print '(3I20)',(ivec(i), i = 1, nvec)
-                ! print '(3f20.15)',EAV,(EVAL(I),I = 1,NVEC)
-                ! print '(3f20.15)',((EVEC(I+(J-1)*NCF),I = 1,NCF),J = 1,NVEC)
                 print *, "RCI92 MIXing coefficients File generated."
-                ! pdbg
                 !    Save the mixing coefficients from the prerun
                 if (prerun_stage == 1) then
                     do level_index = 1, active_level_count
@@ -251,7 +222,6 @@ contains
                             self_energy_shift = &
                                 & self_energy_shift + orbital_occupation_weights(orbital_index) &
                                 & *orbital_self_energy_integrals(orbital_index)
-                            ! ELEMNT = ELEMNT+IQ (I,IC)*SLFINT(I)
                         end do
                         corrected_level_energies(level_index) = shifted_eigenvalues(level_index)+self_energy_shift
                         energy_hartree = self_energy_shift
@@ -274,15 +244,12 @@ contains
                     call dalloc (corrected_level_energies, "corrected_level_energies", "solve_hamiltonian_blocks")
                 end if
 
-                ! ...Locals
                 call dalloc (active_level_indices, "active_level_indices", "solve_hamiltonian_blocks")
-                ! ...Allocated in maneig
                 deallocate(shifted_eigenvalues)
                 deallocate(csf_mixing_coefficients)
 
             end if
 
-            ! ...Locals
             deallocate(csf_subshell_occupations)
             deallocate(csf_subshell_quantum_codes)
             deallocate(csf_angular_codes)
@@ -290,7 +257,7 @@ contains
             call dalloc (orbital_occupation_weights, "orbital_occupation_weights", "solve_hamiltonian_blocks")
 
         end do
-        ! Close the restart files; nothing will be added to them now
+        ! Finalize the CI mixing stream and close the local restart file.
         call close_mixing_stream(mixing_output_unit)
         close (restart_matrix_unit)
         ! ...Clean up
@@ -298,20 +265,16 @@ contains
         call dalloc (eigenvector_counts_by_block, "eigenvector_counts_by_block", "solve_hamiltonian_blocks")
         call dalloc (highest_selected_level_by_block, "highest_selected_level_by_block", "solve_hamiltonian_blocks")
         call dalloc (csf_cutoff_by_block, "csf_cutoff_by_block", "solve_hamiltonian_blocks")
-        call dalloc (requested_level_indices, "requested_level_indices", "solve_hamiltonian_blocks") ! allocated in items as pnccmin
+        call dalloc (requested_level_indices, "requested_level_indices", "solve_hamiltonian_blocks")
 
-        call dalloc (local_slater_integral_values, "local_slater_integral_values", "solve_hamiltonian_blocks") ! allocated in genintrk
-        call dalloc (local_slater_integral_indices, "local_slater_integral_indices", "solve_hamiltonian_blocks") ! allocated in genintrk
-        ! Deallocate storage for the integral lists from the
-        ! Dirac-Coulomb operator; the storage was allocated
-        ! in IABINT and RKINTC
+        call dalloc (local_slater_integral_values, "local_slater_integral_values", "solve_hamiltonian_blocks")
+        call dalloc (local_slater_integral_indices, "local_slater_integral_indices", "solve_hamiltonian_blocks")
+        ! Release the Dirac-Coulomb integral lists.
         if (coulomb_integral_count > 0) then
             call dalloc (coulomb_integral_indices, "coulomb_integral_indices", "solve_hamiltonian_blocks")
             call dalloc (coulomb_integral_values, "coulomb_integral_values", "solve_hamiltonian_blocks")
         end if
-        ! Deallocate storage for the integral lists from the
-        ! transverse photon interaction operator; this storage
-        ! was allocated in BRINT1, brint2,...brint6
+        ! Release the Breit integral lists.
         if (include_transverse_interaction) then
             if (breit_integral_counts(1) > 0) then
                 call dalloc (breit_integral_indices_1, "breit_integral_indices_1", "solve_hamiltonian_blocks")
@@ -338,8 +301,7 @@ contains
                 call dalloc (breit_integral_values_6, "breit_integral_values_6", "solve_hamiltonian_blocks")
             end if
         end if
-        ! Deallocate storage for the nuclear motional energy integral
-        ! lists; this was allocated in KEINT and VINT
+        ! Release the nuclear-motion integral lists.
         if (include_normal_mass_shift) then
             if (kinetic_integral_count > 0) then
                 call dalloc (kinetic_integral_indices, "kinetic_integral_indices", "solve_hamiltonian_blocks")
@@ -352,8 +314,7 @@ contains
                 call dalloc (vinti_integral_values, "vinti_integral_values", "solve_hamiltonian_blocks")
             end if
         end if
-        ! Deallocate storage for the vacuum-polarisation integral list;
-        ! this was allocated in VPINT
+        ! Release the vacuum-polarization integral list.
         if (include_vacuum_polarization) then
             if (vacuum_polarization_integral_count > 0) then
                 call dalloc (vacuum_polarization_integral_indices, "vacuum_polarization_integral_indices", &
@@ -362,8 +323,8 @@ contains
             end if
         end if
 
-        call dalloc (radial_large_components, "radial_large_components", "solve_hamiltonian_blocks") ! lodrwf or lodres
-        call dalloc (radial_small_components, "radial_small_components", "solve_hamiltonian_blocks") ! lodrwf or lodres
+        call dalloc (radial_large_components, "radial_large_components", "solve_hamiltonian_blocks")
+        call dalloc (radial_small_components, "radial_small_components", "solve_hamiltonian_blocks")
 
         return
 

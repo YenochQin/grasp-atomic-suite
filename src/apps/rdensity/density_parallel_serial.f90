@@ -1,5 +1,4 @@
 ! Provide the serial counterparts of the rdensity parallel operations.
-! Serial implementation of the rdensity process boundary.
 module density_parallel
     use, intrinsic :: iso_fortran_env, only: int64
     use run_timer, only: begin_run_timer, finish_run_timer

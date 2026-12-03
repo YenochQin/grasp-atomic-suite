@@ -7,13 +7,7 @@ module hyperfine_one_electron_element_interface
     public :: hyperfine_one_electron_element
 contains
 
-    !   This  routine computes  the angular part  of the  reduced matrix
-    !   elements of the magnetic and electric multipole operators as
-    !   well as for th operators associated with the g_j factor
-    !
-    !   Calls to: [LIB92]: CLRX
-    !
-    ! Written by Per Jonsson. Last revision: 22 Oct 1999
+    ! Evaluate the angular part of the reduced multipole and Landé-operator matrix elements.
     subroutine hyperfine_one_electron_element(bra_orbital_index, tensor_rank, ket_orbital_index, hyperfine_angular_factor, &
                 & lande_g_angular_factor, lande_g_correction_angular_factor)
         ! Module dependencies
@@ -33,7 +27,7 @@ contains
         ! Local declarations
         integer      :: bra_kappa, tensor_ket_kappa, bra_orbital_l, tensor_ket_orbital_l
         real(real64) :: angular_phase, phase_times_sqrt_ket_multiplicity
-        ! Set KAP1 and KAP2
+        ! Select the ket kappa for the tensor parity.
         bra_kappa = orbital_kappa(bra_orbital_index)
         if (mod(tensor_rank,2) == 1) then
             tensor_ket_kappa = -orbital_kappa(ket_orbital_index)
@@ -60,9 +54,7 @@ contains
             else
                 angular_phase = -1.0_real64
             end if
-            ! The other factor is \sqrt (2 j_2 + 1); since j = | \kappa | - 1/2,
-            ! we have 2 j_2 + 1 = 2 | \kappa |; the factor \sqrt (2 j_2 + 1)
-            ! has been accounted for in MCT
+            ! Apply the phase and the ket multiplicity factor sqrt(2*j + 1).
             phase_times_sqrt_ket_multiplicity = angular_phase*sqrt(dble(2*abs(tensor_ket_kappa)))
             if (mod(tensor_rank,2) == 1) then
                 ! These are for the magnetic multipole moments and the two operators of the g_j factor

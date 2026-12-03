@@ -7,9 +7,6 @@ module configure_radial_grid_interface
     public :: configure_radial_grid
 contains
 
-    ! This subroutine sets the parameters controlling the radial grid
-    !
-    ! Last revision: June 1996
     subroutine configure_radial_grid
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: input_unit, output_unit
@@ -30,7 +27,6 @@ contains
             transformed_grid_step = 0.5_real64**4
             radial_point_count = min(220,max_radial_points)
         else
-            ! .. Should be Z-dependent
             radial_grid_scale = 2.0e-6_real64/nuclear_charge
             transformed_grid_step = 5.0e-2_real64
             radial_point_count = max_radial_points
@@ -56,7 +52,7 @@ contains
                 read (input_unit, *) radial_point_count
             end if
         end if
-        ! ACCY is an estimate of the accuracy of the numerical procedures
+        ! Estimate the working tolerance from the radial grid step.
         working_tolerance = transformed_grid_step**6
 
         if (nondefault_options_flag /= 0) then

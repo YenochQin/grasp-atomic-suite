@@ -6,17 +6,7 @@ module read_seltzer_field_shift_factors_interface
     public :: read_seltzer_field_shift_factors
 contains
 
-    ! JE   SUBROUTINE DENSREAD(DINT1,DINT2,DINT3,DINT4,DINT5,DINT6,DINT7)
-    !    IF angular coefficients already exist
-    !    This routine controls combines the radial and angular parts for the*
-    !    calculation of the NMS parameter, the electron density at the
-    !    origin and radial expectation values.
-    !
-    ! Written by C\'edric Naz\'e
-    !
-    ! Last revision: Feb. 2011
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
+    ! Read cached one-electron angular coefficients and combine them with the orbital matrix elements.
     subroutine read_seltzer_field_shift_factors(contact_density_integrals,total_nms_integrals,radius_integrals, &
         radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,                           &
         leading_nms_integrals,orbital_density_profiles,level_density_profiles,nuclear_density_point_count)
@@ -42,8 +32,8 @@ contains
             radius_integrals(max_orbitals, max_orbitals), radius_squared_integrals(max_orbitals, max_orbitals), &
             inverse_radius_integrals(max_orbitals, max_orbitals), inverse_radius_squared_integrals(max_orbitals, max_orbitals),  &
             leading_nms_integrals(max_orbitals, max_orbitals)
-        real(real64), intent(out)     :: level_density_profiles(active_level_count, nuclear_density_point_count) !  JE ADD
-        real(real64), intent(in) :: orbital_density_profiles(max_orbitals, max_orbitals, nuclear_density_point_count) !  JE ADD
+        real(real64), intent(out)     :: level_density_profiles(active_level_count, nuclear_density_point_count)
+        real(real64), intent(in) :: orbital_density_profiles(max_orbitals, max_orbitals, nuclear_density_point_count)
 
         ! Local constants
 
@@ -59,7 +49,7 @@ contains
         integer :: previous_column_csf, previous_row_csf, io_status, ia, ib, column_csf, row_csf, i, level_index, l, &
             & level_mixing_offset, packed_orbital_label
 
-        level_density_profiles(:,:) = 0.0_real64                                     ! JE ADD
+        level_density_profiles(:,:) = 0.0_real64
 
         previous_column_csf = 0
         previous_row_csf = 0
@@ -68,19 +58,11 @@ contains
         do
             read (one_body_cache_unit,iostat = io_status) column_csf,row_csf,coefficient_count
             if (io_status /= 0) exit
-            ! *      print*, 'ic', IC,IR,NCOUNT
             !
-            !    Read successful; decode the labels of I(ab)
-            !
-            !       Initialise
+            ! Reset the accumulators when the cache advances to another CSF pair.
             if ((column_csf/=previous_column_csf).or.(row_csf/=previous_row_csf)) then
-                ! *            ISPARC = ISPAR (IC)
-                ! *            ITJPOC = ITJPO (IC)
-                ! *            ITJPOR = ITJPO (IR)
-                ! *            IDIFF = ITJPOC - ITJPOR
                 previous_column_csf = column_csf
                 previous_row_csf = row_csf
-                ! *        DO I = 1,NELMNT
                 contact_density_element = 0.0_real64
                 total_nms_element = 0.0_real64
                 radius_element = 0.0_real64
@@ -88,19 +70,17 @@ contains
                 inverse_radius_element = 0.0_real64
                 inverse_radius_squared_element = 0.0_real64
                 leading_nms_element = 0.0_real64
-                csf_pair_density_profile(:) = 0.0_real64                               ! JE ADD
-                ! *        ENDDO
+                csf_pair_density_profile(:) = 0.0_real64
             end if
             do i= 1,coefficient_count
                 read(one_body_cache_unit) cached_shell_coefficients(i),packed_orbital_label
                 ia = packed_orbital_label/orbital_index_radix
                 ib = mod(packed_orbital_label,orbital_index_radix)
-                ! *           LOC = INDEX(I)
                 contact_density_element = contact_density_element + contact_density_integrals(ia,ib)*cached_shell_coefficients(i)
-                do l = 2,nuclear_density_point_count                                                  ! JE ADD
-                    csf_pair_density_profile(l) = csf_pair_density_profile(l) + orbital_density_profiles(ia,ib,l)*       &     ! JE ADD
-                        cached_shell_coefficients(i)                                               ! JE ADD
-                end do  ! JE ADD
+                do l = 2,nuclear_density_point_count
+                    csf_pair_density_profile(l) = csf_pair_density_profile(l) + orbital_density_profiles(ia,ib,l)*       &
+                        cached_shell_coefficients(i)
+                end do
                 total_nms_element = total_nms_element + total_nms_integrals(ia,ib)*cached_shell_coefficients(i)
                 radius_element = radius_element + radius_integrals(ia,ib)*cached_shell_coefficients(i)
                 radius_squared_element = radius_squared_element + radius_squared_integrals(ia,ib)*cached_shell_coefficients(i)
@@ -109,12 +89,8 @@ contains
                     & cached_shell_coefficients(i)
                 leading_nms_element = leading_nms_element + leading_nms_integrals(ia,ib)*cached_shell_coefficients(i)
             end do
-            ! Return to the start of the loop
+            ! Contract this CSF-pair contribution with the mixing coefficients.
 
-            ! *      ICI = 0
-            ! *      DO 21 I = 1,NELMNT
-            ! *        IRI = IROW(I)
-            ! *         IF (I .GT. IENDC(ICI)) ICI = ICI+1
             do level_index = 1,active_level_count
                 level_mixing_offset = (level_index-1)*csf_count
                 contact_density_contribution = csf_mixing_coefficients(column_csf+level_mixing_offset)* &
@@ -122,7 +98,7 @@ contains
                     & contact_density_element
                 level_density_profile_contribution(:) = csf_mixing_coefficients(column_csf+level_mixing_offset)* &
                     & csf_mixing_coefficients(row_csf+ &
-                    & level_mixing_offset)*csf_pair_density_profile(:)           ! JE ADD
+                    & level_mixing_offset)*csf_pair_density_profile(:)
                 total_nms_contribution = csf_mixing_coefficients(column_csf+level_mixing_offset)* &
                     & csf_mixing_coefficients(row_csf+level_mixing_offset)*total_nms_element
                 radius_contribution = csf_mixing_coefficients(column_csf+level_mixing_offset)* &
@@ -138,7 +114,7 @@ contains
                     & csf_mixing_coefficients(row_csf+level_mixing_offset)*leading_nms_element
                 if (row_csf/=column_csf) then
                     contact_density_contribution = 2.0_real64 * contact_density_contribution
-                    level_density_profile_contribution(:) = 2.0_real64 * level_density_profile_contribution(:)                        ! JE ADD
+                    level_density_profile_contribution(:) = 2.0_real64 * level_density_profile_contribution(:)
                     total_nms_contribution = 2.0_real64 * total_nms_contribution
                     radius_contribution = 2.0_real64 * radius_contribution
                     radius_squared_contribution = 2.0_real64 * radius_squared_contribution
@@ -147,10 +123,10 @@ contains
                     leading_nms_contribution = 2.0_real64 * leading_nms_contribution
                 end if
                 contact_density_by_level(level_index) = contact_density_by_level(level_index) + contact_density_contribution
-                do l = 2,nuclear_density_point_count                                                  ! JE ADD
+                do l = 2,nuclear_density_point_count
                     level_density_profiles(level_index,l) = level_density_profiles(level_index,l) + &
-                        & level_density_profile_contribution(l)                  ! JE ADD
-                end do  ! JE ADD
+                        & level_density_profile_contribution(l)
+                end do
                 total_nms_by_level(level_index) = total_nms_by_level(level_index) + total_nms_contribution
                 radius_by_level(level_index) = radius_by_level(level_index) + radius_contribution
                 radius_squared_by_level(level_index) = radius_squared_by_level(level_index) + radius_squared_contribution
@@ -159,7 +135,6 @@ contains
                     & inverse_radius_squared_contribution
                 leading_nms_by_level(level_index) = leading_nms_by_level(level_index) + leading_nms_contribution
             end do
-            ! *   21 CONTINUE
 
         end do
         return

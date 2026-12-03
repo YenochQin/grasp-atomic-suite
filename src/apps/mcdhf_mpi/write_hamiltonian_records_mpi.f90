@@ -7,10 +7,6 @@ module write_hamiltonian_records_mpi_interface
     public :: write_hamiltonian_records_mpi
 contains
 
-    ! Routine for printing the Hamiltonian matrix.
-    !
-    ! Written by Farid A Parpia. Last revision: 21 Dec 1992
-    ! Block Version by Xinghong He. Last revision: 30 Jan 1999
     subroutine write_hamiltonian_records_mpi(mpi_rank, mpi_process_count, block_csf_count)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: int64

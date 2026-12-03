@@ -7,13 +7,6 @@ module build_direct_radial_potential_interface
     public :: build_direct_radial_potential
 contains
 
-    ! This subroutine  tabulates the  potential function Y(r) (Eq (14)
-    ! in  I P Grant, B J McKenzie, P H Norrington, D F Mayers, and N C
-    ! Pyper, Computer  Phys  Commun  21 (1980) 211) for orbital J. The
-    ! function is tabulated in the COMMON array YP.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 17 Dec 1992
-    ! MPI version by Xinghong He. Last revision: 05 Aug 1998
     subroutine build_direct_radial_potential(orbital_index)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
@@ -45,16 +38,13 @@ contains
             write (angular_debug_unit, '(/,/," Direct potential for ",1i2,1a2," orbital :"/,/)') &
                 orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index)
         end if
-        ! Initialize array YP with the nuclear potential piece
-        !
-        ! Since YA() below  contains contributions from THIS node only,
-        ! the initialization should be in consistence with that.
+        ! Start the direct radial potential with the nuclear term.
 
         orbital_y_potential(:radial_point_count) = negative_radius_times_potential(:radial_point_count)
 
         do index = 1, y_potential_coefficient_count
 
-            ! Decode information in label
+            ! Unpack the two orbital indices and multipole rank.
             label = y_potential_coefficient_labels(index)
             k = mod(label,orbital_index_radix)
             label = label/orbital_index_radix

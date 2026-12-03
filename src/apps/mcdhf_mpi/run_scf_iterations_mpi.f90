@@ -7,14 +7,6 @@ module run_scf_iterations_mpi_interface
     public :: run_scf_iterations_mpi
 contains
 
-    ! This  subroutine  performs  the SCF iterations. The procedure is
-    ! essentially algorithm 5.1 of C Froese Fischer, Comput Phys Rep 3
-    ! (1986) 290.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 22 Dec 1992
-    ! MPI version by Xinghong He. Last revision: 05 Aug 1998
-    ! ifort -i8 version by Alexander Kramida (AK) Last rev. 22 Mar 2016
-    ! Modified by G. Gaigalas. 05 Feb 2017
     subroutine run_scf_iterations_mpi(extended_optimal_level, output_wavefunction_path)
         ! Module dependencies
         use mixing_file_format, only: close_mixing_stream
@@ -64,8 +56,6 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        !
-        !   G l o b a l   P a r a m e t e r s
         logical, intent(in) :: extended_optimal_level
         character  :: output_wavefunction_path*(*)
 
@@ -75,12 +65,12 @@ contains
         real(real64) :: iteration_started, orbital_started
         real(real64) :: weighted_average_energy, previous_weighted_average_energy, maximum_orbital_damping
         logical :: scf_converged, sort_by_self_consistency, first_davidson_solve
-        ! .. set the logical variable dvdfirst
+        ! Use a fresh Davidson starting basis for the first solve.
         first_davidson_solve = .true.
 
         total_csf_count = csf_count
 
-        ! Determine Orthonomalization order --- lsort
+        ! Set the orbital order for Gram-Schmidt orthogonalization.
 
         if (nondefault_options_flag == 0) then
             sort_by_self_consistency = .false.
@@ -141,10 +131,7 @@ contains
         direct_coefficient_capacity = 64
         exchange_coefficient_capacity = 64
         y_potential_coefficient_capacity = 64
-        !       NDDIM = 0
-        !       NYDIM = 0
-        !       NYDIM = 0
-        ! AK    Must initialize DA,XA,YA,... here since MPI routines rely on their existence in all processes
+        ! Initialize potential workspaces on every rank.
         call alloc (direct_orbital_indices, direct_coefficient_capacity, "direct_orbital_indices","run_scf_iterations_mpi")
         call alloc (direct_coefficients, direct_coefficient_capacity, "direct_coefficients","run_scf_iterations_mpi")
         call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, "exchange_coefficient_labels", &
@@ -154,12 +141,10 @@ contains
             "run_scf_iterations_mpi")
         call alloc (y_potential_coefficients, y_potential_coefficient_capacity, "y_potential_coefficients","run_scf_iterations_mpi")
 
-        ! This call should only be made AFTER the call to newco
-
         ! For (E)OL calculations, determine the level energies and
         ! mixing coefficients
 
-        ! .. set the logical variable dvdfirst
+        ! Use a fresh Davidson starting basis for the first solve.
         if (extended_optimal_level) then
             call solve_hamiltonian_blocks_mpi (first_davidson_solve)
             call update_scf_mixing_mpi (weighted_average_energy)
@@ -172,8 +157,7 @@ contains
             iteration_started = mcp_now()
             if (mpi_rank == 0) write (*, '(/," Iteration number ",1i3,/," --------------------")') scf_iteration
 
-            ! For all pairs constrained through a Lagrange multiplier, compute
-            ! the Lagrange multiplier
+            ! Update the Lagrange multipliers using the current orbital occupations.
 
             call calculate_lagrange_multipliers_mpi (extended_optimal_level)
 
@@ -190,8 +174,7 @@ contains
                     & maximum_orbital_damping)
                 call profile_stage("orbital_update",orbital_update_index,0,orbital_started)
             end do
-            ! For KOUNT = 1 to NSIC: find the least self-consistent orbital;
-            ! improve it
+            ! Use extra updates on the least self-consistent varied orbitals.
             do extra_orbital_update = 1, orbital_updates_per_scf_iteration
                 call find_least_consistent_orbital (least_consistent_orbital)
                 if (least_consistent_orbital == 0) then
@@ -225,9 +208,7 @@ contains
             end if
             if (rmcdhf_debug_flags(24) .and. mpi_rank==0) call print_radial_wavefunction (0)
 
-            ! Perform Gram-Schmidt process
-            ! For OL calculation, orthst is true and orbitals are orthonormalized
-            ! in subroutine improv. For AL calculation, orthst is false.
+            ! Orthogonalize after the orbital sweep when per-orbital orthogonality enforcement is disabled.
             if (.not.enforce_orbital_orthogonality) call orthogonalize_radial_orbitals
 
             ! Write this iteration's radial wavefunctions to the selected output path.
@@ -239,9 +220,7 @@ contains
                 call solve_hamiltonian_blocks_mpi(first_davidson_solve)
                 call update_scf_mixing_mpi (weighted_average_energy)
             end if
-            !         Make this a relative convergence test
-            ! cjb unified convergence criteria in RMCDHF and RMCDHF_MPI
-            ! DAMPMX.LT.1.0D-2) CONVG=.true.
+            ! Check the relative change in weighted average energy against the SCF tolerance.
             if (abs((weighted_average_energy - previous_weighted_average_energy)/weighted_average_energy) < &
                 & 0.001_real64*working_tolerance) scf_converged = .true.
             previous_weighted_average_energy = weighted_average_energy
@@ -260,10 +239,9 @@ contains
         if (mpi_rank == 0) then
             call close_mixing_stream(mixing_output_unit, abort_input_mpi)
         end if
-        ! Complete the summary - moved from rscf92 for easier alloc/dalloc
         if (mpi_rank == 0) call finish_summary
         ! Deallocate storage
-        call dalloc (level_average_weights, "level_average_weights", "run_scf_iterations_mpi")                       !Either getold or getald
+        call dalloc (level_average_weights, "level_average_weights", "run_scf_iterations_mpi")
 
         if (lagrange_multiplier_count > 0) then
             call dalloc (lagrange_orbital_pair_labels, "lagrange_orbital_pair_labels", "run_scf_iterations_mpi")
@@ -294,10 +272,10 @@ contains
             deallocate(csf_mixing_coefficients)
             call dalloc (level_two_j_plus_one, "level_two_j_plus_one", "run_scf_iterations_mpi")
             call dalloc (level_parity_signs, "level_parity_signs", "run_scf_iterations_mpi")
-            call dalloc (highest_selected_level_by_block, "highest_selected_level_by_block", "run_scf_iterations_mpi") ! getold.f
-            call dalloc (mean_energy_by_block, "mean_energy_by_block", "run_scf_iterations_mpi")     ! getold.f
-            call dalloc (level_block_indices, "level_block_indices", "run_scf_iterations_mpi")     ! Allocated in getold.f
-            call dalloc (requested_level_indices, "requested_level_indices", "run_scf_iterations_mpi")       ! Allocated in items.f<-getold.f
+            call dalloc (highest_selected_level_by_block, "highest_selected_level_by_block", "run_scf_iterations_mpi")
+            call dalloc (mean_energy_by_block, "mean_energy_by_block", "run_scf_iterations_mpi")
+            call dalloc (level_block_indices, "level_block_indices", "run_scf_iterations_mpi")
+            call dalloc (requested_level_indices, "requested_level_indices", "run_scf_iterations_mpi")
         end if
         call dalloc (csf_offsets_by_block, "csf_offsets_by_block", "run_scf_iterations_mpi")
         call dalloc (eigenvalue_offsets_by_block, "eigenvalue_offsets_by_block", "run_scf_iterations_mpi")

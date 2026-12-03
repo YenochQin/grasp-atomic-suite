@@ -7,9 +7,7 @@ module calculate_isotope_shifts_mpi_interface
     public :: calculate_isotope_shifts_mpi
 contains
 
-    ! MPI version of RIS_CAL. Each rank accumulates a strided subset of
-    ! configuration-pair contributions and the partial sums are reduced
-    ! before the root rank writes the final output.
+    ! Reduce the contributions from all CSF columns before rank 0 writes the report.
     subroutine calculate_isotope_shifts_mpi (name)
         ! Module dependencies
         use calculation_file_units, only: one_body_cache_unit, summary_output_unit, two_body_cache_unit

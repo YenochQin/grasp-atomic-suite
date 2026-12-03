@@ -7,9 +7,6 @@ module read_hyperfine_options_interface
     public :: read_hyperfine_options
 contains
 
-    ! Interactively determines the data governing the HFS problem.
-    !
-    ! Written by Farid A. Parpia. Last revision: 15 Dec 1992
     subroutine read_hyperfine_options(state_name)
         use calculation_state_files, only: orbital_input_path
         use isotope_data_input, only: read_isotope_data
@@ -27,7 +24,7 @@ contains
         isotope_file_path = "isodata"
         call read_isotope_data (isotope_file_path)
         call initialize_property_radial_grid
-        ! Generate $- r \times V_nuc (r)$
+        ! Compute the radial nuclear Coulomb potential multiplied by -r.
         call calculate_nuclear_coulomb_potential
         ! Load the radial wavefunctions
 

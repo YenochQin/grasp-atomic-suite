@@ -7,8 +7,6 @@ module read_state_mixing_coefficients_interface
 contains
 
     ! Open the state mixing stream and read the next symmetry block.
-    !
-    ! Written by Farid A. Parpia. Last revision: 25 Dec 1992
     subroutine read_state_mixing_coefficients(name, inpci, iblk, input_file)
         ! Module dependencies
         use csf_descriptor_reader, only: loaded_csf_basis_id
@@ -41,7 +39,6 @@ contains
                 transition_block_count /= input_file%block_count) &
                 call fail_input_io(0, input_file%unit, "Mixing stream dimensions do not match the biorthogonal basis")
         end if
-        ! Load data from the  rscf.mix  file
         write (output_unit, *) "Loading MIXing Coefficients File ..."
         call next_mixing_block(input_file, nb, csf_count, active_level_count, iatjp, iaspa)
         if (nb /= iblk .or. active_level_count == 0) error stop "Cannot biorthogonally transform an empty or unordered block"
@@ -50,7 +47,6 @@ contains
         call alloc (active_level_indices, active_level_count, "active_level_indices", "read_state_mixing_coefficients")
         call alloc (level_two_j_plus_one, active_level_count, "level_two_j_plus_one", "read_state_mixing_coefficients")
         call alloc (level_parity_signs, active_level_count, "level_parity_signs", "read_state_mixing_coefficients")
-        ! These arrays are deallocated in mcp
         level_two_j_plus_one(:active_level_count) = iatjp
         level_parity_signs(:active_level_count) = iaspa
         call read_mixing_levels(input_file, active_level_indices, hamiltonian_energy_shift, shifted_eigenvalues)

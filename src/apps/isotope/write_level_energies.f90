@@ -7,15 +7,8 @@ module write_level_energies_interface
     public :: write_level_energies
 contains
 
-    ! This  subroutine prints  energy levels, splittings, and energies
-    ! relative to the lowest in  Hartrees, Kaysers, and  eV, using the
-    ! reduced mass corrected value for the Rydberg. If MODE is 0, only
-    ! the eigenenergies are printed. If  MODE  is 1, the eigenenergies
-    ! and separations are printed. If MODE is 2, the eigenenergies and
-    ! energies relative to level 1 are printed. If MODE is 3, the eig-
-    ! enenergies,  separations,  and energies relative to level  1 are
-    ! printed.
-    !                                        Last updated: 15 Oct 1992
+    ! Always report level energies in Hartrees, Kaysers, and eV.
+    ! Modes 1 and 3 also report adjacent spacings. Modes 2 and 3 report energies relative to the first level.
     subroutine write_level_energies(hamiltonian_energy_shift, e, jtot, ipar, level_indices, level_count, mode)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit

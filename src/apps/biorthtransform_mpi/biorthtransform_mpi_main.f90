@@ -1,19 +1,5 @@
 ! Coordinate the MPI calculation of biorthogonal orbitals and transformed mixing coefficients.
 ! Counter-transform the mixing coefficients so the initial and final atomic states are preserved.
-! General references:
-!
-! P.A. Malmqvist, Int.J. of Quantum Chemistry, XXX, 479-94 (1986)
-! J. Olsen, M.R. Godefroid, P. Jonsson, P.A. Malmqvist and
-! C. Froese Fischer, Phys. Rev. E, 4499 (1995)
-! Program written by
-!
-! Per Jonsson, Department of Computer Science
-!              Vanderbilt University, USA
-!
-! Date June 1996
-!
-! Modified by Gediminas Gaigalas for new spin-angular integration
-! and for reducing usage of CPU memory.        NIST, October 2017
 program biorthtransform_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: output_unit
@@ -141,7 +127,7 @@ program biorthtransform_mpi_main
         else
             mixing_file_kind = 1
         end if
-    end if !myid=0
+    end if
     call mpi_bcast (nondefault_options_flag,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
     call mpi_bcast (angular_output_dump_flag,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
     call mpi_bcast (mixing_file_kind,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
@@ -190,15 +176,12 @@ program biorthtransform_mpi_main
     basis_ids(2) = loaded_csf_basis_id
     ! Preserve the final-state data for the transformation.
     call copy_state_csf_data (2)
-    ! Determine the number of kappa quantum numbers and
-    ! the number of orbitals for each kappa quantum number
-    ! for the initial state and final states
+    ! Group the initial and final orbitals by kappa.
     call prepare_biorthogonal_subshells (ntestg, initial_core_subshell_count, final_core_subshell_count)
     if (mpi_rank == 0) call begin_biorthogonal_output(pair, abort_input_mpi)
     call mpi_barrier(mpi_comm_world, mpi_error_code)
-    ! Read the the radial orbitals for the initial state
+    ! Read the initial and final radial orbital sets.
     call read_initial_radial_wavefunctions (fullname(1), ntestg)
-    ! Read the the radial orbitals for the initial state
     call read_final_radial_wavefunctions (fullname(2), ntestg)
     ! Calculate the radial overlap matrices
     if (mpi_rank == 0) then
@@ -207,17 +190,14 @@ program biorthtransform_mpi_main
         write (*, *) "  Overlap matrix before orbital rotations"
         write (*, *) " *****************************************"
         write (*, *)
-    end if!myid=0
+    end if
 
     call calculate_orbital_overlap_matrix
 
     call calculate_subshell_overlap (s, initial_orbital_count, final_orbital_count)
 
-    ! Once we have the overlap matrices
-    ! we can manipulate the initial and final state separately.
     mxl = kappa_group_count
-    ! . Calculate biorthonormal orbitals, and orbital matrix
-    ! . for counter transformation of CI coefficients.
+    ! Transform the orbitals and build the CI counter-rotation matrices.
     call transform_orbital_sets (initial_radial_large_components, initial_radial_small_components, &
         initial_orbital_counts_by_group, ninshli, &
         final_radial_large_components, final_radial_small_components, &
@@ -231,15 +211,12 @@ program biorthtransform_mpi_main
         write (*, *) "  Overlap matrix after orbital rotations"
         write (*, *) " ****************************************"
         write (*, *)
-    end if !myid=0
+    end if
 
     call calculate_orbital_overlap_matrix
     ! Write the transformed radial functions to file
     if (mpi_rank == 0) call write_transformed_radial_wavefunctions(pair%sides)
-    ! Obtain one-electron coupling coefficients for the initial state.
-    ! The coefficients are dumped on files one kappa in turn and
-    ! thus the different kappa can be manipulated independently.
-    ! The interface with the transformation part is in the routine mcp
+    ! Prepare angular coefficients and counter-transform the initial state's mixing coefficients.
     iii = len_trim(startup_directory)
     call change_mpi_directory(trim(startup_directory),iii,mpi_error_code)
     call load_biorthogonal_csf_basis_mpi(name(1), unused_core_subshell_count,3)
@@ -249,16 +226,7 @@ program biorthtransform_mpi_main
     call write_biorthogonal_mcp(name(1),startup_directory,1,ntestg,mixing_file_kind)
     call read_biorthogonal_mcp(name(1),startup_directory,1,ntestg,mixing_file_kind,pair%sides(1)%mixing)
 
-    ! added by Yu Zou, Feb.18,2000 ***********
-    ! R      DO K = 1,KAMAX
-    ! R        close(UNIT=80+K,STATUS="DELETE")
-    ! R      ENDDO
-    ! added by Yu Zou, Feb.18,2000 ***********
-    !
-    !    Obtain one-electron coupling coefficients for the final state.
-    !    The coefficients are dumped on files one kappa in turn and
-    !    thus the different kappa can be manipulated independently.
-    !    The interface with the transformation part is in the routine mcp
+    ! Prepare angular coefficients and counter-transform the final state's mixing coefficients.
     iii = len_trim(startup_directory)
     call change_mpi_directory(trim(startup_directory),iii,mpi_error_code)
     call load_biorthogonal_csf_basis_mpi(name(2), unused_core_subshell_count,3)
@@ -266,12 +234,6 @@ program biorthtransform_mpi_main
     call change_mpi_directory(trim(tmpdir)//"/"//block_label_text,iii+4,mpi_error_code)
     call write_biorthogonal_mcp(name(2),startup_directory,2,ntestg,mixing_file_kind)
     call read_biorthogonal_mcp(name(2),startup_directory,2,ntestg,mixing_file_kind,pair%sides(2)%mixing)
-
-    ! R      DO K = 1,KAMAX
-    ! R        close(UNIT=80+K,STATUS="DELETE")
-    ! R      ENDDO
-
-    ! Report elapsed time.
 
     if (mpi_rank == 0) call complete_biorthogonal_output(pair, name, basis_ids, abort_input_mpi)
     call finish_mpi_application (mpi_rank, start_clock_count, "BIORTHTRANSFORM_MPI")

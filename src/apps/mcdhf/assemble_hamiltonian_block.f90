@@ -47,17 +47,14 @@ contains
                 & contribution_count, &
                 & file_csf_column, i, &
             loc, mcp_channel, id, ic
-        integer(int64) :: lod      !  INTEGER*8 version of LOC
+        integer(int64) :: lod
         real(real64) :: diaa, coef, f0aa, fkaa, f0ab, gkab, radial_integral_value
         logical :: set
         character :: mcp_channel_label*3
         real(real64), pointer :: coeff(:)
         integer, pointer :: indx(:)
-        ! !*** needs EMT, IENDC.
         !
-        ! !*** needs ncf, nw
         !
-        ! !POINTER (PICLMN,ICLMNdum)
         block_csf_offset = csf_offsets_by_block(symmetry_block_index)
         ! Accumulate diagonal terms that do not require MCP coefficients
 
@@ -73,14 +70,12 @@ contains
                     diaa = integrate_one_electron_radial(orbital_index,orbital_index,0)
                     set = .true.
                 end if
-                ! IDIAG = IENDC(IR-1)+1
-                diagonal_element_index = stored_segment_end_offsets(csf_index)                    ! lower-triangle-by-rows mode
+                diagonal_element_index = stored_segment_end_offsets(csf_index)
                 hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + itmp*diaa
             end do
         end do
 
-        !                  0
-        ! Piece involving F (a,a) integrals
+        ! Accumulate the monopole direct Slater integrals F^0(a,a).
 
         do orbital_index = 1, orbital_count
             set = .false.
@@ -92,14 +87,12 @@ contains
                     f0aa = calculate_slater_radial_integral(orbital_index,orbital_index,orbital_index,orbital_index,0)
                     set = .true.
                 end if
-                ! IDIAG = IENDC(IR-1)+1
                 diagonal_element_index = stored_segment_end_offsets(csf_index)
                 hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*f0aa
             end do
         end do
 
-        !                  k
-        ! Piece involving F (a,a) integrals
+        ! Accumulate the higher even ranks of the direct Slater integrals F^k(a,a).
 
         km = 0
         k = 0
@@ -118,7 +111,6 @@ contains
                         fkaa = calculate_slater_radial_integral(orbital_index,orbital_index,orbital_index,orbital_index,k)
                         set = .true.
                     end if
-                    ! IDIAG = IENDC(IR-1)+1
                     diagonal_element_index = stored_segment_end_offsets(csf_index)
                     hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*fkaa
                 end do
@@ -126,8 +118,7 @@ contains
             if (k >= km) exit
         end do
 
-        !                  0
-        ! Piece involving F (a,b) integrals
+        ! Accumulate direct Slater integrals F^0(a,b) between distinct orbitals.
 
         do orbital_index = 1, orbital_count - 1
             do ib = orbital_index + 1, orbital_count
@@ -139,15 +130,13 @@ contains
                         f0ab = calculate_slater_radial_integral(orbital_index,ib,orbital_index,ib,0)
                         set = .true.
                     end if
-                    ! IDIAG = IENDC(IR-1)+1
                     diagonal_element_index = stored_segment_end_offsets(csf_index)
                     hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*f0ab
                 end do
             end do
         end do
 
-        !                  k
-        ! Piece involving G (a,b) integrals
+        ! Accumulate exchange Slater integrals G^k(a,b) between distinct orbitals.
 
         km = 0
         k = -1
@@ -176,7 +165,6 @@ contains
                             gkab = calculate_slater_radial_integral(orbital_index,ib,ib,orbital_index,k)
                             set = .true.
                         end if
-                        ! IDIAG = IENDC(IR-1)+1
                         diagonal_element_index = stored_segment_end_offsets(csf_index)
                         hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*gkab
                     end do
@@ -232,7 +220,7 @@ contains
             ! Store all the contributions from this integral
             do i = 1, contribution_count
                 loc = indx(i)
-                lod = loc   !  (Convert type)
+                lod = loc
                 if (lod > stored_matrix_element_count) then
                     write (output_unit, *) "  Error in computing 1-e contribution"
                     write (output_unit, *) "  LOC = ", loc , "  NELMNT = ", stored_matrix_element_count
@@ -269,8 +257,7 @@ contains
             if (io_status /= 0) error stop "IOS .NE. 0 when reading LAB, NCONTR 2"
             do while(packed_orbital_label/=0 .or. contribution_count/=0)
 
-                !                          k
-                ! decode the label of R (abcd)
+                ! Unpack the orbital indices of R^k(abcd).
                 id = mod(packed_orbital_label,orbital_index_radix)
                 packed_orbital_label = packed_orbital_label/orbital_index_radix
                 ib = mod(packed_orbital_label,orbital_index_radix)
@@ -296,7 +283,7 @@ contains
                 do i = 1, contribution_count
                     loc = indx(i)
                     lod = loc
-                    if (lod > stored_matrix_element_count) then   !! NELMENT (from Hmat_C) is INT*8
+                    if (lod > stored_matrix_element_count) then
                         write (output_unit, *) "  Error in computing 2-e contribution"
                         write (output_unit, *) "  LOC= ", loc , "  NELMNT = ", stored_matrix_element_count
                         error stop

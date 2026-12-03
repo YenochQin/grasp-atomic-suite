@@ -7,14 +7,6 @@ module prepare_biorthogonal_subshells_interface
     public :: prepare_biorthogonal_subshells
 contains
 
-    !   This subroutine determines the number of kappa quantum numbers
-    !   KAMAX together with the number of orbitals of each kappa.
-    !
-    !   This subroutine also checks if the orbital ordering is normal
-    !   or reversed. If reversed then JA and JB have to be permuted
-    !   In the subroutine ti1tv
-    !
-    ! Written by Per Jonsson
     subroutine prepare_biorthogonal_subshells(ntestg, ncore1, ncore2)
         ! Module dependencies
         use input_error_handling, only: fail_input_io
@@ -76,7 +68,7 @@ contains
             end do
             isort(i+1) = ital
         end do
-        ! Determine the unique set of kappa IKAPPA
+        ! Build the list of distinct kappa values across both orbital sets.
         kappa_group_count = 1
         kappa_by_group(1) = isort(1)
         do k = 1, 2*max_orbitals - 1
@@ -84,10 +76,7 @@ contains
             kappa_group_count = kappa_group_count + 1
             kappa_by_group(kappa_group_count) = isort(k+1)
         end do
-        ! Make a connection between each kappa and a number in the
-        ! range [1,KAMAX] as to know on which file to dump the data
-        ! Determine the number of shells NSHLII for each I in the
-        ! range [1,KAMAX]
+        ! Map each state's orbitals to the common kappa groups for angular coefficient storage.
         if (ntest >= 10) then
             write (*, *) "******************"
             write (*, *) " Entering kapdata"
@@ -178,15 +167,7 @@ contains
             end do
 
         end if
-        ! Check if the orbital ordering is normal or reversed.
-        !
-        ! For normal ordering
-        !
-        !   NPII(NSHLPII(I,1)) < NPII(NSHLPII(I,2)) < ... < NPII(NSHLPII(I,NSHLII(I))
-        !
-        ! For reversed ordering
-        !
-        !   NPII(NSHLPII(I,1)) > NPII(NSHLPII(I,2)) > ... > NPII(NSHLPII(I,NSHLII(I))
+        ! Check for increasing principal quantum numbers among the active orbitals of each kappa.
         initial_orbital_order_code = 0
         do i = 1, kappa_group_count
             nref = 0
@@ -208,7 +189,7 @@ contains
         if (initial_orbital_order_code /= final_orbital_order_code) then
             call fail_input_io(0, -1, "Initial and final orbital order must match")
         end if
-        ! If not normal order check if reversed order
+        ! For reversed orbital order, check for decreasing principal quantum numbers.
         if (initial_orbital_order_code == 1) then
             do i = 1, kappa_group_count
                 nref = 0
@@ -230,10 +211,6 @@ contains
         if (initial_orbital_order_code==2 .or. final_orbital_order_code==2) then
             call fail_input_io(0, -1, "Orbital order is neither normal nor reversed")
         end if
-
-        ! w      write(*,*) 'Give nordii'
-        ! w      read(*,*) nordii
-        ! w      nordff = nordii
 
         if (initial_orbital_order_code == 0) then
             write (*, *) " Normal orbital ordering"

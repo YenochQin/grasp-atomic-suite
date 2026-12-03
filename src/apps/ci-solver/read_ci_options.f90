@@ -7,9 +7,6 @@ module read_ci_options_interface
     public :: read_ci_options, write_ci_restart_header
 contains
 
-    !
-    ! Written by Farid A. Parpia. Last revision: 15 Dec 1992
-    ! Block version by Xinghong He. Last revision: 15 Jun 1998
     subroutine read_ci_options (isotope_file_path, radial_file_path, block_labels)
         ! Module dependencies
         use calculation_file_units, only: calculation_log_unit
@@ -168,26 +165,18 @@ contains
         else
             write(calculation_log_unit,"(a)") "n            ! Self energy?"
         end if
-        !  Parameters controlling the radial grid
-        !
-        ! cjb grid
-        ! cff use default grid
-        !
-        !         RNT = EXP (-65.D0/16.D0) / Z
-        !         H = 0.5D0**4
-        !         N = MIN (220,NNNP)
-        ! The screening estimate could be refined to depend on nuclear charge Z.
+        ! Set the default radial grid parameters.
         radial_grid_scale = 2.0e-6_real64/nuclear_charge
         transformed_grid_step = 5.0e-2_real64
         radial_point_count = max_radial_points
         asymptotic_grid_step = 0.0_real64
-        ! ACCY is an estimate of the accuracy of the numerical procedures
+        ! Estimate the working tolerance from the radial grid step.
         working_tolerance = transformed_grid_step**6
         ! Initialize the radial integration and derivative stencils.
         call initialize_radial_stencil_weights
         ! Build the radial grid and its derivative arrays.
         call initialize_radial_grid
-        ! Generate $- r \times V_ (r)$
+        ! Compute the radial nuclear Coulomb potential multiplied by -r.
         call calculate_nuclear_coulomb_potential
         ! Load the radial wavefunctions
         call read_radial_wavefunction_file (radial_file_path)
@@ -213,34 +202,27 @@ contains
         integer :: symmetry_block_index, np10, orbital_index
 
         call write_rci_restart_identity(restart_matrix_unit)
-        ! Write the nuclear parameters and $- r \times V_ (r)$
-        ! to the  .res  file; these are the third, fourth, and fifth
-        ! records on the file
+        ! Write the nuclear parameters and the radial nuclear potential to the restart file.
         write (restart_matrix_unit) nuclear_charge, nuclear_mass_in_electron_masses
         write (restart_matrix_unit) nuclear_model_parameter_count,(nuclear_model_parameters(symmetry_block_index), &
             & symmetry_block_index = 1, nuclear_model_parameter_count)
         write (restart_matrix_unit) radial_point_count, (negative_radius_times_potential(symmetry_block_index), &
             & symmetry_block_index = 1, radial_point_count), &
             & first_grid_index_beyond_fermi_c
-        ! Write the physical effects specification to the  .res  file.
-        ! iccutblk() is now an array of length nblock.
-        ! This is the sixth record on the file
+        ! Write the Hamiltonian options and per-block CSF cutoffs.
         write (restart_matrix_unit) speed_of_light_au, use_first_order_csf_perturbation, &
             (csf_cutoff_by_block(symmetry_block_index), &
             symmetry_block_index = 1, &
             & symmetry_block_count),            &
             include_transverse_interaction, transverse_photon_frequency_scale, include_vacuum_polarization, &
                 include_normal_mass_shift, include_specific_mass_shift
-        ! Write the grid data to the  .res  file; this is the seventh
-        ! record on the file
+        ! Write the radial grid and its derivative arrays.
         np10 = radial_point_count + 10
         write (restart_matrix_unit) radial_grid_scale, transformed_grid_step, asymptotic_grid_step, &
             & (radial_grid(symmetry_block_index), symmetry_block_index = 1, np10), &
             (radial_grid_derivative(symmetry_block_index), symmetry_block_index = 1, np10), &
-            & (radial_derivative_over_radius(symmetry_block_index), symmetry_block_index = 1, np10) ! (restart_matrix_unit)
-        ! Write out the interpolated radial wavefunctions; there are
-        ! 2*NW such records; thus the total number of records written
-        ! at this point is 7+2*NW
+            & (radial_derivative_over_radius(symmetry_block_index), symmetry_block_index = 1, np10)
+        ! Write two records per orbital. Prior records form the seven-record restart header.
         do orbital_index = 1, orbital_count
             write (restart_matrix_unit) orbital_energy_parameters(orbital_index), orbital_origin_exponents(orbital_index), &
                 & orbital_origin_parameters(orbital_index), &

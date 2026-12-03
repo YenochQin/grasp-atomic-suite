@@ -6,13 +6,7 @@ module open_summary_file_interface
     public :: open_summary_file
 contains
 
-    !    Open the  .sum  files on stream 24 and 29
-    !
-    ! Written by Farid A. Parpia. Last revision: 24 Dec 1992
-    !
-    !    Updated by Per Jonsson                               28 Oct 1999
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
+    ! Open the formatted isotopic-shift report.
     subroutine open_summary_file(name, nci)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit

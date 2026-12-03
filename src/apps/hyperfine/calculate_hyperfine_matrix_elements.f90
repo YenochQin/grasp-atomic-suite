@@ -7,16 +7,6 @@ module calculate_hyperfine_matrix_elements_interface
     public :: calculate_hyperfine_matrix_elements
 contains
 
-    ! This routine controls the main sequence of routine calls for the
-    ! calculation  of the  hyperfine structure parameters.
-    !
-    ! Written by Per Jonsson and Farid A. Parpia
-    !
-    ! Modified by Per Jonsson to evaluate g_j factors
-    !
-    ! Last revision: 22 Oct 1999
-    ! Modified by Gediminas Gaigalas for new spin-angular integration.
-    ! Last revision: Nov 2017
     subroutine calculate_hyperfine_matrix_elements
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
@@ -68,7 +58,7 @@ contains
         real(real64) :: lande_g_radial_integrals(max_orbitals, max_orbitals), radial_overlap_integrals(max_orbitals, &
             & max_orbitals), &
             lande_g_angular_factors(max_orbitals, max_orbitals), lande_g_correction_angular_factors(max_orbitals, max_orbitals)
-        ! .. Local pointer arrays
+        ! Matrix-element accumulators
         real(real64), pointer :: reduced_hyperfine_elements(:, :)
         real(real64), pointer :: reduced_lande_g_elements(:), reduced_lande_correction_elements(:)
         real(real64) ::  hyperfine_angular_factor, lande_g_angular_factor, lande_g_correction_angular_factor, &
@@ -83,8 +73,6 @@ contains
                 & first_level_column_amplitude, first_level_row_amplitude,&
             second_level_column_amplitude, second_level_row_amplitude
         character :: number_text*11
-        ! Matrix elements smaller than CUTOFF are not accumulated
-        !
         ! Allocate storage for local arrays
         call alloc (reduced_hyperfine_elements, 5, active_level_count*active_level_count, "reduced_hyperfine_elements", &
             "calculate_hyperfine_matrix_elements")
@@ -125,19 +113,15 @@ contains
         end do
         ! Set the parity of the one-body operators
         operator_parity = 1
-        ! Sweep through the Hamiltonian matrix to determine the
-        ! diagonal and off-diagonal hyperfine constants
+        ! Contract the electronic hyperfine operators over CSF pairs.
         do column_csf_index = 1, csf_count
             column_csf_j_code = csf_total_j_code(column_csf_index)
-            ! Output IC on the screen to show how far the calculation has preceede
             if (mod(column_csf_index,100) == 0) then
                 call format_integer (column_csf_index, number_text, text_length)
                 write (output_unit, *) "Column "//number_text(1:text_length)//" complete;"
             end if
             do row_csf_index = 1, csf_count
-                ! If LFORDR is .TRUE., a `first order' calculation is indicated;
-                ! only the CSFs with serial numbers exceeding IC are treated specially
-                ! only diagonal elements are evaluated for the `first order' CSFs
+                ! In first-order mode, columns above the CSF cutoff contribute only on the diagonal.
                 if (use_first_order_csf_perturbation .and. column_csf_index>first_order_csf_cutoff .and. column_csf_index/= &
                 & row_csf_index) cycle
                 row_csf_j_code = csf_total_j_code(row_csf_index)
@@ -148,15 +132,8 @@ contains
                     hyperfine_csf_matrix_element = 0.0_real64
                     lande_g_csf_matrix_element = 0.0_real64
                     lande_g_correction_csf_matrix_element = 0.0_real64
-                    ! Consider 3 cases
-                    !             (k)
-                    ! (1) < J || T   || J >    , k = 1,2  and IR >= IC
-                    !
-                    !             (k)
-                    ! (2) < J || T   || J-1 >  , k = 1,2
-                    !
-                    !             (k)
-                    ! (3) < J || T   || J-2 >  , k = 2
+                    ! Use one triangle for same-J CSF pairs. Both ranks admit a difference of one in J.
+                    ! A difference of two in J occurs only for the rank-2 tensor.
                     if (.not.(csf_j_code_difference==0 .and. row_csf_index>=column_csf_index .or. csf_j_code_difference==2 .or. &
                 & csf_j_code_difference==4&
                         .and. tensor_rank==2)) cycle
@@ -326,8 +303,6 @@ contains
                 select case (first_level_two_j_plus_one - second_level_two_j_plus_one)
                 case (0)
                     if (first_output_level <= second_output_level) then
-                        ! GJ = CVAC*GJA1*GJC(NVEC*(I-1)+II)
-                        ! DGJ = 0.001160D0*GJA1*DGJC(NVEC*(I-1)+II)
 
                         write (summary_output_unit, '(1x,1i3,5x,2a,2x,1i3,5x,2a,1p,2d20.10)') active_level_indices( &
                 & first_output_level), &
@@ -378,9 +353,8 @@ contains
                 end select
             end do
         end do
-        ! II = 2*I
         two_nuclear_spin = nint(2.0_real64*nuclear_spin)
-        ! Calculate the F-dependent matrix elemnts
+        ! Recouple the electronic tensors to total angular momentum F.
         !
         ! Loop over the states
         do first_recoupled_level = 1, active_level_count

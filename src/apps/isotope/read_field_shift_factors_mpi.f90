@@ -6,8 +6,7 @@ module read_field_shift_factors_mpi_interface
     public :: read_field_shift_factors_mpi
 contains
 
-    ! MPI version of DENSREAD. Each rank scans the full angular file but *
-    ! only accumulates records whose IC belongs to its strided subset.
+    ! Read the shared angular cache and contract only the CSF columns assigned to this rank.
     subroutine read_field_shift_factors_mpi(contact_density_integrals,total_nms_integrals,radius_integrals, &
         & radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals)
         ! Module dependencies

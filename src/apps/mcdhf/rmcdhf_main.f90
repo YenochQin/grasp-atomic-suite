@@ -1,15 +1,4 @@
 ! Optimize radial orbitals and CSF mixing coefficients with a serial MCDHF calculation.
-! Relativistic Self-Consistent-Field Program
-!
-! This program is a derivative of GRASP2 (F. A. Parpia, I. P.
-! Grant, and C. F. Fischer, 1990)
-!
-! GRASP92
-! F. A. Parpia, C. F. Fischer, and I. P. Grant
-! Modified by C.F. FIscher for block input
-! Written by Farid A. Parpia. Last revision: 31 Dec 1992
-! Block version by Xinghong He. Last revision: 17 Aug 1998
-! Modified by G. Gaigalas. 05 Feb 2017
 program rmcdhf_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64
@@ -45,7 +34,7 @@ program rmcdhf_main
 
     ! Module dependencies
     implicit none (type, external)
-    integer, parameter :: maximum_input_symmetry_blocks = 50  ! Maximum number of blocks
+    integer, parameter :: maximum_input_symmetry_blocks = 50
     integer :: core_subshell_count
     integer(int64) :: start_clock_count
     type(state_files) :: files

@@ -1,9 +1,4 @@
 ! Calculate the electronic mass-shift and field-shift factors used in isotope shifts.
-! Written by Per Jonsson. Last revision: 17 Jan 1996
-!    Modify  by Gediminas Gaigalas                        26 Oct 2009
-! Modified by J. Ekman. 25 Nov 2013
-!
-! Translated by Gediminas Gaigalas 11/18/19
 program isotope_main
     !  Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, real64
@@ -76,9 +71,9 @@ program isotope_main
     call initialize_physical_constants
     ! Load the configuration state functions from the descriptor pair.
     call load_angular_csf_basis(name,unused_core_subshell_count)
-    ! Get the remaining information
+    ! Prepare the radial grid and load the orbitals.
     call prepare_isotope_calculation(name)
-    ! Get the eigenvectors
+    ! Read the selected mixing coefficients.
 
     call read_mixing_blocks(name,mixing_file_kind)
     call open_summary_file(name,mixing_file_kind)

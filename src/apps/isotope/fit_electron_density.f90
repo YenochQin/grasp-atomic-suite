@@ -25,13 +25,8 @@ contains
         error stop "Field shift density fit radius is outside the active radial grid"
     end function density_fit_point_count
 
-    !      Fits polynomial b1 + b2r^2 b3r^3 + b4r^4 to (r,rho) electron
-    !      density data using least squares method
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
+    ! Fit the near-origin density and convert its expansion coefficients to electronic field-shift factors.
     subroutine fit_electron_density(xvec,yvec,z,par,nuclear_density_point_count,f,rho,res)
-        ! SUBROUTINE EDENSITYFIT(XVEC,YVEC,Z,PAR,NPARFIT,                  &
-        !                                                 DRMS,P,F,RHO,RES,NRNUC)
 
         !  Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -64,20 +59,14 @@ contains
         x(:) = xvec(:)
         y(:) = yvec(:)
 
-        ! DETERMINE FIRST POINT BEYOND FO90 IN GRID CALLED NR
-        ! DETERMINE FIRST POINT WHERE GRID IS RELIABLE CALLED NMIN
-        ! SINCE FIRST FEW DATA POINTS IN DENSITY ARE NOT RELIABLE DUE TO DIVISION WITH SMALL
-        ! R^2 VALUES (STAGGERING IS SEEN), NMIN IS THE FIRST POINT TO BE USED IN THE SUBSEQUENT LEAST SQUARES FIT
+        ! Start the fit at the first reliable sample. Division by r^2 makes earlier samples sensitive to roundoff.
 
         nmin = first_fit_point
 
-        ! SETS NMAX IN FIT TO NR
+        ! End the fit at the last point of the nuclear density grid.
         nmax = nuclear_density_point_count
 
-        ! DETERMINE RHO:
-        ! BELOW PM(1) + PM(2)*X(I)**2 + PM(3)*X(I)**4 IS FITTED TROUGH DATA POINTS
-        ! (X(NMIN),Y(NMIN)), (X(NMIN+2),Y(NMIN+2)), (X(NMIN+4),Y(NMIN+4)).
-        ! WE HAVE: RHO(0) = PM(1)
+        ! Interpolate rho(0) with an even quartic through every second point starting at the first fit point.
 
         rm(1) = y(nmin)
         rm(2) = y(nmin+2)
@@ -96,7 +85,7 @@ contains
             m(1,2)*m(2,1)*m(3,3)+m(1,2)*m(2,3)*m(3,1)+                  &
             m(1,3)*m(2,1)*m(3,2)-m(1,3)*m(2,2)*m(3,1)
 
-        ! Determine inverse of C matrix
+        ! Invert the interpolation matrix.
         mi(1,1) = (m(2,2)*m(3,3)-m(2,3)*m(3,2))/mdet
         mi(1,2) = (m(1,3)*m(3,2)-m(1,2)*m(3,3))/mdet
         mi(1,3) = (m(1,2)*m(2,3)-m(1,3)*m(2,2))/mdet
@@ -109,16 +98,15 @@ contains
         mi(3,2) = (m(1,2)*m(3,1)-m(1,1)*m(3,2))/mdet
         mi(3,3) = (m(1,1)*m(2,2)-m(1,2)*m(2,1))/mdet
 
-        ! Determine parameters
+        ! Recover the polynomial coefficients.
         pm(1) = mi(1,1)*rm(1)+mi(1,2)*rm(2)+mi(1,3)*rm(3)
         pm(2) = mi(2,1)*rm(1)+mi(2,2)*rm(2)+mi(2,3)*rm(3)
         pm(3) = mi(3,1)*rm(1)+mi(3,2)*rm(2)+mi(3,3)*rm(3)
 
-        ! Finallay RHO(0) in au^{-3} is determined
+        ! Extract the density at the origin in atomic units.
         rho = pm(1)
 
-        ! START LEAST SQUARE FIT PROCEDURE FOR DATA POINTS
-        ! (X(NMIN),Y(NMIN)), (X(NMIN+1),Y(NMIN+1)),...,(X(N),Y(N))
+        ! Normalize the density relative to rho(0) and fit all samples in the selected interval.
 
         norm = -(y(nmax)-rho)/au2fm**3.0_real64
 
@@ -129,7 +117,7 @@ contains
             w(i) = x(i)                        ! WEIGHTS SET TO R(I) TO COMPENSATE FOR EXPONENTIAL GRID DENSITY
         end do
 
-        ! THE DATA POINTS, SUBTRACTED SO THAT Y(I) = Y(I)-RHO, ARE FITTED TO POLYNOMIAL:
+        ! Fit the normalized density difference with powers r^2, r^4, and r^6.
         ! P(2)*X(I)**2 + P(3)*X(I)**4 + P(4)*X(I)**6
         ! DETERMINE B_l AND C_{kl} MATRIX ELEMENTS
         b(:) = 0.0_real64
@@ -183,7 +171,7 @@ contains
         f(3) = 2.0_real64*pi/21.0_real64*z*p(3)*const
         f(4) = 2.0_real64*pi/36.0_real64*z*p(4)*const
 
-        ! DETERMINE AVERAGE POINT DISCREPANCY PARAMETER
+        ! Compute the root-mean-square residual of the density fit.
         res = 0.0_real64
         do i=nmin,nmax
             y(i) = y(i)*au2fm**3.0_real64*norm+rho
@@ -195,15 +183,11 @@ contains
         res = sqrt(res/(nmax-nmin+1))
         res = res/rho*1000.0_real64    ! In per mille of RHO
 
-        ! BELOW WE APPROXIMATE THE IS ENERGY. DIFFERENCE IN RADIAL MOMENTS ARE CALUCLATED BETWEEN THE
-        ! CURRENT DISTRIBTUION (PARF) AND WITH A DISTRIBUTION WITH A R^2 1 FM LARGER. THE DIFFERNCE
-        ! IN RADIAL MOMENTS ARE THEN MULTIPLIED WITH THE ELECTRONIC FACTORS.
+        ! Use Fermi-distribution moment derivatives to form the effective field-shift factors.
 
         parf(1) = par(1)*au2fm    ! 50% FALL OFF RADIUS C
         parf(2) = par(2)*au2fm    ! SKIN THICKNESS a. 10% TO 90% FALL OFF DISTANCE t = 4.0*ln(3)*a
 
-        ! DR2(1) = 1.0d0
-        ! PARF2(1) =  SQRT(1.d0+PARF(1)**2.d0)
         dr2(2) = 10.0_real64/7.0_real64*parf(1)**2.0_real64 + 30.0_real64/7.0_real64*(pi*parf(2))**2.0_real64
         dr2(3) = 5.0_real64/3.0_real64*parf(1)**4.0_real64 + &
             110.0_real64/9.0_real64*(pi*parf(2)*parf(1))**2.0_real64 + &

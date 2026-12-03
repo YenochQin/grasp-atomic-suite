@@ -7,16 +7,6 @@ module normal_mass_shift_radial_integral_interface
     public :: normal_mass_shift_radial_integral
 contains
 
-    !    The value of this  function is the one-electron integral I (J,K)
-    !    for  orbitals  J, K. The analytical expression for this quantity
-    !    is given as  eq (9) in  I P Grant, B J McKenzie, P H Norrington,
-    !    D F Mayers, and N C Pyper,  Computer  Phys Commun 21 (1980) 211 .
-    !
-    ! Written by Farid A Parpia, at Oxford  Last revision: 06 Oct 1992
-    !
-    ! Modified by C. Naz\'e  Oct. 2011
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
     subroutine normal_mass_shift_radial_integral (first_orbital,second_orbital,relativistic_nms_integral,leading_nms_integral)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
@@ -44,14 +34,11 @@ contains
             qb(radial_workspace_capacity)
         real(real64) :: a1, a2, piece1, piece2, piece3, piece4
         integer :: kap1, kap2, i, l1, l2, j1, j2, l2_tilda
-        !    Set KAP1 and KAP2
-        !
-        ! C*      RINTI_NMS = 0.0D 00
         leading_nms_integral   = 0.0_real64
         relativistic_nms_integral = 0.0_real64
         kap1 = orbital_kappa(first_orbital)
         kap2 = orbital_kappa(second_orbital)
-        ! Stop if orbitals J and K have different kappa values
+        ! The orbital pair contributes only when both kappa values match.
         if (kap1 /= kap2) then
             write (*,'("normal_mass_shift_radial_integral: Attempt to calculate I(",1i2,1a2,",",1i2,1a2,")")') &
                 orbital_principal_n(first_orbital),orbital_symmetry_labels(first_orbital),orbital_principal_n(second_orbital), &
@@ -70,7 +57,7 @@ contains
             l2 = -kap2-1
         end if
         if (l1 /= l2) return
-        ! Determine the j quantum numbers and l_2 tilda
+        ! Determine j and the orbital angular momentum of the small component.
         j1 = 2*iabs(orbital_kappa(first_orbital))-1
         j2 = 2*iabs(orbital_kappa(second_orbital))-1
         l2_tilda = j2 - l2
@@ -133,14 +120,12 @@ contains
         end if
         leading_nms_integral = 0.5_real32*(piece1+piece2)
         relativistic_nms_integral = 0.5_real32*(piece1+piece2+piece3+piece4)
-        ! C*      LDBPR(5)=.TRUE.
         if (rmcdhf_debug_flags(5)) then
             call ensure_debug_output()
             write (angular_debug_unit,'(/" K (",1i2,1a2,",",1i2,1a2,") = ",1pd19.12)') &
                 orbital_principal_n(first_orbital),orbital_symmetry_labels(first_orbital),orbital_principal_n(second_orbital), &
                 & orbital_symmetry_labels(second_orbital),relativistic_nms_integral
         end if
-        ! C*      RETURN
         return
     end subroutine normal_mass_shift_radial_integral
 end module normal_mass_shift_radial_integral_interface

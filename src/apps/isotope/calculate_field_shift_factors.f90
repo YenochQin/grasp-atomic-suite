@@ -7,23 +7,6 @@ module calculate_field_shift_factors_interface
     public :: calculate_field_shift_factors
 contains
 
-    !        SUBROUTINE DENSNEW(DOIT,DINT1,DINT2,DINT3,                      &
-    !                           DINT4,DINT5,DINT6,DINT7,                     &
-    !                           DINT1VEC,DENS1VEC)
-    !
-    !    IF angular coefficients must be calculated
-    !    This routine controls combines the radial and angular parts for the*
-    !    calculation of the NMS parameter, the electron density at the
-    !    origin and radial expectation values.
-    !
-    ! Written by Per Jonsson
-    !
-    ! Last revision: 10 Nov 1995
-    !
-    ! Modified by C. Naz\'e  Feb. 2012
-    ! Modified by J. Ekman   Nov. 2013
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
     subroutine calculate_field_shift_factors(angular_cache_write_mode,contact_density_integrals,total_nms_integrals, &
         & radius_integrals, &
         & radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals)
@@ -69,19 +52,17 @@ contains
             & column_two_j_plus_one, row_csf, orbital_index, &
             & ket_orbital_index, i, level_index
         integer :: level_mixing_offset, coefficient_count, packed_orbital_label
-        ! DOIT: IF DOIT=1 angular coefficients will be stored after creation
+        ! Write angular coefficients to the cache when angular_cache_write_mode is 1.
         !
         !   Set the rank (zero) and parity (even) for the one-particle
         !   coefficients
         operator_rank = 0
         operator_parity = 1
         include_closed_shell_terms = 1
-        ! Allocate storage for the arrays in BUFFER
+        ! Allocate the angular coefficient buffer.
         call manage_angular_coefficient_buffer (1)
-        ! Sweep through the Hamiltonian matrix to determine the
-        ! sms parameter
+        ! Contract scalar one-electron matrix elements over the CSF pairs.
         do csf_index = 1,csf_count
-            ! Output IC on the screen to show how far the calculation has preceede
             call format_integer (csf_index,number_text,text_length)
             if (mod(csf_index,100)==0) then
                 print *, "Column "//number_text(1:text_length)//" complete;"
@@ -99,7 +80,6 @@ contains
                     inverse_radius_element = 0.0_real64
                     inverse_radius_squared_element = 0.0_real64
                     leading_nms_element = 0.0_real64
-                    ! Call the MCT package to compute T coefficients
                     call calculate_one_electron_scalar_coefficients(csf_index,row_csf,orbital_index,ket_orbital_index, &
                         & shell_coefficients)
                     if (orbital_index /= 0) then
@@ -202,9 +182,9 @@ contains
         end do
 
         if (angular_cache_write_mode==1) call finish_angular_cache(one_body_cache_unit, 1)
-        ! Empty the buffer and close file
+        ! Write the cache end record and close the cache when saving.
         if (angular_cache_write_mode==1) close(one_body_cache_unit)
-        ! Deallocate storage for the arrays in BUFFER
+        ! Release the angular coefficient buffer.
         call manage_angular_coefficient_buffer (3)
         return
     end subroutine calculate_field_shift_factors

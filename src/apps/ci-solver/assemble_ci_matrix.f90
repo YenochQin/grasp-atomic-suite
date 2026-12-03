@@ -7,15 +7,6 @@ module assemble_ci_matrix_interface
     public :: assemble_ci_matrix
 contains
 
-    !        Generate Hamiltonian matrix for all blocks
-    !        This routine calls setham to do the computation. It makes
-    !        sure that the hamiltonian matrix is complete.
-    !  Only node-0 has the correct, non-zero elsto. And in any case, elsto
-    !  is not added to the matrix elements in restart files
-    !  This routine has been re-written to work in both single- and
-    !  multi- processors.
-    !
-    ! Xinghong He 1998-06-23
     subroutine assemble_ci_matrix(inverse_nuclear_mass, symmetry_block_index, mpi_rank, mpi_process_count, &
         & closed_shell_breit_shift, restart_header_status, slf_en)
         ! Module dependencies
@@ -47,7 +38,7 @@ contains
         ! Local declarations
         integer :: restart_rows_read, io_status, ipos, row_count, i, j, first_unrestored_csf_index
 
-        stored_matrix_element_count = 0                      ! Counting continues in setham
+        stored_matrix_element_count = 0
         hamiltonian_energy_shift    = 0.0_real64
         closed_shell_breit_shift  = 0.0_real64
 
@@ -56,20 +47,18 @@ contains
         ipos = 7 + 2*orbital_count + restart_rows_read
         if (io_status == 0) ipos = ipos + 1
 
-        ! Find the maximum number of rows
+        ! Count the rows assigned to this rank.
 
         row_count = (csf_count - mpi_rank - 1 + mpi_process_count)/mpi_process_count
         if (csf_count < mpi_process_count) row_count = csf_count/(mpi_rank + 1)
 
-        ! Report the number of rows read.
-        ! A more suitable report on all nodes can be done here, but this will
-        ! set a synchronization point.
+        ! Report how many assigned rows were recovered.
 
         write (stderr_unit, *) restart_rows_read, " (total ", row_count, ") rows read from restart file"
         if (mpi_rank == 0) write (summary_output_unit, *) restart_rows_read, " (total ", row_count, &
             ") rows read from restart file"
 
-        ! Position the file for the next record from setham
+        ! Position the restart file at the first unwritten record.
 
         do i = 1, symmetry_block_index - 1
             j = (csf_counts_by_block(i) - mpi_rank - 1 + mpi_process_count)/mpi_process_count
@@ -82,7 +71,7 @@ contains
 
         if (restart_rows_read < row_count) then
             first_unrestored_csf_index = restart_rows_read*mpi_process_count + mpi_rank + 1
-            ! ...Generate the rest of the Hamiltonian matrix
+            ! Assemble the remaining rows of this symmetry block.
             call assemble_hamiltonian_block (mpi_rank, mpi_process_count, symmetry_block_index, closed_shell_breit_shift, &
                 & first_unrestored_csf_index, &
                 & stored_matrix_element_count, inverse_nuclear_mass, &

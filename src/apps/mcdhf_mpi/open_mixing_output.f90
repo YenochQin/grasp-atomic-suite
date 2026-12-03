@@ -7,10 +7,6 @@ module open_mixing_output_interface
     public :: open_mixing_output
 contains
 
-    ! Opens the  .mix  file on stream 25; writes a header to this file.
-    !
-    ! Written by Farid A. Parpia. Last revision: 24 Dec 1992
-    ! Modified by Xinghong He. Last revision: 13 Jul 1998
     subroutine open_mixing_output(name)
         ! Module dependencies
         use calculation_file_units, only: mixing_output_unit

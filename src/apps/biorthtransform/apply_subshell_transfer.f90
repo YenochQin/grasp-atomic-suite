@@ -7,31 +7,7 @@ module apply_subshell_transfer_interface
     public :: apply_subshell_transfer
 contains
 
-    !    Calculate the action of the  operator
-    !    Sum( j) T(jl) E(jl,il) on a set of vectors
-    !
-    !    only j<i terms ! included
-    !
-    !    Modification of the TI1TV program for MCHF
-    !
-    ! Written by Per Jonsson
-    !
-    !    Input
-    !
-    !    CIIN  : Input CI vectors
-    !    NCSCF : Length of CI expansion
-    !    NCIV  : Number of CI vectors
-    !    I     : Shell number
-    !    L     : L value of shells of this excitation
-    !    NSHL  : Number of shells with this L
-    !    T     : The integrals T(*,il)
-    !
-    !    Output
-    !
-    !    CIOUT : List of output CI vectors
-    !
-    ! Translated by Charlotte Froese Fischer
-    !                        Gediminas Gaigalas  10/05/17
+    ! Sum transfers from subshell i to subshells j with j < i in the same kappa group.
     subroutine apply_subshell_transfer(input_mixing_coefficients,csf_count,level_count,subshell_index,symmetry_index, &
                 & transformation_column,subshell_count, &
         & transformed_mixing_coefficients,global_trace_level)
@@ -54,8 +30,6 @@ contains
         real(real64), intent(in) :: transformation_column(subshell_count)
         real(real64), intent(out) :: transformed_mixing_coefficients(csf_count, level_count)
 
-        ! Local constants
-
         ! Local declarations
         integer :: local_trace_level, trace_level, coefficient_count, packed_pair_index, first_orbital_index, &
                 & second_orbital_index, target_subshell_position, first_subshell_position, second_subshell_position, &
@@ -68,16 +42,12 @@ contains
         if(trace_level>=10) write(output_unit,*) " Entering TI1TV"
 
         call fill_vector(transformed_mixing_coefficients,0.0_real64,level_count*csf_count)
-        ! .  Obtain address of first coupling coefficient for h(jl,il) :  IFIRST
-        ! .  Obtain number of        coupling coefficient for h(jl,il) :  NFOUND
-        !
-        !         NFOUND : Number of coefficients obtained
+        ! Locate the angular coefficients for each allowed orbital pair.
         coefficient_count = 0
         do packed_pair_index = 1,mcp_integral_count
             first_orbital_index = mcp_packed_orbital_pairs(packed_pair_index)/orbital_index_radix
             second_orbital_index = mod(mcp_packed_orbital_pairs(packed_pair_index),orbital_index_radix)
-            ! Determine the ordernumber of the orbitals I, IA and IB within the
-            ! shell with symmetry L
+            ! Use the positions within the kappa group to select transfers.
             target_subshell_position = active_orbital_positions_by_group(symmetry_index, &
                 active_orbitals_by_group(symmetry_index,subshell_index))
             first_subshell_position = active_orbital_positions_by_group(symmetry_index,first_orbital_index)
@@ -95,13 +65,8 @@ contains
                     angular_coefficient = mcp_coefficient_values(first_coefficient-1+coefficient_index)
                     source_subshell = first_subshell_position
                     transfer_weight = transformation_column(source_subshell)*angular_coefficient
-                    !   Expression for normal orbital ordering
                     bra_csf_index = mcp_bra_csf_indices(first_coefficient-1+coefficient_index)
                     ket_csf_index = mcp_ket_csf_indices(first_coefficient-1+coefficient_index)
-                    !   Expression for reverse orbital ordering
-                    !
-                    ! IRIGHT = JANN(IFIRST-1+IELMNT)
-                    ! ILEFT = JBNN(IFIRST-1+IELMNT)
                     do level_index =1, level_count
                         transformed_mixing_coefficients(bra_csf_index,level_index) =                                       &
                             &        transformed_mixing_coefficients(bra_csf_index,level_index) + transfer_weight* &

@@ -10,8 +10,6 @@ contains
     ! Channel 30 records the sparse Hamiltonian structure and symmetry-block metadata.
     ! Channel 31 stores one-electron T coefficients. Channels 32 and above store V(k).
     ! Each channel records the generating rank, process count, basis size, and interaction settings.
-    ! Written by Farid A. Parpia. Last revision: 19 Dec 1992
-    ! Modified by Xinghong He. Last revision: 06 Aug 1998
     subroutine connect_mcp_files(core_subshell_count, input_symmetry_block_count, block_labels, file_prefix)
         ! Module dependencies
         use mcp_file_metadata, only: mcp_input_units
@@ -60,7 +58,6 @@ contains
             call fail_input_io(0, sparse_input_unit, "spin-angular input invalid block count")
         end if
 
-        ! cjb allocate ncfblk(0:*)
         call alloc (csf_counts_by_block, 0, symmetry_block_count , "csf_counts_by_block", "connect_mcp_files")
         csf_counts_by_block(0) = 0
 

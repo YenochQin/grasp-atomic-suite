@@ -7,25 +7,7 @@ module apply_occupation_factor_interface
     public :: apply_occupation_factor
 contains
 
-    ! Calculates the action of the operator
-    ! Const ** E(li,li) on a set of vectors
-    !
-    ! Adapted for GRASP, daughter of TIINI, born February 1996
-    !
-    ! Input
-    !
-    ! CIIN      : Input CI vectors
-    ! NCSCF     : Length of CI expansion
-    ! NCIV      : Number of CI vectors
-    ! I         : Shell number
-    ! L         : symmetry
-    ! NSHLP(L,K): Gives the shell number as defined in getcsl for
-    !             the K:th shell with symmetry L
-    ! CONST     : The constant
-    !
-    ! Output
-    !
-    ! CIOUT : List of output CI vectors
+    ! Raise the diagonal factor to the subshell occupation of each CSF.
     subroutine apply_occupation_factor(input_mixing_coefficients, csf_count, level_count, subshell_index, symmetry_index, &
                 & diagonal_factor, &
         & transformed_mixing_coefficients, global_trace_level)
@@ -56,8 +38,6 @@ contains
         real(real64), intent(in)    :: input_mixing_coefficients(csf_count, level_count)
         real(real64), intent(inout) :: transformed_mixing_coefficients(csf_count, level_count)
 
-        ! Local constants
-
         ! Local declarations
         integer :: coefficient_payload_count
         integer :: local_trace_level, trace_level, coefficient_count, packed_pair_index, first_orbital_index, &
@@ -74,12 +54,7 @@ contains
 
         call fill_vector (transformed_mixing_coefficients, 0.0_real64, coefficient_payload_count)
         if (mcp_coefficient_count /= 0) then
-            ! .  Obtain address of first coupling coefficient for h(il,il) :  IFIRST
-            ! .  Obtain number of        coupling coefficient for h(il,il) :  NFOUND
-            !
-            !      NFOUND : Number of coefficients obtained
-            !      IVAL   : actual RACAH coefficient <CSF(L)!E(il,il)!CSF(R)>
-            !      ILEFT  = CSF(L) ?
+            ! Find the diagonal angular coefficients for this subshell.
             coefficient_count = 0
             do packed_pair_index = 1, mcp_integral_count
                 first_orbital_index = mcp_packed_orbital_pairs(packed_pair_index)/orbital_index_radix
@@ -96,8 +71,6 @@ contains
             end do
 
             do coefficient_index = 1, coefficient_count
-                !  Bug 2011-08-18 Per Jonsson        IVAL = CNN(IFIRST-1+IELMNT)
-                ! IVAL = IDNINT(CNN(IFIRST-1+IELMNT))
                 occupation_number = mcp_coefficient_values(first_coefficient-1+coefficient_index)
                 occupation_factor = diagonal_factor**occupation_number
                 bra_csf_index = mcp_bra_csf_indices(first_coefficient - 1 + coefficient_index)
@@ -108,10 +81,7 @@ contains
         call copy_vector(transformed_mixing_coefficients, ciouttmp, coefficient_payload_count)
         call mpi_allreduce(ciouttmp, transformed_mixing_coefficients, coefficient_payload_count,      &
             mpi_double_precision, mpi_sum, mpi_comm_world, mpi_error_code)
-        ! .  The previous provided us with all
-        !    terms with nonvanishing occupation.
-        !    For terms with vanishing occupation of il,
-        !    just copy coefficients, since (x) ** 0 = 1
+        ! The diagonal factor is unity for CSFs with zero occupation in this subshell.
         where (transformed_mixing_coefficients(:csf_count,:level_count) == 0.0_real64)
             transformed_mixing_coefficients(:csf_count,:level_count) = input_mixing_coefficients(:csf_count,:level_count)
         end where

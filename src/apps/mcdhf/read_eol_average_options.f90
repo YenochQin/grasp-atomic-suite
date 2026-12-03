@@ -43,19 +43,13 @@ contains
         integer  :: indx(max_orbitals)
         integer :: i, nsubs, norder, loc, noffset, symmetry_block_index, level_index
 
-        ! lodstate fills
-        !    nevblk(), ncmaxblk()
-        !    ncmin, iccmin(1:ncmin) -- via items (memories allocated there)
+        ! Allocate the selection arrays for each symmetry block.
 
         call alloc (highest_selected_level_by_block, symmetry_block_count, "highest_selected_level_by_block", &
             "read_eol_average_options")
         call alloc (eigenvector_counts_by_block, symmetry_block_count, "eigenvector_counts_by_block", "read_eol_average_options" )
 
-        ! ncmaxblk & nevblk initialised in lodstate
-        !      NEVBLK = 0
-        !      NCMAXBLK = 0
 
-        ! cjb LODSTATE(NBLOCK, NCFBLK, IDBLK, NEVBLK, NCMAXBLK) -> (IDBLK)
         call read_block_level_selection (idblk)
         !    Allocate the storage for and set the weights
         call alloc (requested_level_weights, selected_level_count, "requested_level_weights", "read_eol_average_options")
@@ -67,18 +61,14 @@ contains
         ! Print the list of all subshells
         write (stderr_unit, *) "Radial functions"
         call print_scf_results
-        ! Determine which orbitals are to be varied, which are fixed.
-        ! Quantities determined here:
-        !   nfix, lfix(1:nw), iorder(1:nw), scnsty(1:nw)
-        ! Instead of broadcasting these quantities, we broadcast
-        ! the intermediate result from GETRSL (see below)
+        ! Select the varied orbitals and keep all other orbitals fixed.
         is_orbital_fixed(:orbital_count) = .true.
 
         write (stderr_unit, *) "Enter orbitals to be varied (Updating order)"
         call select_subshell_labels (indx, nsubs)
 
         is_orbital_fixed(indx(:nsubs)) = .false.
-        ! XHH      give a big value, rather than zero to scnsty()
+        ! Initialize the varied orbitals with a large self-consistency error.
         orbital_self_consistency_errors(indx(:nsubs)) = 1.0e20_real64
         fixed_orbital_count = orbital_count - nsubs
         if (fixed_orbital_count == orbital_count) write (stderr_unit, *) &
@@ -94,7 +84,7 @@ contains
             norder = norder + 1
             orbital_update_order(i) = indx(norder)
         end do
-        ! XHH added a array to store the index of the correlation functions
+        ! Classify the varied orbitals as spectroscopic or correlation orbitals.
         is_correlation_orbital(:orbital_count) = .true.
 
         write (stderr_unit, *) "Which of these are spectroscopic orbitals?"
@@ -110,8 +100,7 @@ contains
             end do
         end if
 
-        ! Set NSIC. It will be non-zero if all orbitals to be varied are
-        ! spectroscopic orbitals
+        ! Allow extra orbital updates only when all varied orbitals are spectroscopic.
 
         orbital_updates_per_scf_iteration = (orbital_count - fixed_orbital_count)/4
         do i = 1, orbital_count
@@ -122,11 +111,9 @@ contains
         maximum_scf_iterations = 24
         minimum_radial_solver_iterations = 3
         enforce_orbital_orthogonality = .true.
-        ! Make the allocation for the auxiliary vector required
-        ! by SUBROUTINE NEWCO
+        ! Allocate the level weights used to form the average.
         call alloc (level_average_weights, selected_level_count, "level_average_weights", "read_eol_average_options")
-        ! Place the block numbers of the all ncmin eigenstate(wanted)
-        ! in array idxblk
+        ! Map each requested level to its symmetry block.
         call alloc (level_block_indices, selected_level_count, "level_block_indices", "read_eol_average_options")
         noffset = 0
         do symmetry_block_index = 1, symmetry_block_count

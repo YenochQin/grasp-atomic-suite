@@ -7,9 +7,7 @@ module calculate_seltzer_field_shift_factors_mpi_interface
     public :: calculate_seltzer_field_shift_factors_mpi
 contains
 
-    !   MPI version of DENSNEW_SELTZ. Each rank handles a strided subset
-    !   of the outer IC loop. In MPI mode angular coefficients are
-    !   evaluated on the fly and not saved.
+    ! Evaluate angular coefficients as needed for the assigned CSF columns.
     subroutine calculate_seltzer_field_shift_factors_mpi(angular_cache_write_mode,contact_density_integrals,total_nms_integrals, &
         & radius_integrals,radius_squared_integrals,inverse_radius_integrals, &
         inverse_radius_squared_integrals,leading_nms_integrals,orbital_density_profiles,level_density_profiles, &

@@ -6,9 +6,7 @@ module write_input_summary_interface
     public :: write_input_summary
 contains
 
-    ! Generates the first part of  hfs92.sum  (on stream 24 and 29).
-    !
-    ! Written by P. Jonsson. Last revision: 20 Oct 1999
+    ! Write the calculation settings and requested levels to the report.
     subroutine write_input_summary
         ! Module dependencies
         use calculation_file_units, only: hyperfine_output_unit, summary_output_unit

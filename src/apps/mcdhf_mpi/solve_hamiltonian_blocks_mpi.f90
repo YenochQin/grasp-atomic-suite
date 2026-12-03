@@ -7,13 +7,7 @@ module solve_hamiltonian_blocks_mpi_interface
     public :: solve_hamiltonian_blocks_mpi
 contains
 
-    !   Calls routines to form the Hamiltonian matrix and to diagonalise
-    !   it. The total angular momenta and parity of each  ASF  is found;
-    !   the eigenvectors are normalised so  that the sign of the largest
-    !   element is positive.
-    !
-    ! Last revision: 24 Dec 1992
-    ! Block version by Xinghong He. 07 Aug 1998
+    ! Use the dominant CSF to assign ASF symmetry and fix the sign of each eigenvector.
     subroutine solve_hamiltonian_blocks_mpi(first_davidson_solve)
         ! Module dependencies
         use mpi_mcp_calculation_input, only: indexed_input
@@ -69,7 +63,7 @@ contains
 
         if (mpi_rank == 0) write (output_unit, *)
 
-        ! Allocate memory for CMVL once (the maximum size)
+        ! Keep one workspace for the previous eigenvector estimates.
         ! Save previous estimate of eigenvectors
 
         if (.not.first) then
@@ -77,12 +71,11 @@ contains
             call dcopy (mixing_coefficient_storage_size, csf_mixing_coefficients, 1, cmvl, 1)
         end if
 
-        ! Position the files - MCP files (unit NFILE) for reading
-        ! and mixing coefficients file (unit 25) for writing
+        ! Rewind the MCP channels before starting the block solve.
 
         ! Do the job block by block
 
-        do symmetry_block_index = 1, symmetry_block_count                      ! block do-loop
+        do symmetry_block_index = 1, symmetry_block_count
 
             started = mcp_now()
             csf_count = csf_counts_by_block(symmetry_block_index)
@@ -130,20 +123,16 @@ contains
                 mpi_comm_world,mpi_error_code)
             call profile_stage("matrix_reduction",0,symmetry_block_index,started)
             hamiltonian_energy_shift = tmp / csf_count
-            ! EAV = EAV/NCF
             mean_energy_by_block(symmetry_block_index) = hamiltonian_energy_shift
 
             !  Print Hamiltonian matrix and average energy
-            !  hmout is not general
 
             if (mpi_rank == 0) write (*, '(" Average energy = ",1p,d18.10," Hartrees")') hamiltonian_energy_shift
 
             ! Subtract the average energy from the diagonal elements
             ! to reduce the condition number of the matrix
-            !            EMT(IENDC(NPROCS*(I-1)+MYID+1)) = EMT(IENDC(NPROCS*(I-1)+MYID+1))&
-            !                - EAV
             do i = mpi_rank + 1, csf_count, mpi_process_count
-                diagonal_element_index = stored_segment_end_offsets(i)     ! new mode: each row ends in diagonal
+                diagonal_element_index = stored_segment_end_offsets(i)
                 hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) - hamiltonian_energy_shift
             end do
 
@@ -160,9 +149,8 @@ contains
                     iofset = (level_index - 1)*csf_count + block_mixing_offset
                     jother = level_index
 
-                    ! cdamp has the original non-block feature
                     cdampj = mixing_damping_factors(level_index + block_eigenvalue_offset)
-                    if (cdampj == 0.0_real64) cycle         ! So SURE ???
+                    if (cdampj == 0.0_real64) cycle
 
                     omcdaj = 1.0_real64 - cdampj
 
@@ -183,7 +171,7 @@ contains
                             jofset = (jother - 1)*csf_count + block_mixing_offset
                             ovrlap = ddot(csf_count,csf_mixing_coefficients(iofset+1:iofset+(csf_count)),1, &
                                 & csf_mixing_coefficients(jofset+1:jofset+(csf_count)),1)
-                            if (ovrlap /= 0.0_real64) then          ! So SURE ???
+                            if (ovrlap /= 0.0_real64) then
                                 omcdaj = 1.0_real64
                                 cdampj = -ovrlap
                                 stage = "Schmidt projection"

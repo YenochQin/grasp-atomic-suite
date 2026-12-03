@@ -7,9 +7,6 @@ module compute_gj_only_mpi_interface
     public :: compute_gj_only_mpi
 contains
 
-    !   MPI version of the diagonal Landé-factor accumulation. Each rank
-    !   processes a strided subset of the outer IC loop and the partial
-    !   ASF sums are reduced over all ranks at the end.
     subroutine compute_gj_only_mpi(lande_g_factors, lande_g_factor_corrections)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -76,7 +73,7 @@ contains
             end do
         end do
         operator_parity = 1
-        ! Each rank evaluates a strided subset of the outer IC loop.
+        ! Distribute the CSF columns cyclically across ranks.
         do column_csf_index = mpi_rank + 1, csf_count, mpi_process_count
             if (mpi_rank == 0 .and. mod(column_csf_index,100) == 1) then
                 call format_integer(column_csf_index, number_text, text_length)

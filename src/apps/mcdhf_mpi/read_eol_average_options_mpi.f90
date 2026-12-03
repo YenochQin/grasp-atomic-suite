@@ -45,20 +45,14 @@ contains
         integer  :: indx(max_orbitals)
         integer :: i, nsubs, norder, loc, noffset, symmetry_block_index, level_index
 
-        ! lodstate fills
-        !    nevblk(), ncmaxblk()
-        !    ncmin, iccmin(1:ncmin) -- via items (memories allocated there)
+        ! Allocate the selection arrays for each symmetry block.
 
         call alloc (highest_selected_level_by_block, symmetry_block_count, "highest_selected_level_by_block", &
             "read_eol_average_options_mpi")
         call alloc (eigenvector_counts_by_block, symmetry_block_count, "eigenvector_counts_by_block", &
             "read_eol_average_options_mpi" )
 
-        ! ncmaxblk & nevblk initialised in lodstate
-        !      NEVBLK = 0
-        !      NCMAXBLK = 0
 
-        ! cjb LODSTATE(NBLOCK, NCFBLK, IDBLK, NEVBLK, NCMAXBLK) -> (IDBLK)
         if (mpi_rank == 0) then
             call read_block_level_selection (idblk, abort_input_mpi)
         end if
@@ -69,9 +63,8 @@ contains
         call mpi_bcast (highest_selected_level_by_block(:symmetry_block_count), symmetry_block_count, mpi_integer, 0,          &
             mpi_comm_world, mpi_error_code)
 
-        ! actually, ncmin will always be positive
         if (selected_level_count /= 0) then
-            if (mpi_rank /=  0) then   ! lodstate allocated it from node-0
+            if (mpi_rank /=  0) then
                 call alloc (requested_level_indices, selected_level_count, "requested_level_indices", &
                     "read_eol_average_options_mpi")
             end if
@@ -96,11 +89,7 @@ contains
             write (stderr_unit, *) "Radial functions"
             call print_scf_results
         end if
-        ! Determine which orbitals are to be varied, which are fixed.
-        ! Quantities determined here:
-        !   nfix, lfix(1:nw), iorder(1:nw), scnsty(1:nw)
-        ! Instead of broadcasting these quantities, we broadcast
-        ! the intermediate result from GETRSL (see below)
+        ! Select the varied orbitals and keep all other orbitals fixed.
         is_orbital_fixed(:orbital_count) = .true.
 
         if (mpi_rank == 0) then
@@ -112,7 +101,7 @@ contains
             mpi_comm_world, mpi_error_code)
 
         is_orbital_fixed(indx(:nsubs)) = .false.
-        ! XHH      give a big value, rather than zero to scnsty()
+        ! Initialize the varied orbitals with a large self-consistency error.
         orbital_self_consistency_errors(indx(:nsubs)) = 1.0e20_real64
         fixed_orbital_count = orbital_count - nsubs
         if (fixed_orbital_count == orbital_count) then
@@ -130,7 +119,7 @@ contains
             norder = norder + 1
             orbital_update_order(i) = indx(norder)
         end do
-        ! XHH added a array to store the index of the correlation functions
+        ! Classify the varied orbitals as spectroscopic or correlation orbitals.
         is_correlation_orbital(:orbital_count) = .true.
 
         if (mpi_rank == 0) then
@@ -151,8 +140,7 @@ contains
             end do
         end if
 
-        ! Set NSIC. It will be non-zero if all orbitals to be varied are
-        ! spectroscopic orbitals
+        ! Allow extra orbital updates only when all varied orbitals are spectroscopic.
 
         orbital_updates_per_scf_iteration = 4 + (orbital_count - fixed_orbital_count)/4
         do i = 1, orbital_count
@@ -163,11 +151,9 @@ contains
         maximum_scf_iterations = 24
         minimum_radial_solver_iterations = 3
         enforce_orbital_orthogonality = .true.
-        ! Make the allocation for the auxiliary vector required
-        ! by SUBROUTINE NEWCO
+        ! Allocate the level weights used to form the average.
         call alloc (level_average_weights, selected_level_count, "level_average_weights", "read_eol_average_options_mpi")
-        ! Place the block numbers of the all ncmin eigenstate(wanted)
-        ! in array idxblk
+        ! Map each requested level to its symmetry block.
         call alloc (level_block_indices, selected_level_count, "level_block_indices", "read_eol_average_options_mpi")
         noffset = 0
         do symmetry_block_index = 1, symmetry_block_count

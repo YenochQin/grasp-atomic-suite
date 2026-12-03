@@ -7,15 +7,8 @@ module write_hyperfine_energies_interface
     public :: write_hyperfine_energies
 contains
 
-    ! This  subroutine prints  energy levels, splittings, and energies
-    ! relative to the lowest in  Hartrees, Kaysers, and  eV, using the
-    ! reduced mass corrected value for the Rydberg. If MODE is 0, only
-    ! the eigenenergies are printed. If  MODE  is 1, the eigenenergies
-    ! and separations are printed. If MODE is 2, the eigenenergies and
-    ! energies relative to level 1 are printed. If MODE is 3, the eig-
-    ! enenergies,  separations,  and energies relative to level  1 are
-    ! printed.
-    !                                        Last updated: 15 Oct 1992
+    ! Always report level energies in Hartrees, Kaysers, and eV.
+    ! Modes 1 and 3 also report adjacent spacings. Modes 2 and 3 report energies relative to the first level.
     subroutine write_hyperfine_energies(hamiltonian_energy_shift, shifted_eigenvalues, level_two_j_plus_one, level_parity_signs, &
                 & level_indices, level_count, energy_separation_mode)
         ! Module dependencies

@@ -1,4 +1,4 @@
-! Evaluate the screening factor used to construct the initial radial estimate.
+! Infer an orbital's screening charge from its relativistic hydrogenic energy.
 module electron_screening_factor_interface
     implicit none (type, external)
 
@@ -7,22 +7,10 @@ module electron_screening_factor_interface
     public :: electron_screening_factor
 contains
 
-    ! This  routine estimates the screening (or shielding) for orbital
-    ! J according to the relativistic hydrogenic energy formula.
-    !
-    ! Written by Yu Zou, at Vanderbilt University: 02 Mar 2000
-    !
-    ! Formula:
-    !  epsilon = E(n,k)/Z^2_{eff}
-    !  beta = alpha Z_{eff}
-    !  epsilon = 1/beta^{2} [(1+beta^2/nu^2)^{-1/2} - 1]
-    !  nu = n + (k^2 - beta^2)^{1/2} - |k|
-    ! where E(n,k) is the orbital energy for the specific principal
-    ! quantum n and k quantum number, alpha is the fine structure
-    ! constant.
-    ! Note that SHIELD is set to -C if Zeff is out of range. This will
-    ! ensure that the self-energy for such orbital is zero.
-    ! Reference: M J Seaton, Rep. Prog. Phys., Vol.46, P167,1983
+    ! Infer the effective charge Z_eff from the relativistic hydrogenic orbital energy E(n,k).
+    ! Let beta = alpha Z_eff and nu = n + sqrt(k^2 - beta^2) - abs(k).
+    ! Then E(n,k) / Z_eff^2 = ((1 + beta^2 / nu^2)^(-1/2) - 1) / beta^2.
+    ! Return -speed_of_light_au when the effective charge cannot be computed.
     real(real64) function electron_screening_factor (j)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real32
@@ -36,8 +24,7 @@ contains
 
         ! Local declarations
         real(real64) :: a, aa, bb, cc, t, beta
-        ! a=[(1+\alpha^2 E)^{-2} - 1]^{-1/2}
-        ! note E(J) = -E(n,k)
+        ! The stored orbital energy parameter is -E(n,k).
         a = 1 - orbital_energy_parameters(j)/(speed_of_light_au*speed_of_light_au)
         a = 1/(a*a) - 1
         if (a < 0.0_real32) then

@@ -7,18 +7,6 @@ module calculate_isotope_shifts_interface
     public :: calculate_isotope_shifts
 contains
 
-    !    This routine controls the main sequence of routine calls for the
-    !    calculation  of the MS parameters, the electron density at the
-    !    origin and radial expectation values.
-    !
-    ! Written by Per Jonsson
-    !
-    ! Last revision: 10 Nov 1995
-    !
-    ! Modified by C. Naz\'e  Feb. 2011
-    ! Modified by J. Ekman   Jan. 2014
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
     subroutine calculate_isotope_shifts (name)
         ! Module dependencies
         use calculation_file_units, only: one_body_cache_unit, summary_output_unit, two_body_cache_unit
@@ -96,7 +84,7 @@ contains
         integer :: i, orbital_index, one_body_cache_mode, two_body_cache_mode, &
             nuclear_density_grid_point_count, cache_status
 
-        ! Matrix elements smaller than CUTOFF are not accumulated
+        ! Set the magnitude cutoff used for angular contributions.
 
         write(*,*) "-------------------------------"
         write(*,*) "calculate_isotope_shifts: Execution Begins ..."
@@ -109,14 +97,14 @@ contains
         if (yes2) nuclear_density_grid_point_count = density_fit_point_count(radial_grid(:radial_point_count), &
             nuclear_model_parameter_count, nuclear_model_parameters)
         allocate( level_electron_density_profiles(active_level_count,nuclear_density_grid_point_count), &
-            & field_shift_radial_integral_profiles(max_orbitals,max_orbitals,nuclear_density_grid_point_count) )    ! JE ADD
+            & field_shift_radial_integral_profiles(max_orbitals,max_orbitals,nuclear_density_grid_point_count) )
 
-        field_shift_radial_integral_profiles(:,:,:) = 0.0_real64                                      ! JE ADD
-        level_electron_density_profiles(:,:) = 0.0_real64                                        ! JE ADD
+        field_shift_radial_integral_profiles(:,:,:) = 0.0_real64
+        level_electron_density_profiles(:,:) = 0.0_real64
 
         allocate( density_fit_parameters(6,active_level_count),effective_electron_density(active_level_count), &
             density_fit_residual(active_level_count) &
-            & )                ! JE ADD
+            & )
 
         ! Allocate storage for local arrays
         call alloc (leading_sms_by_level, active_level_count,"leading_sms_by_level", "calculate_isotope_shifts")
@@ -148,7 +136,6 @@ contains
             do orbital_index = 1,orbital_count
                 if (orbital_kappa(i)==orbital_kappa(orbital_index)) then
                     contact_density_integrals(i,orbital_index) = field_shift_radial_integral(i,orbital_index)
-                    ! DINT2(I,J) = RINTI(I,J,1)
                     if(yes2) then
                         call field_shift_radial_integral_vector(i,orbital_index,field_shift_radial_integral_profiles, &
                             & nuclear_density_grid_point_count)
@@ -193,9 +180,7 @@ contains
                 end if
             end do
         end do
-        ! See if the appropriate angular data is available. If so,
-        ! then read the angular files and perform the calculation.
-        ! If not, the user can choose to save them or not
+        ! Read reusable angular caches or offer to save newly computed coefficients.
         one_body_cache_mode = 0
         two_body_cache_mode = 0
         call open_isotope_shift_angular_cache(name,avail_ob,1,cache_status,one_body_cache_unit)
@@ -206,19 +191,6 @@ contains
             print *," Save ang. coefficients of one- and two-body op.?"
             yes = read_yes_no ()
             print *
-            ! C        IF(.NOT. YES) THEN
-            ! C          PRINT *,' Save ang. coefficients of one-body op. ONLY?'
-            ! C          YES = GETYN ()
-            ! C          PRINT *
-            ! C          IF(.NOT. YES) THEN
-            ! C            PRINT *,' Save ang. coefficients of two-body op. ONLY?'
-            ! C            YES = GETYN ()
-            ! C            PRINT *
-            ! C            IF(YES) DOIT_TB = 1
-            ! C          ELSE
-            ! C            DOIT_OB = 1
-            ! C          ENDIF
-            ! C        ELSE
             if(yes) then
                 one_body_cache_mode = 1
                 two_body_cache_mode = 1
@@ -235,20 +207,18 @@ contains
             if(yes) two_body_cache_mode = 1
         end if
         if (avail_ob) then
-            ! angdata leaves each available cache connected and rewound.
+            ! The validated cache is open and positioned at its first record.
             if(yes2) then
-                call read_seltzer_field_shift_factors(contact_density_integrals,total_nms_integrals,radius_integrals, & ! JE ADD
-                    radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals, & ! JE ADD
+                call read_seltzer_field_shift_factors(contact_density_integrals,total_nms_integrals,radius_integrals, &
+                    radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals, &
                     leading_nms_integrals,field_shift_radial_integral_profiles,level_electron_density_profiles, &
-                        & nuclear_density_grid_point_count) ! JE ADD
+                        & nuclear_density_grid_point_count)
             else
                 call read_field_shift_factors(contact_density_integrals,total_nms_integrals,radius_integrals, &
                     & radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals)
             end if
             close(one_body_cache_unit)
 
-        !               DINT4,DINT5,DINT6,             &   ! JE ADD
-        !               DINT7,DINT1VEC,DENS1VEC)           ! JE ADD
         else
             ! Check if the user wants to save one-body ang. coeff.
             if(one_body_cache_mode ==1) then
@@ -257,17 +227,15 @@ contains
             end if
             if(yes2) then
                 call calculate_seltzer_field_shift_factors(one_body_cache_mode,contact_density_integrals, &
-                    & total_nms_integrals,radius_integrals, & ! JE ADD
-                    radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals, & ! JE ADD
-                    field_shift_radial_integral_profiles,level_electron_density_profiles,nuclear_density_grid_point_count) ! JE ADD
+                    & total_nms_integrals,radius_integrals, &
+                    radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals, &
+                    field_shift_radial_integral_profiles,level_electron_density_profiles,nuclear_density_grid_point_count)
             else
                 call calculate_field_shift_factors(one_body_cache_mode,contact_density_integrals,total_nms_integrals, &
                     & radius_integrals,radius_squared_integrals, &
                     inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals)
             end if
 
-            !      DINT4,DINT5,DINT6,DINT7,               &   ! JE ADD
-            !      DINT1VEC,DENS1VEC)                         ! JE ADD
         end if
 
         if (avail_tb) then
@@ -301,8 +269,6 @@ contains
                 & parity_labels((level_parity_signs(i)+3)/2), &
                 leading_nms_by_level(i),(total_nms_by_level(i)-leading_nms_by_level(i)),total_nms_by_level(i)
             normal_mass_shift_hz_u=leading_nms_by_level(i)*electron_mass_u*hartree_to_wavenumber_cm*speed_of_light_cm_per_s
-            ! :      (DENS2(I)-DENS7(I))*AUMAMU*AUCM*CCMS*(1.0D-06),
-            ! :       DENS2(I)*AUMAMU*AUCM*CCMS*(1.0D-06)
             write (summary_output_unit,'(20x,3d20.10,2x,"(GHz u)")') normal_mass_shift_hz_u*(1.0e-9_real64), &
                 (total_nms_by_level(i)-leading_nms_by_level(i))*electron_mass_u*hartree_to_wavenumber_cm* &
                     & speed_of_light_cm_per_s*(1.0e-9_real64), &
@@ -335,7 +301,7 @@ contains
                 call fit_electron_density(radial_grid,level_electron_density_profiles(i,:),nuclear_charge, &
                     & nuclear_model_parameters,nuclear_density_grid_point_count,density_fit_parameters(:,i), &
                     & effective_electron_density(i), &
-                    & density_fit_residual(i))  ! JE ADD
+                    & density_fit_residual(i))
                 write (summary_output_unit,'(1x,i3,5x,2a,3x,d20.10)') active_level_indices(i), &
                     format_j_label(level_two_j_plus_one(i)), &
                     parity_labels((level_parity_signs(i)+3)/2),effective_electron_density(i)
@@ -367,10 +333,6 @@ contains
                     parity_labels((level_parity_signs(i)+3)/2),contact_density_by_level(i)
             end do
         end if
-        !   :                  DENS3(I)
-        !   :                  DENS4(I)
-        !   :                  DENS5(I)
-        !   :                  DENS6(I)
         !
         ! Dealloc
         call dalloc (leading_sms_by_level,"leading_sms_by_level","calculate_isotope_shifts")
@@ -401,10 +363,6 @@ contains
 
         ! Electronic field shift header
 
-        ! :        //' Level  J Parity',8X,'<r> (a.u.)'/)
-        ! :        //' Level  J Parity',8X,'<r2> (a.u.)'/)
-        ! :        //' Level  J Parity',8X,'<r-1> (a.u.)'/)
-        ! :        //' Level  J Parity',8X,'<r-2> (a.u.)'/)
         return
     end subroutine calculate_isotope_shifts
 end module calculate_isotope_shifts_interface

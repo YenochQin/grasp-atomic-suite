@@ -7,14 +7,6 @@ module improve_orbital_mpi_interface
     public :: improve_orbital_mpi
 contains
 
-    !   The difference from the serial version is that it calls MPI
-    !   version subroutines (setlagmpi, cofpotmpi, matrixmpi, newcompi).
-    !
-    !   Improve the orbital J.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 22 Dec 1992
-    ! Modified by Xinghong He. Last update: 05 Aug 1988
-    ! Modified for ifort -i8 by A. Kramida (AK) Last update 22 Mar 2016
     subroutine improve_orbital_mpi (extended_optimal_level, orbital_index, sort_by_self_consistency, maximum_orbital_damping)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -80,44 +72,21 @@ contains
         real(real64), pointer :: da_buffer(:)
         integer, pointer :: nda_buffer(:),ndcof_buffer(:)
 
-        ! Initial values
-        !
-        !   C Froese Fischer's IPR and ED1 parameter
         data ipr/ 0/
         data previous_relative_energy_change/ 0.0_real64/
         data first/ .false./
 
         origin_exponent = orbital_origin_exponents(orbital_index)
-        ! C Froese Fischer's parameters IPR, ED1, ED2 are set and
-        ! used in this routine and in DAMPCK
         do
             attempt_started = mcp_now()
             old_orbital_energy = orbital_energy_parameters(orbital_index)
-            ! Set up the exchange potential and arrays XU, XV as appropriate
-            !
-            ! Set coefficients for YPOT, XPOT, DACON
-            ! Compute direct potential, exchange potential
-            ! Add in Lagrange-multiplier contribution
-            ! Add in derivative-terms contribution
+            ! Assemble the direct, exchange, and constraint terms for the radial equation.
             potential_grid_point_count = radial_point_count
             call build_orbital_potential_mpi (extended_optimal_level, orbital_index, potential_grid_point_count)
             ! Calculate deferred corrections
             call calculate_deferred_corrections (orbital_index)
-            !    Solve the Dirac equation
-            !
-            ! AK     NDCOF, NDA, and DA cannot be reduced by finding the max of NDCOF
-            !           and summing up DA from all nodes. The correct replacement is below
-            ! cjb MPI_ALLREDUCE NDCOF
-            !      :          I_MPI,MPI_MAX,MPI_COMM_WORLD,ierror)
-            !            da(indcof) = 0.0
-            !            nda(indcof) = 0
-            !         ndcof = ndcof_buffer
             orbital_sign_reversal_count = 0
-            ! cjb MPI_ALLREDUCE DA
-            !      :          MPI_DOUBLE_PRECISION,MPI_SUM,MPI_COMM_WORLD,ierror)
-            !          da(1:ndcof) = da_buffer(1:ndcof)
-            !       nda(1:ndcof) = nda_buffer(1:ndcof)
-            ! AK      Consolidate NDA and DA from all nodes
+            ! Gather each rank's direct coefficients and sum contributions with matching orbital indices.
             if (mpi_process_count>1) then
                 reduction_started = mcp_now()
                 call alloc(ndcof_buffer,mpi_process_count,"ndcof_buffer","improve_orbital_mpi")
@@ -187,10 +156,7 @@ contains
                 if (radial_solution_methods(orbital_index) /= 2) then
                     call profile_stage("radial_failure_retry",orbital_index,0,attempt_started)
                     radial_solution_methods(orbital_index) = 2
-                    ! XHH orthsc does not have any argument
-                    !     Orbital J [PF() and QF()]is not updated, why redo orthogonalization
                     call orthogonalize_radial_orbitals
-                    ! ... avoid rediagonalization
                     call calculate_lagrange_multipliers_mpi (extended_optimal_level)
                     cycle
                 else
@@ -207,7 +173,7 @@ contains
 
             call integrate_radial_grid (radial_norm_squared)
 
-            ! Determine self-consistency [multiplied by SQRT(UCF(J))]
+            ! Measure the orbital change using the square root of its occupation as a weight.
 
             call evaluate_radial_self_consistency (orbital_index)
             ! Normalize
@@ -257,8 +223,7 @@ contains
             orbital_principal_n(orbital_index),orbital_symmetry_labels(orbital_index),orbital_energy_parameters(orbital_index), &
             & radial_solution_methods(orbital_index), &
             & orbital_origin_parameters(orbital_index),orbital_self_consistency_errors(orbital_index), &
-            ! cjb DNORM-1 -> SQRT(DNORM)-1
-            ! DNORM - 1, ODAMPJ, JP, MF(J), INV, NNP
+            ! Report the orbital norm error and applied damping factor.
             sqrt(radial_norm_squared)-1, orbital_damping_factor, matching_grid_index, orbital_last_grid_index(orbital_index), &
             & orbital_sign_reversal_count, radial_node_count
         maximum_orbital_damping = dmax1(maximum_orbital_damping,dabs(orbital_damping_factor))

@@ -7,10 +7,7 @@ module interpolate_electron_density_interface
     public :: interpolate_electron_density
 contains
 
-    !   This routine uses interpolating polynomial d(r) = d0 + d2*r^2 + d4*r^4
-    !   to extrapolate electron density at r = 0.
-    !
-    ! Written by Jorgen Ekman Jul. 2016
+    ! Interpolate the three density samples with d0 + d2*r^2 + d4*r^4 and return d0.
     subroutine interpolate_electron_density(xa,ya,dens)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -43,7 +40,7 @@ contains
             m(1,2)*m(2,1)*m(3,3)+m(1,2)*m(2,3)*m(3,1)+ &
             m(1,3)*m(2,1)*m(3,2)-m(1,3)*m(2,2)*m(3,1)
 
-        ! DETERMINE INVERSE OF MATRIX
+        ! Invert the interpolation matrix.
         mi(1,1) = (m(2,2)*m(3,3)-m(2,3)*m(3,2))/mdet
         mi(1,2) = (m(1,3)*m(3,2)-m(1,2)*m(3,3))/mdet
         mi(1,3) = (m(1,2)*m(2,3)-m(1,3)*m(2,2))/mdet
@@ -56,12 +53,12 @@ contains
         mi(3,2) = (m(1,2)*m(3,1)-m(1,1)*m(3,2))/mdet
         mi(3,3) = (m(1,1)*m(2,2)-m(1,2)*m(2,1))/mdet
 
-        ! DETERMINE PARAMETERS FROM FIT
+        ! Recover the polynomial coefficients.
         pm(1) = mi(1,1)*rm(1)+mi(1,2)*rm(2)+mi(1,3)*rm(3)
         pm(2) = mi(2,1)*rm(1)+mi(2,2)*rm(2)+mi(2,3)*rm(3)
         pm(3) = mi(3,1)*rm(1)+mi(3,2)*rm(2)+mi(3,3)*rm(3)
 
-        ! Finally RHO(0) in au^{-3} is defined
+        ! Return the density at the origin in atomic units.
         dens = pm(1)
 
         return

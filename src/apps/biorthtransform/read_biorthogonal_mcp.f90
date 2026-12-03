@@ -6,20 +6,7 @@ module read_biorthogonal_mcp_interface
     public :: read_biorthogonal_mcp
 contains
 
-    !    This routine controls the computation  and storage of the values
-    !    and all indices of the angular coefficients
-    !
-    !                    T  (ab)
-    !
-    !    k is the multipolarity of a two-particle Coulomb integral. a, b,
-    !    are orbital sequence numbers.  r and s are configuration
-    !    state function indices.
-    !
-    ! Written by Per Jonsson. Last revision: JUne 1996
-    !    Bug corrected 2005-10-18
-    !
-    ! Translated by Charlotte Froese Fischer
-    !                        Gediminas Gaigalas  10/05/17
+    ! Read the sorted angular coefficients and apply the CI counter-transformation.
     subroutine read_biorthogonal_mcp (name,ik,global_trace_level,mixing_file_kind,output_path)
         ! Module dependencies
         use biorthogonal_subshell_layout, only: biorthogonal_angular_unit
@@ -131,27 +118,20 @@ contains
         do symmetry_block_index = 1, transition_block_count
             ! Read the CI vectors
             call read_state_mixing_coefficients(name, mixing_file_kind, symmetry_block_index, input_file)
-            ! Allocate memory for use in CITRAG
             call alloc (transfer_power_workspace, csf_count*active_level_count, "transfer_power_workspace", "read_biorthogonal_mcp")
             call alloc (transformed_ci_workspace, csf_count*active_level_count, "transformed_ci_workspace", "read_biorthogonal_mcp")
-            ! if data available on file read the datafile. Else sort the
-            ! MCP data into inegral based lists.
+            ! Read the angular record for this symmetry block.
             read(biorthogonal_angular_unit) cached_csf_count,cached_orbital_count,cached_symmetry_count
             do symmetry_index = 1,kappa_group_count
 
-                ! . Offset for given L in shell matrices
+                ! Advance the rotation offset even when this kappa has no orbitals for the current state.
                 if (symmetry_index==1) then
                     ci_rotation_offset = 1
                 else
                     ci_rotation_offset = ci_rotation_offset + shell_counts(symmetry_index-1)** 2
                 end if
-                ! Corrected PER J
-
                 read(biorthogonal_angular_unit) mcp_integral_count,mcp_coefficient_count
                 if(mcp_coefficient_count*mcp_integral_count==0) cycle
-                ! Allocate memory. Note that in this case we can,
-                ! since the data is sorted, allocate less
-                ! memory than is done in qqsort.
                 call alloc (mcp_bra_csf_indices,mcp_coefficient_count, "mcp_bra_csf_indices", "read_biorthogonal_mcp")
                 call alloc (mcp_ket_csf_indices,mcp_coefficient_count, "mcp_ket_csf_indices", "read_biorthogonal_mcp")
                 call alloc (mcp_packed_orbital_pairs,mcp_integral_count, "mcp_packed_orbital_pairs", "read_biorthogonal_mcp")
@@ -164,12 +144,7 @@ contains
                 do i = 1,mcp_coefficient_count
                     read(biorthogonal_angular_unit) mcp_coefficient_values(i),mcp_bra_csf_indices(i),mcp_ket_csf_indices(i)
                 end do
-                ! *. Offset for given L in shell matrices
-                !
-                !           IIOFF = 1
-                !           IIOFF = IIOFF + NSHL(L-1)** 2
-                !    BUG THE OFFSET SHOULD BE BEFORE THE CYCLE STATEMENT!!
-                !  Transform for given L
+                ! Counter-transform the CI vectors for this kappa.
                 if (shell_counts(symmetry_index) > 0) &
                     call transform_ci_coefficients(csf_mixing_coefficients(:), csf_count, active_level_count, symmetry_index, &
                         shell_counts(symmetry_index), ci_rotation_matrices(ci_rotation_offset), &
@@ -200,7 +175,6 @@ contains
             call dalloc (level_parity_signs, "level_parity_signs", "read_biorthogonal_mcp")
         end do
         close (biorthogonal_angular_unit)
-        ! Close the  mixing  file
         close (input_file%unit)
         call close_mixing_stream(biorthogonal_mixing_output_unit)
         return

@@ -63,25 +63,15 @@ contains
             normalization_factor, relative_energy_change, normalization_error, orbital_damping_factor
         logical :: solve_failed, first
 
-        ! Initial values
-        !
-        !   C Froese Fischer's IPR and ED1 parameter
         data ipr/ 0/
         data previous_relative_energy_change/ 0.0_real64/
         data first/ .false./
 
         origin_exponent = orbital_origin_exponents(orbital_index)
-        ! C Froese Fischer's parameters IPR, ED1, ED2 are set and
-        ! used in this routine and in DAMPCK
         do
             old_orbital_energy = orbital_energy_parameters(orbital_index)
             previous_relative_energy_change = previous_orbital_energy_changes(orbital_index)
-            ! Set up the exchange potential and arrays XU, XV as appropriate
-            !
-            ! Set coefficients for YPOT, XPOT, DACON
-            ! Compute direct potential, exchange potential
-            ! Add in Lagrange-multiplier contribution
-            ! Add in derivative-terms contribution
+            ! Assemble the direct, exchange, and constraint terms for the radial equation.
             potential_grid_point_count = radial_point_count
             call build_orbital_potential (extended_optimal_level, orbital_index, potential_grid_point_count)
             ! Calculate deferred corrections
@@ -98,10 +88,7 @@ contains
                         radial_solution_methods(orbital_index)
                 if (radial_solution_methods(orbital_index) /= 2) then
                     radial_solution_methods(orbital_index) = 2
-                    ! XHH orthsc does not have any argument
-                    !     Orbital J [PF() and QF()]is not updated, why redo orthogonalization
                     call orthogonalize_radial_orbitals
-                    ! ... avoid rediagonalization
                     call calculate_lagrange_multipliers (extended_optimal_level)
                     cycle
                 else
@@ -118,7 +105,7 @@ contains
 
             call integrate_radial_grid (radial_norm_squared)
 
-            ! Determine self-consistency [multiplied by SQRT(UCF(J))]
+            ! Measure the orbital change using the square root of its occupation as a weight.
 
             call evaluate_radial_self_consistency (orbital_index)
             ! Normalize
@@ -168,8 +155,7 @@ contains
             orbital_principal_n(orbital_index),orbital_symmetry_labels(orbital_index),orbital_energy_parameters(orbital_index), &
             & radial_solution_methods(orbital_index), &
             & orbital_origin_parameters(orbital_index),orbital_self_consistency_errors(orbital_index), &
-            ! cjb DNORM-1 -> SQRT(DNORM)-1
-            ! DNORM - 1, ODAMPJ, JP, MF(J), INV, NNP
+            ! Report the orbital norm error and applied damping factor.
             sqrt(radial_norm_squared)-1,orbital_damping_factor,matching_grid_index,orbital_last_grid_index(orbital_index), &
             & orbital_sign_reversal_count,radial_node_count
         maximum_orbital_damping = max(maximum_orbital_damping,abs(orbital_damping_factor))

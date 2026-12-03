@@ -1,4 +1,4 @@
-! Restore the saved CI matrix blocks for diagonalization.
+! Compute the block energy shift and report the stored Hamiltonian statistics.
 module assemble_ci_matrix_from_restart_interface
     implicit none (type, external)
 
@@ -7,10 +7,6 @@ module assemble_ci_matrix_from_restart_interface
     public :: assemble_ci_matrix_from_restart
 contains
 
-    !   Get eav and do writings to the summary file .cisum
-    !   The mpi version (genmat2mpi) also gets nelmnt_a and elsto
-    !
-    ! Xinghong He 98-06-15
     subroutine assemble_ci_matrix_from_restart(restart_header_status, nelmnt_a, closed_shell_breit_shift)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit
@@ -32,13 +28,8 @@ contains
 
         ! Local declarations
         real(real64)          :: densty
-        ! Transfer parameters around and print out on node-0.
-        !  .Temporary variables (ending with "_a") are used to store the
-        !   sums over nodes;
-        !  .Outputs to stream 24 are done on node-0;
-        ! The following parameters are accumulated in setham which will not
-        ! contain the correct values in restart mode. And thus is skipped.
-        if (restart_header_status /= 0) then                    ! non-restart mode
+        ! Report integral counts only when the block was assembled in this run.
+        if (restart_header_status /= 0) then
             write (summary_output_unit, '("CUTOFF set to ",1p,d17.10)') block_matrix_element_cutoff
             write (summary_output_unit, '("Dirac-Coulomb one-e radial integrals:",1i8)') block_coulomb_one_body_integral_count
             write (summary_output_unit, '("One-e angular integrals that exceed CUTOFF: ",1i8)') &
@@ -58,13 +49,9 @@ contains
             if (include_specific_mass_shift) write (summary_output_unit, '("Vinti integrals: ",1i8)') block_vinti_integral_count
         else
             write (summary_output_unit, *) "Restart mode --- no report on radial integrals"
-        end if                                      !(irestart .NE. 0) ! non-restart mode
+        end if
 
-        ! ELSTO, EAV are not only for print-out, but also used later.
-        ! density of the Hamiltonian matrix is only for print-out.
-        ! At this place Hamiltonian matrix elements (EMT on each node) do
-        !   _not_ contain ELSTO. ELSTO will be added to the total energy
-        !  later with EAV.
+        ! The stored diagonal excludes the constant closed-shell Breit shift.
 
         nelmnt_a = block_stored_element_count
 

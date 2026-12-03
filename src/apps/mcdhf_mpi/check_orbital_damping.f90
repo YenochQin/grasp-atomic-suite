@@ -7,12 +7,6 @@ module check_orbital_damping_interface
     public :: check_orbital_damping
 contains
 
-    !   This subroutine determines the damping factor appropriate to the
-    !   present  orbital. The algorithm is taken from C Froese Fischer's
-    !   program MCHF.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 08 Dec 1992
-    ! Modified by C. Froese Fischer. Last update: 07 Apr 2009
     subroutine check_orbital_damping(ipr, orbital_index, previous_relative_energy_change, orbital_energy_change)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -28,8 +22,7 @@ contains
 
         ! Local declarations
         logical :: adaptive_damping_enabled
-        ! The damping is adaptive (i.e., can be modified by this SUBROUTINE)
-        ! if and only if ODAMP(J) .GE. 0.0
+        ! A nonnegative damping factor enables adaptation to oscillation.
         adaptive_damping_enabled = orbital_damping_factors(orbital_index) >= 0.0_real64
         if (ipr /= orbital_index) then
             if (adaptive_damping_enabled) orbital_damping_factors(orbital_index) = &

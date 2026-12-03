@@ -7,11 +7,8 @@ module field_shift_radial_integral_interface
     public :: field_shift_radial_integral
 contains
 
-    !   The value of RINTDENS is an approximation to:
-    !
-    !      (4pi^)-1  r^-2 |P (r)*P (r) + Q (r)*Q (r) | r -> 0
-    !
-    ! Written by Per Jonsson. Last revision: 24 Dec 1992
+    ! Use (P_a P_b + Q_a Q_b) / (4 pi r^2) for the orbital-pair density.
+    ! Extrapolate to r = 0 using three samples at positive radii.
     real(real64) function field_shift_radial_integral (first_orbital, second_orbital)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

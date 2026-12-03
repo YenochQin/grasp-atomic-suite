@@ -28,11 +28,6 @@ contains
             transfer(matrix_element_screening_cutoff, 0_int64)
     end subroutine finish_angular_cache
 
-    ! Checks whether the one- or two-body angular cache is available.
-    !
-    ! Modified by C. Naz\'e  Oct. 2011
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
     subroutine open_isotope_shift_angular_cache(name,avail,whichone,status,cache_unit)
         !  Module dependencies
         use, intrinsic :: iso_fortran_env, only: iostat_end

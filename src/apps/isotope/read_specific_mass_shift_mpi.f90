@@ -6,8 +6,7 @@ module read_specific_mass_shift_mpi_interface
     public :: read_specific_mass_shift_mpi
 contains
 
-    ! MPI version of SMSREAD. Each rank scans the full angular file but
-    ! only accumulates records whose IC belongs to its strided subset.
+    ! Read the shared angular cache and contract only the CSF columns assigned to this rank.
     subroutine read_specific_mass_shift_mpi(vinti_integrals,recoil_corrected_vinti_integrals)
         ! Module dependencies
         use calculation_file_units, only: two_body_cache_unit

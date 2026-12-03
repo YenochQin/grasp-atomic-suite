@@ -7,7 +7,6 @@ module write_lande_g_factors_interface
     public :: write_lande_g_factors
 contains
 
-    ! Writes diagonal Landé-factor data to <name>.gj or <name>.cigj.
     subroutine write_lande_g_factors(state_name, mixing_file_kind, diagonal_lande_g_elements, diagonal_lande_correction_elements)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit

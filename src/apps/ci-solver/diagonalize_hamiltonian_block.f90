@@ -7,34 +7,8 @@ module diagonalize_hamiltonian_block_interface
     public :: diagonalize_hamiltonian_block
 contains
 
-    !  This module  manages the  operation of the  eigensolvers and the
-    !  storage of the eigenpairs.  There are two principal branches:
-    !
-    !     (1) Matrix of order 1: the trivial case
-    !     (2) Matrix of order greater than 1: there are two branches
-    !            (i) Matrices of order less than or equal to IOLPCK:
-    !                eigenpairs are found using LAPACK SUBROUTINEs
-    !           (ii) Matrices of order greater than IOLPCK: eigenpairs
-    !                are found using DVDSON; this involves up to three
-    !                steps:
-    !                   (a) The matrix is analysed to determine its
-    !                       block structure (only irreducibe matrices
-    !                       are correctly treated by DVDSON)
-    !                   (b) Eigenpairs are extracted for each block
-    !                   (c) The appropriate eigenpairs are selected and
-    !                       stored
-    !                Different methods of storage and different
-    !                versions of the matrix-vector multiply are used
-    !                depending upon the order and density of the matrix
-    !
-    ! Written by Farid A. Parpia. Last revision: 27 Sep 1993
-    !  Modified Misha Saparov                                  Feb 1997
-    !           Charlotte F. Fischer                           May 1997
-    !                Except for the disk version, all matrices have
-    !                diagonals  shifted by EAV
-    ! All arrays allocated here are de-allocated except pneval and pnevec *
-    ! which will be de-allocated in matrix.
-    ! Block Version  By Xinghong He. Last revision: 18 Jun 1998
+    ! Use the stored energy shift directly for a one-CSF block. Use LAPACK for small blocks.
+    ! Larger blocks use Davidson with a storage mode chosen from the matrix size.
     subroutine diagonalize_hamiltonian_block(iatjpo, iaspar, dense_initial_csf_limit, in_memory_matrix_element_limit)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
@@ -82,8 +56,6 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        !
-        !  E x t e r n a l   F u n c t i o n s
         integer, intent(out) :: iatjpo
         integer, intent(out) :: iaspar
 
@@ -107,37 +79,30 @@ contains
         mpi_rank = 0
         mpi_process_count = 1
 
-        ! (nrows+1) is the number of records of the present block's .res file
+        ! The restart block contains a header followed by the rows assigned to this rank.
 
         row_count = (csf_count - mpi_rank - 1 + mpi_process_count)/mpi_process_count
         if (csf_count < mpi_process_count) row_count = csf_count/(mpi_rank + 1)
         call position_calculation_file (0, restart_matrix_unit, nposition)
 
         if (csf_count == 1) then
-            ! (1) - Trivial    ncf = 1
             write (summary_output_unit, *) "Trivial eigenvalue problem."
 
-            ! Matrix of order 1: the trivial case; we assume that the value
-            ! of EAV is available
+            ! The one-CSF state has unit amplitude and zero energy relative to the block shift.
 
             allocate(shifted_eigenvalues(1))
             allocate(csf_mixing_coefficients(1))
             shifted_eigenvalues(1) = 0.0_real64
             csf_mixing_coefficients(1) = 1.0_real64
 
-            !  Still read through the .res file
-            ! GG Gediminas NIST 2005.11.03
+            ! Advance past the restart header and rows for this block.
             do i = 1, row_count + 1
                 read (restart_matrix_unit)
             end do
 
-        else                                       !if-2
-            ! (2) - Non trivial
-            !
-            !   Matrix of order greater than 1; how many elements in a triangle?
+        else
             if (csf_count <= dense_initial_csf_limit) then
                 ndense = (csf_count*(csf_count + 1))/2
-                ! (2.1) - LAPACK    Dense, Memory,
                 if (mpi_rank == 0) then
                     write (output_unit, *) &
                         "LAPACK routine DSPEVX selected for eigenvalue problem."
@@ -145,14 +110,11 @@ contains
                         "LAPACK routine DSPEVX selected for eigenvalue problem."
                 end if
 
-                ! Allocate storage for the dense representation of the matrix
-                ! and initialize emt
+                ! Allocate packed triangular storage for LAPACK.
 
                 allocate(hamiltonian_values(ndense))
                 call initialize_real_vector (ndense, 0.0_real64, hamiltonian_values, 1)
 
-                ! Read the matrix into position from the disc file; it's already
-                ! been properly positioned.
 
                 call alloc (real_workspace, csf_count,"real_workspace", "diagonalize_hamiltonian_block" )
                 allocate(matrix_partner_indices(csf_count))
@@ -164,8 +126,7 @@ contains
                     matrix_offset = int(i,int64)*(i - 1)/2
                     read (restart_matrix_unit) nelc, elsto, (real_workspace(ir),ir=1,nelc), (matrix_partner_indices(ir),ir=1,&
                         nelc)
-                    ! In the row-mode of the lower triangle,
-                    ! diagonal is the last one
+                    ! Each stored row ends with its diagonal entry.
                     do ir = 1, nelc - 1
                         hamiltonian_values(matrix_offset+matrix_partner_indices(ir)) = real_workspace(ir)
                     end do
@@ -177,13 +138,7 @@ contains
                 call dalloc (real_workspace, "real_workspace", "diagonalize_hamiltonian_block")
                 deallocate(matrix_partner_indices)
 
-                ! Find the eigenpairs
-                !
-                !  ivec() - serial numbers of eigenstates of the current block
-                !  iccmin() - serial numbers of eigenstates of all blocks.
-                !  nvecmn - minimum serial number of the eigenstates of the block
-                !  nvecmx - maximum .............
-                !  nvex - clear from def: NVECMX-NVECMN+1
+                ! Solve for the interval from the lowest to the highest requested eigenpair.
 
                 nvecmn = csf_count
                 do i = 1, active_level_count
@@ -203,7 +158,7 @@ contains
                 call dalloc (ifail, "IFAIL", "diagonalize_hamiltonian_block")
                 deallocate(hamiltonian_values)
 
-                ! Store the eigenpairs in their proper positions EVAL() and EVEC()
+                ! Keep only the requested eigenpairs.
 
                 allocate(shifted_eigenvalues(active_level_count))
                 allocate(csf_mixing_coefficients(int(csf_count,int64)*active_level_count))
@@ -220,34 +175,24 @@ contains
 
             else
 
-                ! (2.2) - DVDSON --- preparation work
                 write (summary_output_unit,*)"solve_davidson_eigenpairs routine selected for eigenvalue problem;"
 
-                ! Sparse or dense matrix multiply? On disc or in core?
 
-                ! NBRKEV = (NCF + 1)*(NCF + 1)/3       ! Normal
-                ! NBRKEV =  1                      ! To enforce DENSE
-                ! NBRKEV = (NCF*(NCF+1)) / 2 + 1   ! To enforde SPARSE
-                !
-                !  Uncomment out the following to force sparse storage
+                ! Estimate the space needed to keep the sparse matrix in memory.
                 sparse = .true.
                 nstore = stored_matrix_element_count + (stored_matrix_element_count + 1)/2 + int(csf_count,int64) + 1
 
                 call alloc (matrix_diagonal, csf_count, "matrix_diagonal", "diagonalize_hamiltonian_block")
 
                 if (nstore > in_memory_matrix_element_limit) then
-                    ! (2.2.1) - DVDSON --- Disk, load diagonal
                     write (summary_output_unit, *) " matrix stored on disc;"
 
-                    ! Disk storage; necessarily sparse; one column of the matrix in
-                    ! memory
+                    ! In disk mode retain the diagonal and stream sparse rows from the restart file.
 
                     ldisc = .true.
                     sparse = .true.
                     imv = 1
 
-                    ! Load diagonal - Each node will have the same, complete copy
-                    ! after this if block
 
                     read (restart_matrix_unit) file_csf_count, iccutdum, file_mpi_rank, file_mpi_process_count
                     if (csf_count/=file_csf_count .or. mpi_rank/=file_mpi_rank .or. file_mpi_process_count/=mpi_process_count) &
@@ -260,13 +205,10 @@ contains
                     end do
 
                 else
-                    ! (2.2.2) - DVDSON --- Memory, load all
-                    !
-                    !   Core storage; load matrix into memory
                     ldisc = .false.
                     if (sparse) then
 
-                        ! (2.2.2.1) - DVDSON --- Memory, load all, sparse
+                        ! Read the restart rows into sparse storage.
                         if (mpi_rank == 0) write (summary_output_unit, *) &
                             " matrix stored in sparse representation in core;"
 
@@ -291,13 +233,13 @@ contains
 
                         end do
                     else
-                        ! (2.2.2.2) - DVDSON --- Memory, load all, dense
+                        ! Read the restart rows into packed dense storage.
                         write (summary_output_unit, *) &
                             " matrix stored in full representation in core;"
 
                         imv = 3
 
-                        ! Find NDENSE_L, the number of elements on the node (dense form)
+                        ! Count the packed lower-triangular entries assigned to this rank.
 
                         ndense_l = 0
                         do i = mpi_rank + 1, csf_count, mpi_process_count
@@ -328,31 +270,18 @@ contains
                         deallocate(matrix_partner_indices)
 
                     end if
-                    !              ...Memory mode - sparse or dense
-                    !
-                    ! (2.2.2.3e)          *** E n d   o f   D V D S O N   m e m o r y
                 end if
-                !           ...Disk or Memory
-                !
-                ! (2.2.3e)      *** E n d   o f   D V D S O N
-                !
-                !  Allocate storage for workspace; see the header of DVDSON for
-                !  the expression below; the value of LIM can be reduced to NVECMX
-                !  plus a smaller number if storage is severely constrained
+                ! Choose the maximum Davidson subspace dimension.
                 subspace_limit = min(csf_count,2*highest_active_level_index + 60)
-                ! lwork = 2*ncf*lim + lim*lim + (nvecmx+10)*lim + nvecmx
                 real_workspace_size = 2*csf_count*subspace_limit + subspace_limit*subspace_limit*2 + 11*subspace_limit + &
                     highest_active_level_index
                 call alloc (real_workspace, real_workspace_size, "real_workspace", "diagonalize_hamiltonian_block")
                 integer_workspace_size = 6*subspace_limit + highest_active_level_index
                 call alloc (integer_workspace, integer_workspace_size, "integer_workspace", "diagonalize_hamiltonian_block")
-                ! *changed by Misha 02/12/97
                 eigenvalue_tolerance = 1.0e-17_real64
                 coefficient_tolerance = 1.0e-9_real64
                 residual_tolerance = 1.0e-9_real64
-                ! end of changes
 
-                ! maxitr = MAX (nvecmx*100, ncf/10)
                 iteration_limit = max(highest_active_level_index*200,csf_count/10)
                 call alloc (selected_pair_indices, subspace_limit,"selected_pair_indices", "diagonalize_hamiltonian_block" )
 
@@ -378,13 +307,12 @@ contains
                 ! Call Davidson eigensolver
                 select case (imv)
                 case (1)
-                    ! sparse and matrix on disk **********************
+                    ! Use the restart file for sparse matrix-vector products.
                     write (output_unit, *) " Sparse - Disk,  iniestsd"
-                    call position_calculation_file (0, restart_matrix_unit, nposition)! was within iniestsd before
+                    call position_calculation_file (0, restart_matrix_unit, nposition)
                     call initialize_sparse_eigenvectors (dense_initial_csf_limit, csf_count, mpi_rank, mpi_process_count, &
                         initial_vector_count, real_workspace, restart_matrix_unit, hamiltonian_energy_shift)
 
-                    ! NIV = 0   ! Why equal 0 ???
                     call solve_davidson_eigenpairs (multiply_restart_hamiltonian, csf_count, subspace_limit, matrix_diagonal, &
                         & lowest_pair_index, &
                         & highest_pair_index, &
@@ -395,7 +323,7 @@ contains
                         & matrix_vector_product_count, ierr)
 
                 case (2)
-                    ! sparse and matrix in memory ********************
+                    ! Use in-memory sparse matrix-vector products.
                     write (output_unit, *) " Sparse - Memory,  iniest2"
                     call estimate_sparse_initial_basis (dense_initial_csf_limit, csf_count, initial_vector_count, &
                         real_workspace, hamiltonian_values, stored_segment_end_offsets, matrix_partner_indices)
@@ -411,7 +339,7 @@ contains
                     deallocate(hamiltonian_values, matrix_partner_indices, stored_segment_end_offsets)
 
                 case (3)
-                    ! dense and in memory **********************
+                    ! Use in-memory dense matrix-vector products.
                     write (output_unit, *) " Dense - Memory,  iniestdm"
                     call initialize_dense_eigenvectors (dense_initial_csf_limit, csf_count, initial_vector_count, &
                         real_workspace, hamiltonian_values)
@@ -471,16 +399,10 @@ contains
                 end if
 
             end if
-            ! (2.3e)              *** E N D   O F    N O N - T R I V I A L   C A S E
 
         end if
-        ! (3e)               *** E N D   O F    A L L
 
-        ! Only the following quantities are needed after this routine is
-        ! finished:
-        !   eval(), evec(), iatjpo, iaspar
-        !
-        !   Clean up eigenvectors; determine their J/P values
+        ! Use the dominant CSF to assign symmetry and fix the sign of each eigenvector.
         do j = 1, active_level_count
 
             ! Find the dominant component of each eigenvector
@@ -500,7 +422,6 @@ contains
             iatjpo = csf_total_j_code(ia)
             iaspar = csf_parity_code(ia)
 
-            ! Change sign of eigenvactor if dominant component is negative
 
             if (csf_mixing_coefficients(ia+iofset) >= 0.0_real64) cycle
             csf_mixing_coefficients(1+iofset:csf_count+iofset) = -csf_mixing_coefficients(1+iofset:csf_count+iofset)

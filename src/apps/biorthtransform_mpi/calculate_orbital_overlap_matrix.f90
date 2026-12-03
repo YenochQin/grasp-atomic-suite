@@ -7,10 +7,6 @@ module calculate_orbital_overlap_matrix_interface
     public :: calculate_orbital_overlap_matrix
 contains
 
-    !   This subroutine calculates the initial and final state
-    !   radial overlap matrix
-    !
-    ! Written by Per Jonsson
     subroutine calculate_orbital_overlap_matrix
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

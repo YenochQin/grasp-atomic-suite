@@ -7,25 +7,7 @@ module diagonalize_hamiltonian_block_interface
     public :: diagonalize_hamiltonian_block
 contains
 
-    !   This module  manages the  operation of the  eigensolvers and the
-    !   storage of the eigenpairs.  There are two principal branches:
-    !
-    !      (1) Matrix of order 1: the trivial case
-    !      (2) Matrix of order greater than 1: eigenpairs are found
-    !          using DVDSON; this involves up to three steps:
-    !                    (a) The matrix is analysed to determine its
-    !                        block structure (only irreducibe matrices
-    !                        are correctly treated by DVDSON)
-    !                    (b) Eigenpairs are extracted for each block
-    !                    (c) The appropriate eigenpairs are selected and
-    !                        stored
-    !
-    !   We  assume that  the sparse representation  of the matrix  is in
-    !   core.
-    !
-    ! Written by Farid A. Parpia. Last revision: 27 Sep 1993
-    ! Modified by Xinghong He. Last revision: 17 Aug 1998
-    ! Modified by G. Gaigalas. 05 Feb 2017
+    ! Solve small blocks in the packed leading submatrix. Larger blocks use sparse Davidson iterations.
     subroutine diagonalize_hamiltonian_block(first_davidson_solve, print_details, symmetry_block_index, &
         block_csf_offset, block_eigenvalue_offset, block_mixing_offset, total_csf_count)
         ! Module dependencies
@@ -69,29 +51,22 @@ contains
         real(real64), pointer :: real_workspace(:), matrix_diagonal(:)
         logical :: solve_high_end
 
-        ! ...spicmv2 needs this COMMON /WCHBLK/JBLOCKK
+        ! Select the symmetry block for the sparse matrix-vector callback.
         active_block_index = symmetry_block_index
         ! Trivial case
         if (csf_count == 1) then
             shifted_eigenvalues(block_eigenvalue_offset+1) = 0.0_real64
             csf_mixing_coefficients(block_mixing_offset+1) = 1.0_real64
         else
-            ! Non-trivial case - Use Davidson eigensolver
-            !
-            ! Allocate storage for workspace; see the header of DVDSON for
-            ! the expression below; the value of LIM can be reduced to NVECT
-            ! plus a smaller number if storage is severely constrained
+            ! Size the workspace from the largest requested eigenpair index.
             nvect = highest_selected_level_by_block(symmetry_block_index)
             subspace_limit = min(csf_count,2*nvect + 40)
             real_workspace_size = 2*csf_count*subspace_limit + subspace_limit*subspace_limit*2 + 11*subspace_limit + nvect
             call alloc (real_workspace, real_workspace_size, "real_workspace", "diagonalize_hamiltonian_block")
 
-            ! ...At most 14 ? restriction removed xhh 98-05-19
-            ! nvex = MIN (nvect,ncfblk(jblock),14)
             nvex = min(nvect,csf_counts_by_block(symmetry_block_index))
             initial_vector_count = nvex
             iteration_limit = min(nvect*200,csf_count)
-            ! N1000 = 2000
             submatrix_order_limit = 4000
             !    Initial estimates for eigenvectors
             if (first_davidson_solve .or. (csf_count <= submatrix_order_limit) ) then
@@ -99,7 +74,7 @@ contains
                     & hamiltonian_values, &
                     & stored_segment_end_offsets, matrix_partner_indices)
             else
-                ! .. use current estimates
+                ! Reuse the eigenpairs from the previous SCF iteration.
                 nend = csf_count * nvex
                 do level_index = 1, eigenvector_counts_by_block(symmetry_block_index)
                     real_workspace( nend + requested_level_indices(level_index+block_eigenvalue_offset) ) = &
@@ -116,8 +91,7 @@ contains
                 end do
             end if
 
-            ! iniest2 looks for eigenvectors of n1000*n1000 matrix so there
-            ! is no need to call dvdson if block size <= n1000
+            ! The packed-submatrix solve supplies the final eigenpairs when it spans the full block.
 
             if (csf_count > submatrix_order_limit) then
                 write (*, *) "Calling solve_davidson_eigenpairs!!!", iteration_limit
@@ -129,8 +103,6 @@ contains
                 highest_pair_index = nvex
                 integer_workspace_size = 6*subspace_limit + nvect
                 eigenvalue_tolerance = 1.0e-17_real64
-                ! CRITC = 1.0D-08
-                ! CRITR = 1.0D-08
 
                 coefficient_tolerance = 1.0e-9_real64
                 residual_tolerance = 1.0e-9_real64
@@ -158,7 +130,7 @@ contains
                     & matrix_vector_product_count
                 if (ierr /= 0) write (*, '(" Returned from solve_davidson_eigenpairs with IERR = ",1i4)') ierr
             end if
-            ! Pick up the eigen pairs and store in EVAL and EVEC
+            ! Copy the requested eigenpairs from the workspace.
             nend = csf_count*nvex
             do level_index = 1, eigenvector_counts_by_block(symmetry_block_index)
                 shifted_eigenvalues(block_eigenvalue_offset+level_index) = real_workspace(nend + &
@@ -173,7 +145,6 @@ contains
                         (level_index-1)+( &
                     & csf_count)), 1)
             end do
-            !  1 'zou,from maneig'
             !
             ! Deallocate storage
             call dalloc (real_workspace, "real_workspace", "diagonalize_hamiltonian_block")

@@ -7,14 +7,7 @@ module multiply_restart_hamiltonian_interface
     public :: multiply_restart_hamiltonian
 contains
 
-    ! Matrix-matrix product: C = AB.  A  sparse  representation of the
-    ! lower triangle of the  (NxN)  matrix  A  is read from the disk
-    !
-    ! This is an adaptation of  Andreas Stathopulos'  routine  SPSBMV,
-    ! and is specific to GRASP2 derivatives.
-    !
-    ! F A Parpia and A Stathopoulos. Last revision: 13 Oct 1992
-    ! Block Version by Xinghong He. Last revision: 18 Jun 1998
+    ! Stream the stored lower triangle from the CI restart file.
     subroutine multiply_restart_hamiltonian(n, m, b, c)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
@@ -45,18 +38,14 @@ contains
             , stored_entry_count, stored_entry_index, rhs_vector_index
         real(real64) :: stored_column_values(n)
         real(real64) :: stored_column_energy, output_with_diagonal, off_diagonal_dot_product
-        ! !...nposition+1 is the current position of the .res file
-        ! !...It is set in matrix and used in maneig, spodmv
         write (output_unit, *) "Calling multiply_restart_hamiltonian..."
         csf_count = n
 
-        ! Initialise the result matrix; note that this is specific to the
-        ! data structure of DVDSON
+        ! Zero the result array before accumulating the symmetric product.
 
         value_count = checked_mpi_count(size(c,kind=mpi_count_kind), "multiply_restart_hamiltonian")
         call initialize_real_vector (value_count, 0.0_real64, c, 1)
 
-        ! ...moved from maneig before "CALL GDVD (SPODMV..."
         call position_calculation_file (0, restart_matrix_unit, nposition)
 
         read (restart_matrix_unit) file_csf_count, file_first_order_cutoff, file_mpi_rank, file_mpi_process_count

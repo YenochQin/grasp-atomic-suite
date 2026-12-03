@@ -6,10 +6,7 @@ module read_eol_level_weights_interface
     public :: read_eol_level_weights
 contains
 
-    ! Interactively determines the weights for EOL calculation.
-    ! It's modified to always ask the question for the weight
-    !
-    ! Written by Xinghong He. Last revision: 19 Mar 1999
+    ! Select and normalize the weights for the requested EOL states.
     subroutine read_eol_level_weights(nondefault_options_flag, selected_level_count, level_weights)
         ! Module dependencies
         use calculation_file_units, only: calculation_log_unit
@@ -26,20 +23,18 @@ contains
         integer :: i, weighting_mode
         real(real64) :: weight_sum
 
-        ! Standard weights: ncmin=1, OL calculation
+        ! A single selected level has unit weight.
 
         if (selected_level_count == 1) then
             level_weights(1) = -1.0_real64
             return
         end if
 
-        ! Select a method to assign level weights for ncmin > 1 case
+        ! Select a weighting method for multiple levels.
 
         write (stderr_unit, *) "level weights (1 equal;  5 standard;  9 user)"
 
-        ! Let user try 10 times to get the correct input. 10 is BIG
-        ! enough since the idea here is to allow user mistakes and
-        ! at the same time to avoid an infinity loop.
+        ! Allow up to ten attempts to enter a supported weighting method.
 
         do i = 1, 10
             read (stdin_unit, *) weighting_mode
@@ -53,7 +48,7 @@ contains
 
         if (i > 10) error stop
 
-        select case (weighting_mode)                         ! Equal weight
+        select case (weighting_mode)
         case (1)
             level_weights = -2.0_real64
         case (5)                                   ! Standard weight

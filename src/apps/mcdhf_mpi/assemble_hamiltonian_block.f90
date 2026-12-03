@@ -59,14 +59,12 @@ contains
                     diaa = integrate_one_electron_radial(orbital_index,orbital_index,0)
                     set = .true.
                 end if
-                ! IDIAG = IENDC(IR-1)+1
-                diagonal_element_index = stored_segment_end_offsets(csf_index)                    ! lower-triangle-by-rows mode
+                diagonal_element_index = stored_segment_end_offsets(csf_index)
                 hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + itmp*diaa
             end do
         end do
 
-        !                  0
-        ! Piece involving F (a,a) integrals
+        ! Accumulate the monopole direct Slater integrals F^0(a,a).
 
         do orbital_index = 1, orbital_count
             set = .false.
@@ -78,14 +76,12 @@ contains
                     f0aa = calculate_slater_radial_integral(orbital_index,orbital_index,orbital_index,orbital_index,0)
                     set = .true.
                 end if
-                ! IDIAG = IENDC(IR-1)+1
                 diagonal_element_index = stored_segment_end_offsets(csf_index)
                 hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*f0aa
             end do
         end do
 
-        !                  k
-        ! Piece involving F (a,a) integrals
+        ! Accumulate the higher even ranks of the direct Slater integrals F^k(a,a).
 
         km = 0
         k = 0
@@ -104,7 +100,6 @@ contains
                         fkaa = calculate_slater_radial_integral(orbital_index,orbital_index,orbital_index,orbital_index,k)
                         set = .true.
                     end if
-                    ! IDIAG = IENDC(IR-1)+1
                     diagonal_element_index = stored_segment_end_offsets(csf_index)
                     hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*fkaa
                 end do
@@ -112,8 +107,7 @@ contains
             if (k >= km) exit
         end do
 
-        !                  0
-        ! Piece involving F (a,b) integrals
+        ! Accumulate direct Slater integrals F^0(a,b) between distinct orbitals.
 
         do orbital_index = 1, orbital_count - 1
             do ib = orbital_index + 1, orbital_count
@@ -125,15 +119,13 @@ contains
                         f0ab = calculate_slater_radial_integral(orbital_index,ib,orbital_index,ib,0)
                         set = .true.
                     end if
-                    ! IDIAG = IENDC(IR-1)+1
                     diagonal_element_index = stored_segment_end_offsets(csf_index)
                     hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*f0ab
                 end do
             end do
         end do
 
-        !                  k
-        ! Piece involving G (a,b) integrals
+        ! Accumulate exchange Slater integrals G^k(a,b) between distinct orbitals.
 
         km = 0
         k = -1
@@ -162,7 +154,6 @@ contains
                             gkab = calculate_slater_radial_integral(orbital_index,ib,ib,orbital_index,k)
                             set = .true.
                         end if
-                        ! IDIAG = IENDC(IR-1)+1
                         diagonal_element_index = stored_segment_end_offsets(csf_index)
                         hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*gkab
                     end do

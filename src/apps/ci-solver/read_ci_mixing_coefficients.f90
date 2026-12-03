@@ -6,10 +6,7 @@ module read_ci_mixing_coefficients_interface
     public :: read_ci_mixing_coefficients
 contains
 
-    ! Determine which eigenpairs RCI will calculate.
-    !
-    ! Written by Farid A. Parpia. Last revision: 24 Nov 1992
-    ! Block version by Xinghong He. Last revision:  9 Jun 1998
+    ! Read the requested eigenpairs for each symmetry block.
     subroutine read_ci_mixing_coefficients (block_labels)
         ! Module dependencies
         use array_memory_management, only: alloc
@@ -26,19 +23,13 @@ contains
         ! Local declarations
         integer :: noffset, symmetry_block_index, level_index
 
-        ! lodstate generates
-        !    nevblk(), ncmaxblk()
-        !    ncmin, iccmin(1:ncmin) -- via items (memories allocated there)
-        ! Thus we let node-0 do it and then broadcast here
 
         call alloc (highest_selected_level_by_block, symmetry_block_count, "highest_selected_level_by_block", &
             "read_ci_mixing_coefficients")
         call alloc (eigenvector_counts_by_block, symmetry_block_count, "eigenvector_counts_by_block", "read_ci_mixing_coefficients")
 
         call read_block_level_selection (block_labels)
-        ! Determine other auxiliary arrays, parameters
-        !
-        !  idxblk() is the block number of an eigenstate
+        ! Map each selected level to its symmetry block.
         call alloc (level_block_indices, selected_level_count, "level_block_indices", "read_ci_mixing_coefficients")
         noffset = 0
         do symmetry_block_index = 1, symmetry_block_count

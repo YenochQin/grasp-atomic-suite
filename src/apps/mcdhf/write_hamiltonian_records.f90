@@ -7,10 +7,6 @@ module write_hamiltonian_records_interface
     public :: write_hamiltonian_records
 contains
 
-    ! Routine for printing the Hamiltonian matrix.
-    !
-    ! Written by Farid A Parpia. Last revision: 21 Dec 1992
-    ! Block Version by Xinghong He. Last revision: 30 Jan 1999
     subroutine write_hamiltonian_records(mpi_rank, mpi_process_count, block_csf_count)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: int64
@@ -27,11 +23,6 @@ contains
         integer, intent(in) :: block_csf_count
         integer :: column_index, row_index
         integer(int64) :: first_matrix_element_index, diagonal_element_index, matrix_element_index
-        ! This is original, correct, full matrix
-        !     ibeg = 1
-        !        idiag = iendc(ico)
-        !           iro = irow(list)
-        !        ibeg = idiag + 1
         first_matrix_element_index = 1
         do column_index = 1, block_csf_count, 4
             first_matrix_element_index = stored_segment_end_offsets(column_index - 1) + 1
@@ -43,7 +34,6 @@ contains
                 end if
                 write (first_column_debug_unit, *) "H(", row_index, column_index, ")= ", hamiltonian_values(matrix_element_index)
             end do
-            ! ibeg = idiag + 1
         end do
 
         first_matrix_element_index = stored_segment_end_offsets(1) + 1
@@ -57,7 +47,6 @@ contains
                 end if
                 write (second_column_debug_unit, *) "H(", row_index, column_index, ")= ", hamiltonian_values(matrix_element_index)
             end do
-            ! ibeg = idiag + 1
         end do
 
         first_matrix_element_index = stored_segment_end_offsets(2) + 1
@@ -71,7 +60,6 @@ contains
                 end if
                 write (third_column_debug_unit, *) "H(", row_index, column_index, ")= ", hamiltonian_values(matrix_element_index)
             end do
-            ! ibeg = idiag + 1
         end do
 
         first_matrix_element_index = stored_segment_end_offsets(3) + 1
@@ -83,7 +71,6 @@ contains
                 call ensure_debug_output()
                 write (angular_debug_unit, *) "H(", row_index, column_index, ")= ", hamiltonian_values(matrix_element_index)
             end do
-            ! ibeg = idiag + 1
         end do
         return
 

@@ -1,5 +1,4 @@
-! Read the orbital and mixing data and dispatch the radial density calculation.
-! Shared entry point for rdensity and rdensity_mpi.
+! Read the calculation state and compute radial densities and natural orbitals in serial or MPI mode.
 program rdensity
     ! Module dependencies
     use calculation_state_files, only: state_name_length, orbital_input_path, mixing_input_path, &
@@ -81,7 +80,7 @@ program rdensity
     call configure_debug_output
     call initialize_machine_constants
     call initialize_physical_constants
-    ! Read-only inputs are shared; angular and orbital state is rank-local.
+    ! Load the common basis and initialize each rank's radial and angular state.
     call load_density_basis(name, core_subshell_count)
     call read_radial_density_input(name)
     call read_mixing_blocks(name, mixing_file_kind)

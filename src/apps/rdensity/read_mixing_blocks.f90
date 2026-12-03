@@ -7,14 +7,6 @@ module read_mixing_blocks_interface
     public :: read_mixing_blocks
 contains
 
-    !    Reads mixing coefficient file from block-structured format
-    !
-    ! Note:
-    !     eav is not compatible with the non-block version if some blocks
-    !     were not diagonalized
-    !
-    !     This is a modified version of cvtmix.f
-    ! written by Per Jonsson, September 2003
     subroutine read_mixing_blocks(state_name, ci_input_mode)
         ! Module dependencies
         use mixing_file_format, only: mixing_file, open_mixing_input, next_mixing_block, &
@@ -58,7 +50,7 @@ contains
         write (*, *) "   nblock = ", nblock
         write (*, *)
 
-        ! Allocate memory for old format data
+        ! Allocate level data and mixing vectors for the full CSF basis.
 
         allocate(shifted_eigenvalues(nvectot))
         allocate(csf_mixing_coefficients(total_csf_count*nvectot))
@@ -66,17 +58,10 @@ contains
         call alloc (level_two_j_plus_one, nvectot, "level_two_j_plus_one", "read_mixing_blocks")
         call alloc (level_parity_signs, nvectot, "level_parity_signs", "read_mixing_blocks")
 
-        ! Initialize mixing coefficients to zero; others are fine
+        ! Each block populates only its own CSF segment in the mixing vectors.
         csf_mixing_coefficients(:nvectot*total_csf_count) = 0.0_real64
 
-        ! Initialize counters and sum registers
-        !
-        !    nvecpat:    total number of eigenstates of the previous blocks
-        !    ncfpat:     total number of CSF of the previous blocks
-        !    nvecsizpat: vector size of the previous blocks
-        !    eavsum:     sum of diagonal elements of the previous blocks where
-        !                at least one eigenstate is calculated
-        !    neavsum:    total number CSF contributing to eavsum
+        ! Track completed block offsets and accumulate the CSF-weighted block energy shifts.
 
         nvecpat = 0
         ncfpat = 0
@@ -106,21 +91,20 @@ contains
 
         end do
 
-        ! ...Here eav is the average energy of the blocks where at least
-        !    one eigenstate is calculated. It is not the averge of the
-        !    total Hamiltonian.
+        ! Validate the assembled mixing vectors before using them for density contraction.
 
         if (.not.all(ieee_is_finite(csf_mixing_coefficients))) call density_fail("Non-finite mixing coefficients")
         do i=1,nvectot
             if (abs(sum(csf_mixing_coefficients((i-1)*total_csf_count+1:i*total_csf_count)**2)-1.0_real64) > 1.0e-6_real64) &
                 call density_fail("Mixing eigenvector is not normalized")
         end do
+        ! Only blocks with selected levels contribute to the CSF-weighted energy shift.
         hamiltonian_energy_shift = eavsum/neavsum
 
         if (total_csf_count /= neavsum) write (output_unit, *) &
             "Not all blocks are diagonalized --- Average E ", "not correct"
 
-        ! ...Substrct the overal average energy
+        ! Express all level energies relative to the common block-weighted shift.
         shifted_eigenvalues(:nvectot) = shifted_eigenvalues(:nvectot) - hamiltonian_energy_shift
 
         close(input_file%unit)

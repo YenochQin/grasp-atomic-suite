@@ -7,14 +7,7 @@ module field_shift_radial_integral_vector_interface
     public :: field_shift_radial_integral_vector
 contains
 
-    !    The value of DINT1VEC is an approximation to:
-    !
-    !       (4pi^)-1  r^-2 |P (r)*P (r) + Q (r)*Q (r) |
-    !
-    ! Written by Per Jonsson  and Jörgen Ekman
-    ! Last revision: 24 Dec 2013
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
+    ! Use (P_a P_b + Q_a Q_b) / (4 pi r^2) for the orbital-pair density.
     subroutine field_shift_radial_integral_vector (first_orbital,second_orbital,orbital_density_profiles,nuclear_grid_point_count)
         !  Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

@@ -7,15 +7,7 @@ module multiply_sparse_hamiltonian_interface
     public :: multiply_sparse_hamiltonian
 contains
 
-    !   Matrix-matrix product: C = AB.  The lower triangle of the  (NxN)
-    !   matrix is assumed available in packed form in the array EMT. The
-    !   matrices B and C are (NxM).
-    !
-    !   This is an adaptation of  Andreas Stathopulos'  routine  TRSBMV,
-    !   and is specific to GRASP2 derivatives.
-    !
-    ! F A Parpia and A Stathopoulos. Last revision: 09 Oct 1992
-    ! Block version by Xinghong He. Last revision: 18 Jun 1998
+    ! Apply the stored lower triangle to every trial vector.
     subroutine multiply_sparse_hamiltonian(n, m, b, c)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64, int64
@@ -38,8 +30,7 @@ contains
         mpi_rank = 0
         mpi_process_count = 1
 
-        ! Initialise the result matrix; note that this is specific to the
-        ! data structure of DVDSON --- there is no overdimensioning
+        ! Zero the result array before accumulating the symmetric product.
 
         c = 0.0_real64
 

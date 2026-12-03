@@ -6,13 +6,7 @@ module read_al_average_options_mpi_interface
     public :: read_al_average_options_mpi
 contains
 
-    !   Interactively determines the data governing AL problem.
-    !
-    !   Quantities to be determined:
-    !     ncmin, wt(1:ncf), ucf(1:nw), nscf, nsic, orthst
-    !
-    ! Written by Farid A. Parpia. Last revision: 19 Dec 1992
-    ! Block version by Xinghong He. Last revision: 13 Jul 1998
+    ! Read the options for an average-level calculation.
     subroutine read_al_average_options_mpi
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

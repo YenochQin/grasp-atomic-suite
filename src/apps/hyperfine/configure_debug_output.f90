@@ -7,10 +7,6 @@ module configure_debug_output_interface
     public :: configure_debug_output
 contains
 
-    ! This subroutine sets the arrays that control debug printout from
-    ! the radial and angular modules of the GRASP92 suite.
-    !
-    ! Written by Farid A Parpia. Last update: 24 Dec 1992
     subroutine configure_debug_output(default_file_path)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
@@ -37,7 +33,7 @@ contains
         write (output_unit, *) "Generate debug printout?"
         prompt_answer = read_yes_no()
         if (prompt_answer) then
-            ! The  .dbg  file is formatted; open it on unit 99
+            ! Open the formatted diagnostic file.
             form = "FORMATTED"
             status = "NEW"
             write (output_unit, *) "File  ", default_file_path, "  will be created as the"

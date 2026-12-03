@@ -7,13 +7,6 @@ module build_exchange_radial_potential_interface
     public :: build_exchange_radial_potential
 contains
 
-    ! This subroutine tabulates the exchange terms (the first terms on
-    ! the  right-hand  sides of eqs (14), I P Grant, B J McKenzie, P H
-    ! Norrington, D F Mayers, and N C Pyper, Computer  Phys  Commun 21
-    ! (1980) 211) for orbital J. The exchange terms are stored  in the
-    ! common arrays XP and XQ.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 10 Dec 1992
     subroutine build_exchange_radial_potential(orbital_index)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
@@ -53,7 +46,7 @@ contains
         ! Add contributions from exchange terms
         do coefficient_index = 1, exchange_coefficient_count
 
-            ! Decode information in label
+            ! Unpack the orbital indices and multipole rank.
             packed_coefficient_label = exchange_coefficient_labels(coefficient_index)
             k = mod(packed_coefficient_label,orbital_index_radix)
             packed_coefficient_label = packed_coefficient_label/orbital_index_radix

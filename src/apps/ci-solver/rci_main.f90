@@ -1,14 +1,4 @@
 ! Solve the serial relativistic CI problem for a fixed set of radial orbitals.
-! Relativistic Configuration-Interaction Program
-!
-! This program is a derivative of GRASP2 (F. A. Parpia, I. P.
-! Grant, and C. F. Fischer, 1990).
-!
-! GRASP92
-! F. A. Parpia, C. F. Fischer, and I. P. Grant
-! Written by Farid A. Parpia. Last revision: 15 Oct 1992
-! Updated by Xinghong He. Last revision: 23 Jun 1998
-! Modified by Gediminas Gaigalas for new spin-angular integration.
 program rci_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
@@ -97,7 +87,7 @@ program rci_main
     write(calculation_log_unit,"(a)") "y            ! Default settings"
     write(calculation_log_unit,"(a)") trim(name)
 
-    ! ...Form the full name of the files used on node-0
+    ! Use the default nuclear input file.
 
     isotope_file_path = "isodata"
 
@@ -152,10 +142,5 @@ program rci_main
     end if
     close(calculation_log_unit)
     call finish_run_timer (start_clock_count, "RCI")
-    !    NCOUNT2 = NCOUNT2 - NCOUNT1
-    !    NSECONDS = NCOUNT2/NCOUNT_RATE
-    !    MSG = STR//' seconds '
-    !
-    !    MSG = ' Date: '//CHDATE//' Time: '//CHTIME//' Zone: '//CHZONE
     stop
 end program rci_main

@@ -1,4 +1,4 @@
-! Restore the saved CI matrix blocks for diagonalization.
+! Compute the block energy shift and report the stored Hamiltonian statistics.
 module assemble_ci_matrix_from_restart_interface
     implicit none (type, external)
 
@@ -7,10 +7,6 @@ module assemble_ci_matrix_from_restart_interface
     public :: assemble_ci_matrix_from_restart
 contains
 
-    !   Get eav and do writings to the summary file .cisum
-    !   The mpi version (genmat2mpi) also gets nelmnt_a and elsto
-    !
-    ! Xinghong He 98-06-15
     subroutine assemble_ci_matrix_from_restart(restart_header_status, nelmnt_a, closed_shell_breit_shift)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit
@@ -38,13 +34,8 @@ contains
             ncore_a, nvpi_a, nkei_a, nvinti_a,     &
             ncoec_a
         real(real64)          :: eav_a
-        ! Transfer parameters around and print out on node-0.
-        !  .Temporary variables (ending with "_a") are used to store the
-        !   sums over nodes;
-        !  .Outputs to stream 24 are done on node-0;
-        ! The following parameters are accumulated in setham which will not
-        ! contain the correct values in restart mode. And thus is skipped.
-        if (restart_header_status /= 0) then                    ! non-restart mode
+        ! Report integral counts only when the block was assembled in this run.
+        if (restart_header_status /= 0) then
 
             call mpi_reduce (block_coulomb_one_body_integral_count, ncoei_a, 1, mpi_integer, mpi_sum, 0,  &
                 mpi_comm_world, mpi_error_code)
@@ -95,21 +86,14 @@ contains
             if (mpi_rank == 0) then
                 write (summary_output_unit,*) "Restart mode --- no report on radial integrals"
             end if
-        end if                                      !(irestart .NE. 0) ! non-restart mode
+        end if
 
-        ! ELSTO, EAV are not only for print-out, but also used later.
-        ! density of the Hamiltonian matrix is only for print-out.
-        ! At this place Hamiltonian matrix elements (EMT on each node) do
-        !   _not_ contain ELSTO. ELSTO will be added to the total energy
-        !  later with EAV.
+        ! Use the largest per-rank element count to select Davidson storage.
 
         call mpi_allreduce (block_stored_element_count, nelmnt_a, 1, mpi_integer8,  &
-            ! AK:      MPI_INTEGER8 required to match the sizes of NELMNT_a and NELMNTtmp
-            ! CFF &    MPI_SUM, MPI_COMM_WORLD, ierr) ! want MAX not SUM
             &    mpi_max, mpi_comm_world, mpi_error_code)
-        ! NELMNT_a decides between sparse and dense
-        ! see comments in maneig.f90
 
+        ! Combine the diagonal sum with the closed-shell Breit shift from rank 0.
         call mpi_bcast (closed_shell_breit_shift, 1, mpi_double_precision, 0,         &
             mpi_comm_world, mpi_error_code)
         call mpi_allreduce (hamiltonian_energy_shift, eav_a, 1, mpi_double_precision,   &
@@ -122,7 +106,6 @@ contains
             write (summary_output_unit, '("Average energy = ",1p,d19.12," Hartrees.")') hamiltonian_energy_shift
         end if
 
-        ! cjb 1I8 -> 1I16
 
         return
     end subroutine assemble_ci_matrix_from_restart

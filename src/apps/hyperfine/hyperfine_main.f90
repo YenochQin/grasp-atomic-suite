@@ -1,21 +1,4 @@
 ! Calculate hyperfine constants and Landé factors for selected relativistic states.
-!***********************************************************************
-!***********************************************************************
-!***********************************************************************
-!**                                                                  ***
-!**                                                                  ***
-!**           **   **  *******   *****    *****    *****             ***
-!**           **   **  **       **   **  **   **  **   **            ***
-!**           **   **  **       **       **   **      **             ***
-!**           *******  ****      *****    *****      **              ***
-!**           **   **  **            **      **     **               ***
-!**           **   **  **       **   **     **     **                ***
-!**           **   **  **        *****    **      *******            ***
-!**                                                                  ***
-!**            Relativistic Hyperfine Structure Program              ***
-!**                         GRASP92 Version                          ***
-!**                         Dynamic Storage                          ***
-!**                                                                  ***
 !**   ============================================================   ***
 !**   Copyright (c) 1995 by P Jonsson, F A Parpia, and C F Fischer   ***
 !**   ============================================================   ***
@@ -37,13 +20,6 @@
 !**   accompanying documentation,  you do so entirely  at your own   ***
 !**   risk;  the authors disclaim all liability for direct or con-   ***
 !**   sequential damage.                                             ***
-!**                                                                  ***
-!***********************************************************************
-!***********************************************************************
-!***********************************************************************
-! Written by Farid A. Parpia. Last revision: 24 Dec 1992
-! Modified by Gediminas Gaigalas for new spin-angular integration.
-! Last revision: Nov 2017
 program hyperfine_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64
@@ -112,13 +88,13 @@ program hyperfine_main
     call initialize_machine_constants
     ! Initialize physical constants.
     call initialize_physical_constants
-    ! Open the  .sum  file
+    ! Open the diagonal and off-diagonal hyperfine reports.
     call open_summary_file (name, mixing_file_kind)
     ! Load the configuration state functions from the descriptor pair.
     call load_angular_csf_basis (name, unused_core_subshell_count)
-    ! Get the remaining information
+    ! Prepare the radial grid and load the orbitals.
     call read_hyperfine_options (name)
-    !    Get the eigenvectors
+    ! Read the selected mixing coefficients.
     call read_mixing_blocks (name, mixing_file_kind)
     ! Record the input settings in the calculation report.
     call write_input_summary

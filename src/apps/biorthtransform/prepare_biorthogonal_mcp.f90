@@ -7,9 +7,6 @@ module prepare_biorthogonal_mcp_interface
     public :: prepare_biorthogonal_mcp
 contains
 
-    !   one-particle coupling coefficients.
-    !
-    ! Written by Per Jonsson                                 June 1996
     subroutine prepare_biorthogonal_mcp(name, ic, global_trace_level, inpci, output_path)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
@@ -37,12 +34,11 @@ contains
 
         write (output_unit, *)
         write (output_unit, *) "prepare_biorthogonal_mcp: Execution begins for ", name
-        ! Open, check, load data from, and close the  csl  file
+        ! Load the state's descriptor basis before processing its angular coefficients.
         call load_merged_csf_basis (name, unused_core_subshell_count,3)
         ! Set up the table of logarithms of factorials for use by
         ! angular modules
         call initialize_log_factorial_table
-        ! Proceed with the generation of MCP coefficients
         call write_biorthogonal_mcp (name, ic, global_trace_level, inpci)
         call read_biorthogonal_mcp (name, ic, global_trace_level, inpci, output_path)
 

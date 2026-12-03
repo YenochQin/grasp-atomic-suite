@@ -7,16 +7,6 @@ module specific_mass_shift_radial_integral_2_interface
     public :: specific_mass_shift_radial_integral_2
 contains
 
-    !    The value of RINT_SMS2 is an approximation to:
-    !
-    !    where   I ( G(r) ; Range )  denotes  the  integral  of G(r) over
-    !    Range.
-    !
-    ! Written by  G. Gaigalas
-    !            and E. Gaudamauskas
-    ! Last             revision:  09 October 2009
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
     real(real64) function specific_mass_shift_radial_integral_2 (first_orbital, second_orbital)
         !  Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -39,14 +29,12 @@ contains
         ! Local declarations
         integer      :: l
         real(real64) :: result, apart1, apart2
-        ! Tabulate integrand as required for SUBROUTINE QUAD
+        ! Integrate only over the radial grid shared by both orbitals.
         integration_last_index = min (orbital_last_grid_index(first_orbital),orbital_last_grid_index(second_orbital))
-        ! Value at first tabulation point is arbitrary
         call first_spin_angular_factor(2,first_orbital,second_orbital,apart1)
         call second_spin_angular_factor(2,first_orbital,second_orbital,apart2)
         radial_workspace_a(1) = 0.0_real64
         do l = 2,integration_last_index
-            ! HFS        TA(L) = (R(L)**K)*(PF(L,I)*QF(L,J)+QF(L,I)*PF(L,J))*RP(L)
             radial_workspace_a(l) =  radial_grid_derivative(l)*(apart1*radial_small_components(l, &
                 first_orbital)*radial_large_components(l, &
                 & second_orbital) &

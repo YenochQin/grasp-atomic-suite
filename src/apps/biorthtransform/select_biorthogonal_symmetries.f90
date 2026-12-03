@@ -7,7 +7,6 @@ module select_biorthogonal_symmetries_interface
     public :: select_biorthogonal_symmetries
 contains
 
-    ! Written by Per Jonsson
     subroutine select_biorthogonal_symmetries()
         ! Module dependencies
         use input_error_handling, only: fail_input_io

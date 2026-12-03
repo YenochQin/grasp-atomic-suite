@@ -7,20 +7,12 @@ module assemble_hamiltonian_block_interface
     public :: assemble_hamiltonian_block
 contains
 
-    !   Sets up the Hamiltonian matrix and determines the average energy.
-    !
-    !   Serial I/O moved out; able to run on single/multiple processors
-    !   For this purpose a new common /setham_to_genmat2/ is created
-    !
-    ! Written by Farid A Parpia. Last revision: 30 Oct 1992
-    ! Block version by Xinghong He. Last revision: 15 Jun 1998
     subroutine assemble_hamiltonian_block (mpi_rank, mpi_process_count, symmetry_block_index, &
         & closed_shell_breit_shift,first_local_csf_column, initial_stored_element_count, &
         inverse_nuclear_mass,slf_en,cache)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use grasp_parameters, only: orbital_index_radix
-        ! cjb iso_fortran_env :: output_unit, error_unit
         use, intrinsic :: iso_fortran_env, only: error_unit, output_unit
         use breit_integral_tables, only: breit_integral_counts
         use angular_coefficient_buffer_state, only: angular_coefficient_count, angular_coefficient_labels, angular_coefficients
@@ -86,14 +78,7 @@ contains
         real(real64) :: shell_coefficients(max_orbitals)
         real(real64) :: first_vinti_radial_integral, second_vinti_radial_integral, radial_integral_value
 
-        ! Local constants
-
-        !  Local declarations
-        !
-        !      Matrix elements smaller than CUTOFF are not accumulated
-        !
-        ! cjb cutoff is use associated and cannot be redeclared
-        ! cjb CUTOFF = 1.0D-12 below
+        ! Local declarations
         integer :: ipi, csf_index, inc1, inc2, kt, ipt, include_closed_shell_terms, coulomb_one_body_coefficient_count, &
             & coulomb_two_body_coefficient_count, &
             i, nmcbp, closed_shell_contribution_count, ic, nelc, irstart, ket_csf_index, orbital_index, ket_orbital_index,  &
@@ -101,7 +86,6 @@ contains
         logical :: reuse_row
         real(real64) :: elemnt, precoeff, tcoeff, vcoeff, contr
         stored_matrix_element_count = initial_stored_element_count
-        ! CUTOFF = 1.0D-12
         matrix_element_screening_cutoff = rci_element_cutoff
 
         inverse_nuclear_mass = 1.0_real64/nuclear_mass_in_electron_masses
@@ -113,17 +97,14 @@ contains
                 end do
             end do
         end if
-        ! Allocate storage to arrays in COMMON/BUFFER/; these are
-        ! used for the Coulomb and transverse two-electron integrals
+        ! Allocate the Coulomb and Breit angular coefficient buffer.
         call manage_angular_coefficient_buffer (1)
 
-        ! ...Locals
         allocate(hamiltonian_values(csf_count))
         allocate(matrix_partner_indices(csf_count))
         inc1 = 1
         inc2 = 1
-        ! Initialisations for contributions from the Dirac-Coulomb
-        ! operator
+        ! Initialize counters and options for the Dirac-Coulomb terms.
         kt  = 0
         ipt = 1
         include_closed_shell_terms = 1
@@ -137,23 +118,21 @@ contains
             closed_shell_contribution_count = 0
         end if
 
-        ! Loop over rows of the Hamiltonian matrix - distributed
+        ! Process the lower-triangular rows assigned to this rank.
 
         do ic = first_local_csf_column, csf_count, mpi_process_count
 
             nelc = 0    ! counter - Number of non-zeros of this row
 
-            ! Loop over columns of the current row
+            ! Check whether the angular data for this row can be reused.
 
             reuse_row = load_reuse_row(cache, ic)
             irstart = 1
             do ket_csf_index = irstart, ic
 
-                ! PER
                 if (use_first_order_csf_perturbation .and. (ket_csf_index > active_csf_cutoffs(1))) then
                     if (ket_csf_index/=ic) cycle
                 end if
-                ! PER
 
                 if (reuse_row) then
                     if (take_reused_element(cache, ket_csf_index, nelc, matrix_partner_indices, hamiltonian_values)) cycle
@@ -192,8 +171,7 @@ contains
                     end do
                 end if
 
-                ! ...INC1.EQ.1 ------------>
-                if (inc1 == 1) then   !inc1 is always 1 without PRE-RUN
+                if (inc1 == 1) then
                     call calculate_one_electron_scalar_coefficients(ic,ket_csf_index,orbital_index,ket_orbital_index, &
                         & shell_coefficients)
                     ! Accumulate the contribution from the one-body operators:
@@ -266,10 +244,8 @@ contains
                     end do
                     angular_coefficient_debug_flag = 0
 
-                end if  !inc1 is always 1 without PRE-RUN
-                ! ...INC1.EQ.1 <------------
-                !
-                ! ...LTRANS .AND. (INC2.EQ.1) ------------>
+                end if
+                ! Include the Breit term when enabled and selected by the prerun cutoff.
                 if (include_transverse_interaction .and. (inc2==1)) then
                     !    Accumulate the contribution from the two-electron
                     !    transverse interaction operator
@@ -308,7 +284,6 @@ contains
                             if (angular_coefficient_labels(6,i) > 0) then
                                 elemnt = elemnt + contr
                             else
-                                ! ...It comes here only when ic=ir=1
                                 !    A negative type label marks a closed-shell Breit contribution.
                                 closed_shell_contribution_count = closed_shell_contribution_count + 1
                                 closed_shell_breit_shift = closed_shell_breit_shift + contr
@@ -316,15 +291,9 @@ contains
                         end if
                     end do
                     angular_coefficient_debug_flag = 0
-                    !                ...ELSTO is a constant over all diagonals, thus its
-                    !                   contribution to the total energy can be added later
-                    !
-                    ! ENDIF   !inc2 is always 1 without PRE-RUN
+                    ! The closed-shell Breit shift is common to all diagonal entries.
                 end if
-                !            ...LTRANS .AND. (INC2.EQ.1) <------------
-                !
-                ! Store this element if it is diagonal or its value is greater than
-                ! CUTOFF
+                ! Store the diagonal and off-diagonal elements above the magnitude cutoff.
                 if ( (ket_csf_index == ic) .or. (dabs (elemnt) > matrix_element_screening_cutoff) ) then
                     nelc       = nelc + 1
                     hamiltonian_values(nelc)  = elemnt
@@ -334,23 +303,13 @@ contains
 
             ! A replayed diagonal already contains its verified one-electron self-energy.
             if (estimate_self_energy .and. .not. reuse_row) hamiltonian_values(nelc) = hamiltonian_values(nelc) + slf_en(ic)
-            !   This column is done; write it to disk
+            ! Write the completed sparse row to the restart file.
             write (restart_matrix_unit) nelc, closed_shell_breit_shift, (hamiltonian_values(ket_csf_index), ket_csf_index = &
                 & 1, nelc),       &
                 (matrix_partner_indices(ket_csf_index), ket_csf_index = 1, nelc)
-            ! !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-            !  This EAV (and the above EMT) does not have ELSTO.
+            ! Accumulate the diagonal before adding the closed-shell Breit shift.
             hamiltonian_energy_shift = hamiltonian_energy_shift + hamiltonian_values(nelc)
-            ! !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-            !    Output IC on screen to show how far the calculation has proceeded
-            !
-            ! PRINT '(A4,I10,A9,I10,A9,I5,A8,I5)', 'Row ', ic,       &
-            ! ' nnonz = ', nelc,                             &
-            ! ' block = ', jblock,' myid = ', myid
-            !
-            ! cjb MPI progress begin --------------------------------------------------
-            !
-            ! cjb just started
+            ! Report the start of each rank's assigned rows.
             if (ic <= mpi_process_count) then
                 print "(A6,I10,A9,I10,A9,I5,A8,I5)", "Start ", ic,       &
                     " nnonz = ", nelc,                             &
@@ -358,7 +317,7 @@ contains
                 flush output_unit
                 flush error_unit
             end if
-            ! cjb progress
+            ! Report progress every 100 rows per rank.
             if (ic > mpi_process_count .and. ic < csf_count-mpi_process_count .and. &
                 mod (ic-1,100*mpi_process_count) == mpi_rank) then
                 if (mpi_rank == 0) then
@@ -375,7 +334,7 @@ contains
                     flush error_unit
                 end if
             end if
-            ! cjb almost finished
+            ! Report the last assigned row on each rank.
             if (ic > csf_count-mpi_process_count) then
 
                 print "(A7,I10,A9,I10,A9,I5,A8,I5)", "Finish ", ic,       &
@@ -384,15 +343,11 @@ contains
                 flush output_unit
                 flush error_unit
             end if
-            ! cjb MPI progress end ----------------------------------------------------
-            !
-            !    Update the counter for the total number of elements
             stored_matrix_element_count = stored_matrix_element_count + nelc
         end do
-        ! Deallocate storage for the arrays in /BUFFER/
+        ! Release the angular coefficient buffer.
         call manage_angular_coefficient_buffer (3)
 
-        ! ...Locals
         deallocate(hamiltonian_values)
         deallocate(matrix_partner_indices)
 

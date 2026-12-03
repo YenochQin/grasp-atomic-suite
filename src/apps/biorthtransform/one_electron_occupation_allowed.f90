@@ -7,10 +7,6 @@ module one_electron_occupation_allowed_interface
     public :: one_electron_occupation_allowed
 contains
 
-    !   This routine is to check the occupation condition for one electron *
-    !   operator.
-    !
-    ! Yu Zou. Last revision: 8/16/00
     integer function one_electron_occupation_allowed (ja, jb)
         ! Module dependencies
         use orbital_csf_basis, only: orbital_count

@@ -6,11 +6,7 @@ module open_summary_file_interface
     public :: open_summary_file
 contains
 
-    ! Open the  .sum  files on stream 24 and 29
-    !
-    ! Written by Farid A. Parpia. Last revision: 24 Dec 1992
-    !
-    ! Updated by Per Jonsson                               28 Oct 1999
+    ! Open the formatted hyperfine result files.
     subroutine open_summary_file(state_name, mixing_file_kind)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
@@ -25,7 +21,6 @@ contains
         ! Local declarations
         integer   :: state_name_end, open_status
         character :: file_path*256, hyperfine_file_path*256, form*11, status*3
-        ! File  hfs92.sum  is FORMATTED
         state_name_end = index(state_name," ")
         if (mixing_file_kind == 0) then
             file_path = state_name(1:state_name_end-1)//".cihyperfine"

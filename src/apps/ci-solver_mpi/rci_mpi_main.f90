@@ -1,14 +1,4 @@
 ! Assemble and diagonalize the relativistic CI Hamiltonian across MPI ranks.
-! Relativistic Configuration-Interaction Program
-!
-! This program is a derivative of GRASP2 (F. A. Parpia, I. P.
-! Grant, and C. F. Fischer, 1990).
-!
-! GRASP92
-! F. A. Parpia, C. F. Fischer, and I. P. Grant
-! Written by Farid A. Parpia. Last revision: 15 Oct 1992
-! Updated by Xinghong He. Last revision: 23 Jun 1998
-! Modified by Gediminas Gaigalas for new spin-angular integration.
 program rci_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
@@ -97,7 +87,6 @@ program rci_mpi_main
     call mpi_bcast (nondefault_options_flag,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
 
     ! Read the state name used to resolve the input and output paths.
-    ! info used only on node-0
 
     name = ""
     isotope_file_path = ""
