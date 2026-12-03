@@ -14,6 +14,7 @@ from check_upstream import (
     SPIN_ANGULAR_NAMES_SNAPSHOT,
     APP_COMMENTS_SNAPSHOT,
     APP_COMMENT_CLEANUP_SNAPSHOT,
+    APP_LOCAL_NAMES_SNAPSHOT,
     APP_MODULES_SNAPSHOT,
     APP_SYMBOLS_SNAPSHOT,
     AUDITED_NAMES_SNAPSHOT,
@@ -95,6 +96,7 @@ def main() -> None:
                          "docs/reference/rmcdhf_app_modules_snapshot.json",
                          "docs/reference/rmcdhf_semantic_names_snapshot.json",
                          AUDITED_NAMES_SNAPSHOT,
+                         APP_LOCAL_NAMES_SNAPSHOT,
                          DIAGNOSTIC_LABELS_SNAPSHOT,
                          V3_J_LABELS_SNAPSHOT,
                          APP_COMMENTS_SNAPSHOT,
@@ -152,7 +154,7 @@ def main() -> None:
                             COULOMB_INITIALIZATION_SNAPSHOT, SHARED_PROCEDURES_SNAPSHOT, SERIAL_MCP_IDENTITY_SNAPSHOT,
                             MCP_COLUMN_BOUNDS_SNAPSHOT, CI_ROOT_PHASE_SNAPSHOT, VARIATION_STEP_SNAPSHOT, READ_BATCH_SNAPSHOT,
                             SPIN_ANGULAR_NAMES_SNAPSHOT, "docs/reference/rmcdhf_source_directory_snapshot.json",
-                            FROZEN_MULTIPLIER_SNAPSHOT, APP_COMMENT_CLEANUP_SNAPSHOT):
+                            FROZEN_MULTIPLIER_SNAPSHOT, APP_COMMENT_CLEANUP_SNAPSHOT, APP_LOCAL_NAMES_SNAPSHOT):
                 snapshot = json.loads(original)
                 name = next(iter(read_snapshot(target)["files"]))
                 snapshot["files"][name]["after_suite_sha256"] = "0" * 64

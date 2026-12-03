@@ -49,6 +49,8 @@ VARIATION_STEP_SNAPSHOT = Path("docs/reference/rmcdhf_variation_step_snapshot.js
 APP_COMMENT_CLEANUP_SNAPSHOT = Path("docs/reference/rmcdhf_app_comment_cleanup_snapshot.json")
 
 
+APP_LOCAL_NAMES_SNAPSHOT = Path("docs/reference/rmcdhf_app_local_names_snapshot.json")
+
 ACTIVE_SOLVERS = ("rmcdhf", "rmcdhf_mpi")
 
 
@@ -667,6 +669,19 @@ def main(root: Path) -> None:
         previous = reviewed_migration[name]["after_suite_sha256"] if name in reviewed_migration else added[name]
         assert record["before_suite_sha256"] == previous, name
     reviewed_migration |= comment_cleanup["files"]
+
+    local_names = read_snapshot(root / APP_LOCAL_NAMES_SNAPSHOT)
+    assert local_names["schema_version"] == 1
+    assert local_names["previous_manifest_sha256"] == hashlib.sha256(
+        (root / APP_COMMENT_CLEANUP_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    for name, record in local_names["files"].items():
+        assert name in expected or name in added, name
+        path = suite_source_path(root, name, renamed_paths) if name in expected else current_source_path(root, name)
+        assert path.parent in app_folders and path.suffix == ".f90", name
+        previous = reviewed_migration[name]["after_suite_sha256"] if name in reviewed_migration else added[name]
+        assert record["before_suite_sha256"] == previous, name
+    reviewed_migration |= local_names["files"]
 
     actual = {
         path

@@ -7,7 +7,7 @@ module check_orbital_damping_interface
     public :: check_orbital_damping
 contains
 
-    subroutine check_orbital_damping(ipr, orbital_index, previous_relative_energy_change, orbital_energy_change)
+    subroutine check_orbital_damping(unused_damping_flag, orbital_index, previous_relative_energy_change, orbital_energy_change)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use scf_damping_factors, only: orbital_damping_factors
@@ -15,7 +15,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(inout) :: ipr
+        integer, intent(inout) :: unused_damping_flag
         integer, intent(in) :: orbital_index
         real(real64), intent(inout) :: previous_relative_energy_change
         real(real64), intent(inout) :: orbital_energy_change

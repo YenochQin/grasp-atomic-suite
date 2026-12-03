@@ -58,12 +58,13 @@ contains
         real(real64), parameter :: iteration_reduction_energy_threshold = 1.0e-4_real64
 
         ! Local declarations
-        integer :: ipr, potential_grid_point_count, orbital_sign_reversal_count, matching_grid_index, radial_node_count, nwww
+        integer :: unused_damping_flag, potential_grid_point_count, orbital_sign_reversal_count, matching_grid_index, &
+            & radial_node_count, orthogonalization_orbital_count
         real(real64) :: previous_relative_energy_change, origin_exponent, old_orbital_energy, radial_norm_squared, &
             normalization_factor, relative_energy_change, normalization_error, orbital_damping_factor
         logical :: solve_failed, first
 
-        data ipr/ 0/
+        data unused_damping_flag/ 0/
         data previous_relative_energy_change/ 0.0_real64/
         data first/ .false./
 
@@ -133,7 +134,7 @@ contains
         end do
         ! Damp the orbital --- if not converged
         if (orbital_self_consistency_errors(orbital_index) > working_tolerance) then
-            call check_orbital_damping (ipr, orbital_index, previous_relative_energy_change, old_orbital_energy)
+            call check_orbital_damping (unused_damping_flag, orbital_index, previous_relative_energy_change, old_orbital_energy)
             orbital_damping_factor = abs(orbital_damping_factors(orbital_index))
         else
             orbital_damping_factor = 0.0_real64                           ! take the whole new orbital
@@ -146,8 +147,8 @@ contains
         ! to their self-consistency and energy.
 
         if (enforce_orbital_orthogonality) then
-            nwww = orbital_count
-            call orthogonalize_same_kappa_orbitals (nwww, orbital_index, sort_by_self_consistency)
+            orthogonalization_orbital_count = orbital_count
+            call orthogonalize_same_kappa_orbitals (orthogonalization_orbital_count, orbital_index, sort_by_self_consistency)
         end if
         ! Print details of iteration
         if (mpi_rank == 0)                                                &

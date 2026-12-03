@@ -6,7 +6,7 @@ module read_eol_average_options_mpi_interface
     public :: read_eol_average_options_mpi
 contains
 
-    subroutine read_eol_average_options_mpi(idblk)
+    subroutine read_eol_average_options_mpi(block_labels)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: max_orbitals
@@ -39,11 +39,13 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character  :: idblk(*)*8
+        character  :: block_labels(*)*8
 
         ! Local declarations
-        integer  :: indx(max_orbitals)
-        integer :: i, nsubs, norder, loc, noffset, symmetry_block_index, level_index
+        integer :: selected_subshell_index
+        integer  :: selected_orbital_indices(max_orbitals)
+        integer :: orbital_order_index, selected_subshell_count, varied_orbital_order_index, selected_orbital_index, &
+            & selected_level_offset, symmetry_block_index, level_index
 
         ! Allocate the selection arrays for each symmetry block.
 
@@ -54,7 +56,7 @@ contains
 
 
         if (mpi_rank == 0) then
-            call read_block_level_selection (idblk, abort_input_mpi)
+            call read_block_level_selection (block_labels, abort_input_mpi)
         end if
 
         call mpi_bcast (selected_level_count, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
@@ -94,16 +96,17 @@ contains
 
         if (mpi_rank == 0) then
             write (stderr_unit, *) "Enter orbitals to be varied (Updating order)"
-            call select_subshell_labels (indx, nsubs)
+            call select_subshell_labels (selected_orbital_indices, selected_subshell_count)
         end if
-        call mpi_bcast (nsubs, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-        if (nsubs > 0) call mpi_bcast (indx(:nsubs), nsubs, mpi_integer, 0,  &
+        call mpi_bcast (selected_subshell_count, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+        if (selected_subshell_count > 0) call mpi_bcast (selected_orbital_indices(:selected_subshell_count), &
+            & selected_subshell_count, mpi_integer, 0,  &
             mpi_comm_world, mpi_error_code)
 
-        is_orbital_fixed(indx(:nsubs)) = .false.
+        is_orbital_fixed(selected_orbital_indices(:selected_subshell_count)) = .false.
         ! Initialize the varied orbitals with a large self-consistency error.
-        orbital_self_consistency_errors(indx(:nsubs)) = 1.0e20_real64
-        fixed_orbital_count = orbital_count - nsubs
+        orbital_self_consistency_errors(selected_orbital_indices(:selected_subshell_count)) = 1.0e20_real64
+        fixed_orbital_count = orbital_count - selected_subshell_count
         if (fixed_orbital_count == orbital_count) then
             if(mpi_rank == 0)                                                 &
                 write (stderr_unit,*)"All subshell radial wavefunctions are fixed;",&
@@ -112,39 +115,40 @@ contains
 
         ! Determine orbital updating order
 
-        norder = 0
-        do i = 1, orbital_count
-            orbital_update_order(i) = i
-            if (is_orbital_fixed(i)) cycle
-            norder = norder + 1
-            orbital_update_order(i) = indx(norder)
+        varied_orbital_order_index = 0
+        do orbital_order_index = 1, orbital_count
+            orbital_update_order(orbital_order_index) = orbital_order_index
+            if (is_orbital_fixed(orbital_order_index)) cycle
+            varied_orbital_order_index = varied_orbital_order_index + 1
+            orbital_update_order(orbital_order_index) = selected_orbital_indices(varied_orbital_order_index)
         end do
         ! Classify the varied orbitals as spectroscopic or correlation orbitals.
         is_correlation_orbital(:orbital_count) = .true.
 
         if (mpi_rank == 0) then
             write (stderr_unit, *) "Which of these are spectroscopic orbitals?"
-            call select_subshell_labels (indx, nsubs)
+            call select_subshell_labels (selected_orbital_indices, selected_subshell_count)
         end if
-        call mpi_bcast (nsubs, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-        if (nsubs > 0) then
-            call mpi_bcast (indx(:nsubs), nsubs, mpi_integer, 0,            &
+        call mpi_bcast (selected_subshell_count, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+        if (selected_subshell_count > 0) then
+            call mpi_bcast (selected_orbital_indices(:selected_subshell_count), selected_subshell_count, mpi_integer, &
+                & 0,            &
                 mpi_comm_world, mpi_error_code)
-            do i = 1, nsubs
-                loc = indx(i)
-                if (is_orbital_fixed(loc)) cycle
-                radial_solution_methods(loc) = 1
-                suppress_radial_inversion(loc) = .false.
-                orbital_damping_factors(loc) = 0.0_real64
-                is_correlation_orbital(loc) = .false.
+            do selected_subshell_index = 1, selected_subshell_count
+                selected_orbital_index = selected_orbital_indices(selected_subshell_index)
+                if (is_orbital_fixed(selected_orbital_index)) cycle
+                radial_solution_methods(selected_orbital_index) = 1
+                suppress_radial_inversion(selected_orbital_index) = .false.
+                orbital_damping_factors(selected_orbital_index) = 0.0_real64
+                is_correlation_orbital(selected_orbital_index) = .false.
             end do
         end if
 
         ! Allow extra orbital updates only when all varied orbitals are spectroscopic.
 
         orbital_updates_per_scf_iteration = 4 + (orbital_count - fixed_orbital_count)/4
-        do i = 1, orbital_count
-            if (.not.(.not.is_orbital_fixed(i) .and. is_correlation_orbital(i))) cycle
+        do orbital_order_index = 1, orbital_count
+            if (.not.(.not.is_orbital_fixed(orbital_order_index) .and. is_correlation_orbital(orbital_order_index))) cycle
             orbital_updates_per_scf_iteration = 0
             exit
         end do
@@ -155,14 +159,14 @@ contains
         call alloc (level_average_weights, selected_level_count, "level_average_weights", "read_eol_average_options_mpi")
         ! Map each requested level to its symmetry block.
         call alloc (level_block_indices, selected_level_count, "level_block_indices", "read_eol_average_options_mpi")
-        noffset = 0
+        selected_level_offset = 0
         do symmetry_block_index = 1, symmetry_block_count
             do level_index = 1, eigenvector_counts_by_block(symmetry_block_index)
-                level_block_indices(level_index+noffset) = symmetry_block_index
+                level_block_indices(level_index+selected_level_offset) = symmetry_block_index
             end do
-            noffset = noffset + eigenvector_counts_by_block(symmetry_block_index)
+            selected_level_offset = selected_level_offset + eigenvector_counts_by_block(symmetry_block_index)
         end do
-        if (noffset /= selected_level_count) error stop "read_eol_average_options_mpi: selected level count mismatch"
+        if (selected_level_offset /= selected_level_count) error stop "read_eol_average_options_mpi: selected level count mismatch"
 
         return
     end subroutine read_eol_average_options_mpi

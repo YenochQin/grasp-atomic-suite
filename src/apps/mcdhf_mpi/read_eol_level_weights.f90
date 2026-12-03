@@ -20,7 +20,7 @@ contains
         real(real64), intent(inout) :: level_weights(selected_level_count)
 
         ! Local declarations
-        integer :: i, weighting_mode
+        integer :: level_index, weighting_mode
         real(real64) :: weight_sum
 
         ! A single selected level has unit weight.
@@ -36,17 +36,17 @@ contains
 
         ! Allow up to ten attempts to enter a supported weighting method.
 
-        do i = 1, 10
+        do level_index = 1, 10
             read (stdin_unit, *) weighting_mode
             if (weighting_mode==1 .or. weighting_mode==5 .or. weighting_mode==9) exit
-            write (stderr_unit, *) "Input not correct, do it again. tried=", i
+            write (stderr_unit, *) "Input not correct, do it again. tried=", level_index
         end do
 
         if (nondefault_options_flag==0) then
             write(calculation_log_unit,*) weighting_mode,"! level weights"
         end if
 
-        if (i > 10) error stop
+        if (level_index > 10) error stop
 
         select case (weighting_mode)
         case (1)
@@ -57,18 +57,18 @@ contains
             do
                 write (stderr_unit, *) "Enter the (relative) weights of the", selected_level_count, &
                     " levels :"
-                read (stdin_unit, *) (level_weights(i),i=1,selected_level_count)
+                read (stdin_unit, *) (level_weights(level_index),level_index=1,selected_level_count)
 
                 weight_sum = 0.0_real64
-                do i = 1, selected_level_count
-                    if (level_weights(i) <= 0.0_real64) then
+                do level_index = 1, selected_level_count
+                    if (level_weights(level_index) <= 0.0_real64) then
                         write (stderr_unit, *) "Weights must exceed 0;"
                         exit
                     else
-                        weight_sum = weight_sum + level_weights(i)
+                        weight_sum = weight_sum + level_weights(level_index)
                     end if
                 end do
-                if (i > selected_level_count) exit
+                if (level_index > selected_level_count) exit
             end do
             weight_sum = 1.0_real64/weight_sum
             level_weights = weight_sum*level_weights

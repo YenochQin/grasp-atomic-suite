@@ -37,9 +37,9 @@ program rmcdhf_main
     integer, parameter :: maximum_input_symmetry_blocks = 50
     integer :: core_subshell_count
     integer(int64) :: start_clock_count
-    type(state_files) :: files
-    character(state_name_length+1) :: state
-    logical :: extended_optimal_level, yes
+    type(state_files) :: calculation_files
+    character(state_name_length+1) :: state_name
+    logical :: extended_optimal_level, use_default_settings
     character :: block_labels(maximum_input_symmetry_blocks)*8
     call begin_run_timer (start_clock_count, "RMCDHF", banner=mcdhf_banner)
     ! Use a single-process context for the serial kernels.
@@ -49,21 +49,23 @@ program rmcdhf_main
     write(*,*) "This program determines the radial orbitals   "
     write(*,*) "and the expansion coefficients of the CSFs         "
     write(*,*) "in a self-onsistent field proceedure               "
-    call read_state_name(state)
-    call read_state_settings("Default settings? (y/n)", yes)
-    files = files_for_state(state)
-    call check_orbital_output(files%orbitals, writing_initial=.false.)
-    write(*,*) "Input files: isodata, ", files%descriptors, ", ", files%header, ", ", files%initial_orbitals
-    write(*,*) "Output files: ", files%orbitals, ", ", files%mixing, ", ", files%scf_summary, ", ", files%scf_log
+    call read_state_name(state_name)
+    call read_state_settings("Default settings? (y/n)", use_default_settings)
+    calculation_files = files_for_state(state_name)
+    call check_orbital_output(calculation_files%orbitals, writing_initial=.false.)
+    write(*,*) "Input files: isodata, ", calculation_files%descriptors, ", ", calculation_files%header, ", ", &
+        & calculation_files%initial_orbitals
+    write(*,*) "Output files: ", calculation_files%orbitals, ", ", calculation_files%mixing, ", ", &
+        & calculation_files%scf_summary, ", ", calculation_files%scf_log
 
 
-    open(newunit=calculation_log_unit,file=files%scf_log,status="UNKNOWN")
-    write(calculation_log_unit,"(A)") trim(state)
+    open(newunit=calculation_log_unit,file=calculation_files%scf_log,status="UNKNOWN")
+    write(calculation_log_unit,"(A)") trim(state_name)
 
     ! Record whether the run uses default SCF options.
 
     if (mpi_rank == 0) then
-        if (yes) then
+        if (use_default_settings) then
             nondefault_options_flag = 0
             write(calculation_log_unit,"(A)") "y            ! Default settings"
         else
@@ -74,31 +76,31 @@ program rmcdhf_main
 
     ! Load the MCP metadata and the descriptor basis, then check that they agree.
 
-    call configure_debug_output (files%scf_debug)
+    call configure_debug_output (calculation_files%scf_debug)
     call initialize_machine_constants
     call initialize_physical_constants
 
-    call open_summary_file (files%scf_summary)
+    call open_summary_file (calculation_files%scf_summary)
 
     call connect_mcp_files (closed_core_subshell_count, maximum_input_symmetry_blocks, block_labels, &
-        spin_angular_input_prefix(state))
-    call load_csf_basis_data (files%descriptors, core_subshell_count, block_labels)
+        spin_angular_input_prefix(state_name))
+    call load_csf_basis_data (calculation_files%descriptors, core_subshell_count, block_labels)
     if (closed_core_subshell_count /= core_subshell_count) error stop "RMCDHF: closed-core subshell count mismatch"
 
     ! Read the SCF controls and prepare the radial orbitals.
 
-    call read_scf_options (extended_optimal_level, block_labels, "isodata", files%initial_orbitals)
+    call read_scf_options (extended_optimal_level, block_labels, "isodata", calculation_files%initial_orbitals)
 
     if (mpi_rank == 0) then
         call write_input_summary
-        if (extended_optimal_level) call open_mixing_output (files%mixing)
+        if (extended_optimal_level) call open_mixing_output (calculation_files%mixing)
     end if
 
     call initialize_log_factorial_table
 
     ! Iterate the SCF solution and save the optimized orbitals.
 
-    call run_scf_iterations (extended_optimal_level, files%orbitals)
+    call run_scf_iterations (extended_optimal_level, calculation_files%orbitals)
     close (calculation_log_unit)
 
     ! Report elapsed time.

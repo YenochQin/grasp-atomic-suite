@@ -30,9 +30,11 @@ contains
         ! Local constants
 
         ! Local declarations
-        integer :: i, coefficient_index, packed_coefficient_label, k, first_integral_orbital, second_integral_orbital, &
-            source_orbital, nb2, row_count, ii, ii1, ii2, mfi
-        real(real64) :: coeff, weighted_radial_integral
+        integer :: radial_grid_index, coefficient_index, packed_coefficient_label, multipole_rank, &
+            & first_integral_orbital, second_integral_orbital, &
+            source_orbital, complete_output_rows, output_row_count, output_row, first_column_grid_index, &
+                & second_column_grid_index, source_orbital_last_grid_index
+        real(real64) :: exchange_coefficient, weighted_radial_integral
         ! Debug printout: header
         if (rmcdhf_debug_flags(27) .or. rmcdhf_debug_flags(28)) then
             call ensure_debug_output()
@@ -48,35 +50,35 @@ contains
 
             ! Unpack the orbital indices and multipole rank.
             packed_coefficient_label = exchange_coefficient_labels(coefficient_index)
-            k = mod(packed_coefficient_label,orbital_index_radix)
+            multipole_rank = mod(packed_coefficient_label,orbital_index_radix)
             packed_coefficient_label = packed_coefficient_label/orbital_index_radix
             first_integral_orbital = mod(packed_coefficient_label,orbital_index_radix)
             packed_coefficient_label = packed_coefficient_label/orbital_index_radix
             second_integral_orbital = mod(packed_coefficient_label,orbital_index_radix)
             source_orbital = packed_coefficient_label/orbital_index_radix
-            coeff = exchange_coefficients(coefficient_index)
+            exchange_coefficient = exchange_coefficients(coefficient_index)
 
             ! Debug printout: composition
             if (rmcdhf_debug_flags(27)) then
                 call ensure_debug_output()
                 write (angular_debug_unit, '(/,25x,"(",1i2,")"/,1x,1p,d21.14,"* Y    (",1i2,1a2,",",1i2,1a2,") ","* P (",&
-                    &1i2,1a2,")")') k, coeff, orbital_principal_n(first_integral_orbital), &
+                    &1i2,1a2,")")') multipole_rank, exchange_coefficient, orbital_principal_n(first_integral_orbital), &
                         & orbital_symmetry_labels(first_integral_orbital), &
                     & orbital_principal_n(second_integral_orbital)&
                     , orbital_symmetry_labels(second_integral_orbital), orbital_principal_n(source_orbital), &
                         & orbital_symmetry_labels(source_orbital)
             end if
 
-            call evaluate_hartree_yz_functions (k, first_integral_orbital, second_integral_orbital)
+            call evaluate_hartree_yz_functions (multipole_rank, first_integral_orbital, second_integral_orbital)
             ! Accumulate contributions
-            mfi = orbital_last_grid_index(source_orbital)
-            coeff = coeff/speed_of_light_au
-            do i = 1, mfi
-                weighted_radial_integral = coeff*radial_workspace_b(i)
-                large_exchange_source(i) = large_exchange_source(i) + &
-                    & weighted_radial_integral*radial_small_components(i,source_orbital)
-                small_exchange_source(i) = small_exchange_source(i) - &
-                    & weighted_radial_integral*radial_large_components(i,source_orbital)
+            source_orbital_last_grid_index = orbital_last_grid_index(source_orbital)
+            exchange_coefficient = exchange_coefficient/speed_of_light_au
+            do radial_grid_index = 1, source_orbital_last_grid_index
+                weighted_radial_integral = exchange_coefficient*radial_workspace_b(radial_grid_index)
+                large_exchange_source(radial_grid_index) = large_exchange_source(radial_grid_index) + &
+                    & weighted_radial_integral*radial_small_components(radial_grid_index,source_orbital)
+                small_exchange_source(radial_grid_index) = small_exchange_source(radial_grid_index) - &
+                    & weighted_radial_integral*radial_large_components(radial_grid_index,source_orbital)
             end do
         end do
         ! Debug printout: potential functions
@@ -84,25 +86,28 @@ contains
             call ensure_debug_output()
             write (angular_debug_unit, '(/,/,31x,"(P)",19x,"(Q)",41x,"(P)",19x,"(Q)"/,&
                 &2(" --------- r --------- ------ X  (r) -------"," ------ X  (r) -------"))')
-            nb2 = radial_point_count/2
-            if (2*nb2 == radial_point_count) then
-                row_count = nb2
+            complete_output_rows = radial_point_count/2
+            if (2*complete_output_rows == radial_point_count) then
+                output_row_count = complete_output_rows
             else
-                row_count = nb2 + 1
+                output_row_count = complete_output_rows + 1
             end if
-            do ii = 1, row_count
-                ii1 = ii
-                ii2 = ii1 + row_count
-                if (ii2 <= radial_point_count) then
+            do output_row = 1, output_row_count
+                first_column_grid_index = output_row
+                second_column_grid_index = first_column_grid_index + output_row_count
+                if (second_column_grid_index <= radial_point_count) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(1p,6(1x,1d21.14))') radial_grid(ii1), large_exchange_source(ii1), &
-                        small_exchange_source(ii1), radial_grid(ii2), large_exchange_source( &
-                        & ii2), small_exchange_source(&
-                        ii2)
-                else if (ii1 <= radial_point_count) then
+                    write (angular_debug_unit, '(1p,6(1x,1d21.14))') radial_grid(first_column_grid_index), &
+                        & large_exchange_source(first_column_grid_index), &
+                        small_exchange_source(first_column_grid_index), radial_grid(second_column_grid_index), &
+                            & large_exchange_source( &
+                        & second_column_grid_index), small_exchange_source(&
+                        second_column_grid_index)
+                else if (first_column_grid_index <= radial_point_count) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(1p,6(1x,1d21.14))') radial_grid(ii1), large_exchange_source(ii1), &
-                        small_exchange_source(ii1)
+                    write (angular_debug_unit, '(1p,6(1x,1d21.14))') radial_grid(first_column_grid_index), &
+                        & large_exchange_source(first_column_grid_index), &
+                        small_exchange_source(first_column_grid_index)
                 end if
             end do
             call plot_radial_orbital_ascii (large_exchange_source, 1.0_real64, small_exchange_source, speed_of_light_au, &

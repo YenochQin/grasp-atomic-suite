@@ -29,8 +29,10 @@ contains
         ! Local constants
 
         ! Local declarations
-        integer :: index, label, k, ioy1, ioy2, nb3, row_count, ii, ii1, ii2, ii3
-        real(real64) :: coeff
+        integer :: coefficient_index, packed_coefficient_label, multipole_rank, first_integral_orbital, &
+            & second_integral_orbital, complete_output_rows, output_row_count, output_row, first_column_grid_index, &
+            & second_column_grid_index, third_column_grid_index
+        real(real64) :: direct_coefficient
         ! Debug printout: composition
 
         if (rmcdhf_debug_flags(29) .or. rmcdhf_debug_flags(30)) then
@@ -42,55 +44,60 @@ contains
 
         orbital_y_potential(:radial_point_count) = negative_radius_times_potential(:radial_point_count)
 
-        do index = 1, y_potential_coefficient_count
+        do coefficient_index = 1, y_potential_coefficient_count
 
             ! Unpack the two orbital indices and multipole rank.
-            label = y_potential_coefficient_labels(index)
-            k = mod(label,orbital_index_radix)
-            label = label/orbital_index_radix
-            ioy1 = mod(label,orbital_index_radix)
-            ioy2 = label/orbital_index_radix
-            coeff = y_potential_coefficients(index)
+            packed_coefficient_label = y_potential_coefficient_labels(coefficient_index)
+            multipole_rank = mod(packed_coefficient_label,orbital_index_radix)
+            packed_coefficient_label = packed_coefficient_label/orbital_index_radix
+            first_integral_orbital = mod(packed_coefficient_label,orbital_index_radix)
+            second_integral_orbital = packed_coefficient_label/orbital_index_radix
+            direct_coefficient = y_potential_coefficients(coefficient_index)
 
             if (rmcdhf_debug_flags(29)) then
                 call ensure_debug_output()
                 write (angular_debug_unit, '(/,25x,"(",1i2,")"/,1x,1p,d21.14,"* Y    (",1i2,1a2,",",1i2,1a2,")")') &
-                    k, coeff, orbital_principal_n(ioy1), orbital_symmetry_labels(ioy1), &
-                    & orbital_principal_n(ioy2)&
-                    , orbital_symmetry_labels(ioy2)
+                    multipole_rank, direct_coefficient, orbital_principal_n(first_integral_orbital), &
+                        & orbital_symmetry_labels(first_integral_orbital), &
+                    & orbital_principal_n(second_integral_orbital)&
+                    , orbital_symmetry_labels(second_integral_orbital)
             end if
 
-            call evaluate_hartree_yz_functions (k, ioy1, ioy2)                ! Accumulate contributions
+            call evaluate_hartree_yz_functions (multipole_rank, first_integral_orbital, &
+                & second_integral_orbital)                ! Accumulate contributions
             orbital_y_potential(:radial_point_count) = orbital_y_potential(:radial_point_count) - &
-                coeff*radial_workspace_b(:radial_point_count)
+                direct_coefficient*radial_workspace_b(:radial_point_count)
         end do
 
         if (rmcdhf_debug_flags(30)) then
             call ensure_debug_output()
             write (angular_debug_unit, '(/,/,3(" --------- r --------- ------- Y (r) -------"))')
-            nb3 = radial_point_count/3
-            if (3*nb3 == radial_point_count) then
-                row_count = nb3
+            complete_output_rows = radial_point_count/3
+            if (3*complete_output_rows == radial_point_count) then
+                output_row_count = complete_output_rows
             else
-                row_count = nb3 + 1
+                output_row_count = complete_output_rows + 1
             end if
-            do ii = 1, row_count
-                ii1 = ii
-                ii2 = ii1 + row_count
-                ii3 = ii2 + row_count
-                if (ii3 <= radial_point_count) then
+            do output_row = 1, output_row_count
+                first_column_grid_index = output_row
+                second_column_grid_index = first_column_grid_index + output_row_count
+                third_column_grid_index = second_column_grid_index + output_row_count
+                if (third_column_grid_index <= radial_point_count) then
                     call ensure_debug_output()
                     write (angular_debug_unit, '(1p,6(1x,1d21.14))') &
-                        radial_grid(ii1), orbital_y_potential(ii1), radial_grid(ii2), orbital_y_potential(ii2), &
-                            radial_grid(ii3), orbital_y_potential(ii3&
+                        radial_grid(first_column_grid_index), orbital_y_potential(first_column_grid_index), &
+                            & radial_grid(second_column_grid_index), orbital_y_potential(second_column_grid_index), &
+                            radial_grid(third_column_grid_index), orbital_y_potential(third_column_grid_index&
                         )
-                else if (ii2 <= radial_point_count) then
+                else if (second_column_grid_index <= radial_point_count) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(1p,6(1x,1d21.14))') radial_grid(ii1), orbital_y_potential(ii1), &
-                        radial_grid(ii2), orbital_y_potential(ii2)
+                    write (angular_debug_unit, '(1p,6(1x,1d21.14))') radial_grid(first_column_grid_index), &
+                        & orbital_y_potential(first_column_grid_index), &
+                        radial_grid(second_column_grid_index), orbital_y_potential(second_column_grid_index)
                 else
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(1p,6(1x,1d21.14))') radial_grid(ii1), orbital_y_potential(ii1)
+                    write (angular_debug_unit, '(1p,6(1x,1d21.14))') radial_grid(first_column_grid_index), &
+                        & orbital_y_potential(first_column_grid_index)
                 end if
             end do
             call plot_radial_orbital_ascii (orbital_y_potential, 1.0_real64, orbital_y_potential, 0.0_real64, radial_point_count)

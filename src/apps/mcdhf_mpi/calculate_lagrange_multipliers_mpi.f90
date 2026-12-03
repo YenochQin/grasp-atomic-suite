@@ -48,48 +48,61 @@ contains
         real(real64), parameter :: relative_occupation_difference_threshold = 1.0e-1_real64
 
         ! Local declarations
-        integer :: itwice, liraw, li, naklj, orbital_index, lj, ieccli, l1, l2, jlast, mlast, m, j, i
-        real(real64) :: ypj(max_radial_points), ypm(max_radial_points), xpj(max_radial_points), xpm(max_radial_points), &
-            xqj(max_radial_points), xqm(max_radial_points)
-        real(real64) :: eps, orbital_j_occupation, orbital_m_occupation, result, one_electron_radial_integral, &
-            inverse_occupation_sum, tmp, started
-        logical :: first, fulli, fullj, vli, vlj, include_frozen_potentials
+        integer :: earlier_update_orbital_index
+        integer :: pair_setup_pass, earlier_update_position, multiplier_index, later_orbital_kappa, &
+            & later_update_position, later_update_orbital_index, packed_orbital_pair_label, &
+            & reported_second_orbital_index, reported_first_orbital_index, previous_first_orbital_index, &
+            & previous_second_orbital_index, second_constrained_orbital_index, first_constrained_orbital_index, radial_grid_index
+        real(real64) :: first_orbital_direct_potential(max_radial_points), &
+            & second_orbital_direct_potential(max_radial_points), &
+            & first_orbital_large_exchange_source(max_radial_points), second_orbital_large_exchange_source(max_radial_points), &
+            first_orbital_small_exchange_source(max_radial_points), second_orbital_small_exchange_source(max_radial_points)
+        real(real64) :: full_occupation_tolerance, first_orbital_occupation, second_orbital_occupation, &
+            & potential_matrix_element, one_electron_radial_integral, &
+            inverse_occupation_sum, global_multiplier_value, multiplier_stage_start_time
+        logical :: first_multiplier_call, earlier_orbital_is_fully_occupied, later_orbital_is_fully_occupied, &
+            & earlier_orbital_is_varied, later_orbital_is_varied, include_frozen_potentials
 
         ! Initial values
-        data first/ .true./
+        data first_multiplier_call/ .true./
 
-        if (first) then
+        if (first_multiplier_call) then
 
             ! Count constrained pairs first, then allocate and fill the packed orbital-pair labels.
 
             ! Set the tolerance for identifying a fully occupied subshell.
-            eps = working_tolerance*0.01_real64
-            do itwice = 1, 2
+            full_occupation_tolerance = working_tolerance*0.01_real64
+            do pair_setup_pass = 1, 2
                 lagrange_multiplier_count = 0
-                do orbital_index = closed_core_subshell_count+1, orbital_count
-                    lj = orbital_update_order(orbital_index)
-                    naklj = orbital_kappa(lj)
-                    vlj = .not. is_orbital_fixed(lj)
-                    fullj = abs ( orbital_occupation_weights(lj)-dble (orbital_two_j(lj)+1) ) < eps
-                    do liraw = 1, orbital_index-1
-                        li = orbital_update_order(liraw)
-                        vli = .not. is_orbital_fixed(li)
-                        fulli = abs ( orbital_occupation_weights(li)-dble (orbital_two_j(li)+1) ) < eps
-                        if  (orbital_kappa(li) == naklj) then
-                            if  (vli  .or. vlj ) then
+                do later_update_position = closed_core_subshell_count+1, orbital_count
+                    later_update_orbital_index = orbital_update_order(later_update_position)
+                    later_orbital_kappa = orbital_kappa(later_update_orbital_index)
+                    later_orbital_is_varied = .not. is_orbital_fixed(later_update_orbital_index)
+                    later_orbital_is_fully_occupied = abs ( orbital_occupation_weights(later_update_orbital_index)- &
+                        & dble (orbital_two_j(later_update_orbital_index)+1) ) < full_occupation_tolerance
+                    do earlier_update_position = 1, later_update_position-1
+                        earlier_update_orbital_index = orbital_update_order(earlier_update_position)
+                        earlier_orbital_is_varied = .not. is_orbital_fixed(earlier_update_orbital_index)
+                        earlier_orbital_is_fully_occupied = &
+                            & abs ( orbital_occupation_weights(earlier_update_orbital_index)- &
+                            & dble (orbital_two_j(earlier_update_orbital_index)+1) ) < full_occupation_tolerance
+                        if  (orbital_kappa(earlier_update_orbital_index) == later_orbital_kappa) then
+                            if  (earlier_orbital_is_varied  .or. later_orbital_is_varied ) then
                                 ! Two varied, fully occupied orbitals need no multiplier for this pair.
-                                if (.not. ((vli .and. vlj) .and. (fulli .and. fullj))) then
+                                if (.not. ((earlier_orbital_is_varied .and. later_orbital_is_varied) .and. &
+                                    & (earlier_orbital_is_fully_occupied .and. later_orbital_is_fully_occupied))) then
                                     lagrange_multiplier_count = lagrange_multiplier_count + 1
                                     ! Pack the two orbital indices on the second pass.
-                                    if (itwice == 2) lagrange_orbital_pair_labels(lagrange_multiplier_count) = li + &
-                                        orbital_index_radix * lj
+                                    if (pair_setup_pass == 2) lagrange_orbital_pair_labels(lagrange_multiplier_count) = &
+                                        & earlier_update_orbital_index + &
+                                        orbital_index_radix * later_update_orbital_index
                                 end if
                             end if
                         end if
                     end do
                 end do
 
-                if (itwice==1 .and. lagrange_multiplier_count>0) then
+                if (pair_setup_pass==1 .and. lagrange_multiplier_count>0) then
                     call alloc (lagrange_multiplier_values, lagrange_multiplier_count, "lagrange_multiplier_values", &
                         "calculate_lagrange_multipliers_mpi")
                     call alloc (lagrange_orbital_pair_labels, lagrange_multiplier_count, "lagrange_orbital_pair_labels", &
@@ -106,118 +119,160 @@ contains
                     write (*, '(/,"Lagrange multipliers are not required")')
                 else
                     write (*, '(/,"Include Lagrange multipliers between:"/)')
-                    do li = 1, lagrange_multiplier_count
+                    do multiplier_index = 1, lagrange_multiplier_count
                         ! Decode index ***
-                        ieccli = lagrange_orbital_pair_labels(li)
-                        l1 = ieccli/orbital_index_radix
-                        l2 = ieccli - orbital_index_radix*l1
+                        packed_orbital_pair_label = lagrange_orbital_pair_labels(multiplier_index)
+                        reported_second_orbital_index = packed_orbital_pair_label/orbital_index_radix
+                        reported_first_orbital_index = packed_orbital_pair_label - orbital_index_radix*reported_second_orbital_index
                         write (*, '(13x,2(2x,1i2,1a2))') &
-                            orbital_principal_n(l2), orbital_symmetry_labels(l2), orbital_principal_n(l1), &
-                            & orbital_symmetry_labels(l1)
+                            orbital_principal_n(reported_first_orbital_index), &
+                                & orbital_symmetry_labels(reported_first_orbital_index), &
+                                & orbital_principal_n(reported_second_orbital_index), &
+                            & orbital_symmetry_labels(reported_second_orbital_index)
                     end do
                 end if
             end if
-            first = .false.
+            first_multiplier_call = .false.
         end if
 
         !      Lagrange multipliers need to be computed also on the first call
 
         if (lagrange_multiplier_count == 0) return
         if (mpi_rank == 0) write (*, '(/,"Lagrange multipliers:"/)')
-        jlast = 0
-        mlast = 0
+        previous_first_orbital_index = 0
+        previous_second_orbital_index = 0
         include_frozen_potentials = print_multiplier_potentials()
 
-        do li = 1, lagrange_multiplier_count
+        do multiplier_index = 1, lagrange_multiplier_count
             ! Decode index ***
-            ieccli = lagrange_orbital_pair_labels(li)
-            m = ieccli/orbital_index_radix
-            j = ieccli - orbital_index_radix*m
-            if (j /= jlast .and. (include_frozen_potentials .or. .not. is_orbital_fixed(j))) then
-                orbital_j_occupation = orbital_occupation_weights(j)
-                call assemble_orbital_potential_coefficients (extended_optimal_level, j)
-                started = mcp_now()
-                call build_direct_radial_potential (j)
-                call build_exchange_radial_potential (j)
+            packed_orbital_pair_label = lagrange_orbital_pair_labels(multiplier_index)
+            second_constrained_orbital_index = packed_orbital_pair_label/orbital_index_radix
+            first_constrained_orbital_index = packed_orbital_pair_label - orbital_index_radix*second_constrained_orbital_index
+            if (first_constrained_orbital_index /= previous_first_orbital_index .and. (include_frozen_potentials .or. &
+                & .not. is_orbital_fixed(first_constrained_orbital_index))) then
+                first_orbital_occupation = orbital_occupation_weights(first_constrained_orbital_index)
+                call assemble_orbital_potential_coefficients (extended_optimal_level, first_constrained_orbital_index)
+                multiplier_stage_start_time = mcp_now()
+                call build_direct_radial_potential (first_constrained_orbital_index)
+                call build_exchange_radial_potential (first_constrained_orbital_index)
                 call apply_off_diagonal_integrals
-                call profile_stage("multiplier_radial",j,0,started)
-                call log_radial_grid("multiplier_radial",j,radial_point_count)
-                ypj(:radial_point_count) = orbital_y_potential(:radial_point_count)
-                xpj(:radial_point_count) = large_exchange_source(:radial_point_count)
-                xqj(:radial_point_count) = small_exchange_source(:radial_point_count)
+                call profile_stage("multiplier_radial",first_constrained_orbital_index,0,multiplier_stage_start_time)
+                call log_radial_grid("multiplier_radial",first_constrained_orbital_index,radial_point_count)
+                first_orbital_direct_potential(:radial_point_count) = orbital_y_potential(:radial_point_count)
+                first_orbital_large_exchange_source(:radial_point_count) = large_exchange_source(:radial_point_count)
+                first_orbital_small_exchange_source(:radial_point_count) = small_exchange_source(:radial_point_count)
             end if
-            if (m /= mlast .and. (include_frozen_potentials .or. .not. is_orbital_fixed(m))) then
-                orbital_m_occupation = orbital_occupation_weights(m)
-                call assemble_orbital_potential_coefficients (extended_optimal_level, m)
-                started = mcp_now()
-                call build_direct_radial_potential (m)
-                call build_exchange_radial_potential (m)
+            if (second_constrained_orbital_index /= previous_second_orbital_index .and. (include_frozen_potentials .or. &
+                & .not. is_orbital_fixed(second_constrained_orbital_index))) then
+                second_orbital_occupation = orbital_occupation_weights(second_constrained_orbital_index)
+                call assemble_orbital_potential_coefficients (extended_optimal_level, second_constrained_orbital_index)
+                multiplier_stage_start_time = mcp_now()
+                call build_direct_radial_potential (second_constrained_orbital_index)
+                call build_exchange_radial_potential (second_constrained_orbital_index)
                 call apply_off_diagonal_integrals
-                call profile_stage("multiplier_radial",m,0,started)
-                call log_radial_grid("multiplier_radial",m,radial_point_count)
-                ypm(:radial_point_count) = orbital_y_potential(:radial_point_count)
-                xpm(:radial_point_count) = large_exchange_source(:radial_point_count)
-                xqm(:radial_point_count) = small_exchange_source(:radial_point_count)
+                call profile_stage("multiplier_radial",second_constrained_orbital_index,0,multiplier_stage_start_time)
+                call log_radial_grid("multiplier_radial",second_constrained_orbital_index,radial_point_count)
+                second_orbital_direct_potential(:radial_point_count) = orbital_y_potential(:radial_point_count)
+                second_orbital_large_exchange_source(:radial_point_count) = large_exchange_source(:radial_point_count)
+                second_orbital_small_exchange_source(:radial_point_count) = small_exchange_source(:radial_point_count)
             end if
-            jlast = j
-            mlast = m
-            integration_last_index = max(orbital_last_grid_index(j),orbital_last_grid_index(m))
-            if (is_orbital_fixed(m)) then
+            previous_first_orbital_index = first_constrained_orbital_index
+            previous_second_orbital_index = second_constrained_orbital_index
+            integration_last_index = max(orbital_last_grid_index(first_constrained_orbital_index), &
+                & orbital_last_grid_index(second_constrained_orbital_index))
+            if (is_orbital_fixed(second_constrained_orbital_index)) then
                 radial_workspace_a(1) = 0.0_real64
-                do i = 2, integration_last_index
-                    radial_workspace_a(i) = radial_derivative_over_radius(i)*((radial_large_components(i,m)*xqj(i) &
-                        & -radial_small_components(i,m)*xpj(i))*speed_of_light_au+       &
-                        (radial_large_components(i,m)*radial_large_components(i,j)+radial_small_components(i,m) &
-                        & *radial_small_components(i,j))*ypj(i))
+                do radial_grid_index = 2, integration_last_index
+                    radial_workspace_a(radial_grid_index) = &
+                        & radial_derivative_over_radius(radial_grid_index)*((radial_large_components(radial_grid_index, &
+                        & second_constrained_orbital_index)*first_orbital_small_exchange_source(radial_grid_index) &
+                        & -radial_small_components(radial_grid_index, &
+                            & second_constrained_orbital_index)*first_orbital_large_exchange_source(radial_grid_index)) &
+                            & *speed_of_light_au+       &
+                        (radial_large_components(radial_grid_index, &
+                            & second_constrained_orbital_index)*radial_large_components(radial_grid_index, &
+                            & first_constrained_orbital_index)+radial_small_components(radial_grid_index, &
+                            & second_constrained_orbital_index) &
+                        & *radial_small_components(radial_grid_index, &
+                            & first_constrained_orbital_index))*first_orbital_direct_potential(radial_grid_index))
                 end do
 
-                call integrate_radial_grid (result)
-                one_electron_radial_integral = integrate_one_electron_radial(m,j,1)
-                lagrange_multiplier_values(li) = (result - one_electron_radial_integral / mpi_process_count)*orbital_j_occupation
+                call integrate_radial_grid (potential_matrix_element)
+                one_electron_radial_integral = integrate_one_electron_radial(second_constrained_orbital_index, &
+                    & first_constrained_orbital_index,1)
+                lagrange_multiplier_values(multiplier_index) = (potential_matrix_element - &
+                    & one_electron_radial_integral / mpi_process_count)*first_orbital_occupation
 
-            else if (is_orbital_fixed(j)) then
+            else if (is_orbital_fixed(first_constrained_orbital_index)) then
                 radial_workspace_a(1) = 0.0_real64
-                do i = 2, integration_last_index
-                    radial_workspace_a(i) = radial_derivative_over_radius(i)*((radial_large_components(i,j)*xqm(i) &
-                        & -radial_small_components(i,j)*xpm(i))*speed_of_light_au+      &
-                        (radial_large_components(i,j)*radial_large_components(i,m)+radial_small_components(i,j) &
-                        & *radial_small_components(i,m))*ypm(i))
+                do radial_grid_index = 2, integration_last_index
+                    radial_workspace_a(radial_grid_index) = &
+                        & radial_derivative_over_radius(radial_grid_index)*((radial_large_components(radial_grid_index, &
+                        & first_constrained_orbital_index)*second_orbital_small_exchange_source(radial_grid_index) &
+                        & -radial_small_components(radial_grid_index, &
+                            & first_constrained_orbital_index)*second_orbital_large_exchange_source(radial_grid_index)) &
+                            & *speed_of_light_au+      &
+                        (radial_large_components(radial_grid_index, &
+                            & first_constrained_orbital_index)*radial_large_components(radial_grid_index, &
+                            & second_constrained_orbital_index)+radial_small_components(radial_grid_index, &
+                            & first_constrained_orbital_index) &
+                        & *radial_small_components(radial_grid_index, &
+                            & second_constrained_orbital_index))*second_orbital_direct_potential(radial_grid_index))
                 end do
 
-                call integrate_radial_grid (result)
+                call integrate_radial_grid (potential_matrix_element)
 
-                one_electron_radial_integral = integrate_one_electron_radial(j,m,1)
-                lagrange_multiplier_values(li) = (result - one_electron_radial_integral / mpi_process_count)*orbital_m_occupation
+                one_electron_radial_integral = integrate_one_electron_radial(first_constrained_orbital_index, &
+                    & second_constrained_orbital_index,1)
+                lagrange_multiplier_values(multiplier_index) = (potential_matrix_element - &
+                    & one_electron_radial_integral / mpi_process_count)*second_orbital_occupation
 
             else
-                inverse_occupation_sum = 1.0_real64/orbital_j_occupation + 1.0_real64/orbital_m_occupation
+                inverse_occupation_sum = 1.0_real64/first_orbital_occupation + 1.0_real64/second_orbital_occupation
                 radial_workspace_a(1) = 0.0_real64
-                do i = 2, integration_last_index
-                    radial_workspace_a(i) = radial_derivative_over_radius(i)*((radial_large_components(i,m)*xqj(i) &
-                        & -radial_small_components(i,m)*xpj(i)         &
-                        +radial_large_components(i,j)*xqm(i)-radial_small_components(i,j)*xpm(i))* &
+                do radial_grid_index = 2, integration_last_index
+                    radial_workspace_a(radial_grid_index) = &
+                        & radial_derivative_over_radius(radial_grid_index)*((radial_large_components(radial_grid_index, &
+                        & second_constrained_orbital_index)*first_orbital_small_exchange_source(radial_grid_index) &
+                        & -radial_small_components(radial_grid_index, &
+                            & second_constrained_orbital_index)*first_orbital_large_exchange_source(radial_grid_index)         &
+                        +radial_large_components(radial_grid_index, &
+                            & first_constrained_orbital_index)*second_orbital_small_exchange_source(radial_grid_index)- &
+                            & radial_small_components(radial_grid_index, &
+                            & first_constrained_orbital_index)*second_orbital_large_exchange_source(radial_grid_index))* &
                         & speed_of_light_au      &
-                        +(ypj(i)+ypm(i))*(radial_large_components(i,m)*radial_large_components(i,j)+ &
-                        & radial_small_components(i,m)*radial_small_components(i,j)))
+                        +(first_orbital_direct_potential(radial_grid_index)+ &
+                            & second_orbital_direct_potential(radial_grid_index))*(radial_large_components( &
+                            & radial_grid_index, &
+                            & second_constrained_orbital_index)*radial_large_components(radial_grid_index, &
+                            & first_constrained_orbital_index)+ &
+                        & radial_small_components(radial_grid_index, &
+                            & second_constrained_orbital_index)*radial_small_components(radial_grid_index, &
+                            & first_constrained_orbital_index)))
                 end do
 
-                call integrate_radial_grid (result)
-                one_electron_radial_integral = integrate_one_electron_radial(m,j,1)
-                lagrange_multiplier_values(li) = (result - 2.0_real64*one_electron_radial_integral / &
+                call integrate_radial_grid (potential_matrix_element)
+                one_electron_radial_integral = integrate_one_electron_radial(second_constrained_orbital_index, &
+                    & first_constrained_orbital_index,1)
+                lagrange_multiplier_values(multiplier_index) = (potential_matrix_element - &
+                    & 2.0_real64*one_electron_radial_integral / &
                     mpi_process_count)/inverse_occupation_sum
 
             end if
             ! Sum the rank-local contributions to this multiplier.
-            started = mcp_now()
-            call mpi_allreduce (lagrange_multiplier_values(li),tmp,1,mpi_double_precision, &
+            multiplier_stage_start_time = mcp_now()
+            call mpi_allreduce (lagrange_multiplier_values(multiplier_index),global_multiplier_value,1,mpi_double_precision, &
                 mpi_sum, mpi_comm_world, mpi_error_code)
-            call profile_stage("multiplier_reduction",j,0,started)
-            lagrange_multiplier_values(li) = tmp
-            if (verification_enabled) call log_bits("multiplier",j,0,m,int(li,int64),tmp)
+            call profile_stage("multiplier_reduction",first_constrained_orbital_index,0,multiplier_stage_start_time)
+            lagrange_multiplier_values(multiplier_index) = global_multiplier_value
+            if (verification_enabled) call log_bits("multiplier",first_constrained_orbital_index,0, &
+                & second_constrained_orbital_index,int(multiplier_index,int64),global_multiplier_value)
 
             if(mpi_rank == 0)write (*, '(13x,2(2x,1i2,1a2),2x,1p,d16.9)') &
-                orbital_principal_n(j), orbital_symmetry_labels(j), orbital_principal_n(m), &
-                & orbital_symmetry_labels(m), lagrange_multiplier_values(li)
+                orbital_principal_n(first_constrained_orbital_index), &
+                    & orbital_symmetry_labels(first_constrained_orbital_index), &
+                    & orbital_principal_n(second_constrained_orbital_index), &
+                & orbital_symmetry_labels(second_constrained_orbital_index), lagrange_multiplier_values(multiplier_index)
 
         end do
 

@@ -7,7 +7,7 @@ module load_csf_basis_data_interface
     public :: load_csf_basis_data
 contains
 
-    subroutine load_csf_basis_data(name, core_subshell_count, block_labels)
+    subroutine load_csf_basis_data(descriptor_path, core_subshell_count, block_labels)
         ! Module dependencies
         use rmcdhf_csf_input, only: load_rmcdhf_descriptors
         use serial_mcp_header, only: serial_mcp_basis_id
@@ -15,13 +15,14 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character(len=*), intent(in) :: name
+        character(len=*), intent(in) :: descriptor_path
         integer :: core_subshell_count
         character(len=8) :: block_labels(*)
 
         ! Local declarations
-        integer :: status
-        call load_rmcdhf_descriptors(name,core_subshell_count,block_labels(:symmetry_block_count),status,serial_mcp_basis_id)
-        if (status /= 0) error stop "RMCDHF descriptor input failed"
+        integer :: descriptor_status
+        call load_rmcdhf_descriptors(descriptor_path,core_subshell_count,block_labels(:symmetry_block_count), &
+            & descriptor_status,serial_mcp_basis_id)
+        if (descriptor_status /= 0) error stop "RMCDHF descriptor input failed"
     end subroutine load_csf_basis_data
 end module load_csf_basis_data_interface

@@ -30,7 +30,7 @@ contains
 
         ! Local declarations
         integer      :: orbital_index, csf_index
-        real(real64) :: sum
+        real(real64) :: orbital_occupation_sum
 
         if (mpi_rank == 0) then
             write (stderr_unit, *) "(E)AL type calculation; H(DC) will not be ", &
@@ -47,11 +47,12 @@ contains
             mpi_comm_world, mpi_error_code)
 
         do orbital_index = 1, orbital_count
-            sum = 0.0_real64
+            orbital_occupation_sum = 0.0_real64
             do csf_index = 1, csf_count
-                sum = sum + level_average_weights(csf_index)*dble(csf_occupation(orbital_index,csf_index))
+                orbital_occupation_sum = orbital_occupation_sum + &
+                    & level_average_weights(csf_index)*dble(csf_occupation(orbital_index,csf_index))
             end do
-            orbital_occupation_weights(orbital_index) = sum
+            orbital_occupation_weights(orbital_index) = orbital_occupation_sum
         end do
 
         selected_level_count = 0

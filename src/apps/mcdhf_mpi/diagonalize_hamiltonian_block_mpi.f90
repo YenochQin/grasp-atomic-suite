@@ -43,14 +43,16 @@ contains
         logical             :: print_details
 
         ! Local declarations
-        integer :: nvect, subspace_limit, real_workspace_size, nvex, initial_vector_count, iteration_limit, &
+        integer :: requested_davidson_root_count, subspace_limit, real_workspace_size, effective_davidson_root_count, &
+            & initial_vector_count, iteration_limit, &
             & submatrix_order_limit, expansion_block_size, &
-            lowest_pair_index, highest_pair_index, integer_workspace_size, ic, iteration_count, matrix_vector_product_count, nend, &
-            & level_index, jstate, &
-            iofset, csf_index
+            lowest_pair_index, highest_pair_index, integer_workspace_size, owned_csf_column_index, iteration_count, &
+                & matrix_vector_product_count, davidson_vector_region_size, &
+            & level_index, solved_root_index, &
+            selected_mixing_vector_offset, csf_index
         integer, pointer :: integer_workspace(:), selected_pair_indices(:)
         real(real64) :: eigenvalue_tolerance, coefficient_tolerance, residual_tolerance
-        real(real64), pointer :: real_workspace(:), matrix_diagonal(:), atmp(:)
+        real(real64), pointer :: real_workspace(:), matrix_diagonal(:), rank_local_matrix_diagonal(:)
         logical :: solve_high_end
 
         ! Select the symmetry block for the sparse matrix-vector callback.
@@ -61,14 +63,15 @@ contains
             csf_mixing_coefficients(block_mixing_offset+1) = 1.0_real64
         else
             ! Size the workspace from the largest requested eigenpair index.
-            nvect = highest_selected_level_by_block(symmetry_block_index)
-            subspace_limit   = min (csf_count, 2*nvect + 80)
-            real_workspace_size = 2*csf_count*subspace_limit + subspace_limit*subspace_limit*2 + 11*subspace_limit + nvect
+            requested_davidson_root_count = highest_selected_level_by_block(symmetry_block_index)
+            subspace_limit   = min (csf_count, 2*requested_davidson_root_count + 80)
+            real_workspace_size = 2*csf_count*subspace_limit + subspace_limit*subspace_limit*2 + 11*subspace_limit + &
+                & requested_davidson_root_count
             call alloc (real_workspace, real_workspace_size, "real_workspace", "diagonalize_hamiltonian_block_mpi")
 
-            nvex = min(nvect,csf_counts_by_block(symmetry_block_index))
-            initial_vector_count = nvex
-            iteration_limit = min(nvect*200,csf_count)
+            effective_davidson_root_count = min(requested_davidson_root_count,csf_counts_by_block(symmetry_block_index))
+            initial_vector_count = effective_davidson_root_count
+            iteration_limit = min(requested_davidson_root_count*200,csf_count)
             submatrix_order_limit = 4000
             !    Initial estimates for eigenvectors
             if (first_davidson_solve .or. (csf_count <= submatrix_order_limit) ) then
@@ -78,9 +81,9 @@ contains
                     & matrix_partner_indices)
             else
                 ! Reuse the eigenpairs from the previous SCF iteration.
-                nend = csf_count * nvex
+                davidson_vector_region_size = csf_count * effective_davidson_root_count
                 do level_index = 1, eigenvector_counts_by_block(symmetry_block_index)
-                    real_workspace( nend + requested_level_indices(level_index+block_eigenvalue_offset) ) = &
+                    real_workspace( davidson_vector_region_size + requested_level_indices(level_index+block_eigenvalue_offset) ) = &
                         & shifted_eigenvalues(block_eigenvalue_offset+ &
                         level_index)
                     call dcopy (csf_count, csf_mixing_coefficients( block_mixing_offset + csf_count*(level_index-1) + &
@@ -97,32 +100,33 @@ contains
             ! The packed-submatrix solve supplies the final eigenpairs when it spans the full block.
 
             if (csf_count > submatrix_order_limit) then
-                if (mpi_rank == 0) write (*,*) "Calling solve_davidson_eigenpairs!!!", iteration_limit,nvect
+                if (mpi_rank == 0) write (*,*) "Calling solve_davidson_eigenpairs!!!", iteration_limit,requested_davidson_root_count
 
                 ! Call Davidson eigensolver
 
                 expansion_block_size = 1
                 lowest_pair_index = 1
-                highest_pair_index = nvex
-                integer_workspace_size = 6*subspace_limit + nvect
+                highest_pair_index = effective_davidson_root_count
+                integer_workspace_size = 6*subspace_limit + requested_davidson_root_count
                 eigenvalue_tolerance = 1.0e-17_real64
 
                 coefficient_tolerance = 1.0e-9_real64
                 residual_tolerance = 1.0e-9_real64
                 ! Store the diagonals in a separate array and make it global
                 call alloc (matrix_diagonal, csf_count, "matrix_diagonal", "diagonalize_hamiltonian_block_mpi")
-                call alloc (atmp, csf_count, "ATMP", "diagonalize_hamiltonian_block_mpi")
+                call alloc (rank_local_matrix_diagonal, csf_count, "ATMP", "diagonalize_hamiltonian_block_mpi")
                 do csf_index = 1, csf_count
-                    atmp(csf_index) = 0.0_real64
+                    rank_local_matrix_diagonal(csf_index) = 0.0_real64
                     matrix_diagonal(csf_index) = 0.0_real64
                 end do
 
-                do ic = mpi_rank + 1, csf_count, mpi_process_count
-                    atmp(ic) = hamiltonian_values(stored_segment_end_offsets(ic))
+                do owned_csf_column_index = mpi_rank + 1, csf_count, mpi_process_count
+                    rank_local_matrix_diagonal(owned_csf_column_index) = &
+                        & hamiltonian_values(stored_segment_end_offsets(owned_csf_column_index))
                 end do
-                call mpi_allreduce (atmp, matrix_diagonal, csf_count, mpi_double_precision,  &
+                call mpi_allreduce (rank_local_matrix_diagonal, matrix_diagonal, csf_count, mpi_double_precision,  &
                     mpi_sum, mpi_comm_world, mpi_error_code)
-                call dalloc(atmp,"ATMP", "diagonalize_hamiltonian_block_mpi")
+                call dalloc(rank_local_matrix_diagonal,"ATMP", "diagonalize_hamiltonian_block_mpi")
 
                 call alloc (integer_workspace, integer_workspace_size, "integer_workspace", "diagonalize_hamiltonian_block_mpi")
                 call alloc (selected_pair_indices, subspace_limit, "selected_pair_indices", "diagonalize_hamiltonian_block_mpi")
@@ -147,9 +151,9 @@ contains
                 end if
             end if
             ! Copy the requested eigenpairs from the workspace.
-            nend = csf_count*nvex
+            davidson_vector_region_size = csf_count*effective_davidson_root_count
             do level_index = 1, eigenvector_counts_by_block(symmetry_block_index)
-                shifted_eigenvalues(block_eigenvalue_offset+level_index) = real_workspace(nend + &
+                shifted_eigenvalues(block_eigenvalue_offset+level_index) = real_workspace(davidson_vector_region_size + &
                     & requested_level_indices(level_index + block_eigenvalue_offset))
                 call dcopy (csf_count, real_workspace(csf_count*(requested_level_indices(level_index + &
                     block_eigenvalue_offset) - 1) + &
@@ -165,12 +169,13 @@ contains
             ! Deallocate storage
             call dalloc (real_workspace, "real_workspace", "diagonalize_hamiltonian_block_mpi")
         end if
-        do jstate = 1, eigenvector_counts_by_block(symmetry_block_index)
+        do solved_root_index = 1, eigenvector_counts_by_block(symmetry_block_index)
             ! Find the dominant component of each eigenvector
-            iofset = block_mixing_offset + csf_count*(jstate - 1)
+            selected_mixing_vector_offset = block_mixing_offset + csf_count*(solved_root_index - 1)
 
-            call orient_ci_root(csf_mixing_coefficients(iofset+1:iofset+csf_count), symmetry_block_index, &
-                requested_level_indices(jstate+block_eigenvalue_offset), "diagonalization", normalize=.false., &
+            call orient_ci_root(csf_mixing_coefficients(selected_mixing_vector_offset+1:selected_mixing_vector_offset+ &
+                & csf_count), symmetry_block_index, &
+                requested_level_indices(solved_root_index+block_eigenvalue_offset), "diagonalization", normalize=.false., &
                 abort_handler=abort_input_mpi)
         end do
 
