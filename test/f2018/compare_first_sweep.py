@@ -94,7 +94,7 @@ def check_diagnostics(text: str) -> None:
 
 
 def executable_path(bindir: Path, program: str) -> Path:
-    current_name = {"rwfnestimate": "wfn-estimate", "rangular": "spin-angular", "rmcdhf": "mcdhf"}[program]
+    current_name = {"rwfnestimate": "wfn-estimator", "rangular": "spin-angular", "rmcdhf": "mcdhf"}[program]
     current = bindir / current_name
     return current if current.is_file() else bindir / program
 

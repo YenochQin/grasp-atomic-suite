@@ -1,8 +1,8 @@
-EXE=wfn-estimate
+EXE=wfn-estimator
 LIBRARIES="spin_angular core grasp_shared"
 LAPACK=true
 FILES="
-rwfnestimate_input.f90
+wfn_estimator_input.f90
 integrate_radial_tail.f90
 integrate_homogeneous_radial_segment.f90
 solve_homogeneous_radial_equation.f90
@@ -19,7 +19,7 @@ write_initial_wavefunction_summary.f90
 write_initial_radial_wavefunctions.f90
 generate_initial_radial_wavefunctions.f90
 read_calculation_options.f90
-rwfnestimate_main.f90
+wfn_estimator_main.f90
 "
 generate-cmakelists > "$CMAKELISTSTXT" || return
 cat >> "$CMAKELISTSTXT" <<'CMAKE'
@@ -33,7 +33,7 @@ else()
 endif()
 check_linker_flag(Fortran "${rwfnestimate_dead_strip}" GRASP_RWFNESTIMATE_DEAD_STRIP)
 if(GRASP_RWFNESTIMATE_DEAD_STRIP)
-    target_link_options(wfn-estimate PRIVATE "${rwfnestimate_dead_strip}")
+    target_link_options(wfn-estimator PRIVATE "${rwfnestimate_dead_strip}")
 endif()
 CMAKE
 
@@ -54,5 +54,5 @@ estimate_thomas_fermi_orbitals.o: solve_homogeneous_radial_equation.o
 generate_initial_radial_wavefunctions.o: build_thomas_fermi_potential.o print_uninitialized_orbitals.o \
     estimate_from_saved_orbitals.o estimate_thomas_fermi_orbitals.o estimate_hydrogenic_orbitals.o \
     write_initial_wavefunction_summary.o
-rwfnestimate_main.o: $(filter-out rwfnestimate_main.o,$(OBJS))
+wfn_estimator_main.o: $(filter-out wfn_estimator_main.o,$(OBJS))
 MAKE

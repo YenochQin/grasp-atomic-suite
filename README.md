@@ -51,7 +51,7 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 
 | Program | Source directory | CMake targets and executables | Purpose |
 | --- | --- | --- | --- |
-| Ordinary GRASP calculation chain | `src/apps/spin-angular*`, `wfn-estimate`, `ci-solver*`, `biorthtransform*`, `transition*` | `spin-angular{,_mpi}`, `wfn-estimate`, `ci-solver{,_mpi}`, `biorthtransform{,_mpi}`, `transition{,_phase,_mpi}` | Ten targets reuse the suite libraries and central capacities. See the [import record](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md). |
+| Ordinary GRASP calculation chain | `src/apps/spin-angular*`, `wfn-estimator`, `ci-solver*`, `biorthtransform*`, `transition*` | `spin-angular{,_mpi}`, `wfn-estimator`, `ci-solver{,_mpi}`, `biorthtransform{,_mpi}`, `transition{,_phase,_mpi}` | Ten targets reuse the suite libraries and central capacities. See the [import record](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md). |
 | `jj2lsj_omp` | `src/apps/jj2lsj` | `jj2lsj_omp` | Ordinary-CSF jj–LS conversion with OpenMP LS rows and ordered truncation; [build, runtime controls and validation](docs/implemented/design-0028-jj2lsj-openmp.md). |
 | `rlevels` | `src/apps/rlevels` | Energy tables from RMCDHF `.mix` and RCI `.cimix` files with optional `jj2lsj` labels. [Usage and output format](docs/implemented/design-0025-rlevels.md). |
 | `gj` | `src/apps/gj` | `gj`, `gj_mpi` | Standalone Landé `g_J` calculator extracted from the RHFS path. It reads `isodata`, the state's CSF descriptor pair, `name.mix/name.cimix`, and `name.wfn`, then writes `name.gj/name.cigj`. |
@@ -64,7 +64,7 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 The rejected strict/diagnostic RMCDHF variants have been [removed](docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md), together with their dedicated tests and runtime entry points.
 
 `./configure.sh` enables all supported applications by default: serial,
-MPI and jj2lsj OpenMP, including `wfn-estimate`. MPI requires a compatible
+MPI and jj2lsj OpenMP, including `wfn-estimator`. MPI requires a compatible
 Fortran MPI environment. Direct CMake configuration still requires
 `-DGRASP_BUILD_SERIAL_APPS=ON` to include ordinary serial applications.
 `OMP_NUM_THREADS` selects the OpenMP thread count; transformation-file modes in
@@ -105,7 +105,7 @@ The default install prefix is `<build>/install`; use `--prefix PATH` or
 install or overwrite source `bin/`. Use `f2018-check` or `f2018-audit` to run
 [strict acceptance on GNU Fortran 16](test/f2018/README.md).
 
-The resulting executables are in `<build>/bin`, including `wfn-estimate`, `mcdhf`, `mcdhf_mpi`, MPI property programs, `spin-angular`, `spin-angular_mpi` and `jj2lsj_omp`.
+The resulting executables are in `<build>/bin`, including `wfn-estimator`, `mcdhf`, `mcdhf_mpi`, MPI property programs, `spin-angular`, `spin-angular_mpi` and `jj2lsj_omp`.
 For the previous command names and the corresponding CMake targets, see the [program naming guide](docs/implemented/design-0005-program-naming.md).
 Explicit `--no-serial`, `--no-mpi` or `--no-openmp`
 options select a smaller build; `--serial` remains accepted for compatibility.
@@ -168,13 +168,13 @@ that need two states label them as initial/final or, for FICAL, upper/lower.
 MPI reads the answer on rank 0. Supported command-line forms continue to
 accept a state directly. [Shared state input](src/lib/core/calculation_state_files.f90)
 
-Run `wfn-estimate`, `spin-angular` and `mcdhf` in the calculation directory and
+Run `wfn-estimator`, `spin-angular` and `mcdhf` in the calculation directory and
 enter the same name at each `Name of state:` prompt. For example, the state
 `Zn_odd_AS1` uses `Zn_odd_AS1_desc.parquet` and `Zn_odd_AS1_header.toml`.
 
 | Step | State files read | State files written |
 | --- | --- | --- |
-| `wfn-estimate` | `name_header.toml` | `name.initial.wfn` (initial radial orbitals) |
+| `wfn-estimator` | `name_header.toml` | `name.initial.wfn` (initial radial orbitals) |
 | `spin-angular` | `name_desc.parquet` and its header | `spin-angular.NN`, `name.rangular.log` |
 | `mcdhf` | Same descriptor pair, `name.initial.wfn`, `spin-angular.NN` | `name.wfn` (optimized orbitals), `name.mix` (OL/EOL mixing), `name.rmcdhf.summary`, `name.rmcdhf.log` |
 | `ci-solver` | Same descriptor pair and `name.wfn` | `name.cimix` (CI mixing), `name.cisum`, `name.ci-solver.log`, `name.rci.restart` |

@@ -118,7 +118,7 @@
 
 | 应用 | 迁移前文件 | 内容与依赖 |
 | --- | --- | --- |
-| `rwfnestimate` | `S.initial.wfn`、非默认设置下的 `S.rwfnestimate.summary.txt`、可选 `S.rwfnestimate.dbg` | 初猜轨道走 `RAD--WFN`，供四个 RMCDHF 入口读取。摘要和调试为文本。 [程序入口](../../src/apps/wfn-estimate/rwfnestimate_main.f90) |
+| `rwfnestimate` | `S.initial.wfn`、非默认设置下的 `S.rwfnestimate.summary.txt`、可选 `S.rwfnestimate.dbg` | 初猜轨道走 `RAD--WFN`，供四个 RMCDHF 入口读取。摘要和调试为文本。 [程序入口](../../src/apps/wfn-estimator/wfn_estimator_main.f90) |
 | `rangular` | `mcp.30`、`mcp.31`、`mcp.(32+k)`、`S.tmp.NN`、`S.rangular.log`、可选 `S.rangular.dbg`、非默认路径的 `fort.24`、可选计时和复用统计 CSV | `mcp.30` 保存块信息和稀疏列结构，`mcp.31` 保存一电子 T 系数，`mcp.(32+k)` 保存秩 `k` 的二电子 V 系数。稀疏结构、积分组及其系数使用顺序无格式记录，排序前记录在临时通道。两个串行 RMCDHF 程序读取这套文件。 [通道头](../../src/apps/spin-angular/connect_mcp_files.f90) · [系数记录](../../src/apps/spin-angular/sort_mcp_coefficients.f90) |
 | `rangular_mpi` | 各 rank 的 `mcp.mcpidx`、发布暂存文件 `mcp.mcpidx.part-<批次>`、`S.tmp<RRR>.NN`、`S.rangular.log`、可选 `S.rangular.dbg`、`fort.24` 和 `<前缀>.rank<RRR>.csv` | `mcp.mcpidx` 已有 `GMCPIDX1` 头、基组摘要、rank 布局、64 位块及组目录、稀疏索引和分组系数，尾标为 `MCPDONE1`。两个 MPI RMCDHF 程序按相同基组、批次和布局读取分片。 [MPI MCP 格式](../implemented/design-0020-rmcdhf-mcp-io.md) · [分片实现](../../src/lib/mpi/mpi_indexed_mcp.f90) |
 | `rmcdhf`、`rmcdhf_mem`、`rmcdhf_mpi`、`rmcdhf_mem_mpi` | `S.wfn`、OL/EOL 的 `S.mix`、`S.rmcdhf.log`、`S.rmcdhf.summary`、可选 `S.rmcdhf.dbg` | 轨道和系数分别为 `RAD--WFN` 和 `CSF--MIX`。应答、计算设置、结果摘要及调试均为文本。 [通用命名](../../src/lib/core/calculation_state_files.f90) · [SCF 链](../implemented/design-0019-rmcdhf-flow-and-state.md) |

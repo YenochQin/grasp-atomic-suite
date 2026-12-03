@@ -285,7 +285,7 @@ against the analytic sine modes. The production applications pass limits of
 
 ## RCI restart records
 
-`ci-solver_restart_serial` and `ci-solver_restart_mpi_{1,2,4}` use `wfn-estimate` and
+`ci-solver_restart_serial` and `ci-solver_restart_mpi_{1,2,4}` use `wfn-estimator` and
 the production RCI writer to prepare a four-CSF block with two selected roots.
 Each test compares a fresh calculation, a restart with a complete matrix and
 a restart where one file ends cleanly before its matrix block. Each layout

@@ -105,8 +105,8 @@ def main() -> None:
     # Static, spin-zero finite nuclei generated with upstream rnucleus.
     shutil.copyfile(Path(__file__).parent / "fixtures" / f"{args.element}.isodata",
                     directory / "isodata")
-    log = run(bindir / "wfn-estimate", directory, "case\ny\n2\n*\n")
-    assert "RWFNESTIMATE: Execution complete." in log
+    log = run(bindir / "wfn-estimator", directory, "case\ny\n2\n*\n")
+    assert "wfn-estimator: Execution complete." in log
     for error in (
         "Unable to compute",
         "calculate_radial_dirac_coefficients: Join",

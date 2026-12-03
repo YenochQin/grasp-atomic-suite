@@ -65,7 +65,7 @@ if(Python3_Interpreter_FOUND)
     find_program(GRASP_TEST_MAKE NAMES gmake make)
     if(GRASP_TEST_MAKE)
         string(JOIN " " make_lapack ${LAPACK_LINKER_FLAGS} ${LAPACK_LIBRARIES} ${BLAS_LINKER_FLAGS} ${BLAS_LIBRARIES})
-        foreach(app wfn-estimate spin-angular spin-angular_mpi mcdhf mcdhf_mpi biorthtransform_mpi transition_mpi)
+        foreach(app wfn-estimator spin-angular spin-angular_mpi mcdhf mcdhf_mpi biorthtransform_mpi transition_mpi)
             if(TARGET ${app})
                 get_target_property(app_source ${app} SOURCE_DIR)
                 cmake_path(GET app_source FILENAME app_directory)
@@ -149,7 +149,7 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(mcdhf_mpi_sampler PROPERTIES TIMEOUT 30)
     add_test(NAME mcdhf_mpi_io_correlation COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_correlate_rmcdhf_io.py")
-    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET ci-solver AND TARGET gj)
+    if(TARGET wfn-estimator AND TARGET spin-angular AND TARGET ci-solver AND TARGET gj)
         add_test(NAME descriptor_v3_calculations_serial COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_v3_calculation_boundaries.py" $<TARGET_FILE_DIR:spin-angular>)
         if(TARGET spin-angular_mpi AND TARGET ci-solver_mpi AND TARGET gj_mpi AND MPIEXEC_EXECUTABLE)
@@ -159,41 +159,41 @@ if(Python3_Interpreter_FOUND)
             set_tests_properties(descriptor_v3_calculations_mpi PROPERTIES PROCESSORS 2 TIMEOUT 180)
         endif()
     endif()
-    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET mcdhf)
+    if(TARGET wfn-estimator AND TARGET spin-angular AND TARGET mcdhf)
         add_test(NAME serial_mcp_identity COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_serial_mcp_identity.py" $<TARGET_FILE_DIR:mcdhf>)
     endif()
-    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET mcdhf AND TARGET ci-solver)
+    if(TARGET wfn-estimator AND TARGET spin-angular AND TARGET mcdhf AND TARGET ci-solver)
         add_test(NAME state_workflow_serial COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:wfn-estimate>)
+            "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:wfn-estimator>)
         if(TARGET spin-angular_mpi AND TARGET mcdhf_mpi AND TARGET ci-solver_mpi AND MPIEXEC_EXECUTABLE)
             add_test(NAME state_workflow_mpi COMMAND "${Python3_EXECUTABLE}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:wfn-estimate>
+                "${CMAKE_CURRENT_SOURCE_DIR}/test_state_workflow.py" $<TARGET_FILE_DIR:wfn-estimator>
                 --mpiexec "${MPIEXEC_EXECUTABLE}")
             set_tests_properties(state_workflow_mpi PROPERTIES PROCESSORS 2)
         endif()
     endif()
-    if(TARGET wfn-estimate AND TARGET spin-angular_mpi AND TARGET mcdhf_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET wfn-estimator AND TARGET spin-angular_mpi AND TARGET mcdhf_mpi AND MPIEXEC_EXECUTABLE)
         add_executable(test.indexed_mcp f2018/indexed_mcp_roundtrip.f90
             "${PROJECT_SOURCE_DIR}/src/apps/spin-angular_mpi/write_mcp_sparsity_summary_mpi.f90")
         setup_fortran_modules(test.indexed_mcp)
         target_link_libraries_Fortran(test.indexed_mcp PRIVATE grasp_mpi core grasp_shared)
         add_test(NAME mcdhf_mcp_paths COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/test_rmcdhf_mcp_paths.py" $<TARGET_FILE_DIR:wfn-estimate>
+            "${CMAKE_CURRENT_SOURCE_DIR}/test_rmcdhf_mcp_paths.py" $<TARGET_FILE_DIR:wfn-estimator>
             --mpiexec "${MPIEXEC_EXECUTABLE}" --probe $<TARGET_FILE:test.indexed_mcp>)
         set_tests_properties(mcdhf_mcp_paths PROPERTIES PROCESSORS 2 TIMEOUT 180)
     endif()
-    if(TARGET wfn-estimate AND TARGET ci-solver)
+    if(TARGET wfn-estimator AND TARGET ci-solver)
         add_test(NAME ci-solver_restart_serial COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_rci_restart.py"
-            --rwfnestimate $<TARGET_FILE:wfn-estimate> --rci $<TARGET_FILE:ci-solver>)
+            --rwfnestimate $<TARGET_FILE:wfn-estimator> --rci $<TARGET_FILE:ci-solver>)
         set_tests_properties(ci-solver_restart_serial PROPERTIES TIMEOUT 120 LABELS "f2018_io;f2018_serial")
     endif()
-    if(TARGET wfn-estimate AND TARGET ci-solver_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET wfn-estimator AND TARGET ci-solver_mpi AND MPIEXEC_EXECUTABLE)
         foreach(ranks IN ITEMS 1 2 4)
             add_test(NAME ci-solver_restart_mpi_${ranks} COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/test_rci_restart.py"
-                --rwfnestimate $<TARGET_FILE:wfn-estimate> --rci $<TARGET_FILE:ci-solver_mpi>
+                --rwfnestimate $<TARGET_FILE:wfn-estimator> --rci $<TARGET_FILE:ci-solver_mpi>
                 --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG} --ranks ${ranks})
             set_tests_properties(ci-solver_restart_mpi_${ranks} PROPERTIES TIMEOUT 240 PROCESSORS ${ranks}
                 LABELS "f2018_io;f2018_mpi")
@@ -206,7 +206,7 @@ if(Python3_Interpreter_FOUND)
             $<TARGET_FILE_DIR:ci-solver> --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
         set_tests_properties(cross_basis_interrupted_retry PROPERTIES TIMEOUT 240 PROCESSORS 2 LABELS "f2018_io;f2018_mpi")
     endif()
-    if(TARGET ci-solver AND TARGET ci-solver_mpi AND TARGET wfn-estimate AND MPIEXEC_EXECUTABLE)
+    if(TARGET ci-solver AND TARGET ci-solver_mpi AND TARGET wfn-estimator AND MPIEXEC_EXECUTABLE)
         add_test(NAME ci-solver_matrix_reuse
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_rci_matrix_reuse.py"
             $<TARGET_FILE_DIR:ci-solver> --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
@@ -221,7 +221,7 @@ if(Python3_Interpreter_FOUND)
         set_tests_properties(spin-angular_mpi_descriptors PROPERTIES TIMEOUT 180 PROCESSORS 4
             LABELS "f2018_io;f2018_mpi")
         if(TARGET spin-angular)
-            if(TARGET mcdhf AND TARGET mcdhf_mpi AND TARGET wfn-estimate)
+            if(TARGET mcdhf AND TARGET mcdhf_mpi AND TARGET wfn-estimator)
                 add_test(NAME spin-angular_lbl_reuse
                     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rangular/test_lbl_angular.py"
                     $<TARGET_FILE_DIR:spin-angular> --mpiexec "${MPIEXEC_EXECUTABLE}" --numproc-flag=${MPIEXEC_NUMPROC_FLAG})
@@ -387,7 +387,7 @@ if(Python3_Interpreter_FOUND)
             --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(radiative_transitions_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
-    if(TARGET wfn-estimate AND TARGET spin-angular AND TARGET mcdhf AND TARGET transition_phase)
+    if(TARGET wfn-estimator AND TARGET spin-angular AND TARGET mcdhf AND TARGET transition_phase)
         if(TARGET biorthtransform AND TARGET transition)
             add_test(NAME multielectron_transition_serial COMMAND ${Python3_EXECUTABLE}
                 ${CMAKE_CURRENT_SOURCE_DIR}/test_multielectron_transition.py --bin $<TARGET_FILE_DIR:transition>)

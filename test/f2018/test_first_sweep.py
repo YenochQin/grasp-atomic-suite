@@ -13,7 +13,7 @@ from hashlib import sha256
 from pathlib import Path
 import struct
 name=Path(__file__).name
-name={'wfn-estimate': 'rwfnestimate', 'spin-angular': 'rangular', 'mcdhf': 'rmcdhf'}.get(name, name)
+name={'wfn-estimator': 'rwfnestimate', 'spin-angular': 'rangular', 'mcdhf': 'rmcdhf'}.get(name, name)
 mode=Path(__file__).parent.name
 def record(data): return struct.pack('<i',len(data))+data+struct.pack('<i',len(data))
 def wave():
@@ -69,7 +69,7 @@ class FirstSweepTests(unittest.TestCase):
             converter.chmod(0o700)
             dirs = [root / 'reference' / (mode if both else 'good'), root / 'candidate' / mode]
             for directory, names in zip(dirs, (('rwfnestimate', 'rangular', 'rmcdhf'),
-                                                ('wfn-estimate', 'spin-angular', 'mcdhf'))):
+                                                ('wfn-estimator', 'spin-angular', 'mcdhf'))):
                 directory.mkdir(parents=True)
                 for name in names:
                     binary = directory / name

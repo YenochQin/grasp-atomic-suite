@@ -3,13 +3,13 @@
 `mcdhf` 通过自洽场（SCF）迭代优化径向轨道及组态态函数的混合系数。
 在组装哈密顿量和构造轨道方程时，程序按需从磁盘读取自旋角系数数据。
 
-输入包括 `isodata`、`name_desc.parquet`、`name_header.toml`、`rwfnestimate` 生成的
+输入包括 `isodata`、`name_desc.parquet`、`name_header.toml`、`wfn-estimator` 生成的
 `name.initial.wfn`，以及 `rangular` 生成的 `spin-angular.NN` 通道。
 
 程序写出 `name.wfn`、`name.rmcdhf.summary` 和 `name.rmcdhf.log`。OL/EOL 计算还写出
 `name.mix`。优化后的轨道可用于 RCI 和原子性质计算。
 
-[初猜](../wfn-estimate/README.md) · [角系数](../spin-angular/README.md) · [RCI](../ci-solver/README.md)
+[初猜](../wfn-estimator/README.md) · [角系数](../spin-angular/README.md) · [RCI](../ci-solver/README.md)
 
 [SCF 计算流程](../../../docs/implemented/design-0019-rmcdhf-flow-and-state.md) · [MPI 版](../mcdhf_mpi/README.md)
 

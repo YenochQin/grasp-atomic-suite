@@ -29,7 +29,7 @@ Suite 的 Rust reader，运行时直接读取 Parquet 和 TOML。[构建依赖](
 ## 使用
 
 `./configure.sh` 默认配置普通串行目标（包括
-`rwfnestimate`）、MPI 目标及 jj2lsj OpenMP 目标。随后执行
+`wfn-estimator`）、MPI 目标及 jj2lsj OpenMP 目标。随后执行
 `cmake --build build --parallel 4`，可执行文件统一输出到 `build/bin`。
 同一源码与编译器的已有 `build` 会更新配置，因此旧缓存中的串行关闭状态也会被纠正。
 若需要精简范围，显式传入 `--no-serial`、`--no-mpi` 或 `--no-openmp`，每次重配均需保留

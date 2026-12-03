@@ -79,7 +79,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
             older.write_bytes(b"older descriptor must not shadow the current file")
             pair.append(older)
         previous_files.update({path: path.read_bytes() for path in pair})
-        run("wfn-estimate", f"{name}\ny\n2\n*\n")
+        run("wfn-estimator", f"{name}\ny\n2\n*\n")
         run("spin-angular" + suffix, name + ("\nn\n" if launcher else "\ny\n"))
         run(solver, f"{name}\ny\n1\n1s\n\n1\n")
         run(
@@ -164,7 +164,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
 
     if not launcher:
         result = subprocess.run(
-            [binaries / "wfn-estimate"],
+            [binaries / "wfn-estimator"],
             cwd=permanent,
             input="N_3s\ny\n1\nN_3s.w\n*\n",
             text=True,
@@ -180,7 +180,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         path = permanent / "N.initial.wfn"
         original = path.read_bytes()
         for program, state, error in (
-            ("wfn-estimate", "N", "Orbital path also belongs"),
+            ("wfn-estimator", "N", "Orbital path also belongs"),
             ("mcdhf", "N.initial", "Invalid state name"),
         ):
             result = subprocess.run(
@@ -211,7 +211,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     for prefix in ("", "y ! Default settings", "two names", "../N", "a\\N", ".", "..", "N.3s", "a\x01b", "x" * 128):
         run("spin-angular" + suffix, f"{prefix}\ny\n", invalid, failure="Invalid state name")
     assert {item.name: item.read_bytes() for item in invalid.iterdir()} == expected_inputs
-    run("wfn-estimate", "y\ny\n2\n*\n", invalid, failure="y_header.toml")
+    run("wfn-estimator", "y\ny\n2\n*\n", invalid, failure="y_header.toml")
     assert not (invalid / "rwfn.inp").exists()
 
     # Request roots in two blocks with equal J and opposite parity.
@@ -227,7 +227,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     )
     descriptors(basis)
     basis.unlink()
-    run("wfn-estimate", "blocks\ny\n2\n*\n")
+    run("wfn-estimator", "blocks\ny\n2\n*\n")
     run("spin-angular" + suffix, "blocks\n" + ("n\n" if launcher else "y\n"))
 
     def check_roots(path: Path) -> None:

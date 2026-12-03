@@ -203,7 +203,7 @@ add_subdirectory("src/apps/rlevels")
 # add_subdirectory("src/apps/rhfszeeman95")
 
 if(GRASP_BUILD_SERIAL_APPS)
-    foreach(app spin-angular wfn-estimate ci-solver biorthtransform
+    foreach(app spin-angular wfn-estimator ci-solver biorthtransform
                 transition transition_phase)
         add_subdirectory("src/apps/${app}")
     endforeach()

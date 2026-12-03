@@ -1,5 +1,7 @@
 # 普通程序命名与目录迁移
 
+本文记录已实施的命名批次。普通 Fortran 变量的全库语义核定仍在进行，剩余工作和结项条件见[变量命名计划](../plans/plan-0009-fortran-variable-naming.md)。
+
 ## 2026-11-21 语义命名审查整改
 
 在 `d9f9787` 的审查基础上，按实际量、编码和计算角色更新了变量、形参和共享状态。
@@ -126,7 +128,7 @@ GNU Fortran 15.3.0 的干净 Release 和 Check 构建均启用串行、MPI 和 j
 | `jj2lsj90` | `jj2lsj` | `jj2lsj_omp` |
 | `rangular90` | `spin-angular` | `spin-angular` |
 | `rangular90_mpi` | `spin-angular_mpi` | `spin-angular_mpi` |
-| `rwfnestimate90` | `wfn-estimate` | `wfn-estimate` |
+| `rwfnestimate90` | `wfn-estimator` | `wfn-estimator`，此前为 `wfn-estimate` |
 | `rci90` | `ci-solver` | `ci-solver`，此前为 `csfs-interact` |
 | `rci90_mpi` | `ci-solver_mpi` | `ci-solver_mpi`，此前为 `csfs-interact_mpi` |
 | `rmcdhf` | `mcdhf` | `mcdhf` |

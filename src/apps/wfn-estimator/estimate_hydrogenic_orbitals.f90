@@ -7,12 +7,8 @@ module estimate_hydrogenic_orbitals_interface
     public :: estimate_hydrogenic_orbitals
 contains
 
-    ! This  subroutine  is  used  to  produce  estimates  of  the wave
-    ! functions from the hydrogenic approximation. The screening cons-
-    ! tant is taken to be 0.4 (Changed, see comments below,XHH)
-    !
-    ! Written by Farid A Parpia, at Oxford  Last revision: 18 Dec 1992
-    subroutine estimate_hydrogenic_orbitals(matched_orbital_indices, matched_subshell_count, modify, nradial)
+    subroutine estimate_hydrogenic_orbitals(matched_orbital_indices, matched_subshell_count, &
+        revise_screening_constants, estimation_method)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: input_unit
         use, intrinsic :: iso_fortran_env, only: real64
@@ -29,29 +25,30 @@ contains
 
         ! Arguments and local declarations
         integer , intent(in) :: matched_subshell_count
-        logical , intent(in) :: modify
+        logical , intent(in) :: revise_screening_constants
         integer , intent(in) :: matched_orbital_indices(max_orbitals)
         integer :: matched_subshell_index, orbital_index
-        integer, intent(in) :: nradial
+        integer, intent(in) :: estimation_method
         real(real64) :: effective_nuclear_charge, effective_nuclear_charge_shift
 
+        ! Method 4 applies a user-supplied shift to the screened nuclear charge.
         effective_nuclear_charge_shift = 0.0_real64
-        if (nradial == 4)  then
-            write (stderr_unit, *) "Enter increase in Z for correlation orbitals"
+        if (estimation_method == 4)  then
+            write (stderr_unit, "(A)") "Enter the shift to the screened nuclear charge:"
             read  (input_unit, *) effective_nuclear_charge_shift
         end if
-        write (stderr_unit, *) "Orbital Z_eff for hydrogenic orbitals"
+        write (stderr_unit, "(A)") "Screened hydrogenic estimates (effective nuclear charge)"
         do matched_subshell_index = 1, matched_subshell_count
             orbital_index = matched_orbital_indices(matched_subshell_index)
             if (orbital_initialized(orbital_index)) cycle
-            if (modify) then
-                write (stderr_unit, *) "Input new value >"
+            if (revise_screening_constants) then
+                write (stderr_unit, "(A,I0,A,A)") "Enter the screening constant for ", &
+                    orbital_principal_n(orbital_index), trim(orbital_symmetry_labels(orbital_index)), ":"
                 read (input_unit, *) orbital_screening_constants(orbital_index)
             end if
             effective_nuclear_charge = nuclear_charge - orbital_screening_constants(orbital_index) + effective_nuclear_charge_shift
-            write (stderr_unit, "(I2,A2,F10.2)") orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
-                & effective_nuclear_charge
-            ! ...Calculate radial wavefunctions
+            write (stderr_unit, "(2X,I0,A,A,F0.6)") orbital_principal_n(orbital_index), &
+                trim(orbital_symmetry_labels(orbital_index)), "  Z_eff = ", effective_nuclear_charge
             call evaluate_dirac_coulomb_orbital (orbital_principal_n(orbital_index), orbital_kappa(orbital_index), &
                 & effective_nuclear_charge, &
                 & orbital_energy_parameters(orbital_index), &

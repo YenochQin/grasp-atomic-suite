@@ -7,11 +7,7 @@ module estimate_from_saved_orbitals_interface
     public :: estimate_from_saved_orbitals
 contains
 
-    ! This subroutine loads  radial wavefunctions from the  .rwf  file
-    ! and performs some related setup.
-    !
-    ! Written by Farid A. Parpia. Last revision: 18 Dec 1992
-    subroutine estimate_from_saved_orbitals(matched_orbital_indices, matched_subshell_count, file_path)
+    subroutine estimate_from_saved_orbitals(matched_orbital_indices, matched_subshell_count, saved_wavefunction_path)
         ! Module dependencies
         use radial_wavefunction_format, only: wavefunction_layout, read_wavefunction_header, read_orbital_metadata, &
             open_wavefunction_input, read_orbital_payload
@@ -32,30 +28,29 @@ contains
         ! Arguments and local declarations
         integer :: wavefunction_input_unit
         integer , intent(in) :: matched_subshell_count
-        character, intent(in) :: file_path*(*)
+        character, intent(in) :: saved_wavefunction_path*(*)
         integer , intent(in) :: matched_orbital_indices(max_orbitals)
         integer :: open_status, io_status, saved_principal_n, saved_kappa, saved_grid_point_count, matched_subshell_index, &
-            & orbital_index, file_path_length
-        real(real64) :: saved_orbital_energy, radial_norm
+            & orbital_index
+        real(real64) :: saved_orbital_energy_parameter, interpolated_norm_squared
         real(real64), pointer :: saved_large_component(:), saved_small_component(:), saved_radial_grid(:)
-        type(wavefunction_layout) :: layout
+        type(wavefunction_layout) :: saved_wavefunction_layout
 
-        call open_wavefunction_input(wavefunction_input_unit, file_path, open_status)
-        if (open_status /= 0) error stop "Cannot open radial wavefunction: "//trim(file_path)
-        ! Check the file; if not as expected, try again
-        call read_wavefunction_header(wavefunction_input_unit, layout, io_status)
+        call open_wavefunction_input(wavefunction_input_unit, saved_wavefunction_path, open_status)
+        if (open_status /= 0) error stop "Cannot open radial wavefunction: "//trim(saved_wavefunction_path)
+        call read_wavefunction_header(wavefunction_input_unit, saved_wavefunction_layout, io_status)
         if (io_status /= 0) call fail_input_io(io_status, wavefunction_input_unit, "Invalid radial wavefunction header")
-        ! Read orbital information from Read Orbitals File; write summary
-        ! to  .dbg  file if option set
+        ! The debug report records the energy and radial norm of each imported orbital.
         if (rmcdhf_debug_flags(3)) then
             call ensure_debug_output()
             write (angular_debug_unit, '(/,"From SUBROUTINE FRMRWF:"/," Orbital",8x,"Eigenvalue",19x,"Norm")')
         end if
         do
-            call read_orbital_metadata(layout, saved_principal_n, saved_kappa, &
-                saved_orbital_energy, saved_grid_point_count, io_status)
+            call read_orbital_metadata(saved_wavefunction_layout, saved_principal_n, saved_kappa, &
+                saved_orbital_energy_parameter, saved_grid_point_count, io_status)
             if (is_iostat_end(io_status)) exit
             if (io_status /= 0) call fail_input_io(io_status, wavefunction_input_unit, "Invalid orbital metadata")
+            ! Import only selected, uninitialized orbitals with matching n and kappa.
             do matched_subshell_index = 1, matched_subshell_count
                 orbital_index = matched_orbital_indices(matched_subshell_index)
                 if (.not.(.not.orbital_initialized(orbital_index) .and. &
@@ -63,12 +58,12 @@ contains
                     & orbital_kappa(orbital_index)==saved_kappa)) &
                     cycle
                 if (saved_grid_point_count < 2) call fail_input_io(0, wavefunction_input_unit, "Too few radial points")
-                if (.not.ieee_is_finite(saved_orbital_energy)) &
+                if (.not.ieee_is_finite(saved_orbital_energy_parameter)) &
                     call fail_input_io(0, wavefunction_input_unit, "Invalid orbital metadata: nonfinite energy")
                 call alloc (saved_large_component, saved_grid_point_count, "saved_large_component", "estimate_from_saved_orbitals")
                 call alloc (saved_small_component, saved_grid_point_count, "saved_small_component", "estimate_from_saved_orbitals")
                 call alloc (saved_radial_grid, saved_grid_point_count, "saved_radial_grid", "estimate_from_saved_orbitals")
-                call read_orbital_payload(layout, orbital_origin_parameters(orbital_index), &
+                call read_orbital_payload(saved_wavefunction_layout, orbital_origin_parameters(orbital_index), &
                     saved_large_component, saved_small_component, saved_radial_grid)
                 if (.not.all(ieee_is_finite(saved_radial_grid))) &
                     call fail_input_io(0, wavefunction_input_unit, "Nonfinite saved radial grid")
@@ -83,21 +78,20 @@ contains
                     .not. all(ieee_is_finite(saved_small_component)) .or. &
                     .not. ieee_is_finite(orbital_origin_parameters(orbital_index))) &
                     call fail_input_io(0, wavefunction_input_unit, "Nonfinite saved radial orbital")
-                orbital_energy_parameters(orbital_index) = saved_orbital_energy
+                orbital_energy_parameters(orbital_index) = saved_orbital_energy_parameter
                 call interpolate_radial_orbital (saved_large_component, saved_small_component, saved_grid_point_count, &
-                    & saved_radial_grid, orbital_index, radial_norm)
+                    & saved_radial_grid, orbital_index, interpolated_norm_squared)
                 if (rmcdhf_debug_flags(3)) then
                     call ensure_debug_output()
                     write (angular_debug_unit, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') &
                         orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
-                        & orbital_energy_parameters(orbital_index), radial_norm
+                        & orbital_energy_parameters(orbital_index), interpolated_norm_squared
                 end if
                 call dalloc (saved_large_component, "saved_large_component", "estimate_from_saved_orbitals")
                 call dalloc (saved_small_component, "saved_small_component", "estimate_from_saved_orbitals")
                 call dalloc (saved_radial_grid, "saved_radial_grid", "estimate_from_saved_orbitals")
-                file_path_length = len_trim(file_path)
                 orbital_initialized(orbital_index) = .true.
-                orbital_source_description(orbital_index) = file_path(1:3)
+                orbital_source_description(orbital_index) = 'Saved "'//trim(saved_wavefunction_path)//'"'
                 exit
             end do
         end do

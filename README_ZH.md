@@ -51,7 +51,7 @@ reader 源码已内置于本仓库，随 suite 编译为 `build/lib/libcsf_descr
 
 | 程序 | 源码目录 | CMake 目标及可执行文件 | 说明 |
 | --- | --- | --- | --- |
-| 普通 GRASP 计算链 | `src/apps/spin-angular*`、`wfn-estimate`、`ci-solver*`、`biorthtransform*`、`transition*` | `spin-angular{,_mpi}`、`wfn-estimate`、`ci-solver{,_mpi}`、`biorthtransform{,_mpi}`、`transition{,_phase,_mpi}` | 十个目标复用 Suite 共享库与集中容量参数。[导入记录](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md) |
+| 普通 GRASP 计算链 | `src/apps/spin-angular*`、`wfn-estimator`、`ci-solver*`、`biorthtransform*`、`transition*` | `spin-angular{,_mpi}`、`wfn-estimator`、`ci-solver{,_mpi}`、`biorthtransform{,_mpi}`、`transition{,_phase,_mpi}` | 十个目标复用 Suite 共享库与集中容量参数。[导入记录](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md) |
 | `jj2lsj_omp` | `src/apps/jj2lsj` | `jj2lsj_omp` | 普通 CSF 的 OpenMP jj–LS 转换，按 LS 行并行并保留原截断顺序；见[构建、运行和验证说明](docs/implemented/design-0028-jj2lsj-openmp.md)。 |
 | `rlevels` | `src/apps/rlevels` | 从 RMCDHF `.mix` 和 RCI `.cimix` 生成能级表，可附加 `jj2lsj` 标签。见[用法和输出格式](docs/implemented/design-0025-rlevels.md)。 |
 | `gj` | `src/apps/gj` | `gj`, `gj_mpi` | 从 RHFS 计算链路中拆出的 Landé `g_J` 因子程序，读取 `isodata`、该状态的 CSF 描述符文件对、`name.mix/name.cimix`、`name.wfn`，输出 `name.gj/name.cigj`。 |
@@ -164,11 +164,11 @@ CMake 会自动查找 BLAS/LAPACK，并要求 GNU Fortran 15 或更新版本。
 
 所有应用在交互读取状态名时都显示 `Name of state:`。双正交变换和跃迁程序分别标明初态与末态，FICAL 分别标明上态与下态。MPI 版本仅由 rank 0 询问。支持命令行状态名的程序可直接传入状态名。[公共状态输入实现](src/lib/core/calculation_state_files.f90)
 
-在计算目录依次执行 `wfn-estimate`、`spin-angular`、`mcdhf`，在每步的 `Name of state:` 提示输入相同状态名，例如 `Zn_odd_AS1`。第一步直接读取 `Zn_odd_AS1_header.toml`，后续步骤沿用同一前缀，计算文件在各步间直接交接。
+在计算目录依次执行 `wfn-estimator`、`spin-angular`、`mcdhf`，在每步的 `Name of state:` 提示输入相同状态名，例如 `Zn_odd_AS1`。第一步直接读取 `Zn_odd_AS1_header.toml`，后续步骤沿用同一前缀，计算文件在各步间直接交接。
 
 | 步骤 | 按状态名读取 | 按状态名写出 |
 | --- | --- | --- |
-| `wfn-estimate` | `name_header.toml` | 初猜轨道 `name.initial.wfn` |
+| `wfn-estimator` | `name_header.toml` | 初猜轨道 `name.initial.wfn` |
 | `spin-angular` | `name_desc.parquet` 和配套头文件 | 角系数 `spin-angular.NN`、`name.rangular.log` |
 | `mcdhf` | 同一描述符文件对、初猜轨道和自旋角系数 | 优化轨道 `name.wfn`、OL/EOL 混合系数 `name.mix`、`name.rmcdhf.summary`、`name.rmcdhf.log` |
 | `ci-solver` | 同一描述符文件对和 `name.wfn` | CI 混合系数 `name.cimix`、`name.cisum`、`name.ci-solver.log`、`name.rci.restart` |

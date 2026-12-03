@@ -75,7 +75,7 @@
         "hyperfine",
         "rdensity",
         "isotope",
-        "wfn-estimate",
+        "wfn-estimator",
         "spin-angular",
         "csf_descriptor_verify",
         "ci-solver",

@@ -29,7 +29,7 @@ import tomllib
 
 
 SUITE_GRID_FILES = (
-    "src/apps/wfn-estimate/read_calculation_options.f90",
+    "src/apps/wfn-estimator/read_calculation_options.f90",
     "src/apps/ci-solver/read_ci_options.f90",
     "src/apps/ci-solver_mpi/read_ci_options.f90",
     "src/apps/biorthtransform/configure_radial_grid.f90",

@@ -72,8 +72,13 @@ def check_default_grid(binary: Path, root: Path, point_nucleus: bool) -> None:
     for name, option in (("tf", 2), ("hydrogenic", 3)):
         generated = root / name
         write_inputs(generated, point_nucleus)
-        run(binary, generated, f"case\ny\n{option}\n*\n")
+        log = run(binary, generated, f"case\ny\n{option}\n*\n")
         reference = verify_orbitals(generated / "case.initial.wfn", rnt, step, grid_points)
+        # Compare the reported P0 and grid extent with the written, orthogonalized 2s orbital.
+        orbital_row = next(line.split() for line in log.splitlines() if line.lstrip().startswith("2s "))
+        assert math.isclose(float(orbital_row[2]), reference[2, -1].origin, rel_tol=5e-9)
+        assert int(orbital_row[5]) == len(reference[2, -1].r)
+        assert orbital_row[6] == ("Thomas-Fermi" if option == 2 else "Hyd")
 
         imported = root / f"{name}-import"
         write_inputs(imported, point_nucleus)
@@ -84,8 +89,9 @@ def check_default_grid(binary: Path, root: Path, point_nucleus: bool) -> None:
              [-p for p in orbital.p], [-q for q in orbital.q])
             for orbital in reversed(list(reference.values()))
         ]
-        write_radial_stream(imported / "seed.wfn", grid, seed)
-        run(binary, imported, "case\ny\n1\nseed.wfn\n*\n")
+        write_radial_stream(imported / "saved seed Hyd", grid, seed)
+        log = run(binary, imported, "case\ny\n1\nsaved seed Hyd\n*\n")
+        assert log.count('Saved "saved seed Hyd"') == len(reference)
         restored = verify_orbitals(imported / "case.initial.wfn", rnt, step, grid_points)
         for key, old in reference.items():
             new = restored[key]

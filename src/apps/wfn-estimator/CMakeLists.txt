@@ -1,5 +1,5 @@
-add_executable(wfn-estimate
-    rwfnestimate_input.f90
+add_executable(wfn-estimator
+    wfn_estimator_input.f90
     integrate_radial_tail.f90
     integrate_homogeneous_radial_segment.f90
     solve_homogeneous_radial_equation.f90
@@ -16,10 +16,10 @@ add_executable(wfn-estimate
     write_initial_radial_wavefunctions.f90
     generate_initial_radial_wavefunctions.f90
     read_calculation_options.f90
-    rwfnestimate_main.f90
+    wfn_estimator_main.f90
 )
-target_link_libraries_Fortran(wfn-estimate PUBLIC spin_angular core grasp_shared)
-install(TARGETS wfn-estimate DESTINATION bin/)
+target_link_libraries_Fortran(wfn-estimator PUBLIC spin_angular core grasp_shared)
+install(TARGETS wfn-estimator DESTINATION bin/)
 
 # Keep the header parser and discard the unused Parquet code in the Rust archive.
 include(CheckLinkerFlag)
@@ -30,5 +30,5 @@ else()
 endif()
 check_linker_flag(Fortran "${rwfnestimate_dead_strip}" GRASP_RWFNESTIMATE_DEAD_STRIP)
 if(GRASP_RWFNESTIMATE_DEAD_STRIP)
-    target_link_options(wfn-estimate PRIVATE "${rwfnestimate_dead_strip}")
+    target_link_options(wfn-estimator PRIVATE "${rwfnestimate_dead_strip}")
 endif()

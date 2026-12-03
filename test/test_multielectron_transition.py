@@ -45,7 +45,7 @@ def optimize(inputs: Path, binaries: Path) -> None:
         shutil.copyfile(ISODATA, work / "isodata")
         basis(work, name, shells, [csfs])
         for program, answers in (
-            ("wfn-estimate", "y\n2\n*\n"),
+            ("wfn-estimator", "y\n2\n*\n"),
             ("spin-angular", "y\n"),
             ("mcdhf", f"y\n1\n{vary}\n{vary}\n100\n"),
         ):

@@ -1,4 +1,4 @@
-! Read the settings that select CSF interactions for angular-coefficient generation.
+! Read nuclear and grid settings and initialize the radial grid and nuclear potential.
 module read_calculation_options_interface
     implicit none (type, external)
 
@@ -7,10 +7,6 @@ module read_calculation_options_interface
     public :: read_calculation_options
 contains
 
-    ! Interactively determines data useful for generating estimates of
-    ! the subshell radial wavefunctions.
-    !
-    ! Written by Farid A. Parpia. Last revision: 21 Dec 1992
     subroutine read_calculation_options
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: input_unit
@@ -29,19 +25,16 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        !
-        !   G l o b a l   P a r a m e t e r s
-        logical :: yes
-        ! Read the nuclear parameters from isodata.
+        logical :: revise_setting
+
         call read_isotope_data ("isodata")
-        ! Set defaults
+        ! Default grid parameters depend on whether the nucleus is pointlike or finite.
         speed_of_light_au = vacuum_speed_of_light_au
         if (nuclear_model_parameter_count == 0) then
             radial_grid_scale = exp((-65.0_real64/16.0_real64))/nuclear_charge
             transformed_grid_step = 0.5_real64**4
             radial_point_count = min(220,max_radial_points)
         else
-            ! The screening estimate could be refined to depend on nuclear charge Z.
             radial_grid_scale = 2.0e-6_real64/nuclear_charge
             transformed_grid_step = 5.0e-2_real64
             radial_point_count = max_radial_points
@@ -50,18 +43,16 @@ contains
         if (nondefault_options_flag /= 0) then
             write (stderr_unit, *) "Change the default speed of light ", &
                 "or radial grid parameters?"
-            yes = read_yes_no()
-            if (yes) then
-                ! Modify the speed of light
+            revise_setting = read_yes_no()
+            if (revise_setting) then
                 write (stderr_unit, *) "The physical speed of light in ", &
                     "atomic units is", vacuum_speed_of_light_au, ";"
                 write (stderr_unit, *) "revise this value?"
-                yes = read_yes_no()
-                if (yes) then
+                revise_setting = read_yes_no()
+                if (revise_setting) then
                     write (stderr_unit, *) "Enter the revised value:"
                     read (input_unit, *) speed_of_light_au
                 end if
-                ! Modify the parameters controlling the radial grid
                 write (stderr_unit, *) "The default radial grid parameters ", &
                     "for this case are:"
                 write (stderr_unit, *) " RNT = ", radial_grid_scale, ";"
@@ -69,8 +60,8 @@ contains
                 write (stderr_unit, *) " HP = ", asymptotic_grid_step, ";"
                 write (stderr_unit, *) " N = ", radial_point_count, ";"
                 write (stderr_unit, *) "revise these values?"
-                yes = read_yes_no()
-                if (yes) then
+                revise_setting = read_yes_no()
+                if (revise_setting) then
                     write (stderr_unit, *) "Enter RNT:"
                     read (input_unit, *) radial_grid_scale
                     write (stderr_unit, *) "Enter H:"
@@ -82,13 +73,10 @@ contains
                 end if
             end if
         end if
-        ! ACCY is an estimate of the accuracy of the numerical procedures
+        ! Scale the numerical tolerance with the transformed radial step.
         working_tolerance = transformed_grid_step**6
-        ! Initialize the radial integration and derivative stencils.
         call initialize_radial_stencil_weights
-        ! Build the radial grid and its derivative arrays.
         call initialize_radial_grid
-        ! Generate $- r \times V_ (r)$
         call calculate_nuclear_coulomb_potential
         return
     end subroutine read_calculation_options

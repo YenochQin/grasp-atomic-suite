@@ -218,7 +218,7 @@ def run_paths(root: Path, binaries: Path, mpiexec: str) -> None:
     launcher = [mpiexec, "-n", "2"]
     template = root / "template"
     make_basis(template)
-    execute([str(binaries / "wfn-estimate")], template, "case\ny\n2\n*\n", name="orbitals")
+    execute([str(binaries / "wfn-estimator")], template, "case\ny\n2\n*\n", name="orbitals")
     indexed = shutil.copytree(template, root / "indexed")
     execute([*launcher, str(binaries / "spin-angular_mpi")], indexed, "case\nn\n", name="angular")
     raw = {}

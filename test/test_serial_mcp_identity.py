@@ -16,7 +16,7 @@ def run(root: Path, binaries: Path) -> None:
     for folder in (original, reordered):
         make_basis(folder, reversed_order=(folder == reordered))
         execute([str(binaries / "spin-angular")], folder, "case\ny\n", name="angular")
-    execute([str(binaries / "wfn-estimate")], original, "case\ny\n2\n*\n", name="orbitals")
+    execute([str(binaries / "wfn-estimator")], original, "case\ny\n2\n*\n", name="orbitals")
     command = [str(binaries / "mcdhf")]
     log = execute(command, original, ANSWERS, name="valid")
     assert re.findall(r"Iteration number\s+(\d+)", log) == ["1", "2"], log

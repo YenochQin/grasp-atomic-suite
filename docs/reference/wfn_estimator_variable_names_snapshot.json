@@ -1,0 +1,547 @@
+{
+  "schema_version": 1,
+  "source_revision": "14face69e56d4ee6e16e82ed6e2f49cbb63fdcf8 + working tree",
+  "purpose": "Track declarations defined in the 18 wfn-estimator application sources. Imported names belong to their defining modules.",
+  "counts": {
+    "files": 18,
+    "scopes": 23,
+    "declared_entities": 265,
+    "renamed": 118,
+    "retained": 147,
+    "changed_files": 14
+  },
+  "files": {
+    "src/apps/wfn-estimator/build_thomas_fermi_potential.f90": {
+      "before_sha256": "215c44152914010afe7de7ec6a1f5e2c272ad2ba7b24b8dd189c4b668f94e70d",
+      "after_sha256": "1feeb132fc0a073b74d466a5063301a3ad0bbb857a6e05ff7d4eaf8c49d818b9",
+      "scopes": {
+        "build_thomas_fermi_potential": {
+          "meaning": "Screening charge and dimensionless rational approximation to -rV(r); diagnostics address radial samples and output rows.",
+          "renamed": {
+            "third": "one_third",
+            "row_count": "output_row_count",
+            "first_column_index": "first_column_grid_index",
+            "second_column_index": "second_column_grid_index",
+            "third_column_index": "third_column_grid_index"
+          },
+          "retained": [
+            "radial_index",
+            "complete_output_rows",
+            "output_row",
+            "screening_electron_count",
+            "residual_charge",
+            "inverse_screening_length",
+            "sqrt_scaled_radius",
+            "screening_numerator",
+            "screening_denominator",
+            "screening_amplitude"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/configure_debug_output.f90": {
+      "before_sha256": "25ab296a2debb1b4c97acc1408970eb73e75d535cc3edafb1759746d33e22fb9",
+      "after_sha256": "b355d001216679bac1965005c9d49cba4202c7186933e07a793fe21563ec6fd2",
+      "scopes": {
+        "configure_debug_output": {
+          "meaning": "Default and selected debug paths, OPEN mode and status, and responses controlling estimator diagnostics.",
+          "renamed": {
+            "default_file_path": "default_debug_path",
+            "file_path": "debug_file_path",
+            "yes": "enable_debug_option",
+            "form": "file_form",
+            "status": "file_status"
+          },
+          "retained": [
+            "open_status"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/estimate_from_saved_orbitals.f90": {
+      "before_sha256": "ae89ca70601a7c5671014a2d9e439721a099674afb359d44690077fbf882a834",
+      "after_sha256": "15f7b63170fffc992031aba9d17b64d64a647e54c4f622eb9a7b639a2341b874",
+      "scopes": {
+        "estimate_from_saved_orbitals": {
+          "meaning": "Match n and kappa before reading the saved payload. The energy is the stream parameter and the squared norm is measured after interpolation, before renormalization.",
+          "renamed": {
+            "file_path": "saved_wavefunction_path",
+            "layout": "saved_wavefunction_layout",
+            "saved_orbital_energy": "saved_orbital_energy_parameter",
+            "radial_norm": "interpolated_norm_squared"
+          },
+          "retained": [
+            "wavefunction_input_unit",
+            "matched_subshell_count",
+            "matched_orbital_indices",
+            "open_status",
+            "io_status",
+            "saved_principal_n",
+            "saved_kappa",
+            "saved_grid_point_count",
+            "matched_subshell_index",
+            "orbital_index",
+            "saved_large_component",
+            "saved_small_component",
+            "saved_radial_grid"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/estimate_hydrogenic_orbitals.f90": {
+      "before_sha256": "ae442a2a630094a32cb526d68cedc1e258eeabed5e181081d974d8024ea47489",
+      "after_sha256": "2d3bd9d16f7428d2fac998e673f4559223e831d8b56e391aa8bb03ed114fde80",
+      "scopes": {
+        "estimate_hydrogenic_orbitals": {
+          "meaning": "Selected subshells, the input menu code and the screening revision flag. Effective charge and its shift are in units of elementary charge.",
+          "renamed": {
+            "modify": "revise_screening_constants",
+            "nradial": "estimation_method"
+          },
+          "retained": [
+            "matched_subshell_count",
+            "matched_orbital_indices",
+            "matched_subshell_index",
+            "orbital_index",
+            "effective_nuclear_charge",
+            "effective_nuclear_charge_shift"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/estimate_thomas_fermi_orbitals.f90": {
+      "before_sha256": "fc5c5901b4baa12eea0768b41daf4587ba213bc889e79df2b024e0418ed257b6",
+      "after_sha256": "fc5c5901b4baa12eea0768b41daf4587ba213bc889e79df2b024e0418ed257b6",
+      "scopes": {
+        "estimate_thomas_fermi_orbitals": {
+          "meaning": "Selected subshell count and index list, current orbital index, and the radial solve failure flag.",
+          "renamed": {},
+          "retained": [
+            "matched_subshell_count",
+            "matched_orbital_indices",
+            "matched_subshell_index",
+            "orbital_index",
+            "solve_failed"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/generate_initial_radial_wavefunctions.f90": {
+      "before_sha256": "46b5580bcbd90d39bd603d4754ceeb9ca755ffae7d9f247af7fb1e2690ca3720",
+      "after_sha256": "49eeaa304e04181df719c5250e46263d4e253fe09683451af53b3fb923853c52",
+      "scopes": {
+        "generate_initial_radial_wavefunctions": {
+          "meaning": "Estimate menu codes 1–4, selected subshell count and orbital indices, initialization and revision flags, input path and point-nucleus exponent terms. The old j served as both an orbital index and a selection-loop position; orbital_index and selected_subshell_index now track those roles.",
+          "renamed": {
+            "default_orbitals": "default_orbital_path",
+            "index": "selected_orbital_indices",
+            "j": "orbital_index",
+            "k": "absolute_kappa",
+            "nradial": "estimation_method",
+            "nsubs": "selected_subshell_count",
+            "loc": "selected_subshell_index",
+            "con": "nuclear_charge_ratio_squared",
+            "fkk": "kappa_squared",
+            "all": "all_initialized",
+            "existed": "input_file_exists",
+            "modify": "revise_estimates",
+            "infile": "input_orbital_path"
+          },
+          "retained": [],
+          "index_uses_by_phase": {
+            "initialize_orbitals": {
+              "j": "orbital_index"
+            },
+            "revise_selected_orbitals": {
+              "j": "selected_subshell_index",
+              "loc": "orbital_index"
+            }
+          }
+        }
+      }
+    },
+    "src/apps/wfn-estimator/integrate_homogeneous_radial_segment.f90": {
+      "before_sha256": "0a5f41644487778cd0c4e4763a85c816e4ff0ac961e631f4978920700a90eb6c",
+      "after_sha256": "0a5f41644487778cd0c4e4763a85c816e4ff0ac961e631f4978920700a90eb6c",
+      "scopes": {
+        "integrate_homogeneous_radial_segment": {
+          "meaning": "Previously reviewed in the radial recurrence batch. Weights apply to P/Q samples or their transformed-coordinate derivatives; inner/outer suffixes count grid offsets. Kappa is the relativistic angular quantum number.",
+          "renamed": {},
+          "retained": [
+            "orbital_index",
+            "first_radial_index",
+            "last_radial_index",
+            "large_component_values",
+            "small_component_values",
+            "current_value_weight",
+            "one_step_back_value_weight",
+            "two_steps_back_value_weight",
+            "three_steps_back_value_weight",
+            "grid_index_difference",
+            "sample_grid_index",
+            "current_grid_index",
+            "next_outer_grid_index",
+            "next_inner_grid_index",
+            "integrate_outward",
+            "twice_inverse_grid_step",
+            "twice_next_derivative_weight_factor",
+            "kappa",
+            "weighted_step_times_kappa",
+            "diagonal_derivative_coefficient",
+            "weighted_next_diagonal",
+            "next_derivative_weight_factor",
+            "current_derivative_weight",
+            "one_step_back_derivative_weight",
+            "two_steps_back_derivative_weight",
+            "three_steps_back_derivative_weight",
+            "four_steps_back_derivative_weight",
+            "current_large",
+            "current_small",
+            "current_large_derivative",
+            "current_small_derivative",
+            "large_inner_1",
+            "large_inner_2",
+            "large_inner_3",
+            "large_inner_4",
+            "small_inner_1",
+            "small_inner_2",
+            "small_inner_3",
+            "small_inner_4",
+            "large_derivative_inner_1",
+            "large_derivative_inner_2",
+            "large_derivative_inner_3",
+            "large_derivative_inner_4",
+            "small_derivative_inner_1",
+            "small_derivative_inner_2",
+            "small_derivative_inner_3",
+            "small_derivative_inner_4",
+            "large_outer_1",
+            "large_outer_2",
+            "large_outer_3",
+            "large_outer_4",
+            "small_outer_1",
+            "small_outer_2",
+            "small_outer_3",
+            "small_outer_4",
+            "large_derivative_outer_1",
+            "large_derivative_outer_2",
+            "large_derivative_outer_3",
+            "large_derivative_outer_4",
+            "small_derivative_outer_1",
+            "small_derivative_outer_2",
+            "small_derivative_outer_3",
+            "small_derivative_outer_4",
+            "outward_large_rhs",
+            "outward_small_rhs",
+            "inward_large_rhs",
+            "inward_small_rhs",
+            "outward_large_diagonal",
+            "outward_small_diagonal",
+            "inward_large_diagonal",
+            "inward_small_diagonal",
+            "outward_large_coupling",
+            "outward_small_coupling",
+            "inward_large_coupling",
+            "inward_small_coupling",
+            "step_matrix_determinant",
+            "inverse_step_matrix_determinant"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/integrate_radial_tail.f90": {
+      "before_sha256": "8f705fe3727c110a00ff02139967d93df6c58c34dcc26efd1b4cf55c858feba3",
+      "after_sha256": "1086cae743abff115b3b1e8f1ebdf161c7e29ad9702c28d701a90394f6b5d854",
+      "scopes": {
+        "integrate_radial_tail": {
+          "meaning": "The signed energy is relative to mc². Tail exponents and series order are dimensionless; tail_decay_constant is an inverse length. inward_start_grid_index is the seed for the inward recurrence.",
+          "renamed": {
+            "mtp": "inward_start_grid_index",
+            "nm4": "outermost_inward_start_index",
+            "m": "series_order",
+            "loc": "first_zeroed_tail_index",
+            "eps": "relative_series_tolerance",
+            "bige": "orbital_energy_relative_to_rest",
+            "bigebc": "energy_over_speed_of_light",
+            "bgebc2": "energy_over_speed_of_light_squared",
+            "beta": "tail_decay_constant",
+            "fk": "kappa",
+            "rjp": "matching_radius",
+            "qem": "tail_start_exponent_threshold",
+            "offset": "tail_exponential_offset",
+            "t": "twice_scaled_radius",
+            "zloc": "local_effective_charge",
+            "gam2": "local_coulomb_exponent_squared",
+            "zlbb": "charge_over_decay_constant",
+            "dnu": "tail_power_exponent",
+            "fkmzbb": "kappa_minus_charge_over_decay",
+            "sump": "large_component_series_sum",
+            "sumq": "small_component_series_sum",
+            "em": "series_order_as_real",
+            "cm": "series_coefficient_product",
+            "emfact": "series_order_factorial",
+            "ovltrm": "common_series_term",
+            "pterm": "large_component_term",
+            "qterm": "small_component_term",
+            "exptrm": "tail_exponential_factor"
+          },
+          "retained": [
+            "orbital_index",
+            "matching_grid_index",
+            "large_component_values",
+            "small_component_values",
+            "radial_index"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/open_summary_file.f90": {
+      "before_sha256": "2e6dbb6adcca0a02ae6e8287d9dbc183c49395a299aff3fc900ef161f9551d17",
+      "after_sha256": "94d8a276cfb2ca58cfebd17e84bd1494a6f117f81400e5803309ef671e8f90bb",
+      "scopes": {
+        "open_summary_file": {
+          "meaning": "Default and selected summary paths and the Fortran OPEN connection parameters.",
+          "renamed": {
+            "default_file_path": "default_summary_path",
+            "file_path": "summary_file_path",
+            "form": "file_form",
+            "status": "file_status"
+          },
+          "retained": [
+            "open_status"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/print_uninitialized_orbitals.f90": {
+      "before_sha256": "3ea8bd49ecacc17e3de76d20be7222b2e204d29e74a4cd04dc79f23ae546bee5",
+      "after_sha256": "2f7b547e138374356f53e0b92dfdee9ea4ce61b86e333dbdf93da14765539b28",
+      "scopes": {
+        "print_uninitialized_orbitals": {
+          "meaning": "Orbital index and printable shell label, count and label line for uninitialized orbitals.",
+          "renamed": {
+            "line": "orbital_label_line"
+          },
+          "retained": [
+            "all_initialized",
+            "orbital_index",
+            "remaining_count",
+            "orbital_label"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/read_calculation_options.f90": {
+      "before_sha256": "c6924235c2707e5e29c121205bc85a6a70d63927d82bbea92161090860d37f3e",
+      "after_sha256": "263c394ef8f8a0422933f6808fa3124c99194c135da0ea9bbf50c89f8fb278b5",
+      "scopes": {
+        "read_calculation_options": {
+          "meaning": "Input responses for the current grid and speed-of-light settings.",
+          "renamed": {
+            "yes": "revise_setting"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/wfn-estimator/set_hydrogenic_screening.f90": {
+      "before_sha256": "31e4e4516271a0a87299b9c30d657b130c3fbeee1d91cfe489938b5f3aa04a15",
+      "after_sha256": "f637d0ee9c6d857f3aefffa241a5be3382b7f6cf6184fb7c4d866c27e64ec6f0",
+      "scopes": {
+        "set_hydrogenic_screening": {
+          "meaning": "Closed-core subshell and electron counts and the index into the orbital table.",
+          "renamed": {
+            "nelectron": "closed_core_electron_count",
+            "i": "orbital_index"
+          },
+          "retained": [
+            "core_subshell_count"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/solve_homogeneous_radial_equation.f90": {
+      "before_sha256": "7d2c2da3c8292a43d16ddac3275023293c3b60e2328c48477009d41396297d25",
+      "after_sha256": "a52d81eb1007263b6fc2bb95ced5af165fb6985326b54a8fdaf66005ddc05157",
+      "scopes": {
+        "solve_homogeneous_radial_equation": {
+          "meaning": "Match inward and outward Dirac solutions. n, kappa, n−|kappa| and the node counts are distinct. Trial energies are positive binding-energy parameters; the Coulomb estimate uses total energy divided by rest energy. The squared norm is the radial integral of P²+Q².",
+          "renamed": {
+            "npiorb": "principal_quantum_number",
+            "nkiorb": "kappa",
+            "nakabs": "absolute_kappa",
+            "nliorb": "orbital_angular_momentum",
+            "nnp": "target_node_count",
+            "nrel": "relativistic_radial_quantum_number",
+            "kount": "matching_iteration_index",
+            "jp": "matching_grid_index",
+            "nstrt": "segment_start_grid_index",
+            "i": "tail_grid_index",
+            "npc": "computed_node_count",
+            "epslon": "radial_matching_tolerance",
+            "csq": "speed_of_light_squared",
+            "alpha": "inverse_speed_of_light",
+            "fkabs": "absolute_kappa_as_real",
+            "fkap2": "kappa_squared",
+            "zalpha": "charge_over_speed_of_light",
+            "gamma": "coulomb_origin_exponent",
+            "ebym": "coulomb_energy_over_rest_energy",
+            "emin": "lower_binding_energy_bound",
+            "emax": "upper_binding_energy_bound",
+            "pfjpo": "outward_large_at_match",
+            "qfjpo": "outward_small_at_match",
+            "pfjpi": "inward_large_at_match",
+            "qfjpi": "inward_small_at_match",
+            "ratio": "inward_solution_scale",
+            "dnorm": "radial_norm_squared",
+            "dnfac": "normalization_factor"
+          },
+          "retained": [
+            "orbital_index",
+            "solve_failed",
+            "max_matching_iterations",
+            "radial_equation_type",
+            "orbital_energy_correction",
+            "trial_orbital_energy_parameter",
+            "small_component_origin_coefficient",
+            "first_oscillation_sign",
+            "small_component_matching_residual"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/wfn_estimator_input.f90": {
+      "before_sha256": "0800081e45e903969de5348e9b2cd97db7e004a34e98a0689da6f5a069a207c5",
+      "after_sha256": "f5b8c4bac7abef82c836c4bc1ebf0c7dc612a56ce07d547fa1e2d91aefac65a7",
+      "scopes": {
+        "radial_input_options": {
+          "meaning": "Selected TOML path passed from command-line parsing to the main program and header loader.",
+          "renamed": {
+            "filename": "header_path"
+          },
+          "retained": []
+        },
+        "require_input": {
+          "meaning": "The validation condition and the diagnostic reported on failure.",
+          "renamed": {},
+          "retained": [
+            "condition",
+            "message"
+          ]
+        },
+        "read_argument": {
+          "meaning": "Command-line argument index, character count, value and intrinsic status.",
+          "renamed": {
+            "position": "argument_index",
+            "value": "argument_value",
+            "length": "argument_length",
+            "status": "argument_status"
+          },
+          "retained": []
+        },
+        "parse_radial_options": {
+          "meaning": "Command-line option token, argument index, selected header path and duplicate-option flag.",
+          "renamed": {
+            "options": "input_options",
+            "selected": "header_option_seen",
+            "position": "argument_index"
+          },
+          "retained": [
+            "argument"
+          ]
+        },
+        "load_radial_header": {
+          "meaning": "C ABI table rows are n and kappa. Its counts are orbital count, closed-core subshell count, and electron count. Orbital l is derived from kappa.",
+          "renamed": {
+            "options": "input_options",
+            "core_count": "core_subshell_count",
+            "message": "header_error_message",
+            "status": "header_read_status",
+            "info": "header_counts",
+            "orbitals": "header_orbital_table",
+            "count": "header_orbital_count",
+            "total_electrons": "header_electron_count",
+            "i": "orbital_index",
+            "l": "angular_momentum",
+            "kappa": "header_orbital_kappa",
+            "momentum": "header_orbital_l"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/wfn-estimator/wfn_estimator_main.f90": {
+      "before_sha256": "ea1532dfa8b8b3a2cd61423f293380f63581d5d02cdbf0ae2d90004dc1588fc6",
+      "after_sha256": "69423bdfe8a6f4234c9c4665690254226d1b2eb2da1567630b03a0b02309f9a9",
+      "scopes": {
+        "wfn_estimator_main": {
+          "meaning": "State name and file paths, settings selection, radial input options, closed-core count and timer start in clock ticks.",
+          "renamed": {
+            "files": "calculation_files",
+            "state": "state_name",
+            "yes": "use_default_settings"
+          },
+          "retained": [
+            "core_subshell_count",
+            "start_clock_count",
+            "input_options"
+          ]
+        },
+        "wfn_estimator_main/block": {
+          "meaning": "Header filename component used to detect collisions with reserved state output names.",
+          "renamed": {
+            "basename": "header_basename"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/wfn-estimator/write_initial_radial_wavefunctions.f90": {
+      "before_sha256": "0a5c6a588a5ee7cd6c5c40aff68642920e08cb6e5e09585b1c4a58f4d1f0e41a",
+      "after_sha256": "8dac7b4a9b044c587c5afe03ca9cfad7fbe08f85ca1cb9d2ea0aed37f9b7dc75",
+      "scopes": {
+        "write_initial_radial_wavefunctions": {
+          "meaning": "Initial-wavefunction output path, Fortran output unit, and OPEN status.",
+          "renamed": {
+            "file_path": "initial_wavefunction_path"
+          },
+          "retained": [
+            "wavefunction_output_unit",
+            "open_status"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/write_initial_wavefunction_summary.f90": {
+      "before_sha256": "e4153807b7c01bf06ca7bf032799b4056b8bbf902103af2d6526ff936f194696",
+      "after_sha256": "e4153807b7c01bf06ca7bf032799b4056b8bbf902103af2d6526ff936f194696",
+      "scopes": {
+        "write_initial_wavefunction_summary": {
+          "meaning": "Fortran report unit, orbital index and spectroscopic label.",
+          "renamed": {},
+          "retained": [
+            "report_unit",
+            "orbital_index",
+            "orbital_label"
+          ]
+        }
+      }
+    },
+    "src/apps/wfn-estimator/write_input_summary.f90": {
+      "before_sha256": "3b4c32cbb9cc4e6c8ff08f3bba4fa19940d2fec3026d72399a452b4793c30bd5",
+      "after_sha256": "3b4c32cbb9cc4e6c8ff08f3bba4fa19940d2fec3026d72399a452b4793c30bd5",
+      "scopes": {
+        "write_input_summary": {
+          "meaning": "Fortran report unit, state name, selected header path and number of closed-core subshells.",
+          "renamed": {},
+          "retained": [
+            "report_unit",
+            "core_subshell_count",
+            "state_name",
+            "header_path"
+          ]
+        }
+      }
+    }
+  }
+}

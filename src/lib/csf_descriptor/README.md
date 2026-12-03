@@ -12,7 +12,7 @@ The initial implementation was copied from
 - The descriptor transport, reader, and C interface originate from that
   revision. The suite reader's tests are in `src/tests.rs`.
 - `include/rcsfs_descriptor.h` declares ABI 3 and exposes the accepted format
-  through `rcsfs_descriptor_format_version`. The separate radial header entry point serves `rwfnestimate`.
+  through `rcsfs_descriptor_format_version`. The separate radial header entry point serves `wfn-estimator`.
   It shares the TOML parser and returns orbital metadata from the header alone.
 - The manifest and lockfile originate from `native-reader/`; only the local
   package/library identity, source entry point, and library kinds are changed.
