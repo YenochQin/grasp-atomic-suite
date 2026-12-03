@@ -9,7 +9,8 @@ contains
 
     ! Use the stored energy shift directly for a one-CSF block. Use LAPACK for small blocks.
     ! Larger blocks use Davidson with a storage mode chosen from the matrix size.
-    subroutine diagonalize_hamiltonian_block(iatjpo, iaspar, nelmnt_a, dense_initial_csf_limit, in_memory_matrix_element_limit)
+    subroutine diagonalize_hamiltonian_block(block_two_j_plus_one, block_parity_sign, max_rank_stored_element_count, &
+        & dense_initial_csf_limit, in_memory_matrix_element_limit)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
         use calculation_file_units, only: summary_output_unit
@@ -65,33 +66,39 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(out) :: iatjpo
-        integer, intent(out) :: iaspar
-        integer(int64), intent(in) :: nelmnt_a
+        integer, intent(out) :: block_two_j_plus_one
+        integer, intent(out) :: block_parity_sign
+        integer(int64), intent(in) :: max_rank_stored_element_count
 
         integer, intent(in) :: dense_initial_csf_limit, in_memory_matrix_element_limit
 
         !  Local declarations
-        integer(int64) :: nstore_s, nstore_d, matrix_offset, ndense_l
-        integer :: row_count, i, ndense, file_csf_count, iccutdum, file_mpi_rank, file_mpi_process_count, iofset, nelc, ir, &
-            nvecmn, nvex, m, info, loc, imv, subspace_limit, real_workspace_size, integer_workspace_size, &
-            iteration_limit, expansion_block_size, nend, lowest_pair_index, highest_pair_index, initial_vector_count, &
-            iteration_count, matrix_vector_product_count, j, ia, idummy
-        real(real64) :: elsto,  dummy, &
-            diatmp, eigenvalue_tolerance, coefficient_tolerance, residual_tolerance, dmungo, amax, &
-            & wa, abstol
+        integer(int64) :: sparse_element_count, estimated_dense_elements_per_rank, matrix_offset, local_packed_element_count
+        integer :: local_row_count, matrix_row_index, packed_element_count, file_csf_count, file_first_order_cutoff, &
+            & file_mpi_rank, file_mpi_process_count, selected_position, stored_entry_count, stored_entry_index, &
+            first_requested_root_index, computed_root_count, lapack_eigenvalue_count, lapack_status, source_position, &
+                & matrix_storage_mode, subspace_limit, real_workspace_size, integer_workspace_size, &
+            iteration_limit, expansion_block_size, eigenvalue_offset, lowest_pair_index, highest_pair_index, initial_vector_count, &
+            iteration_count, matrix_vector_product_count, level_index, dominant_csf_index, unused_partner_index
+        integer :: restart_record_index
+        integer :: selected_level_index
+        integer :: component_csf_index
+        real(real64) :: stored_closed_shell_breit_shift,  unused_real_value, &
+            stored_diagonal_value, eigenvalue_tolerance, coefficient_tolerance, residual_tolerance, &
+                & initial_eigenvalue_placeholder, dominant_amplitude_magnitude, &
+            & amplitude_magnitude, absolute_eigenvalue_tolerance
 
-        logical :: solve_high_end, ldisc, sparse
-        real(real64), pointer :: w(:), z(:), real_workspace(:), matrix_diagonal(:)
-        integer, pointer :: integer_workspace(:), ifail(:), selected_pair_indices(:)
+        logical :: solve_high_end, use_restart_storage, use_sparse_storage
+        real(real64), pointer :: dense_eigenvalues(:), dense_eigenvectors(:), real_workspace(:), matrix_diagonal(:)
+        integer, pointer :: integer_workspace(:), failed_eigenvector_indices(:), selected_pair_indices(:)
 
-        abstol = 2*dlamch("S")
+        absolute_eigenvalue_tolerance = 2*dlamch("S")
         if (mpi_rank == 0) write (output_unit, *) "Calling maneig..."
 
         ! The restart block contains a header followed by the rows assigned to this rank.
 
-        row_count = (csf_count - mpi_rank - 1 + mpi_process_count)/mpi_process_count
-        if (csf_count < mpi_process_count) row_count = csf_count/(mpi_rank + 1)
+        local_row_count = (csf_count - mpi_rank - 1 + mpi_process_count)/mpi_process_count
+        if (csf_count < mpi_process_count) local_row_count = csf_count/(mpi_rank + 1)
         call position_calculation_file (0, restart_matrix_unit, nposition)
 
         if (csf_count == 1) then
@@ -105,7 +112,7 @@ contains
             csf_mixing_coefficients(1) = 1.0_real64
 
             ! Advance past the restart header and rows for this block.
-            do i = 1, row_count + 1
+            do restart_record_index = 1, local_row_count + 1
                 read (restart_matrix_unit)
             end do
 
@@ -121,27 +128,30 @@ contains
 
                 ! Allocate packed triangular storage for LAPACK.
 
-                ndense = (csf_count*(csf_count + 1))/2
-                allocate(hamiltonian_values(ndense))
-                call initialize_real_vector (ndense, 0.0_real64, hamiltonian_values, 1)
+                packed_element_count = (csf_count*(csf_count + 1))/2
+                allocate(hamiltonian_values(packed_element_count))
+                call initialize_real_vector (packed_element_count, 0.0_real64, hamiltonian_values, 1)
 
 
                 call alloc (real_workspace, csf_count,"real_workspace", "diagonalize_hamiltonian_block" )
                 allocate(matrix_partner_indices(csf_count))
-                read (restart_matrix_unit) file_csf_count, iccutdum, file_mpi_rank, file_mpi_process_count
+                read (restart_matrix_unit) file_csf_count, file_first_order_cutoff, file_mpi_rank, file_mpi_process_count
                 if (csf_count/=file_csf_count .or. mpi_rank/=file_mpi_rank .or. file_mpi_process_count/=mpi_process_count) stop &
                     "diagonalize_hamiltonian_block:1"
 
-                do i = mpi_rank + 1, csf_count, mpi_process_count
-                    matrix_offset = int(i,int64)*(i - 1)/2
-                    read (restart_matrix_unit) nelc, elsto, (real_workspace(ir),ir=1,nelc), (matrix_partner_indices(ir),ir=1,&
-                        nelc)
+                do matrix_row_index = mpi_rank + 1, csf_count, mpi_process_count
+                    matrix_offset = int(matrix_row_index,int64)*(matrix_row_index - 1)/2
+                    read (restart_matrix_unit) stored_entry_count, stored_closed_shell_breit_shift, &
+                        & (real_workspace(stored_entry_index),stored_entry_index=1,stored_entry_count), &
+                        & (matrix_partner_indices(stored_entry_index),stored_entry_index=1,&
+                        stored_entry_count)
                     ! Each stored row ends with its diagonal entry.
-                    do ir = 1, nelc - 1
-                        hamiltonian_values(matrix_offset+matrix_partner_indices(ir)) = real_workspace(ir)
+                    do stored_entry_index = 1, stored_entry_count - 1
+                        hamiltonian_values(matrix_offset+matrix_partner_indices(stored_entry_index)) = &
+                            & real_workspace(stored_entry_index)
                     end do
-                    hamiltonian_values(matrix_offset+matrix_partner_indices(nelc)) = &
-                        real_workspace(nelc) - hamiltonian_energy_shift
+                    hamiltonian_values(matrix_offset+matrix_partner_indices(stored_entry_count)) = &
+                        real_workspace(stored_entry_count) - hamiltonian_energy_shift
 
                 end do
 
@@ -150,27 +160,29 @@ contains
 
                 ! Combine the packed matrix across ranks for LAPACK.
 
-                call allreduce_mpi_real_sum (hamiltonian_values, ndense)
+                call allreduce_mpi_real_sum (hamiltonian_values, packed_element_count)
 
                 ! Solve for the interval from the lowest to the highest requested eigenpair.
 
-                nvecmn = csf_count
-                do i = 1, active_level_count
-                    nvecmn = min(nvecmn,active_level_indices(i))
+                first_requested_root_index = csf_count
+                do selected_level_index = 1, active_level_count
+                    first_requested_root_index = min(first_requested_root_index,active_level_indices(selected_level_index))
                 end do
-                nvex = highest_active_level_index - nvecmn + 1
-                call alloc (w, nvex, "W", "diagonalize_hamiltonian_block")
-                call alloc (z, csf_count*nvex,"Z", "diagonalize_hamiltonian_block" )
+                computed_root_count = highest_active_level_index - first_requested_root_index + 1
+                call alloc (dense_eigenvalues, computed_root_count, "W", "diagonalize_hamiltonian_block")
+                call alloc (dense_eigenvectors, csf_count*computed_root_count,"Z", "diagonalize_hamiltonian_block" )
                 call alloc (real_workspace, csf_count*8,"real_workspace", "diagonalize_hamiltonian_block" )
                 call alloc (integer_workspace, csf_count*5,"integer_workspace", "diagonalize_hamiltonian_block" )
-                call alloc (ifail, csf_count, "IFAIL", "diagonalize_hamiltonian_block")
-                call dspevx ("V", "I", "U", csf_count, hamiltonian_values, dummy, dummy, nvecmn, highest_active_level_index&
-                    , abstol, m, w, z, csf_count, real_workspace, integer_workspace, ifail, info)
-                if (info /= 0)                                             &
+                call alloc (failed_eigenvector_indices, csf_count, "IFAIL", "diagonalize_hamiltonian_block")
+                call dspevx ("V", "I", "U", csf_count, hamiltonian_values, unused_real_value, unused_real_value, &
+                    & first_requested_root_index, highest_active_level_index&
+                    , absolute_eigenvalue_tolerance, lapack_eigenvalue_count, dense_eigenvalues, dense_eigenvectors, &
+                        & csf_count, real_workspace, integer_workspace, failed_eigenvector_indices, lapack_status)
+                if (lapack_status /= 0) &
                     call finalize_mpi_runtime("maneig: Failure in DSPEVX [LAPACK]",mpi_rank)
                 call dalloc (real_workspace, "real_workspace", "diagonalize_hamiltonian_block")
                 call dalloc (integer_workspace, "integer_workspace", "diagonalize_hamiltonian_block")
-                call dalloc (ifail, "IFAIL", "diagonalize_hamiltonian_block")
+                call dalloc (failed_eigenvector_indices, "IFAIL", "diagonalize_hamiltonian_block")
                 deallocate(hamiltonian_values)
 
                 ! Keep only the requested eigenpairs.
@@ -178,15 +190,16 @@ contains
                 allocate(shifted_eigenvalues(active_level_count))
                 allocate(csf_mixing_coefficients(int(csf_count,int64)*active_level_count))
 
-                do i = 1, active_level_count
-                    loc = active_level_indices(i)
-                    shifted_eigenvalues(i) = w(loc - nvecmn + 1)
-                    iofset = csf_count*(i - 1)
-                    loc = csf_count*(loc - nvecmn)
-                    call dcopy (csf_count, z(loc + 1:loc+(csf_count)), 1, csf_mixing_coefficients(iofset+1:iofset+(csf_count)), 1)
+                do selected_level_index = 1, active_level_count
+                    source_position = active_level_indices(selected_level_index)
+                    shifted_eigenvalues(selected_level_index) = dense_eigenvalues(source_position - first_requested_root_index + 1)
+                    selected_position = csf_count*(selected_level_index - 1)
+                    source_position = csf_count*(source_position - first_requested_root_index)
+                    call dcopy (csf_count, dense_eigenvectors(source_position + 1:source_position+(csf_count)), 1, &
+                        & csf_mixing_coefficients(selected_position+1:selected_position+(csf_count)), 1)
                 end do
-                call dalloc (w, "W", "diagonalize_hamiltonian_block")
-                call dalloc (z, "Z", "diagonalize_hamiltonian_block")
+                call dalloc (dense_eigenvalues, "W", "diagonalize_hamiltonian_block")
+                call dalloc (dense_eigenvectors, "Z", "diagonalize_hamiltonian_block")
 
             else
 
@@ -196,27 +209,27 @@ contains
 
                 ! Use the largest sparse element count across ranks and estimate the packed dense count per rank.
 
-                nstore_s = nelmnt_a
-                nstore_d = (int(csf_count,int64)+mpi_process_count-1)/mpi_process_count
-                nstore_d = nstore_d*((int(csf_count,int64)+1)/2)
-                if (mpi_rank == 0) write(*,*) "nstore_s=", nstore_s,   &
-                    "nstore_d=", nstore_d, "nincor=", in_memory_matrix_element_limit
-                ldisc = .false.
-                if ( nstore_s > in_memory_matrix_element_limit) then
-                    ldisc =.true.
-                    sparse=.true.
+                sparse_element_count = max_rank_stored_element_count
+                estimated_dense_elements_per_rank = (int(csf_count,int64)+mpi_process_count-1)/mpi_process_count
+                estimated_dense_elements_per_rank = estimated_dense_elements_per_rank*((int(csf_count,int64)+1)/2)
+                if (mpi_rank == 0) write(*,*) "nstore_s=", sparse_element_count, &
+                    "nstore_d=", estimated_dense_elements_per_rank, "nincor=", in_memory_matrix_element_limit
+                use_restart_storage = .false.
+                if ( sparse_element_count > in_memory_matrix_element_limit) then
+                    use_restart_storage =.true.
+                    use_sparse_storage=.true.
                 else
 
-                    if (nstore_s < nstore_d ) then
-                        sparse = .true.
+                    if (sparse_element_count < estimated_dense_elements_per_rank ) then
+                        use_sparse_storage = .true.
                     else
-                        sparse = .false.
+                        use_sparse_storage = .false.
                     end if
                 end if
 
                 call alloc (matrix_diagonal,csf_count,"matrix_diagonal", "diagonalize_hamiltonian_block")
                 call initialize_real_vector (csf_count, 0.0_real64, matrix_diagonal, 1)
-                if (ldisc) then
+                if (use_restart_storage) then
                     if (mpi_rank == 0)  then
                         write (*, *) " matrix stored on disc;"
                         write (summary_output_unit, *) " matrix stored on disc;"
@@ -224,23 +237,24 @@ contains
 
                     ! In disk mode retain the diagonal and stream sparse rows from the restart file.
 
-                    imv = 1
+                    matrix_storage_mode = 1
 
                     print *, mpi_rank, "Reading diagonal, unit imcdf =", restart_matrix_unit
-                    read (restart_matrix_unit) file_csf_count, iccutdum, file_mpi_rank, file_mpi_process_count
+                    read (restart_matrix_unit) file_csf_count, file_first_order_cutoff, file_mpi_rank, file_mpi_process_count
                     if (csf_count/=file_csf_count .or. mpi_rank/=file_mpi_rank .or. file_mpi_process_count/=mpi_process_count) &
                         & stop &
                         "diagonalize_hamiltonian_block:2"
 
-                    do i = mpi_rank + 1, csf_count, mpi_process_count
-                        read (restart_matrix_unit) nelc, elsto, (dummy,ir=2,nelc), diatmp, &
-                            (idummy, ir=1,nelc)
-                        matrix_diagonal(i) = diatmp - hamiltonian_energy_shift
+                    do matrix_row_index = mpi_rank + 1, csf_count, mpi_process_count
+                        read (restart_matrix_unit) stored_entry_count, stored_closed_shell_breit_shift, (unused_real_value, &
+                            & stored_entry_index=2,stored_entry_count), stored_diagonal_value, &
+                            (unused_partner_index, stored_entry_index=1,stored_entry_count)
+                        matrix_diagonal(matrix_row_index) = stored_diagonal_value - hamiltonian_energy_shift
                     end do
                     print *, " finished"
                 else
-                    ldisc = .false.
-                    if (sparse) then
+                    use_restart_storage = .false.
+                    if (use_sparse_storage) then
 
                         ! Read the restart rows into sparse storage.
                         if (mpi_rank == 0) then
@@ -248,7 +262,7 @@ contains
                             write ( *, *) " sparse matrix stored in memory"
                         end if
 
-                        imv = 2
+                        matrix_storage_mode = 2
                         write (output_unit, *) "nelmnt = ", stored_matrix_element_count
                         allocate(hamiltonian_values(stored_matrix_element_count))
                         allocate(matrix_partner_indices(stored_matrix_element_count))
@@ -256,16 +270,17 @@ contains
                         matrix_offset = 0_int64
                         stored_segment_end_offsets = 0_int64
 
-                        read (restart_matrix_unit) file_csf_count, iccutdum, file_mpi_rank, file_mpi_process_count
+                        read (restart_matrix_unit) file_csf_count, file_first_order_cutoff, file_mpi_rank, file_mpi_process_count
                         if (csf_count/=file_csf_count .or. mpi_rank/=file_mpi_rank .or. file_mpi_process_count/=mpi_process_count) &
                             stop "diagonalize_hamiltonian_block:3"
-                        do i = mpi_rank + 1, csf_count, mpi_process_count
-                            read (restart_matrix_unit) nelc, elsto, (hamiltonian_values(ir+matrix_offset),ir=1,nelc), (&
-                                matrix_partner_indices(ir + matrix_offset),ir=1,nelc)
-                            matrix_offset = matrix_offset + nelc
+                        do matrix_row_index = mpi_rank + 1, csf_count, mpi_process_count
+                            read (restart_matrix_unit) stored_entry_count, stored_closed_shell_breit_shift, &
+                                & (hamiltonian_values(stored_entry_index+matrix_offset),stored_entry_index=1,stored_entry_count), (&
+                                matrix_partner_indices(stored_entry_index + matrix_offset),stored_entry_index=1,stored_entry_count)
+                            matrix_offset = matrix_offset + stored_entry_count
                             hamiltonian_values(matrix_offset) = hamiltonian_values(matrix_offset) - hamiltonian_energy_shift
-                            matrix_diagonal(i) = hamiltonian_values(matrix_offset)
-                            stored_segment_end_offsets(i) = matrix_offset
+                            matrix_diagonal(matrix_row_index) = hamiltonian_values(matrix_offset)
+                            stored_segment_end_offsets(matrix_row_index) = matrix_offset
                         end do
                     else
                         ! Read the restart rows into packed dense storage.
@@ -274,34 +289,37 @@ contains
                             write ( *,*) " full matrix stored in in memory"
                         end if
 
-                        imv = 3
+                        matrix_storage_mode = 3
 
                         ! Count the packed lower-triangular entries assigned to this rank.
 
-                        ndense_l = 0
-                        do i = mpi_rank + 1, csf_count, mpi_process_count
-                            ndense_l = ndense_l + i
+                        local_packed_element_count = 0
+                        do matrix_row_index = mpi_rank + 1, csf_count, mpi_process_count
+                            local_packed_element_count = local_packed_element_count + matrix_row_index
                         end do
 
-                        allocate(hamiltonian_values(ndense_l))
+                        allocate(hamiltonian_values(local_packed_element_count))
                         hamiltonian_values = 0.0_real64
                         call alloc (real_workspace, csf_count, "real_workspace", "diagonalize_hamiltonian_block")
                         allocate(matrix_partner_indices(csf_count))
 
-                        read (restart_matrix_unit) file_csf_count, iccutdum, file_mpi_rank, file_mpi_process_count
+                        read (restart_matrix_unit) file_csf_count, file_first_order_cutoff, file_mpi_rank, file_mpi_process_count
                         if (csf_count/=file_csf_count .or. mpi_rank/=file_mpi_rank .or. file_mpi_process_count/=mpi_process_count) &
                             stop "diagonalize_hamiltonian_block:4"
 
                         matrix_offset = 0_int64
-                        do i = mpi_rank + 1, csf_count, mpi_process_count
-                            read (restart_matrix_unit) nelc, elsto, (real_workspace(ir),ir=1,nelc), (matrix_partner_indices(ir),&
-                                ir=1,nelc)
-                            real_workspace(nelc) = real_workspace(nelc) - hamiltonian_energy_shift
-                            matrix_diagonal(i) = real_workspace(nelc)
-                            do ir = 1, nelc
-                                hamiltonian_values(matrix_offset+matrix_partner_indices(ir)) = real_workspace(ir)
+                        do matrix_row_index = mpi_rank + 1, csf_count, mpi_process_count
+                            read (restart_matrix_unit) stored_entry_count, stored_closed_shell_breit_shift, &
+                                & (real_workspace(stored_entry_index),stored_entry_index=1,stored_entry_count), &
+                                & (matrix_partner_indices(stored_entry_index),&
+                                stored_entry_index=1,stored_entry_count)
+                            real_workspace(stored_entry_count) = real_workspace(stored_entry_count) - hamiltonian_energy_shift
+                            matrix_diagonal(matrix_row_index) = real_workspace(stored_entry_count)
+                            do stored_entry_index = 1, stored_entry_count
+                                hamiltonian_values(matrix_offset+matrix_partner_indices(stored_entry_index)) = &
+                                    & real_workspace(stored_entry_index)
                             end do
-                            matrix_offset = matrix_offset + i
+                            matrix_offset = matrix_offset + matrix_row_index
                         end do
                         call dalloc (real_workspace, "real_workspace", "diagonalize_hamiltonian_block")
                         deallocate(matrix_partner_indices)
@@ -331,24 +349,24 @@ contains
                 allocate(shifted_eigenvalues(highest_active_level_index))
                 allocate(csf_mixing_coefficients(int(csf_count,int64)*highest_active_level_index))
 
-                dmungo = 10.0e99_real64
-                call initialize_real_vector (highest_active_level_index, dmungo, shifted_eigenvalues, 1)
+                initial_eigenvalue_placeholder = 10.0e99_real64
+                call initialize_real_vector (highest_active_level_index, initial_eigenvalue_placeholder, shifted_eigenvalues, 1)
 
                 ! Compute the eigenpairs in each block
 
-                nvex = highest_active_level_index
-                if (ldisc) then
-                    expansion_block_size = nvex
+                computed_root_count = highest_active_level_index
+                if (use_restart_storage) then
+                    expansion_block_size = computed_root_count
                 else
                     expansion_block_size = 1
                 end if
-                nend = csf_count*nvex
+                eigenvalue_offset = csf_count*computed_root_count
 
                 lowest_pair_index = 1
-                highest_pair_index = nvex
-                initial_vector_count = nvex
+                highest_pair_index = computed_root_count
+                initial_vector_count = computed_root_count
                 ! Call Davidson eigensolver
-                select case (imv)
+                select case (matrix_storage_mode)
                 case (1)
                     ! Use the restart file for sparse matrix-vector products.
                     if (mpi_rank == 0) print *, " Sparse - Disk, iniestsd"
@@ -425,8 +443,10 @@ contains
 
                 ! Put the eigenpairs in order, overwriting as necessary
 
-                call dcopy (nvex, real_workspace(nend+1:nend+(nvex)), 1, shifted_eigenvalues, 1)
-                call dcopy (csf_count*nvex, real_workspace(1:csf_count*nvex), 1, csf_mixing_coefficients, 1)
+                call dcopy (computed_root_count, real_workspace(eigenvalue_offset+1:eigenvalue_offset+(computed_root_count)), &
+                    & 1, shifted_eigenvalues, 1)
+                call dcopy (csf_count*computed_root_count, real_workspace(1:csf_count*computed_root_count), 1, &
+                    & csf_mixing_coefficients, 1)
                 call dalloc (real_workspace, "real_workspace", "diagonalize_hamiltonian_block")
 
                 ! Rearrange and reallocate storage for the eigenpairs
@@ -434,20 +454,21 @@ contains
 
                 if (active_level_count < highest_active_level_index) then
                     call alloc (integer_workspace, highest_active_level_index, "integer_workspace", "diagonalize_hamiltonian_block")
-                    do i = 1, highest_active_level_index
-                        integer_workspace(i) = i
+                    do selected_level_index = 1, highest_active_level_index
+                        integer_workspace(selected_level_index) = selected_level_index
                     end do
-                    do i = 1, active_level_count
-                        iofset = active_level_indices(i)
-                        loc = integer_workspace(i)
-                        if (iofset == loc) cycle
-                        call dswap (1, shifted_eigenvalues(iofset:(iofset)+((1)-1)), 1, shifted_eigenvalues(i:(i)+((1)-1)), 1)
-                        integer_workspace(i) = integer_workspace(iofset)
-                        integer_workspace(iofset) = loc
-                        iofset = csf_count*(iofset - 1)
-                        loc = csf_count*(i - 1)
-                        call dswap (csf_count, csf_mixing_coefficients(iofset+1:iofset+(csf_count)), 1, &
-                            & csf_mixing_coefficients(loc+1:loc+(csf_count)), 1)
+                    do selected_level_index = 1, active_level_count
+                        selected_position = active_level_indices(selected_level_index)
+                        source_position = integer_workspace(selected_level_index)
+                        if (selected_position == source_position) cycle
+                        call dswap (1, shifted_eigenvalues(selected_position:(selected_position)+((1)-1)), 1, &
+                            & shifted_eigenvalues(selected_level_index:(selected_level_index)+((1)-1)), 1)
+                        integer_workspace(selected_level_index) = integer_workspace(selected_position)
+                        integer_workspace(selected_position) = source_position
+                        selected_position = csf_count*(selected_position - 1)
+                        source_position = csf_count*(selected_level_index - 1)
+                        call dswap (csf_count, csf_mixing_coefficients(selected_position+1:selected_position+(csf_count)), 1, &
+                            & csf_mixing_coefficients(source_position+1:source_position+(csf_count)), 1)
                     end do
                     call dalloc (integer_workspace, "integer_workspace", "diagonalize_hamiltonian_block")
                     shifted_eigenvalues = shifted_eigenvalues(:active_level_count)
@@ -460,28 +481,29 @@ contains
         end if
 
         ! Use the dominant CSF to assign symmetry and fix the sign of each eigenvector.
-        do j = 1, active_level_count
+        do level_index = 1, active_level_count
 
             ! Find the dominant component of each eigenvector
 
-            iofset = (j - 1)*csf_count
+            selected_position = (level_index - 1)*csf_count
 
-            amax = 0.0_real64
-            do i = 1, csf_count
-                wa = abs(csf_mixing_coefficients(i+iofset))
-                if (wa <= amax) cycle
-                amax = wa
-                ia = i
+            dominant_amplitude_magnitude = 0.0_real64
+            do component_csf_index = 1, csf_count
+                amplitude_magnitude = abs(csf_mixing_coefficients(component_csf_index+selected_position))
+                if (amplitude_magnitude <= dominant_amplitude_magnitude) cycle
+                dominant_amplitude_magnitude = amplitude_magnitude
+                dominant_csf_index = component_csf_index
             end do
 
             ! Find the angular momentum and parity of the dominant component
 
-            iatjpo = csf_total_j_code(ia)
-            iaspar = csf_parity_code(ia)
+            block_two_j_plus_one = csf_total_j_code(dominant_csf_index)
+            block_parity_sign = csf_parity_code(dominant_csf_index)
 
 
-            if (csf_mixing_coefficients(ia+iofset) >= 0.0_real64) cycle
-            csf_mixing_coefficients(1+iofset:csf_count+iofset) = -csf_mixing_coefficients(1+iofset:csf_count+iofset)
+            if (csf_mixing_coefficients(dominant_csf_index+selected_position) >= 0.0_real64) cycle
+            csf_mixing_coefficients(1+selected_position:csf_count+selected_position) = &
+                & -csf_mixing_coefficients(1+selected_position:csf_count+selected_position)
         end do
 
         return

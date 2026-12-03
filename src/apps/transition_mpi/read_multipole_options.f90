@@ -20,100 +20,106 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer :: ndkp, istart, i, iend, lenth, io_status, mult
-        logical :: lelec, lmagn, yes
-        character :: record*256, reci
+        integer :: multipole_code_capacity, token_start_column, input_column, token_end_column, rank_digit_count, &
+            & rank_read_status, multipole_rank
+        integer :: multipole_index
+        logical :: is_electric, is_magnetic, restrict_m1_to_different_j
+        logical :: restrict_e2_to_different_j
+        character :: multipole_line*256, scanned_character
+        character :: multipole_type_character
+        character :: multipole_rank_digit
         ! Reserve space for the first requested multipole code.
-        ndkp = 1
-        call alloc (requested_multipole_codes, ndkp, "requested_multipole_codes", "read_multipole_options" )
+        multipole_code_capacity = 1
+        call alloc (requested_multipole_codes, multipole_code_capacity, "requested_multipole_codes", "read_multipole_options" )
         if (mpi_rank == 0) then
 
             do
                 write (output_unit, *) "Enter the list of transition specifications"
                 write (output_unit, *) " e.g.,  E1,M2  or  E1 M2  or  E1;M2 :"
                 do
-                    read (*, "(A)") record
+                    read (*, "(A)") multipole_line
                     requested_multipole_count = 0
                     ! Scan multipole tokens from left to right.
-                    istart = 0
-                    do i = 1, len(record)
-                        reci = record(i:i)
-                        if (reci/=" " .and. reci/="," .and. reci/=";") then
-                            if (istart == 0) istart = i
+                    token_start_column = 0
+                    do input_column = 1, len(multipole_line)
+                        scanned_character = multipole_line(input_column:input_column)
+                        if (scanned_character/=" " .and. scanned_character/="," .and. scanned_character/=";") then
+                            if (token_start_column == 0) token_start_column = input_column
                         else
-                            if (istart /= 0) then
-                                iend = i - 1
-                                reci = record(istart:istart)
-                                if (reci == "E") then
-                                    lelec = .true.
-                                    lmagn = .false.
-                                else if (reci == "M") then
-                                    lelec = .false.
-                                    lmagn = .true.
+                            if (token_start_column /= 0) then
+                                token_end_column = input_column - 1
+                                multipole_type_character = multipole_line(token_start_column:token_start_column)
+                                if (multipole_type_character == "E") then
+                                    is_electric = .true.
+                                    is_magnetic = .false.
+                                else if (multipole_type_character == "M") then
+                                    is_electric = .false.
+                                    is_magnetic = .true.
                                 else
                                     write (output_unit, *) "read_multipole_options: Transitions must be of type"
                                     write (output_unit, *) " E or type M; reenter ..."
                                     exit
                                 end if
-                                lenth = iend - istart
-                                if (lenth /= 1) then
+                                rank_digit_count = token_end_column - token_start_column
+                                if (rank_digit_count /= 1) then
                                     write (output_unit, *) "read_multipole_options: Transition multipolarities"
                                     write (output_unit, *) " must be integers between 1 and 9;"
                                     write (output_unit, *) " reenter ..."
                                     exit
                                 end if
-                                reci = record(iend:iend)
-                                read (reci, "(1I1)", iostat=io_status) mult
-                                if (io_status /= 0) then
+                                multipole_rank_digit = multipole_line(token_end_column:token_end_column)
+                                read (multipole_rank_digit, "(1I1)", iostat=rank_read_status) multipole_rank
+                                if (rank_read_status /= 0) then
                                     write (output_unit, *) "read_multipole_options: Unable to decode multipolarity"
-                                    write (output_unit, *) " "//reci//"; reenter ..."
+                                    write (output_unit, *) " "//multipole_rank_digit//"; reenter ..."
                                     exit
                                 end if
                                 requested_multipole_count = requested_multipole_count + 1
-                                if (requested_multipole_count > ndkp) then
+                                if (requested_multipole_count > multipole_code_capacity) then
                                     call ralloc (requested_multipole_codes, requested_multipole_count, &
                                         "requested_multipole_codes", "read_multipole_options" )
-                                    ndkp = requested_multipole_count
+                                    multipole_code_capacity = requested_multipole_count
                                 end if
-                                if (lelec) then
-                                    requested_multipole_codes(requested_multipole_count) = mult*(-1)**mult
-                                else if (lmagn) then
-                                    requested_multipole_codes(requested_multipole_count) = mult*(-1)**(mult + 1)
+                                if (is_electric) then
+                                    requested_multipole_codes(requested_multipole_count) = multipole_rank*(-1)**multipole_rank
+                                else if (is_magnetic) then
+                                    requested_multipole_codes(requested_multipole_count) = multipole_rank*(-1)**(multipole_rank + 1)
                                 end if
-                                istart = 0
+                                token_start_column = 0
                             end if
                         end if
                     end do
                     ! An invalid token stops the scan and retries the input.
-                    if (i > len(record)) exit
+                    if (input_column > len(multipole_line)) exit
                 end do
                 if (requested_multipole_count /= 0) exit
             end do
         end if !myid=0
         call mpi_bcast(requested_multipole_count,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
         ! Trim the multipole array to the number of accepted requests.
-        if (ndkp /= requested_multipole_count) call ralloc (requested_multipole_codes, requested_multipole_count, &
+        if (multipole_code_capacity /= requested_multipole_count) call ralloc (requested_multipole_codes, &
+            & requested_multipole_count, &
             "requested_multipole_codes", "read_multipole_options")
         call mpi_bcast(requested_multipole_codes(:requested_multipole_count), requested_multipole_count, mpi_integer, &
             0, mpi_comm_world, mpi_error_code)
         ! For M1 and E2, ask whether the two levels must have different J.
         if(mpi_rank == 0) then
-            do i = 1, requested_multipole_count
-                if (requested_multipole_codes(i) == 1) then
+            do multipole_index = 1, requested_multipole_count
+                if (requested_multipole_codes(multipole_index) == 1) then
                     write (*, *)                                         &
                         "M1 transitions only between levels with different J?"
-                    yes = read_yes_no()
-                    if (yes) then
+                    restrict_m1_to_different_j = read_yes_no()
+                    if (restrict_m1_to_different_j) then
                         m1_different_j_only_flag = 1
                     else
                         m1_different_j_only_flag = 0
                     end if
                 end if
-                if (requested_multipole_codes(i) /= 2) cycle
+                if (requested_multipole_codes(multipole_index) /= 2) cycle
                 write (*, *)                                            &
                     "E2 transitions only between levels with different J?"
-                yes = read_yes_no()
-                if (yes) then
+                restrict_e2_to_different_j = read_yes_no()
+                if (restrict_e2_to_different_j) then
                     e2_different_j_only_flag = 1
                 else
                     e2_different_j_only_flag = 0

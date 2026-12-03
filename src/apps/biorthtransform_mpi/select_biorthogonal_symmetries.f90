@@ -16,11 +16,11 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer :: i
-        logical :: yes
+        integer :: selected_symmetry_index
+        logical :: transform_all_symmetries
         write (output_unit, *) " Transformation of all J symmetries?"
-        yes = read_yes_no()
-        if (yes) then
+        transform_all_symmetries = read_yes_no()
+        if (transform_all_symmetries) then
             ntrans = 0
         else
             ntrans = 1
@@ -29,14 +29,14 @@ contains
             if (jqj1 < 0 .or. jqj1 > size(itjqj1)) &
                 call fail_input_io_mpi(0, -1, "Invalid number of selected J symmetries")
             write (output_unit, *) " Give the J symmetries in the form 2*J"
-            read (*, *) (itjqj1(i),i=1,jqj1)
+            read (*, *) (itjqj1(selected_symmetry_index),selected_symmetry_index=1,jqj1)
             itjqj1(:jqj1) = itjqj1(:jqj1) + 1
             write (output_unit, *) " Number of final state J symmetries to be transformed"
             read (*, *) jqj2
             if (jqj2 < 0 .or. jqj2 > size(itjqj2)) &
                 call fail_input_io_mpi(0, -1, "Invalid number of selected J symmetries")
             write (output_unit, *) " Give the J symmetries in the form 2*J"
-            read (*, *) (itjqj2(i),i=1,jqj2)
+            read (*, *) (itjqj2(selected_symmetry_index),selected_symmetry_index=1,jqj2)
             itjqj2(:jqj2) = itjqj2(:jqj2) + 1
         end if
 

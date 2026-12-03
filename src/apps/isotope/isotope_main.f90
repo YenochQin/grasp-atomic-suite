@@ -36,8 +36,9 @@ program isotope_main
     use calculate_isotope_shifts_interface, only: calculate_isotope_shifts
     use prepare_isotope_calculation_interface, only: prepare_isotope_calculation
     implicit none (type, external)
-    logical   :: yes
-    character(state_name_length+1) :: name
+    logical   :: use_default_settings
+    logical :: read_ci_mixing
+    character(state_name_length+1) :: state_name
     integer :: mixing_file_kind, unused_core_subshell_count
     integer(int64) :: start_clock_count
 
@@ -46,20 +47,20 @@ program isotope_main
     matrix_element_screening_cutoff = 1.0e-10_real64
     write (stderr_unit, *)
     write (stderr_unit, *) "Default settings?"
-    yes = read_yes_no ()
+    use_default_settings = read_yes_no ()
     write (stderr_unit, *)
-    if (yes) then
+    if (use_default_settings) then
         nondefault_options_flag = 0
     else
         nondefault_options_flag = 1
     end if
 
-    call read_state_name(name)
+    call read_state_name(state_name)
     print *
 
     write (stderr_unit, *) "Mixing coefficients from a CI calc.?"
-    yes = read_yes_no ()
-    if (yes) then
+    read_ci_mixing = read_yes_no ()
+    if (read_ci_mixing) then
         mixing_file_kind = 0
     else
         mixing_file_kind = 1
@@ -72,20 +73,20 @@ program isotope_main
     ! Initialize physical constants.
     call initialize_physical_constants
     ! Load the configuration state functions from the descriptor pair.
-    call load_angular_csf_basis(name,unused_core_subshell_count)
+    call load_angular_csf_basis(state_name,unused_core_subshell_count)
     ! Prepare the radial grid and load the orbitals.
     call read_nucleus_data(nucleus_data_filename)
-    call prepare_isotope_calculation(name)
+    call prepare_isotope_calculation(state_name)
     ! Read the selected mixing coefficients.
 
-    call read_mixing_blocks(name,mixing_file_kind)
-    call open_summary_file(name,mixing_file_kind)
+    call read_mixing_blocks(state_name,mixing_file_kind)
+    call open_summary_file(state_name,mixing_file_kind)
     ! Record the input settings in the calculation report.
     !
     ! Initialize the log-factorial table for angular algebra.
     call initialize_log_factorial_table
     ! Proceed with the RIS calculation
-    call calculate_isotope_shifts(name)
+    call calculate_isotope_shifts(state_name)
 
     call finish_run_timer (start_clock_count, "isotope_main", log_unit=stderr_unit)
     stop

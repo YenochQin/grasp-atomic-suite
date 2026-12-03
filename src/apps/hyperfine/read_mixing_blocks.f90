@@ -7,7 +7,7 @@ module read_mixing_blocks_interface
     public :: read_mixing_blocks
 contains
 
-    subroutine read_mixing_blocks(state_name, ci_input_mode)
+    subroutine read_mixing_blocks(state_name, mixing_file_kind)
         ! Module dependencies
         use mixing_file_format, only: mixing_file, open_mixing_input, next_mixing_block, &
             read_mixing_levels, assemble_mixing_block
@@ -27,26 +27,26 @@ contains
         implicit none (type, external)
 
         ! Arguments and local declarations
-        integer, intent(in)           :: ci_input_mode
+        integer, intent(in)           :: mixing_file_kind
         character(*), intent(in) :: state_name
         integer :: total_csf_count, total_level_count, block_count, &
                 & preceding_level_count, &
-            preceding_csf_count, preceding_mixing_size, contributing_csf_count, block_index, stored_block_index, &
+            preceding_csf_count, preceding_coefficient_count, contributing_csf_count, block_index, stored_block_index, &
                 & block_csf_count, block_level_count, block_two_j_plus_one, block_parity_sign
         real(real64) :: weighted_energy_shift_sum
-        character :: file_path*256
-        type(mixing_file) :: input_file
-        logical, allocatable :: seen_root(:)
-        integer :: level, root
+        character :: mixing_file_path*256
+        type(mixing_file) :: mixing_input
+        logical, allocatable :: root_seen(:)
+        integer :: flattened_level_index, root_index
 
-        file_path = mixing_input_path(state_name, ci_input_mode == 0)
-        call open_mixing_input(input_file, file_path, loaded_csf_basis_id)
-        if (input_file%electron_count /= electron_count .or. input_file%orbital_count /= orbital_count .or. &
-            input_file%csf_count /= csf_count .or. input_file%block_count /= transition_block_count) &
-            call fail_input_io(0, input_file%unit, "Mixing dimensions do not match the loaded CSF basis")
-        total_csf_count = input_file%csf_count
-        total_level_count = input_file%level_count
-        block_count = input_file%block_count
+        mixing_file_path = mixing_input_path(state_name, mixing_file_kind == 0)
+        call open_mixing_input(mixing_input, mixing_file_path, loaded_csf_basis_id)
+        if (mixing_input%electron_count /= electron_count .or. mixing_input%orbital_count /= orbital_count .or. &
+            mixing_input%csf_count /= csf_count .or. mixing_input%block_count /= transition_block_count) &
+            call fail_input_io(0, mixing_input%unit, "Mixing dimensions do not match the loaded CSF basis")
+        total_csf_count = mixing_input%csf_count
+        total_level_count = mixing_input%level_count
+        block_count = mixing_input%block_count
         write (*, *) "   nelec  = ", electron_count
         write (*, *) "   ncftot = ", total_csf_count
         write (*, *) "   nw     = ", orbital_count
@@ -68,48 +68,48 @@ contains
 
         preceding_level_count = 0
         preceding_csf_count = 0
-        preceding_mixing_size = 0
+        preceding_coefficient_count = 0
         contributing_csf_count = 0
         weighted_energy_shift_sum = 0.0_real64
 
         write (*, *) "  block     ncf     nev    2j+1  parity"
         do block_index = 1, block_count
 
-            call next_mixing_block(input_file, stored_block_index, block_csf_count, block_level_count, &
+            call next_mixing_block(mixing_input, stored_block_index, block_csf_count, block_level_count, &
                 block_two_j_plus_one, block_parity_sign)
             write (*, "(5I8)") stored_block_index, block_csf_count, block_level_count, block_two_j_plus_one, block_parity_sign
             if (block_index /= stored_block_index .or. block_csf_count /= cumulative_csf_counts(block_index)-preceding_csf_count) &
-                call fail_input_io(0, input_file%unit, "Mixing block does not match the CSF partition")
+                call fail_input_io(0, mixing_input%unit, "Mixing block does not match the CSF partition")
             if (block_two_j_plus_one /= csf_total_j_code(preceding_csf_count+1) .or. &
                 block_parity_sign /= csf_parity_code(preceding_csf_count+1)) &
-                call fail_input_io(0, input_file%unit, "Mixing block J or parity does not match the CSF basis")
+                call fail_input_io(0, mixing_input%unit, "Mixing block J or parity does not match the CSF basis")
 
             if (block_level_count > 0) then
 
-                call read_mixing_levels(input_file, &
+                call read_mixing_levels(mixing_input, &
                     active_level_indices(preceding_level_count+1:preceding_level_count+block_level_count), &
                     hamiltonian_energy_shift, shifted_eigenvalues(preceding_level_count+1:preceding_level_count+block_level_count))
                 if (block_level_count > 1) then
-                    allocate(seen_root(block_csf_count), source=.false.)
-                    do level = preceding_level_count+1, preceding_level_count+block_level_count
-                        root = active_level_indices(level)
-                        if (seen_root(root)) call fail_input_io(0, input_file%unit, "Duplicate ASF root in mixing block")
-                        seen_root(root) = .true.
+                    allocate(root_seen(block_csf_count), source=.false.)
+                    do flattened_level_index = preceding_level_count+1, preceding_level_count+block_level_count
+                        root_index = active_level_indices(flattened_level_index)
+                        if (root_seen(root_index)) call fail_input_io(0, mixing_input%unit, "Duplicate ASF root in mixing block")
+                        root_seen(root_index) = .true.
                     end do
-                    deallocate(seen_root)
+                    deallocate(root_seen)
                 end if
-                call assemble_mixing_block(input_file, &
+                call assemble_mixing_block(mixing_input, &
                     shifted_eigenvalues(preceding_level_count+1:preceding_level_count+block_level_count), &
                     level_two_j_plus_one(preceding_level_count+1:preceding_level_count+block_level_count), &
                     level_parity_signs(preceding_level_count+1:preceding_level_count+block_level_count), &
-                    csf_mixing_coefficients(preceding_mixing_size+preceding_csf_count+1:), total_csf_count, &
+                    csf_mixing_coefficients(preceding_coefficient_count+preceding_csf_count+1:), total_csf_count, &
                     block_two_j_plus_one, block_parity_sign, hamiltonian_energy_shift, &
                     weighted_energy_shift_sum, contributing_csf_count)
             end if
 
             preceding_level_count = preceding_level_count + block_level_count
             preceding_csf_count = preceding_csf_count + block_csf_count
-            preceding_mixing_size = preceding_mixing_size + block_level_count*total_csf_count
+            preceding_coefficient_count = preceding_coefficient_count + block_level_count*total_csf_count
 
         end do
 
@@ -123,7 +123,7 @@ contains
         ! Express the level energies relative to the common shift.
         shifted_eigenvalues(:total_level_count) = shifted_eigenvalues(:total_level_count) - hamiltonian_energy_shift
 
-        close(input_file%unit)
+        close(mixing_input%unit)
 
         active_level_count = total_level_count
 

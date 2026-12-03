@@ -19,26 +19,27 @@ contains
         character(*), intent(in) :: state_name
 
         ! Local declarations
-        integer   :: state_name_end, open_status
-        character :: file_path*256, hyperfine_file_path*256, form*11, status*3
-        state_name_end = index(state_name," ")
+        integer   :: state_name_first_blank, open_status
+        character :: diagonal_report_path*256, off_diagonal_report_path*256, report_file_form*11, report_file_status*3
+        state_name_first_blank = index(state_name," ")
         if (mixing_file_kind == 0) then
-            file_path = state_name(1:state_name_end-1)//".cihyperfine"
-            hyperfine_file_path = state_name(1:state_name_end-1)//".cihyperfine.off-diagonal"
+            diagonal_report_path = state_name(1:state_name_first_blank-1)//".cihyperfine"
+            off_diagonal_report_path = state_name(1:state_name_first_blank-1)//".cihyperfine.off-diagonal"
         else
-            file_path = state_name(1:state_name_end-1)//".hyperfine"
-            hyperfine_file_path = state_name(1:state_name_end-1)//".hyperfine.off-diagonal"
+            diagonal_report_path = state_name(1:state_name_first_blank-1)//".hyperfine"
+            off_diagonal_report_path = state_name(1:state_name_first_blank-1)//".hyperfine.off-diagonal"
         end if
-        form = "FORMATTED"
-        status = "NEW"
-        call open_calculation_file (hyperfine_output_unit, file_path, form, status, open_status)
+        report_file_form = "FORMATTED"
+        report_file_status = "NEW"
+        call open_calculation_file (hyperfine_output_unit, diagonal_report_path, report_file_form, report_file_status, open_status)
         if (open_status /= 0) then
-            write (output_unit, *) "Error when opening", file_path
+            write (output_unit, *) "Error when opening", diagonal_report_path
             stop
         end if
-        call open_calculation_file (summary_output_unit, hyperfine_file_path, form, status, open_status)
+        call open_calculation_file (summary_output_unit, off_diagonal_report_path, report_file_form, report_file_status, &
+            & open_status)
         if (open_status /= 0) then
-            write (output_unit, *) "Error when opening", hyperfine_file_path
+            write (output_unit, *) "Error when opening", off_diagonal_report_path
             stop
         end if
         return

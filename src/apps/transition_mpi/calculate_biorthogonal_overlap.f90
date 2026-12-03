@@ -16,13 +16,13 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer :: i, j
-        real(real64) :: result
+        integer :: initial_orbital_index, final_orbital_index
+        real(real64) :: radial_overlap
 
-        do i = 1, initial_orbital_count
-            do j = 1, final_orbital_count
-                if (initial_orbital_kappa(i) /= final_orbital_kappa(j)) cycle
-                call calculate_biorthogonal_radial_overlap(i, j, result)
+        do initial_orbital_index = 1, initial_orbital_count
+            do final_orbital_index = 1, final_orbital_count
+                if (initial_orbital_kappa(initial_orbital_index) /= final_orbital_kappa(final_orbital_index)) cycle
+                call calculate_biorthogonal_radial_overlap(initial_orbital_index, final_orbital_index, radial_overlap)
             end do
         end do
 

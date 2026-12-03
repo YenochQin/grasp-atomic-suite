@@ -9,7 +9,7 @@ contains
 
     ! Use (P_a P_b + Q_a Q_b) / (4 pi r^2) for the orbital-pair density.
     ! Extrapolate to r = 0 using three samples at positive radii.
-    real(real64) function field_shift_radial_integral (first_orbital, second_orbital)
+    real(real64) function field_shift_radial_integral (bra_orbital_index, ket_orbital_index)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use atomic_calculation_state, only: pi
@@ -21,7 +21,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer  :: first_orbital, second_orbital
+        integer  :: bra_orbital_index, ket_orbital_index
 
         ! Local declarations
         integer :: radial_index, sample_index, first_grid_index
@@ -33,10 +33,10 @@ contains
         sample_index = 1
         do radial_index = first_grid_index,first_grid_index+4,2
             sample_radii(sample_index) = radial_grid(radial_index)
-            sample_densities(sample_index) = (radial_large_components(radial_index,first_orbital)* &
+            sample_densities(sample_index) = (radial_large_components(radial_index,bra_orbital_index)* &
                 & radial_large_components(radial_index, &
-                & second_orbital) + radial_small_components(radial_index,first_orbital)* &
-                & radial_small_components(radial_index,second_orbital))/(4.0_real64*pi*radial_grid(radial_index)* &
+                & ket_orbital_index) + radial_small_components(radial_index,bra_orbital_index)* &
+                & radial_small_components(radial_index,ket_orbital_index))/(4.0_real64*pi*radial_grid(radial_index)* &
                     & radial_grid(radial_index))
             sample_index = sample_index + 1
         end do

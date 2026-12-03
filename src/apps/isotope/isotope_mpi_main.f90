@@ -41,34 +41,36 @@ program isotope_mpi_main
     use mpi_utilities, only: start_mpi_application
     use mpi_io_errors, only: abort_input_mpi
     implicit none (type, external)
-    integer :: input_status, mixing_file_kind, unused_core_subshell_count
+    integer :: command_line_status, mixing_file_kind, unused_core_subshell_count
+    integer :: state_name_read_status
     integer(int64) :: start_clock_count
-    logical :: yes, use_args
-    character(state_name_length+1) :: name
+    logical :: use_default_settings, use_command_line_arguments
+    logical :: read_ci_mixing
+    character(state_name_length+1) :: state_name
 
     call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
         "ISOTOPE_MPI", "This is the MPI RIS program", &
         "nucleus.nml, descriptor Parquet/header, name.mix/name.cimix, name.wfn", &
         "name.mcdhf.isotope-shift or name.ci.isotope-shift", .true., banner=isotope_shift_banner)
 
-    name = " "
+    state_name = " "
     mixing_file_kind = 1
     nondefault_options_flag = 0
-    use_args = .false.
+    use_command_line_arguments = .false.
     matrix_element_screening_cutoff = 1.0e-10_real64
 
     if (mpi_rank == 0) then
-        use_args = command_argument_count() > 0
-        if (use_args) then
-            call property_state_arguments("isotope_mpi", name, mixing_file_kind, input_status)
-            if (input_status /= 0) nondefault_options_flag = -input_status
+        use_command_line_arguments = command_argument_count() > 0
+        if (use_command_line_arguments) then
+            call property_state_arguments("isotope_mpi", state_name, mixing_file_kind, command_line_status)
+            if (command_line_status /= 0) nondefault_options_flag = -command_line_status
         end if
-        if (.not.use_args .and. nondefault_options_flag == 0) then
+        if (.not.use_command_line_arguments .and. nondefault_options_flag == 0) then
             write (stderr_unit, *)
             write (stderr_unit, *) "Default settings?"
-            yes = read_yes_no()
+            use_default_settings = read_yes_no()
             write (stderr_unit, *)
-            if (yes) then
+            if (use_default_settings) then
                 nondefault_options_flag = 0
             else
                 nondefault_options_flag = 1
@@ -76,15 +78,15 @@ program isotope_mpi_main
             end if
         end if
 
-        if (nondefault_options_flag == 0 .and. .not.use_args) then
-            call read_state_name(name, status=input_status)
-            if (input_status /= 0) then
-                nondefault_options_flag = -input_status
+        if (nondefault_options_flag == 0 .and. .not.use_command_line_arguments) then
+            call read_state_name(state_name, status=state_name_read_status)
+            if (state_name_read_status /= 0) then
+                nondefault_options_flag = -state_name_read_status
             else
                 write (stderr_unit, *)
                 write (stderr_unit, *) "Mixing coefficients from a CI calc.?"
-                yes = read_yes_no ()
-                if (yes) then
+                read_ci_mixing = read_yes_no ()
+                if (read_ci_mixing) then
                     mixing_file_kind = 0
                 else
                     mixing_file_kind = 1
@@ -100,19 +102,19 @@ program isotope_mpi_main
         if (nondefault_options_flag == -2) stop 2
         stop
     end if
-    call mpi_bcast(name, len(name), mpi_character, 0, mpi_comm_world, mpi_error_code)
+    call mpi_bcast(state_name, len(state_name), mpi_character, 0, mpi_comm_world, mpi_error_code)
     call mpi_bcast(mixing_file_kind, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
 
     call configure_debug_output
     call initialize_machine_constants
     call initialize_physical_constants
-    call load_csf_basis_mpi(name,unused_core_subshell_count)
+    call load_csf_basis_mpi(state_name,unused_core_subshell_count)
     call read_mpi_nucleus_data(nucleus_data_filename)
-    call prepare_isotope_calculation(name)
-    call read_mixing_blocks(name,mixing_file_kind,abort_input_mpi)
-    if (mpi_rank == 0) call open_summary_file(name,mixing_file_kind)
+    call prepare_isotope_calculation(state_name)
+    call read_mixing_blocks(state_name,mixing_file_kind,abort_input_mpi)
+    if (mpi_rank == 0) call open_summary_file(state_name,mixing_file_kind)
     call initialize_log_factorial_table
-    call calculate_isotope_shifts_mpi(name)
+    call calculate_isotope_shifts_mpi(state_name)
 
     call finish_mpi_application(mpi_rank, start_clock_count, "ISOTOPE_MPI")
     stop

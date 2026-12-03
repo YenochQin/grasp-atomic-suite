@@ -38,16 +38,17 @@ contains
         character(len=8) ::  block_labels(*)
 
         ! Local declarations
-        logical :: yes
-        integer :: symmetry_block_index, jblock, ntmp, input_status
+        logical :: scale_transverse_frequencies
+        logical :: revise_speed_of_light
+        integer :: symmetry_block_index, cutoff_block_index, requested_csf_cutoff, input_status
         ! Load the nuclear and isotope parameters for the CI Hamiltonian.
         call read_nucleus_data (nucleus_file_path)
         ! Allow the default speed of light to be overridden for this calculation.
         if (nondefault_options_flag /= 0) then
             write (stderr_unit,*) "Revise the physical speed of light (",vacuum_speed_of_light_au,   &
                 " in a.u.) ?"
-            yes = read_yes_no ()
-            if (yes) then
+            revise_speed_of_light = read_yes_no ()
+            if (revise_speed_of_light) then
                 write (stderr_unit,*) "Enter the revised value:"
                 read *,speed_of_light_au
             else
@@ -84,17 +85,17 @@ contains
 
             write (stderr_unit,*)
             write (stderr_unit,*) "Enter iccut for each block"
-            do jblock = 1, symmetry_block_count
-                write (stderr_unit,*) "Block ", jblock, "   ncf = ",           &
-                    csf_counts_by_block(jblock)                            &
-                    , " id = ", trim(block_labels(jblock))
+            do cutoff_block_index = 1, symmetry_block_count
+                write (stderr_unit,*) "Block ", cutoff_block_index, "   ncf = ", &
+                    csf_counts_by_block(cutoff_block_index) &
+                    , " id = ", trim(block_labels(cutoff_block_index))
                 do
-                    read (stdin_unit,*) ntmp
-                    if (ntmp >= 0 .and. ntmp <= csf_counts_by_block(jblock)) exit
+                    read (stdin_unit,*) requested_csf_cutoff
+                    if (requested_csf_cutoff >= 0 .and. requested_csf_cutoff <= csf_counts_by_block(cutoff_block_index)) exit
                     write (stderr_unit,*) "ICCUT out of range, re-enter:"
                 end do
-                csf_cutoff_by_block(jblock) = ntmp
-                write(calculation_log_unit,*) ntmp,"! ICCUT for block",jblock
+                csf_cutoff_by_block(cutoff_block_index) = requested_csf_cutoff
+                write(calculation_log_unit,*) requested_csf_cutoff,"! ICCUT for block",cutoff_block_index
             end do
         end if
 
@@ -102,8 +103,8 @@ contains
         write (stderr_unit,*) "Include contribution of H (Transverse)?"
         include_transverse_interaction = read_yes_no ()
         write (stderr_unit,*) "Modify all transverse photon frequencies?"
-        yes = read_yes_no ()
-        if (yes) then
+        scale_transverse_frequencies = read_yes_no ()
+        if (scale_transverse_frequencies) then
             write (stderr_unit,*) "Enter the scale factor:"
             read *, transverse_photon_frequency_scale
         else
@@ -138,7 +139,7 @@ contains
         else
             write(calculation_log_unit,"(a)") "n            ! Contribution of H Transverse?"
         end if
-        if (yes) then
+        if (scale_transverse_frequencies) then
             write(calculation_log_unit,"(a)") "y            ! Modify photon frequencies?"
             write(calculation_log_unit,*) transverse_photon_frequency_scale,"! Scale factor"
         else
@@ -199,38 +200,38 @@ contains
         use breit_frequency_scale, only: transverse_photon_frequency_scale
         use rci_restart_records, only: write_rci_restart_identity
 
-        integer :: symmetry_block_index, np10, orbital_index
+        integer :: record_item_index, stored_grid_point_count, orbital_index
 
         call write_rci_restart_identity(restart_matrix_unit)
         ! Write the nuclear parameters and the radial nuclear potential to the restart file.
         write (restart_matrix_unit) nuclear_charge, nuclear_mass_in_electron_masses
-        write (restart_matrix_unit) nuclear_model_parameter_count,(nuclear_model_parameters(symmetry_block_index), &
-            & symmetry_block_index = 1, nuclear_model_parameter_count)
-        write (restart_matrix_unit) radial_point_count, (negative_radius_times_potential(symmetry_block_index), &
-            & symmetry_block_index = 1, radial_point_count), &
+        write (restart_matrix_unit) nuclear_model_parameter_count,(nuclear_model_parameters(record_item_index), &
+            & record_item_index = 1, nuclear_model_parameter_count)
+        write (restart_matrix_unit) radial_point_count, (negative_radius_times_potential(record_item_index), &
+            & record_item_index = 1, radial_point_count), &
             & first_grid_index_beyond_fermi_c
         ! Write the Hamiltonian options and per-block CSF cutoffs.
         write (restart_matrix_unit) speed_of_light_au, use_first_order_csf_perturbation, &
-            (csf_cutoff_by_block(symmetry_block_index), &
-            symmetry_block_index = 1, &
+            (csf_cutoff_by_block(record_item_index), &
+            record_item_index = 1, &
             & symmetry_block_count),            &
             include_transverse_interaction, transverse_photon_frequency_scale, include_vacuum_polarization, &
                 include_normal_mass_shift, include_specific_mass_shift
         ! Write the radial grid and its derivative arrays.
-        np10 = radial_point_count + 10
+        stored_grid_point_count = radial_point_count + 10
         write (restart_matrix_unit) radial_grid_scale, transformed_grid_step, asymptotic_grid_step, &
-            & (radial_grid(symmetry_block_index), symmetry_block_index = 1, np10), &
-            (radial_grid_derivative(symmetry_block_index), symmetry_block_index = 1, np10), &
-            & (radial_derivative_over_radius(symmetry_block_index), symmetry_block_index = 1, np10)
+            & (radial_grid(record_item_index), record_item_index = 1, stored_grid_point_count), &
+            (radial_grid_derivative(record_item_index), record_item_index = 1, stored_grid_point_count), &
+            & (radial_derivative_over_radius(record_item_index), record_item_index = 1, stored_grid_point_count)
         ! Write two records per orbital. Prior records form the seven-record restart header.
         do orbital_index = 1, orbital_count
             write (restart_matrix_unit) orbital_energy_parameters(orbital_index), orbital_origin_exponents(orbital_index), &
                 & orbital_origin_parameters(orbital_index), &
                 & orbital_last_grid_index(orbital_index)
-            write (restart_matrix_unit) (radial_large_components(symmetry_block_index,orbital_index), symmetry_block_index = 1, &
+            write (restart_matrix_unit) (radial_large_components(record_item_index,orbital_index), record_item_index = 1, &
                 & orbital_last_grid_index(orbital_index)), &
-                (radial_small_components(symmetry_block_index,orbital_index) &
-                & , symmetry_block_index = 1, orbital_last_grid_index(orbital_index))
+                (radial_small_components(record_item_index,orbital_index) &
+                & , record_item_index = 1, orbital_last_grid_index(orbital_index))
         end do
     end subroutine write_ci_restart_header
 end module read_ci_options_interface

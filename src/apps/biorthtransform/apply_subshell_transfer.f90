@@ -8,7 +8,7 @@ module apply_subshell_transfer_interface
 contains
 
     ! Sum transfers from subshell i to subshells j with j < i in the same kappa group.
-    subroutine apply_subshell_transfer(input_mixing_coefficients,csf_count,level_count,subshell_index,symmetry_index, &
+    subroutine apply_subshell_transfer(input_mixing_coefficients,csf_count,level_count,subshell_index,kappa_group_index, &
                 & transformation_column,subshell_count, &
         & transformed_mixing_coefficients,global_trace_level)
         ! Module dependencies
@@ -25,7 +25,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: csf_count, level_count, subshell_count, subshell_index, symmetry_index, global_trace_level
+        integer, intent(in) :: csf_count, level_count, subshell_count, subshell_index, kappa_group_index, global_trace_level
         real(real64), intent(in) :: input_mixing_coefficients(csf_count, level_count)
         real(real64), intent(in) :: transformation_column(subshell_count)
         real(real64), intent(out) :: transformed_mixing_coefficients(csf_count, level_count)
@@ -33,8 +33,8 @@ contains
         ! Local declarations
         integer :: local_trace_level, trace_level, coefficient_count, packed_pair_index, first_orbital_index, &
                 & second_orbital_index, target_subshell_position, first_subshell_position, second_subshell_position, &
-                & first_coefficient, &
-            source_subshell, bra_csf_index, ket_csf_index, level_index, coefficient_index
+                & first_coefficient_index, &
+            source_subshell_position, bra_csf_index, ket_csf_index, level_index, coefficient_index
         real(real64) :: angular_coefficient, transfer_weight
         local_trace_level = 00
         trace_level = max(local_trace_level,global_trace_level)
@@ -48,25 +48,25 @@ contains
             first_orbital_index = mcp_packed_orbital_pairs(packed_pair_index)/orbital_index_radix
             second_orbital_index = mod(mcp_packed_orbital_pairs(packed_pair_index),orbital_index_radix)
             ! Use the positions within the kappa group to select transfers.
-            target_subshell_position = active_orbital_positions_by_group(symmetry_index, &
-                active_orbitals_by_group(symmetry_index,subshell_index))
-            first_subshell_position = active_orbital_positions_by_group(symmetry_index,first_orbital_index)
-            second_subshell_position = active_orbital_positions_by_group(symmetry_index,second_orbital_index)
+            target_subshell_position = active_orbital_positions_by_group(kappa_group_index, &
+                active_orbitals_by_group(kappa_group_index,subshell_index))
+            first_subshell_position = active_orbital_positions_by_group(kappa_group_index,first_orbital_index)
+            second_subshell_position = active_orbital_positions_by_group(kappa_group_index,second_orbital_index)
 
             if (target_subshell_position==second_subshell_position.and.first_subshell_position<second_subshell_position) then
                 if (packed_pair_index==1) then
-                    first_coefficient = 1
+                    first_coefficient_index = 1
                 else
-                    first_coefficient = mcp_coefficient_end_offsets(packed_pair_index-1) + 1
+                    first_coefficient_index = mcp_coefficient_end_offsets(packed_pair_index-1) + 1
                 end if
-                coefficient_count = mcp_coefficient_end_offsets(packed_pair_index) - first_coefficient + 1
+                coefficient_count = mcp_coefficient_end_offsets(packed_pair_index) - first_coefficient_index + 1
 
                 do coefficient_index = 1, coefficient_count
-                    angular_coefficient = mcp_coefficient_values(first_coefficient-1+coefficient_index)
-                    source_subshell = first_subshell_position
-                    transfer_weight = transformation_column(source_subshell)*angular_coefficient
-                    bra_csf_index = mcp_bra_csf_indices(first_coefficient-1+coefficient_index)
-                    ket_csf_index = mcp_ket_csf_indices(first_coefficient-1+coefficient_index)
+                    angular_coefficient = mcp_coefficient_values(first_coefficient_index-1+coefficient_index)
+                    source_subshell_position = first_subshell_position
+                    transfer_weight = transformation_column(source_subshell_position)*angular_coefficient
+                    bra_csf_index = mcp_bra_csf_indices(first_coefficient_index-1+coefficient_index)
+                    ket_csf_index = mcp_ket_csf_indices(first_coefficient_index-1+coefficient_index)
                     do level_index =1, level_count
                         transformed_mixing_coefficients(bra_csf_index,level_index) =                                       &
                             &        transformed_mixing_coefficients(bra_csf_index,level_index) + transfer_weight* &
@@ -77,7 +77,7 @@ contains
         end do
         if(trace_level>=100) then
             write(output_unit,*)
-            write(output_unit,*) " Input and output vectors from apply_subshell_transfer I,L",subshell_index,symmetry_index
+            write(output_unit,*) " Input and output vectors from apply_subshell_transfer I,L",subshell_index,kappa_group_index
             call write_matrix(input_mixing_coefficients,csf_count,level_count,csf_count,level_count)
             write(output_unit,*)
             call write_matrix(transformed_mixing_coefficients,csf_count,level_count,csf_count,level_count)

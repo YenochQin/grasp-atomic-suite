@@ -57,8 +57,9 @@ program hyperfine_main
     use calculate_hyperfine_matrix_elements_interface, only: calculate_hyperfine_matrix_elements
     implicit none (type, external)
     integer   :: mixing_file_kind, unused_core_subshell_count
-    logical   :: prompt_answer
-    character(state_name_length+1) :: name
+    logical   :: use_default_settings
+    logical :: read_ci_mixing
+    character(state_name_length+1) :: state_name
     integer(int64) :: start_clock_count
 
     call begin_run_timer (start_clock_count, "HYPERFINE", log_unit=stderr_unit, banner=hyperfine_banner)
@@ -68,19 +69,19 @@ program hyperfine_main
 
     write (stderr_unit, *)
     write (stderr_unit, *) "Default settings?"
-    prompt_answer = read_yes_no()
+    use_default_settings = read_yes_no()
     write (stderr_unit, *)
-    if (prompt_answer) then
+    if (use_default_settings) then
         nondefault_options_flag = 0
     else
         nondefault_options_flag = 1
     end if
 
-    call read_state_name(name)
+    call read_state_name(state_name)
     write (stderr_unit, *)
     write (stderr_unit, *) "Mixing coefficients from a CI calc.?"
-    prompt_answer = read_yes_no()
-    if (prompt_answer) then
+    read_ci_mixing = read_yes_no()
+    if (read_ci_mixing) then
         mixing_file_kind = 0
     else
         mixing_file_kind = 1
@@ -91,14 +92,14 @@ program hyperfine_main
     ! Initialize physical constants.
     call initialize_physical_constants
     ! Open the diagonal and off-diagonal hyperfine reports.
-    call open_summary_file (name, mixing_file_kind)
+    call open_summary_file (state_name, mixing_file_kind)
     ! Load the configuration state functions from the descriptor pair.
-    call load_angular_csf_basis (name, unused_core_subshell_count)
+    call load_angular_csf_basis (state_name, unused_core_subshell_count)
     ! Prepare the radial grid and load the orbitals.
     call read_nucleus_data(nucleus_data_filename)
-    call read_hyperfine_options (name)
+    call read_hyperfine_options (state_name)
     ! Read the selected mixing coefficients.
-    call read_mixing_blocks (name, mixing_file_kind)
+    call read_mixing_blocks (state_name, mixing_file_kind)
     ! Record the input settings in the calculation report.
     call write_input_summary
     ! Initialize the log-factorial table for angular algebra.

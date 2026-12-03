@@ -37,11 +37,13 @@ program rtransition_mpi_main
     implicit none (type, external)
     integer :: ntest
     integer(int64) :: start_clock_count
-    logical :: yes
-    character(state_name_length+1) :: name(2)
+    logical :: use_default_settings
+    logical :: dump_angular_data
+    logical :: read_ci_mixing
+    character(state_name_length+1) :: state_names(2)
     character(len=128) :: startup_directory, permanent_directory, scratch_directory
-    character(len(startup_directory)+1+len(name)) :: fullname(2)
-    type(biorthogonal_pair) :: pair
+    character(len(startup_directory)+1+len(state_names)) :: state_path_prefixes(2)
+    type(biorthogonal_pair) :: state_pair
 
     ! Initialize MPI and set up the I/O and scratch directories.
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
@@ -55,16 +57,16 @@ program rtransition_mpi_main
     if (mpi_rank == 0) then
         write (output_unit, *)
         write (output_unit, *) " Default settings?"
-        yes = read_yes_no()
+        use_default_settings = read_yes_no()
         write (output_unit, *)
-        if (yes) then
+        if (use_default_settings) then
             nondefault_options_flag = 0
             angular_output_dump_flag = 1
         else
             nondefault_options_flag = 1
             write (output_unit, *) " Dump angular data to file?"
-            yes = read_yes_no()
-            if (yes) then
+            dump_angular_data = read_yes_no()
+            if (dump_angular_data) then
                 angular_output_dump_flag = 1
             else
                 angular_output_dump_flag = 0
@@ -72,9 +74,9 @@ program rtransition_mpi_main
         end if
         write (output_unit, *)
         write (output_unit, *) " Input from a CI calculation?"
-        yes = read_yes_no()
+        read_ci_mixing = read_yes_no()
         write (output_unit, *)
-        if (yes) then
+        if (read_ci_mixing) then
             input_mixing_file_kind = 0
         else
             input_mixing_file_kind = 1
@@ -88,43 +90,45 @@ program rtransition_mpi_main
     ! Initialize physical constants.
     call initialize_physical_constants
     ! Obtain the names of the initial and final state files
-    call read_mpi_state_pair(name)
-    fullname(1) = trim(startup_directory) // "/" // trim(name(1))
-    fullname(2) = trim(startup_directory) // "/" // trim(name(2))
+    call read_mpi_state_pair(state_names)
+    state_path_prefixes(1) = trim(startup_directory) // "/" // trim(state_names(1))
+    state_path_prefixes(2) = trim(startup_directory) // "/" // trim(state_names(2))
     ! Load and align the initial and final CSF bases in memory.
     if (mpi_rank == 0) then
-        print*,"FULLNAME1=",fullname(1)
-        print*,"FULLNAME2=",fullname(2)
+        print*,"FULLNAME1=",state_path_prefixes(1)
+        print*,"FULLNAME2=",state_path_prefixes(2)
     end if
 
-    call merge_transition_csf_bases (fullname)
-    pair = files_for_biorthogonal_pair(name, input_mixing_file_kind == 0, startup_directory)
-    if (mpi_rank == 0) call validate_biorthogonal_input(pair, name, transition_csf_basis_ids, abort_input_mpi)
+    call merge_transition_csf_bases (state_path_prefixes)
+    state_pair = files_for_biorthogonal_pair(state_names, input_mixing_file_kind == 0, startup_directory)
+    if (mpi_rank == 0) call validate_biorthogonal_input(state_pair, state_names, transition_csf_basis_ids, abort_input_mpi)
     call mpi_barrier(mpi_comm_world, mpi_error_code)
     ! Read the nuclear parameters from nucleus.nml.
     call read_mpi_nucleus_data(trim(startup_directory)//"/"//nucleus_data_filename)
 
     ! Use the validated state-pair paths for both radial inputs.
-    call read_transition_options (pair%sides)
+    call read_transition_options (state_pair%sides)
     ! Initialize the log-factorial table for angular algebra.
     call initialize_log_factorial_table
     ! Sum the rank-local amplitudes before forming strengths and let rank zero write the CSV.
-    call calculate_oscillator_strengths(name, pair%sides, signed_elements=.false., &
+    call calculate_oscillator_strengths(state_names, state_pair%sides, signed_elements=.false., &
         process_layout=[mpi_process_count, mpi_rank], reduce_amplitudes=sum_transition_amplitudes, &
         report_directory=startup_directory)
 
     call finish_mpi_application (mpi_rank, start_clock_count, "RTRANSITION_MPI")
-    if (mpi_rank == 0) call release_biorthogonal_lock(pair)
+    if (mpi_rank == 0) call release_biorthogonal_lock(state_pair)
 
 contains
-    subroutine sum_transition_amplitudes(primary, babushkin)
+    subroutine sum_transition_amplitudes(primary_amplitude, babushkin_amplitude)
         use, intrinsic :: iso_fortran_env, only: real64
         use mpi_state, only: mpi_allreduce, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_sum
-        real(real64), intent(inout) :: primary, babushkin
-        real(real64) :: local_primary, local_babushkin
-        local_primary = primary
-        local_babushkin = babushkin
-        call mpi_allreduce(local_primary, primary, 1, mpi_double_precision, mpi_sum, mpi_comm_world, mpi_error_code)
-        call mpi_allreduce(local_babushkin, babushkin, 1, mpi_double_precision, mpi_sum, mpi_comm_world, mpi_error_code)
+        real(real64), intent(inout) :: primary_amplitude, babushkin_amplitude
+        real(real64) :: local_primary_amplitude, local_babushkin_amplitude
+        local_primary_amplitude = primary_amplitude
+        local_babushkin_amplitude = babushkin_amplitude
+        call mpi_allreduce(local_primary_amplitude, primary_amplitude, 1, mpi_double_precision, mpi_sum, mpi_comm_world, &
+            & mpi_error_code)
+        call mpi_allreduce(local_babushkin_amplitude, babushkin_amplitude, 1, mpi_double_precision, mpi_sum, mpi_comm_world, &
+            & mpi_error_code)
     end subroutine sum_transition_amplitudes
 end program rtransition_mpi_main

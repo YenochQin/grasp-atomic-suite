@@ -8,7 +8,7 @@ module assemble_ci_matrix_interface
 contains
 
     subroutine assemble_ci_matrix(inverse_nuclear_mass, symmetry_block_index, mpi_rank, mpi_process_count, &
-        & closed_shell_breit_shift, restart_header_status, slf_en)
+        & closed_shell_breit_shift, restart_header_status, csf_self_energies)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit
         use, intrinsic :: iso_fortran_env, only: real64
@@ -41,13 +41,16 @@ contains
         integer, intent(out) :: restart_header_status
         real(real64)  :: inverse_nuclear_mass
         real(real64), intent(out) :: closed_shell_breit_shift
-        real(real64) :: slf_en(*)
+        real(real64) :: csf_self_energies(*)
 
         ! Local declarations
-        integer :: restart_rows_read, io_status, ipos, row_count, i, j, first_unrestored_csf_index
+        integer :: restart_rows_read, io_status, restart_record_count, local_row_count, previous_block_index, &
+            & previous_block_row_count, first_unrestored_csf_index
+        integer :: core_orbital_index
+        integer :: occupation_csf_index
         type(reuse_block) :: cache
-        integer :: mpi_status
-        logical :: local_saved_header, any_saved_header
+        integer :: mpi_return_code
+        logical :: rank_has_saved_header, any_rank_has_saved_header
 
         stored_matrix_element_count = 0
         hamiltonian_energy_shift    = 0.0_real64
@@ -55,48 +58,50 @@ contains
 
         call scan_rci_matrix_block(restart_matrix_unit, symmetry_block_index, csf_count, active_csf_cutoffs(1), &
             mpi_rank, mpi_process_count, io_status, restart_rows_read, closed_shell_breit_shift, abort_input_mpi)
-        ipos = 7 + 2*orbital_count + restart_rows_read
-        if (io_status == 0) ipos = ipos + 1
+        restart_record_count = 7 + 2*orbital_count + restart_rows_read
+        if (io_status == 0) restart_record_count = restart_record_count + 1
 
         ! Count the rows assigned to this rank.
 
-        row_count = (csf_count - mpi_rank - 1 + mpi_process_count)/mpi_process_count
-        if (csf_count < mpi_process_count) row_count = csf_count/(mpi_rank + 1)
+        local_row_count = (csf_count - mpi_rank - 1 + mpi_process_count)/mpi_process_count
+        if (csf_count < mpi_process_count) local_row_count = csf_count/(mpi_rank + 1)
 
         ! Report how many assigned rows were recovered.
 
-        write (stderr_unit, *) restart_rows_read, " (total ", row_count, ") rows read from restart file"
-        if (mpi_rank == 0) write (summary_output_unit, *) restart_rows_read, " (total ", row_count, &
+        write (stderr_unit, *) restart_rows_read, " (total ", local_row_count, ") rows read from restart file"
+        if (mpi_rank == 0) write (summary_output_unit, *) restart_rows_read, " (total ", local_row_count, &
             ") rows read from restart file"
 
         ! Position the restart file at the first unwritten record.
 
-        do i = 1, symmetry_block_index - 1
-            j = (csf_counts_by_block(i) - mpi_rank - 1 + mpi_process_count)/mpi_process_count
-            if (csf_counts_by_block(i) < mpi_process_count) j = csf_counts_by_block(i)/(mpi_rank + 1)
-            ipos = ipos + j + 1
+        do previous_block_index = 1, symmetry_block_index - 1
+            previous_block_row_count = (csf_counts_by_block(previous_block_index) - mpi_rank - 1 + &
+                & mpi_process_count)/mpi_process_count
+            if (csf_counts_by_block(previous_block_index) < mpi_process_count) previous_block_row_count = &
+                & csf_counts_by_block(previous_block_index)/(mpi_rank + 1)
+            restart_record_count = restart_record_count + previous_block_row_count + 1
         end do
-        call position_calculation_file (0, restart_matrix_unit, ipos)
+        call position_calculation_file (0, restart_matrix_unit, restart_record_count)
 
         if (io_status /= 0) write (restart_matrix_unit) csf_count, active_csf_cutoffs(1), mpi_rank, mpi_process_count
 
-        if (include_transverse_interaction .and. restart_rows_read < row_count) then
-            do i = 1, orbital_count
-                do j = 1, csf_count
-                    if (classify_subshell_occupation(i,j) <= 0) exit
+        if (include_transverse_interaction .and. restart_rows_read < local_row_count) then
+            do core_orbital_index = 1, orbital_count
+                do occupation_csf_index = 1, csf_count
+                    if (classify_subshell_occupation(core_orbital_index,occupation_csf_index) <= 0) exit
                 end do
-                breit_core_orbital_occupations(i) = merge(1, 0, j > csf_count)
+                breit_core_orbital_occupations(core_orbital_index) = merge(1, 0, occupation_csf_index > csf_count)
             end do
         end if
         ! All ranks enter package verification, including ranks with complete restart rows.
         call open_reuse_block(symmetry_block_index, csf_count, cache, verify_mpi_block_rows)
-        if (restart_rows_read < row_count) then
+        if (restart_rows_read < local_row_count) then
             first_unrestored_csf_index = restart_rows_read*mpi_process_count + mpi_rank + 1
             ! Assemble the remaining rows of this symmetry block.
             call assemble_hamiltonian_block (mpi_rank, mpi_process_count, symmetry_block_index, closed_shell_breit_shift, &
                 & first_unrestored_csf_index, &
                 & stored_matrix_element_count, inverse_nuclear_mass, &
-                slf_en, cache)
+                csf_self_energies, cache)
         else
             block_stored_element_count = stored_matrix_element_count
             block_assembly_csf_count = csf_count
@@ -105,9 +110,10 @@ contains
         call finish_reuse_block(cache, symmetry_block_index, mpi_rank)
 
         ! Even if only some ranks had saved rows, every rank must take the same reporting branch.
-        local_saved_header = io_status == 0
-        call mpi_allreduce(local_saved_header, any_saved_header, 1, mpi_logical, mpi_lor, mpi_comm_world, mpi_status)
-        restart_header_status = merge(0, io_status, any_saved_header)
+        rank_has_saved_header = io_status == 0
+        call mpi_allreduce(rank_has_saved_header, any_rank_has_saved_header, 1, mpi_logical, mpi_lor, mpi_comm_world, &
+            & mpi_return_code)
+        restart_header_status = merge(0, io_status, any_rank_has_saved_header)
 
         return
     end subroutine assemble_ci_matrix

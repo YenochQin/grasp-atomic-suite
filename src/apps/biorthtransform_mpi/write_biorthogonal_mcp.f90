@@ -7,7 +7,7 @@ module write_biorthogonal_mcp_interface
 contains
 
     ! Compute and store the scalar one-electron angular coefficients for a state's CSF basis.
-    subroutine write_biorthogonal_mcp(name, startup_directory, ik, ntestg, inpci)
+    subroutine write_biorthogonal_mcp(state_name, startup_directory, state_side, global_trace_level, unused_mixing_file_kind)
         ! Module dependencies
         use biorthogonal_subshell_layout, only: kappa_coefficient_units
         use biorthogonal_subshell_layout, only: biorthogonal_angular_unit
@@ -33,137 +33,149 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: ik
-        integer, intent(in) :: ntestg
-        integer  :: inpci
-        character(*), intent(in) :: name
+        integer, intent(in) :: state_side
+        integer, intent(in) :: global_trace_level
+        integer  :: unused_mixing_file_kind
+        character(*), intent(in) :: state_name
         character  :: startup_directory*128
 
         ! Local constants
         integer, parameter :: nvmax = 100
         integer, parameter :: orbital_label_radix_squared = orbital_index_radix*orbital_index_radix
-        real(real64), parameter :: cutoff = 1.0e-10_real64
+        real(real64), parameter :: coefficient_magnitude_cutoff = 1.0e-10_real64
 
         ! Local declarations
         type(angular_cache_key) :: cache_key
-        integer :: llistt(max_biorthogonal_kappa_groups)
+        integer :: coefficient_counts_by_group(max_biorthogonal_kappa_groups)
         character(len=24) :: coefficient_filename
-        integer :: nakinv(max_orbitals)
-        integer :: i, ntestl, ntest, ka, iopar, ncf0, iblk, k, &
-            bra_csf_index, ket_csf_index, ibb, orbital_index, ket_orbital_index, lab, jan, jbn, l
+        integer :: kappa_group_by_orbital(max_orbitals)
+        integer :: reported_block_index, local_trace_level, trace_level, operator_rank, operator_parity_sign, &
+            & first_block_csf_index, symmetry_block_index, scratch_group_index, &
+            bra_csf_index, ket_csf_index, selected_symmetry_index, bra_orbital_index, ket_orbital_index, packed_orbital_pair, &
+                & first_record_csf_index, second_record_csf_index, coefficient_group_index
+        integer :: diagonal_orbital_index
         real(real64) :: shell_coefficients(max_orbitals)
-        logical   :: comp, avail
+        logical   :: include_csf_pair, cache_available
         ! Locals
 
         write (output_unit, *) "NBLOCK,(NCFBLK(i),i=1,NBLOCK)"
-        write (output_unit, *) transition_block_count, (cumulative_csf_counts(i),i=1,transition_block_count)
+        write (output_unit, *) transition_block_count, (cumulative_csf_counts(reported_block_index),reported_block_index=1, &
+            & transition_block_count)
 
-        ntestl = 0
-        ntest = max(ntestg,ntestl)
-        ntest = 0
+        local_trace_level = 0
+        trace_level = max(global_trace_level,local_trace_level)
+        trace_level = 0
         ! Set the rank (zero) and parity (even) for the one-particle
         ! coefficients
-        ka = 0
-        iopar = 1
+        operator_rank = 0
+        operator_parity_sign = 1
         ! Reuse the angular cache when it matches the current calculation.
-        call open_biorthogonal_angular_cache(name, ik, cache_key, avail)
-        write (output_unit, *) "AVAIL=", avail
-        if (avail) return
+        call open_biorthogonal_angular_cache(state_name, state_side, cache_key, cache_available)
+        write (output_unit, *) "AVAIL=", cache_available
+        if (cache_available) return
 
-        if (ik == 1) then
-            nakinv(:max_orbitals) = initial_kappa_group_by_orbital(:max_orbitals)
+        if (state_side == 1) then
+            kappa_group_by_orbital(:max_orbitals) = initial_kappa_group_by_orbital(:max_orbitals)
         else
-            nakinv(:max_orbitals) = final_kappa_group_by_orbital(:max_orbitals)
+            kappa_group_by_orbital(:max_orbitals) = final_kappa_group_by_orbital(:max_orbitals)
         end if
 
-        ncf0 = 1
-        do iblk = 1, transition_block_count
+        first_block_csf_index = 1
+        do symmetry_block_index = 1, transition_block_count
             ! Open a scratch file for the angular records of each kappa.
-            do k = 1, kappa_group_count
-                write(coefficient_filename, "(A,I0)") "fort.", 80 + k
-                open(newunit=kappa_coefficient_units(k), file=coefficient_filename, &
+            do scratch_group_index = 1, kappa_group_count
+                write(coefficient_filename, "(A,I0)") "fort.", 80 + scratch_group_index
+                open(newunit=kappa_coefficient_units(scratch_group_index), file=coefficient_filename, &
                     status="UNKNOWN", form="UNFORMATTED", position="asis")
             end do
             ! Initialize the counters for the total number of T coefficients
-            llistt(:max_biorthogonal_kappa_groups) = 0
-            do bra_csf_index = mpi_rank+ncf0,cumulative_csf_counts(iblk),mpi_process_count
-                if (mod(bra_csf_index,100)==0 .and. ik==1) then
-                    write (*, *) " JA1 =", bra_csf_index, bra_csf_index - ncf0 + 1
-                else if (mod(bra_csf_index,100)==0 .and. ik==2) then
-                    write (*, *) " JA2 =", bra_csf_index, bra_csf_index - ncf0 + 1
+            coefficient_counts_by_group(:max_biorthogonal_kappa_groups) = 0
+            do bra_csf_index = mpi_rank+first_block_csf_index,cumulative_csf_counts(symmetry_block_index),mpi_process_count
+                if (mod(bra_csf_index,100)==0 .and. state_side==1) then
+                    write (*, *) " JA1 =", bra_csf_index, bra_csf_index - first_block_csf_index + 1
+                else if (mod(bra_csf_index,100)==0 .and. state_side==2) then
+                    write (*, *) " JA2 =", bra_csf_index, bra_csf_index - first_block_csf_index + 1
                 end if
-                do ket_csf_index = ncf0, cumulative_csf_counts(iblk)
+                do ket_csf_index = first_block_csf_index, cumulative_csf_counts(symmetry_block_index)
                     if (ntrans == 1) then
-                        comp = .false.
-                        if (ik == 1) then
-                            do ibb = 1, jqj1
-                                if (csf_total_j_code(bra_csf_index) /= itjqj1(ibb)) cycle
-                                comp = .true.
+                        include_csf_pair = .false.
+                        if (state_side == 1) then
+                            do selected_symmetry_index = 1, jqj1
+                                if (csf_total_j_code(bra_csf_index) /= itjqj1(selected_symmetry_index)) cycle
+                                include_csf_pair = .true.
                             end do
                         else
-                            do ibb = 1, jqj2
-                                if (csf_total_j_code(bra_csf_index) /= itjqj2(ibb)) cycle
-                                comp = .true.
+                            do selected_symmetry_index = 1, jqj2
+                                if (csf_total_j_code(bra_csf_index) /= itjqj2(selected_symmetry_index)) cycle
+                                include_csf_pair = .true.
                             end do
                         end if
                     else
-                        comp = .true.
+                        include_csf_pair = .true.
                     end if
 
-                    if (.not.comp) cycle
+                    if (.not.include_csf_pair) cycle
 
-                    call calculate_one_electron_scalar_coefficients(bra_csf_index,ket_csf_index,orbital_index,ket_orbital_index, &
+                    call calculate_one_electron_scalar_coefficients(bra_csf_index,ket_csf_index,bra_orbital_index, &
+                        & ket_orbital_index, &
                         & shell_coefficients)
-                    if (orbital_index == 0) cycle
-                    if (orbital_index == ket_orbital_index) then
-                        do orbital_index = 1, orbital_count
+                    if (bra_orbital_index == 0) cycle
+                    if (bra_orbital_index == ket_orbital_index) then
+                        do diagonal_orbital_index = 1, orbital_count
                             ! Store occupations with magnitude above the cutoff.
-                            if (dabs(shell_coefficients(orbital_index)) <= cutoff) cycle
-                            llistt(nakinv(orbital_index)) = llistt(nakinv(orbital_index)) + 1
-                            lab = orbital_index*orbital_index_radix + orbital_index
-                            write (kappa_coefficient_units(nakinv(orbital_index))) bra_csf_index - ncf0 + 1, ket_csf_index - ncf0 &
-                                & + 1, lab&
-                                , shell_coefficients(orbital_index)
+                            if (dabs(shell_coefficients(diagonal_orbital_index)) <= coefficient_magnitude_cutoff) cycle
+                            coefficient_counts_by_group(kappa_group_by_orbital(diagonal_orbital_index)) = &
+                                & coefficient_counts_by_group(kappa_group_by_orbital(diagonal_orbital_index)) + 1
+                            packed_orbital_pair = diagonal_orbital_index*orbital_index_radix + diagonal_orbital_index
+                            write (kappa_coefficient_units(kappa_group_by_orbital(diagonal_orbital_index))) bra_csf_index - &
+                                & first_block_csf_index + 1, ket_csf_index - first_block_csf_index &
+                                & + 1, packed_orbital_pair&
+                                , shell_coefficients(diagonal_orbital_index)
                         end do
                     else
-                        if (dabs(shell_coefficients(1))>cutoff .and. orbital_kappa(orbital_index)==orbital_kappa( &
+                        if (dabs(shell_coefficients(1))>coefficient_magnitude_cutoff .and. &
+                            & orbital_kappa(bra_orbital_index)==orbital_kappa( &
                             & ket_orbital_index)) then
-                            llistt(nakinv(orbital_index)) = llistt(nakinv(orbital_index)) + 1
+                            coefficient_counts_by_group(kappa_group_by_orbital(bra_orbital_index)) = &
+                                & coefficient_counts_by_group(kappa_group_by_orbital(bra_orbital_index)) + 1
                             if (initial_orbital_order_code==0 .and. final_orbital_order_code==0) then
                                 ! Pack the orbital pair in its normal order.
-                                lab = orbital_index*orbital_index_radix + ket_orbital_index
-                                jan = bra_csf_index - ncf0 + 1
-                                jbn = ket_csf_index - ncf0 + 1
+                                packed_orbital_pair = bra_orbital_index*orbital_index_radix + ket_orbital_index
+                                first_record_csf_index = bra_csf_index - first_block_csf_index + 1
+                                second_record_csf_index = ket_csf_index - first_block_csf_index + 1
                             else if (initial_orbital_order_code==1 .and. final_orbital_order_code==1) then
                                 ! Swap the orbital and CSF indices for reversed ordering.
-                                lab = ket_orbital_index*orbital_index_radix + orbital_index
-                                jan = ket_csf_index - ncf0 + 1
-                                jbn = bra_csf_index - ncf0 + 1
+                                packed_orbital_pair = ket_orbital_index*orbital_index_radix + bra_orbital_index
+                                first_record_csf_index = ket_csf_index - first_block_csf_index + 1
+                                second_record_csf_index = bra_csf_index - first_block_csf_index + 1
                             else
                                 write (*, *) "SOMETHING WRONG"
                                 stop
                             end if
-                            write (kappa_coefficient_units(nakinv(orbital_index))) jan, jbn, lab, shell_coefficients(1)
+                            write (kappa_coefficient_units(kappa_group_by_orbital(bra_orbital_index))) &
+                                & first_record_csf_index, second_record_csf_index, packed_orbital_pair, shell_coefficients(1)
                         end if
                     end if
                 end do
             end do
 
             ! Sort the angular records by orbital pair within each kappa.
-            do l = 1, kappa_group_count
-                if (llistt(l) > 0) then
-                    call sort_biorthogonal_mcp (l, llistt(l), ik, name, kappa_group_count, &
+            do coefficient_group_index = 1, kappa_group_count
+                if (coefficient_counts_by_group(coefficient_group_index) > 0) then
+                    call sort_biorthogonal_mcp (coefficient_group_index, &
+                        & coefficient_counts_by_group(coefficient_group_index), state_side, state_name, kappa_group_count, &
                         process_layout=[mpi_process_count, mpi_rank])
                 else
-                    if (l == 1) write (biorthogonal_angular_unit) csf_count, orbital_count, kappa_group_count
-                    write (biorthogonal_angular_unit) llistt(l), llistt(l)
+                    if (coefficient_group_index == 1) write (biorthogonal_angular_unit) csf_count, orbital_count, kappa_group_count
+                    write (biorthogonal_angular_unit) coefficient_counts_by_group(coefficient_group_index), &
+                        & coefficient_counts_by_group(coefficient_group_index)
                 end if
             end do
             ! Close the angular files
-            do l = 1, kappa_group_count
-                close(kappa_coefficient_units(l), status="DELETE")
+            do coefficient_group_index = 1, kappa_group_count
+                close(kappa_coefficient_units(coefficient_group_index), status="DELETE")
             end do
-            ncf0 = cumulative_csf_counts(iblk) + 1
+            first_block_csf_index = cumulative_csf_counts(symmetry_block_index) + 1
         end do
         call finish_cache_file(biorthogonal_angular_unit, cache_key)
         deallocate(csf_subshell_occupations)

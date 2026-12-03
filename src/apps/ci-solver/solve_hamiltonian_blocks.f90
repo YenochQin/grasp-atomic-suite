@@ -74,7 +74,7 @@ contains
         real(real64) :: inverse_nuclear_mass, closed_shell_breit_shift, energy_hartree, energy_wavenumber, energy_ev, &
             & self_energy_shift
         real(real64), pointer :: csf_self_energies(:), orbital_occupation_weights(:), corrected_level_energies(:)
-        integer(int64) :: nelmnt_a
+        integer(int64) :: max_rank_stored_element_count
         integer :: mpi_rank, mpi_process_count,  block_two_j_plus_one, block_parity_sign
         integer :: previous_block_index, local_csf_record_count, level_index, coefficient_csf_index, orbital_index
         integer :: restart_header_status, selected_level_offset, symmetry_block_index, csf_index, parity_label_index, &
@@ -162,12 +162,14 @@ contains
                 call assemble_ci_matrix (inverse_nuclear_mass, symmetry_block_index, mpi_rank, mpi_process_count, &
                     & closed_shell_breit_shift, restart_header_status,&
                     csf_self_energies)
-                call assemble_ci_matrix_from_restart (restart_header_status, nelmnt_a, closed_shell_breit_shift)
+                call assemble_ci_matrix_from_restart (restart_header_status, max_rank_stored_element_count, &
+                    & closed_shell_breit_shift)
             else
                 call assemble_ci_matrix (inverse_nuclear_mass, symmetry_block_index, mpi_rank, mpi_process_count, &
                     & closed_shell_breit_shift, restart_header_status,   &
                     csf_self_energies)
-                call assemble_ci_matrix_from_restart (restart_header_status, nelmnt_a, closed_shell_breit_shift)
+                call assemble_ci_matrix_from_restart (restart_header_status, max_rank_stored_element_count, &
+                    & closed_shell_breit_shift)
                 ! Manage the prerun mixing coefficients.
                 if (prerun_stage == 1) &
                     allocate(previous_csf_mixing_coefficients(int(csf_count,int64)*active_level_count))

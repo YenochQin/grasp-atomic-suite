@@ -9,7 +9,7 @@ contains
 
     ! Evaluate the angular part of the reduced multipole and Landé-operator matrix elements.
     subroutine hyperfine_one_electron_element(bra_orbital_index, tensor_rank, ket_orbital_index, hyperfine_angular_factor, &
-                & lande_g_angular_factor, lande_g_correction_angular_factor)
+                & magnetic_angular_factor, anomalous_angular_factor)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use orbital_csf_basis, only: orbital_kappa
@@ -21,8 +21,8 @@ contains
         integer, intent(in) :: tensor_rank
         integer, intent(in) :: ket_orbital_index
         real(real64), intent(out) :: hyperfine_angular_factor
-        real(real64), intent(out) :: lande_g_angular_factor
-        real(real64), intent(out) :: lande_g_correction_angular_factor
+        real(real64), intent(out) :: magnetic_angular_factor
+        real(real64), intent(out) :: anomalous_angular_factor
 
         ! Local declarations
         integer      :: bra_kappa, tensor_ket_kappa, bra_orbital_l, tensor_ket_orbital_l
@@ -60,8 +60,8 @@ contains
                 ! These are for the magnetic multipole moments and the two operators of the g_j factor
                 hyperfine_angular_factor = (bra_kappa + orbital_kappa(ket_orbital_index))*relativistic_three_j_value(bra_kappa, &
                 & tensor_rank,tensor_ket_kappa)*phase_times_sqrt_ket_multiplicity
-                lande_g_angular_factor = hyperfine_angular_factor
-                lande_g_correction_angular_factor = -(bra_kappa + orbital_kappa(ket_orbital_index)-1.0_real64)* &
+                magnetic_angular_factor = hyperfine_angular_factor
+                anomalous_angular_factor = -(bra_kappa + orbital_kappa(ket_orbital_index)-1.0_real64)* &
                 & relativistic_three_j_value(bra_kappa,tensor_rank,tensor_ket_kappa)*phase_times_sqrt_ket_multiplicity
             else
                 ! These are for the electric multipole moments
@@ -70,8 +70,8 @@ contains
             end if
         else
             hyperfine_angular_factor = 0.0_real64
-            lande_g_angular_factor = 0.0_real64
-            lande_g_correction_angular_factor = 0.0_real64
+            magnetic_angular_factor = 0.0_real64
+            anomalous_angular_factor = 0.0_real64
         end if
         return
     end subroutine hyperfine_one_electron_element

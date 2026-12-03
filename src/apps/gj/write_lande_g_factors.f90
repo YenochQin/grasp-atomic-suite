@@ -7,7 +7,7 @@ module write_lande_g_factors_interface
     public :: write_lande_g_factors
 contains
 
-    subroutine write_lande_g_factors(state_name, mixing_file_kind, diagonal_lande_g_elements, diagonal_lande_correction_elements)
+    subroutine write_lande_g_factors(state_name, mixing_file_kind, diagonal_magnetic_elements, diagonal_anomalous_elements)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
         use, intrinsic :: iso_fortran_env, only: real64
@@ -23,23 +23,23 @@ contains
         integer :: lande_output_unit
         character(*), intent(in) :: state_name
         integer, intent(in) :: mixing_file_kind
-        real(real64), intent(in) :: diagonal_lande_g_elements(active_level_count), &
-                & diagonal_lande_correction_elements(active_level_count)
-        integer :: level_index, open_status, two_j_plus_one, state_name_end
-        real(real64) :: electronic_j, inverse_j_norm, lande_g, lande_g_correction
-        character :: file_path*256, file_form*11, file_status*3
+        real(real64), intent(in) :: diagonal_magnetic_elements(active_level_count), &
+                & diagonal_anomalous_elements(active_level_count)
+        integer :: level_index, open_status, two_j_plus_one, state_name_first_blank
+        real(real64) :: electronic_j, inverse_angular_momentum_norm, lande_g, lande_g_correction
+        character :: report_path*256, report_file_form*11, report_file_status*3
 
-        state_name_end = index(state_name," ")
+        state_name_first_blank = index(state_name," ")
         if (mixing_file_kind == 0) then
-            file_path = state_name(1:state_name_end-1)//".cigj"
+            report_path = state_name(1:state_name_first_blank-1)//".cigj"
         else
-            file_path = state_name(1:state_name_end-1)//".gj"
+            report_path = state_name(1:state_name_first_blank-1)//".gj"
         end if
-        file_form = "FORMATTED"
-        file_status = "NEW"
-        call open_calculation_file(lande_output_unit, file_path, file_form, file_status, open_status)
+        report_file_form = "FORMATTED"
+        report_file_status = "NEW"
+        call open_calculation_file(lande_output_unit, report_path, report_file_form, report_file_status, open_status)
         if (open_status /= 0) then
-            write (output_unit, *) "Error when opening", file_path
+            write (output_unit, *) "Error when opening", report_path
             stop
         end if
         write (lande_output_unit, '("Nuclear spin                        ",1p,d22.15," au")') nuclear_spin
@@ -52,9 +52,9 @@ contains
             two_j_plus_one = level_two_j_plus_one(level_index)
             if (two_j_plus_one <= 1) cycle
             electronic_j = 0.5_real64*dble(two_j_plus_one - 1)
-            inverse_j_norm = sqrt(1.0_real64/(electronic_j*(electronic_j + 1.0_real64)))
-            lande_g = vacuum_speed_of_light_au*inverse_j_norm*diagonal_lande_g_elements(level_index)
-            lande_g_correction = 0.001160_real64*inverse_j_norm*diagonal_lande_correction_elements(level_index)
+            inverse_angular_momentum_norm = sqrt(1.0_real64/(electronic_j*(electronic_j + 1.0_real64)))
+            lande_g = vacuum_speed_of_light_au*inverse_angular_momentum_norm*diagonal_magnetic_elements(level_index)
+            lande_g_correction = 0.001160_real64*inverse_angular_momentum_norm*diagonal_anomalous_elements(level_index)
             write (lande_output_unit, '(1x,1i3,5x,2a,1p,3d20.10)') active_level_indices(level_index), &
                 & format_j_label(two_j_plus_one), &
                 & parity_labels((level_parity_signs(level_index)+3)/2), lande_g, lande_g_correction, &

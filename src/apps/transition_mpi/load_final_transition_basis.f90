@@ -7,7 +7,7 @@ module load_final_transition_basis_interface
     public :: load_final_transition_basis
 contains
 
-    subroutine load_final_transition_basis(final_core_subshell_count, state_name)
+    subroutine load_final_transition_basis(final_core_subshell_count, state_path_prefix)
         ! Module dependencies
         use csf_descriptor_reader, only: loaded_csf_basis_id
         use transition_basis_blocks, only: transition_csf_basis_ids
@@ -24,13 +24,13 @@ contains
 
         ! Arguments
         integer , intent(out) :: final_core_subshell_count
-        character(*), intent(in) :: state_name
+        character(*), intent(in) :: state_path_prefix
 
         ! Local declarations
-        integer :: io_status, ncorer
+        integer :: io_status, descriptor_core_subshell_count
         !
         ! Load the descriptor pair for this state.
-        call load_csf_basis_mpi(trim(state_name),ncorer)
+        call load_csf_basis_mpi(trim(state_path_prefix),descriptor_core_subshell_count)
         io_status=0
         if (io_status /= 0) error stop "Transition descriptor load failed"
         if (transition_block_count > size(final_cumulative_csf_counts)) error stop "Transition block capacity exceeded"
@@ -38,7 +38,7 @@ contains
         final_cumulative_csf_counts=0
         final_cumulative_csf_counts(:transition_block_count)=cumulative_csf_counts(:transition_block_count)
         ! Keep the closed-core count from the descriptor basis.
-        final_core_subshell_count = ncorer
+        final_core_subshell_count = descriptor_core_subshell_count
         final_electron_count = electron_count
         final_orbital_count = orbital_count
         final_csf_count = csf_count

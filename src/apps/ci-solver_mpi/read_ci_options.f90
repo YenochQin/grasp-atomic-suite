@@ -42,7 +42,8 @@ contains
         character(len=8) ::  block_labels(*)
 
         ! Local declarations
-        logical :: yes
+        logical :: scale_transverse_frequencies
+        logical :: revise_speed_of_light
         integer :: i, input_status
         ! Load the nuclear and isotope parameters for the CI Hamiltonian.
         if (mpi_rank == 0) print *, "Calling read_nucleus_data ..."
@@ -52,8 +53,8 @@ contains
             if (mpi_rank == 0) then
                 write (stderr_unit,*) "Revise the physical speed of light (",vacuum_speed_of_light_au,  &
                     " in a.u.) ?"
-                yes = read_yes_no ()
-                if (yes) then
+                revise_speed_of_light = read_yes_no ()
+                if (revise_speed_of_light) then
                     write (stderr_unit,*) "Enter the revised value:"
                     read *,speed_of_light_au
                 else
@@ -87,8 +88,8 @@ contains
             write (stderr_unit,*) "Include contribution of H (Transverse)?"
             include_transverse_interaction = read_yes_no ()
             write (stderr_unit,*) "Modify all transverse photon frequencies?"
-            yes = read_yes_no ()
-            if (yes) then
+            scale_transverse_frequencies = read_yes_no ()
+            if (scale_transverse_frequencies) then
                 write (stderr_unit,*) "Enter the scale factor:"
                 read *, transverse_photon_frequency_scale
             else
@@ -128,7 +129,7 @@ contains
             else
                 write(calculation_log_unit,"(a)")"n            ! Contribution of H Transverse?"
             end if
-            if (yes) then
+            if (scale_transverse_frequencies) then
                 write(calculation_log_unit,"(a)") "y            ! Modify photon frequencies?"
                 write(calculation_log_unit,*) transverse_photon_frequency_scale,"! Scale factor"
             else
@@ -200,45 +201,53 @@ contains
         use rci_restart_records, only: write_rci_restart_identity
         use mpi_io_errors, only: abort_input_mpi
 
-        integer :: i, np10, orbital_index
-        integer :: random_unit, status
-        integer(int64) :: run_id(2)
+        integer :: record_item_index, stored_grid_point_count, orbital_index
+        integer :: random_source_unit, random_source_io_status
+        integer(int64) :: restart_run_id(2)
 
         ! Stamp every shard from this cold run with the same 128-bit identity.
         if (mpi_rank == 0) then
-            open(newunit=random_unit, file="/dev/urandom", status="old", action="read", &
-                access="stream", form="unformatted", iostat=status)
-            if (status /= 0) call fail_input_io(status, -1, "RCI cannot open /dev/urandom for run identity", abort_input_mpi)
-            read(random_unit, iostat=status) run_id
-            if (status /= 0) call fail_input_io(status, random_unit, "RCI reading run identity", abort_input_mpi)
-            close(random_unit)
-            if (all(run_id == 0_int64)) call fail_input_io(0, -1, "RCI invalid generated run identity", abort_input_mpi)
+            open(newunit=random_source_unit, file="/dev/urandom", status="old", action="read", &
+                access="stream", form="unformatted", iostat=random_source_io_status)
+            if (random_source_io_status /= 0) call fail_input_io(random_source_io_status, -1, &
+                & "RCI cannot open /dev/urandom for run identity", abort_input_mpi)
+            read(random_source_unit, iostat=random_source_io_status) restart_run_id
+            if (random_source_io_status /= 0) call fail_input_io(random_source_io_status, random_source_unit, &
+                & "RCI reading run identity", abort_input_mpi)
+            close(random_source_unit)
+            if (all(restart_run_id == 0_int64)) call fail_input_io(0, -1, "RCI invalid generated run identity", abort_input_mpi)
         end if
-        call mpi_bcast(run_id, size(run_id), mpi_integer8, 0, mpi_comm_world, mpi_error_code)
-        call write_rci_restart_identity(restart_matrix_unit, abort_input_mpi, run_id)
+        call mpi_bcast(restart_run_id, size(restart_run_id), mpi_integer8, 0, mpi_comm_world, mpi_error_code)
+        call write_rci_restart_identity(restart_matrix_unit, abort_input_mpi, restart_run_id)
         ! Write the nuclear parameters and the radial nuclear potential to the restart file.
         write (restart_matrix_unit) nuclear_charge, nuclear_mass_in_electron_masses
-        write (restart_matrix_unit) nuclear_model_parameter_count,(nuclear_model_parameters(i), i = 1, &
+        write (restart_matrix_unit) nuclear_model_parameter_count,(nuclear_model_parameters(record_item_index), &
+            & record_item_index = 1, &
             & nuclear_model_parameter_count)
-        write (restart_matrix_unit) radial_point_count, (negative_radius_times_potential(i), i = 1, radial_point_count), &
+        write (restart_matrix_unit) radial_point_count, (negative_radius_times_potential(record_item_index), &
+            & record_item_index = 1, radial_point_count), &
             & first_grid_index_beyond_fermi_c
         ! Write the Hamiltonian options and per-block CSF cutoffs.
-        write (restart_matrix_unit) speed_of_light_au, use_first_order_csf_perturbation, (csf_cutoff_by_block(i), i = 1, &
+        write (restart_matrix_unit) speed_of_light_au, use_first_order_csf_perturbation, &
+            & (csf_cutoff_by_block(record_item_index), record_item_index = 1, &
             symmetry_block_count),           &
             include_transverse_interaction, transverse_photon_frequency_scale, include_vacuum_polarization, &
                 include_normal_mass_shift, include_specific_mass_shift
         ! Write the radial grid and its derivative arrays.
-        np10 = radial_point_count + 10
-        write (restart_matrix_unit) radial_grid_scale, transformed_grid_step, asymptotic_grid_step, (radial_grid(i), i = 1, np10), &
-            (radial_grid_derivative(i), i = 1, np10), (radial_derivative_over_radius(i), i = 1, np10)
+        stored_grid_point_count = radial_point_count + 10
+        write (restart_matrix_unit) radial_grid_scale, transformed_grid_step, asymptotic_grid_step, &
+            & (radial_grid(record_item_index), record_item_index = 1, stored_grid_point_count), &
+            (radial_grid_derivative(record_item_index), record_item_index = 1, stored_grid_point_count), &
+                & (radial_derivative_over_radius(record_item_index), record_item_index = 1, stored_grid_point_count)
         ! Write two records per orbital. Prior records form the seven-record restart header.
         do orbital_index = 1, orbital_count
             write (restart_matrix_unit) orbital_energy_parameters(orbital_index), orbital_origin_exponents(orbital_index), &
                 & orbital_origin_parameters(orbital_index), &
                 & orbital_last_grid_index(orbital_index)
-            write (restart_matrix_unit) (radial_large_components(i,orbital_index), i = 1, orbital_last_grid_index(orbital_index)), &
-                (radial_small_components(i,orbital_index) &
-                & , i = 1, orbital_last_grid_index(orbital_index))
+            write (restart_matrix_unit) (radial_large_components(record_item_index,orbital_index), record_item_index = 1, &
+                & orbital_last_grid_index(orbital_index)), &
+                (radial_small_components(record_item_index,orbital_index) &
+                & , record_item_index = 1, orbital_last_grid_index(orbital_index))
         end do
     end subroutine write_ci_restart_header
 end module read_ci_options_interface

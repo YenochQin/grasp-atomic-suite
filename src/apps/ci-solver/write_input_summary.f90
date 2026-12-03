@@ -30,26 +30,29 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer   :: lenth, symmetry_block_index, iccut, i, iend, ibeg
-        character :: record*256, clevel*2
+        integer   :: formatted_length, symmetry_block_index, first_order_csf_cutoff, orbital_index, last_written_column, &
+            & next_output_column
+        integer :: selected_level_index
+        character :: summary_line*256, formatted_level_index*2
 
         ! Write a timestamp in the summary header.
         !
         ! Report the electron, orbital, and CSF counts.
         write (summary_output_unit, *)
-        call format_integer_with_context (electron_count, record, lenth, "write_input_summary: electron_count")
-        write (summary_output_unit, *) "There are "//record(1:lenth)//" electrons in the cloud"
-        call format_integer_with_context (csf_count, record, lenth, "write_input_summary: csf_count")
-        write (summary_output_unit, *) " in "//record(1:lenth)//" relativistic CSFs"
-        call format_integer_with_context (orbital_count, record, lenth, "write_input_summary: orbital_count")
-        write (summary_output_unit, *) " based on "//record(1:lenth)//" relativistic subshells."
+        call format_integer_with_context (electron_count, summary_line, formatted_length, "write_input_summary: electron_count")
+        write (summary_output_unit, *) "There are "//summary_line(1:formatted_length)//" electrons in the cloud"
+        call format_integer_with_context (csf_count, summary_line, formatted_length, "write_input_summary: csf_count")
+        write (summary_output_unit, *) " in "//summary_line(1:formatted_length)//" relativistic CSFs"
+        call format_integer_with_context (orbital_count, summary_line, formatted_length, "write_input_summary: orbital_count")
+        write (summary_output_unit, *) " based on "//summary_line(1:formatted_length)//" relativistic subshells."
         ! Report the first-order cutoff when the calculation restricts CSF interactions.
         if (use_first_order_csf_perturbation) then
             write (summary_output_unit, *)
             do symmetry_block_index = 1, symmetry_block_count
-                iccut = csf_cutoff_by_block(symmetry_block_index)
-                call format_integer_with_context (iccut, record, lenth, "write_input_summary: iccut")
-                write (summary_output_unit, *) " CSFs 1--"//record(1:lenth)//" constitute"//&
+                first_order_csf_cutoff = csf_cutoff_by_block(symmetry_block_index)
+                call format_integer_with_context (first_order_csf_cutoff, summary_line, formatted_length, &
+                    & "write_input_summary: iccut")
+                write (summary_output_unit, *) " CSFs 1--"//summary_line(1:formatted_length)//" constitute"//&
                     " the zero-order space;  nb = ", symmetry_block_index, " ncf = ", csf_counts_by_block(symmetry_block_index)
             end do
         end if
@@ -66,9 +69,9 @@ contains
             write (summary_output_unit, *) " Fermi nucleus:"
             write (summary_output_unit, '("  c =",1p,1d19.12," Bohr radii,"/,"  a =",1d19.12," Bohr radii;")') &
                 nuclear_model_parameters(1), nuclear_model_parameters(2)
-            call format_integer_with_context (first_grid_index_beyond_fermi_c, record, lenth, &
+            call format_integer_with_context (first_grid_index_beyond_fermi_c, summary_line, formatted_length, &
                 "write_input_summary: first_grid_index_beyond_fermi")
-            write (summary_output_unit, *) " there are "//record(1:lenth)//&
+            write (summary_output_unit, *) " there are "//summary_line(1:formatted_length)//&
                 " tabulation points in the nucleus."
         else
             write (summary_output_unit, *) " point nucleus."
@@ -114,41 +117,45 @@ contains
         write (summary_output_unit, *)
         write (summary_output_unit, '("Subshell",6x,"e",13x,"p0",5x,"gamma",5x,"P(2)",7x,"Q(2)",4x,"MTP")')
         write (summary_output_unit, *)
-        do i = 1, orbital_count
+        do orbital_index = 1, orbital_count
             write (summary_output_unit, '(1x,i2,a2,1x,1p,d17.10,1p,d11.3,0p,f6.2,1p,2(d11.3),i5)') &
-                orbital_principal_n(i), orbital_symmetry_labels(i), orbital_energy_parameters(i), &
-                & orbital_origin_parameters(i), orbital_origin_exponents(i), radial_large_components(2,i), &
-                & radial_small_components(2,i), &
-                orbital_last_grid_index(i)
+                orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
+                    & orbital_energy_parameters(orbital_index), &
+                & orbital_origin_parameters(orbital_index), orbital_origin_exponents(orbital_index), &
+                    & radial_large_components(2,orbital_index), &
+                & radial_small_components(2,orbital_index), &
+                orbital_last_grid_index(orbital_index)
         end do
         ! Write the list of eigenpair indices
         write (summary_output_unit, *)
         if (active_level_count == 1) then
-            call format_integer_with_context (active_level_indices(1), record, lenth, &
+            call format_integer_with_context (active_level_indices(1), summary_line, formatted_length, &
                 "write_input_summary: active_level_indices(1)")
-            write (summary_output_unit, *) "Level "//record(1:lenth)//" will be computed."
+            write (summary_output_unit, *) "Level "//summary_line(1:formatted_length)//" will be computed."
         else
-            call format_integer_with_context (active_level_count, record, lenth, "write_input_summary: active_level_count")
-            write (summary_output_unit, *) record(1:lenth)//" levels will be computed;"
-            record(1:20) = " their indices are: "
-            iend = 20
-            do i = 1, active_level_count
-                ibeg = iend + 1
-                call format_integer_with_context (active_level_indices(i), clevel, lenth, &
+            call format_integer_with_context (active_level_count, summary_line, formatted_length, &
+                & "write_input_summary: active_level_count")
+            write (summary_output_unit, *) summary_line(1:formatted_length)//" levels will be computed;"
+            summary_line(1:20) = " their indices are: "
+            last_written_column = 20
+            do selected_level_index = 1, active_level_count
+                next_output_column = last_written_column + 1
+                call format_integer_with_context (active_level_indices(selected_level_index), formatted_level_index, &
+                    & formatted_length, &
                     "write_input_summary: active_level_indices(i)")
-                if (i /= active_level_count) then
-                    iend = ibeg + lenth + 1
-                    record(ibeg:iend) = clevel(1:lenth)//", "
+                if (selected_level_index /= active_level_count) then
+                    last_written_column = next_output_column + formatted_length + 1
+                    summary_line(next_output_column:last_written_column) = formatted_level_index(1:formatted_length)//", "
                 else
-                    iend = ibeg + lenth
-                    record(ibeg:iend) = clevel(1:lenth)//"."
+                    last_written_column = next_output_column + formatted_length
+                    summary_line(next_output_column:last_written_column) = formatted_level_index(1:formatted_length)//"."
                 end if
-                if (iend < 120) cycle
-                write (summary_output_unit, *) record(1:iend)
-                record(1:2) = "  "
-                iend = 2
+                if (last_written_column < 120) cycle
+                write (summary_output_unit, *) summary_line(1:last_written_column)
+                summary_line(1:2) = "  "
+                last_written_column = 2
             end do
-            if (iend /= 2) write (summary_output_unit, *) record(1:iend)
+            if (last_written_column /= 2) write (summary_output_unit, *) summary_line(1:last_written_column)
         end if
         return
         return

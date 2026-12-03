@@ -8,7 +8,7 @@ module apply_occupation_factor_interface
 contains
 
     ! Raise the diagonal factor to the subshell occupation of each CSF.
-    subroutine apply_occupation_factor(input_mixing_coefficients, csf_count, level_count, subshell_index, symmetry_index, &
+    subroutine apply_occupation_factor(input_mixing_coefficients, csf_count, level_count, subshell_index, kappa_group_index, &
                 & diagonal_factor, &
         & transformed_mixing_coefficients, global_trace_level)
         ! Module dependencies
@@ -32,7 +32,7 @@ contains
         integer, intent(in) :: csf_count
         integer, intent(in) :: level_count
         integer, intent(in) :: subshell_index
-        integer, intent(in) :: symmetry_index
+        integer, intent(in) :: kappa_group_index
         integer, intent(in) :: global_trace_level
         real(real64), intent(in) :: diagonal_factor
         real(real64), intent(in)    :: input_mixing_coefficients(csf_count, level_count)
@@ -41,8 +41,8 @@ contains
         ! Local declarations
         integer :: coefficient_payload_count
         integer :: local_trace_level, trace_level, coefficient_count, packed_pair_index, first_orbital_index, &
-            second_orbital_index, first_coefficient, coefficient_index, occupation_number, bra_csf_index
-        real(real64) :: ciouttmp(csf_count, level_count)
+            second_orbital_index, first_coefficient_index, coefficient_index, occupation_number, bra_csf_index
+        real(real64) :: local_mixing_coefficients(csf_count, level_count)
         real(real64) :: occupation_factor
 
         coefficient_payload_count = checked_mpi_count(size(input_mixing_coefficients,kind=mpi_count_kind), &
@@ -59,27 +59,27 @@ contains
             do packed_pair_index = 1, mcp_integral_count
                 first_orbital_index = mcp_packed_orbital_pairs(packed_pair_index)/orbital_index_radix
                 second_orbital_index = mod(mcp_packed_orbital_pairs(packed_pair_index),orbital_index_radix)
-                if (active_orbitals_by_group(symmetry_index,subshell_index)/=first_orbital_index .or. &
+                if (active_orbitals_by_group(kappa_group_index,subshell_index)/=first_orbital_index .or. &
                     first_orbital_index/=second_orbital_index) cycle
                 if (packed_pair_index == 1) then
-                    first_coefficient = 1
+                    first_coefficient_index = 1
                 else
-                    first_coefficient = mcp_coefficient_end_offsets(packed_pair_index - 1) + 1
+                    first_coefficient_index = mcp_coefficient_end_offsets(packed_pair_index - 1) + 1
                 end if
-                coefficient_count = mcp_coefficient_end_offsets(packed_pair_index) - first_coefficient + 1
+                coefficient_count = mcp_coefficient_end_offsets(packed_pair_index) - first_coefficient_index + 1
                 exit
             end do
 
             do coefficient_index = 1, coefficient_count
-                occupation_number = mcp_coefficient_values(first_coefficient-1+coefficient_index)
+                occupation_number = mcp_coefficient_values(first_coefficient_index-1+coefficient_index)
                 occupation_factor = diagonal_factor**occupation_number
-                bra_csf_index = mcp_bra_csf_indices(first_coefficient - 1 + coefficient_index)
+                bra_csf_index = mcp_bra_csf_indices(first_coefficient_index - 1 + coefficient_index)
                 transformed_mixing_coefficients(bra_csf_index,:level_count) = occupation_factor* &
                 & input_mixing_coefficients(bra_csf_index,:level_count)
             end do
         end if
-        call copy_vector(transformed_mixing_coefficients, ciouttmp, coefficient_payload_count)
-        call mpi_allreduce(ciouttmp, transformed_mixing_coefficients, coefficient_payload_count,      &
+        call copy_vector(transformed_mixing_coefficients, local_mixing_coefficients, coefficient_payload_count)
+        call mpi_allreduce(local_mixing_coefficients, transformed_mixing_coefficients, coefficient_payload_count, &
             mpi_double_precision, mpi_sum, mpi_comm_world, mpi_error_code)
         ! The diagonal factor is unity for CSFs with zero occupation in this subshell.
         where (transformed_mixing_coefficients(:csf_count,:level_count) == 0.0_real64)
@@ -87,7 +87,7 @@ contains
         end where
         if (trace_level >= 100) then
             write (output_unit, *)
-            write (output_unit, *) " Input and output vectors from TIINI I,L", subshell_index, symmetry_index
+            write (output_unit, *) " Input and output vectors from TIINI I,L", subshell_index, kappa_group_index
             call write_matrix (input_mixing_coefficients, csf_count, level_count, csf_count, level_count)
             write (output_unit, *)
             call write_matrix (transformed_mixing_coefficients, csf_count, level_count, csf_count, level_count)

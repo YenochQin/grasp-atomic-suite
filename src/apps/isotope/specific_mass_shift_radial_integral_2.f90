@@ -7,7 +7,7 @@ module specific_mass_shift_radial_integral_2_interface
     public :: specific_mass_shift_radial_integral_2
 contains
 
-    real(real64) function specific_mass_shift_radial_integral_2 (first_orbital, second_orbital)
+    real(real64) function specific_mass_shift_radial_integral_2 (bra_orbital_index, ket_orbital_index)
         !  Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use radial_grid_state, only: radial_grid, radial_grid_derivative
@@ -24,25 +24,27 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer ,intent(in)  :: first_orbital, second_orbital
+        integer ,intent(in)  :: bra_orbital_index, ket_orbital_index
 
         ! Local declarations
-        integer      :: l
-        real(real64) :: result, apart1, apart2
+        integer      :: radial_index
+        real(real64) :: mixed_component_integral, bra_small_spin_factor, ket_small_spin_factor
         ! Integrate only over the radial grid shared by both orbitals.
-        integration_last_index = min (orbital_last_grid_index(first_orbital),orbital_last_grid_index(second_orbital))
-        call first_spin_angular_factor(2,first_orbital,second_orbital,apart1)
-        call second_spin_angular_factor(2,first_orbital,second_orbital,apart2)
+        integration_last_index = min (orbital_last_grid_index(bra_orbital_index),orbital_last_grid_index(ket_orbital_index))
+        call first_spin_angular_factor(2,bra_orbital_index,ket_orbital_index,bra_small_spin_factor)
+        call second_spin_angular_factor(2,bra_orbital_index,ket_orbital_index,ket_small_spin_factor)
         radial_workspace_a(1) = 0.0_real64
-        do l = 2,integration_last_index
-            radial_workspace_a(l) =  radial_grid_derivative(l)*(apart1*radial_small_components(l, &
-                first_orbital)*radial_large_components(l, &
-                & second_orbital) &
-                -         apart2*radial_large_components(l,first_orbital)*radial_small_components(l,second_orbital))/radial_grid(l)
+        do radial_index = 2,integration_last_index
+            radial_workspace_a(radial_index) = &
+                & radial_grid_derivative(radial_index)*(bra_small_spin_factor*radial_small_components(radial_index, &
+                bra_orbital_index)*radial_large_components(radial_index, &
+                & ket_orbital_index) &
+                -         ket_small_spin_factor*radial_large_components(radial_index, &
+                    & bra_orbital_index)*radial_small_components(radial_index,ket_orbital_index))/radial_grid(radial_index)
         end do
         ! Perform integration
-        call integrate_radial_grid (result)
-        specific_mass_shift_radial_integral_2 = -result*nuclear_charge/speed_of_light_au
+        call integrate_radial_grid (mixed_component_integral)
+        specific_mass_shift_radial_integral_2 = -mixed_component_integral*nuclear_charge/speed_of_light_au
         return
     end function specific_mass_shift_radial_integral_2
 end module specific_mass_shift_radial_integral_2_interface

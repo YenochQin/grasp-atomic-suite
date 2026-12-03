@@ -45,12 +45,12 @@ program rci_main
     integer, parameter :: maximum_input_symmetry_blocks = 50
     integer, parameter :: nblk=50
     integer(int64) :: matrix_generation
-    character(:), allocatable :: matrix_path
+    character(:), allocatable :: restart_file_path
     integer(int64) :: start_clock_count
     integer :: mpi_rank, mpi_process_count, core_subshell_count, integral_count, max_orbital_two_j
-    logical :: yes
+    logical :: use_default_settings
     logical :: is_restart
-    character(state_name_length+1) :: name
+    character(state_name_length+1) :: state_name
     character(len=128) :: nucleus_file_path
     character(len=8) :: block_labels(maximum_input_symmetry_blocks)
 
@@ -68,15 +68,15 @@ program rci_main
 
     ! Read the default settings and restart choices.
     write (stderr_unit, "(A)") "Default settings? "
-    yes = read_yes_no()
-    if (yes) then
+    use_default_settings = read_yes_no()
+    if (use_default_settings) then
         nondefault_options_flag = 0
     else
         nondefault_options_flag = 1
     end if
     ! Read the state name used to resolve the input and output paths.
-    call read_state_name(name)
-    matrix_path = rci_restart_path(name)
+    call read_state_name(state_name)
+    restart_file_path = rci_restart_path(state_name)
     matrix_generation = 0_int64
     if (save_matrix_source) then
         if (mpi_rank == 0) call system_clock(matrix_generation)
@@ -84,9 +84,9 @@ program rci_main
 
     ! Now the name of the state is known, open the log file
 
-    open(newunit=calculation_log_unit, file=trim(name)//ci_solver_log_suffix,status="unknown")
+    open(newunit=calculation_log_unit, file=trim(state_name)//ci_solver_log_suffix,status="unknown")
     write(calculation_log_unit,"(a)") "y            ! Default settings"
-    write(calculation_log_unit,"(a)") trim(name)
+    write(calculation_log_unit,"(a)") trim(state_name)
 
     ! Use the default nuclear input file.
 
@@ -100,15 +100,16 @@ program rci_main
         ! Initialize physical constants.
         call initialize_physical_constants
         ! Open summary file
-        call open_summary_file (name)
+        call open_summary_file (state_name)
 
-        call load_csf_basis_data (descriptor_input_path(name), core_subshell_count, maximum_input_symmetry_blocks, block_labels)
+        call load_csf_basis_data (descriptor_input_path(state_name), core_subshell_count, maximum_input_symmetry_blocks, &
+            & block_labels)
         ! Set up the state-specific restart file; determine if this is a restart.
-        call connect_ci_restart_file (name, nucleus_file_path, orbital_input_path(name), block_labels, is_restart)
+        call connect_ci_restart_file (state_name, nucleus_file_path, orbital_input_path(state_name), block_labels, is_restart)
         ! Validate the requested eigenpairs before writing mixing and restart records.
-        call open_mixing_output (name, block_labels)
+        call open_mixing_output (state_name, block_labels)
         if (.not. is_restart) call write_ci_restart_header()
-        call bind_matrix_run(matrix_path, is_restart)
+        call bind_matrix_run(restart_file_path, is_restart)
         ! Record the input settings in the calculation report.
         write (output_unit, *) "Calling write_input_summary..."
         call write_input_summary
@@ -129,7 +130,8 @@ program rci_main
         write (output_unit, *) "Calling solve_hamiltonian_blocks..."
 
         call solve_hamiltonian_blocks (core_subshell_count, max_orbital_two_j)
-        call seal_matrix_source(matrix_path, trim(name)//ci_mixing_suffix, mpi_rank, mpi_process_count, matrix_generation)
+        call seal_matrix_source(restart_file_path, trim(state_name)//ci_mixing_suffix, mpi_rank, mpi_process_count, &
+            & matrix_generation)
 
         if (prerun_stage /= 1) exit
         prerun_stage = 2

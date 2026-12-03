@@ -8,7 +8,7 @@ module calculate_isotope_shifts_mpi_interface
 contains
 
     ! Reduce the contributions from all CSF columns before rank 0 writes the report.
-    subroutine calculate_isotope_shifts_mpi (name)
+    subroutine calculate_isotope_shifts_mpi (state_name)
         ! Module dependencies
         use calculation_file_units, only: one_body_cache_unit, summary_output_unit, two_body_cache_unit
         use, intrinsic :: iso_fortran_env, only: real64
@@ -73,25 +73,27 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character(*), intent(in) :: name
+        character(*), intent(in) :: state_name
 
         ! Local declarations
-        real(real64), pointer :: field_shift_radial_integral_profiles(:, :, :)
+        real(real64), pointer :: orbital_density_profiles(:, :, :)
         real(real64), pointer   :: level_electron_density_profiles(:, :)
-        real(real64), pointer   :: density_fit_parameters(:, :)
-        real(real64), pointer     :: effective_electron_density(:)
-        real(real64), pointer     :: density_fit_residual(:)
+        real(real64), pointer   :: field_shift_factors_by_level(:, :)
+        real(real64), pointer     :: contact_density_at_origin(:)
+        real(real64), pointer     :: density_fit_residual_per_mille(:)
         real(real64) :: vinti_integrals(max_orbitals, max_orbitals), recoil_corrected_vinti_integrals(max_orbitals, max_orbitals)
         real(real64) :: contact_density_integrals(max_orbitals, max_orbitals), total_nms_integrals(max_orbitals, &
             & max_orbitals), radius_integrals(max_orbitals, max_orbitals), &
             radius_squared_integrals(max_orbitals, max_orbitals), inverse_radius_integrals(max_orbitals, max_orbitals), &
             inverse_radius_squared_integrals(max_orbitals, max_orbitals), &
             leading_nms_integrals(max_orbitals, max_orbitals)
-        real(real64) :: reduced_rank1_angular_element, specific_mass_shift_hz_u, normal_mass_shift_hz_u
-        logical :: avail_tb, avail_ob, yes2, saveyes, serial_save
-        integer :: i, orbital_index, one_body_cache_mode, two_body_cache_mode, &
-            & nuclear_density_grid_point_count, yes2_mpi
-        integer :: avail_ob_mpi, avail_tb_mpi, serial_save_mpi, cache_status
+        real(real64) :: reduced_rank1_angular_element, leading_sms_hz_u, leading_nms_hz_u
+        logical :: two_body_cache_available, one_body_cache_available, compute_higher_order_field_shift, save_angular_cache, &
+            & write_cache_on_root
+        integer :: level_index, table_ket_orbital_index, one_body_cache_mode, two_body_cache_mode, &
+            & nuclear_density_grid_point_count, higher_order_field_shift_flag
+        integer :: table_bra_orbital_index
+        integer :: one_body_cache_available_flag, two_body_cache_available_flag, write_cache_on_root_flag, cache_status
         if (mpi_rank == 0) then
             write(*,*) "-------------------------------"
             write(*,*) "calculate_isotope_shifts_mpi: Execution Begins ..."
@@ -100,32 +102,33 @@ contains
 
         one_body_cache_mode = 0
         two_body_cache_mode = 0
-        yes2_mpi = 0
-        avail_ob_mpi = 0
-        avail_tb_mpi = 0
-        serial_save_mpi = 0
+        higher_order_field_shift_flag = 0
+        one_body_cache_available_flag = 0
+        two_body_cache_available_flag = 0
+        write_cache_on_root_flag = 0
 
         if (mpi_rank == 0) then
             write(*,*) " Compute higher order field shift electronic factors?"
-            yes2 = read_yes_no ()
-            if (yes2) then
-                yes2_mpi = 1
+            compute_higher_order_field_shift = read_yes_no ()
+            if (compute_higher_order_field_shift) then
+                higher_order_field_shift_flag = 1
             else
-                yes2_mpi = 0
+                higher_order_field_shift_flag = 0
             end if
         end if
-        call mpi_bcast(yes2_mpi, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-        yes2 = yes2_mpi == 1
+        call mpi_bcast(higher_order_field_shift_flag, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+        compute_higher_order_field_shift = higher_order_field_shift_flag == 1
 
         nuclear_density_grid_point_count = 0
-        if (yes2) nuclear_density_grid_point_count = density_fit_point_count(radial_grid(:radial_point_count), &
+        if (compute_higher_order_field_shift) nuclear_density_grid_point_count = &
+            & density_fit_point_count(radial_grid(:radial_point_count), &
             nuclear_model_parameter_count, nuclear_model_parameters)
         allocate( level_electron_density_profiles(active_level_count,nuclear_density_grid_point_count), &
-            & field_shift_radial_integral_profiles(max_orbitals,max_orbitals,nuclear_density_grid_point_count) )
-        field_shift_radial_integral_profiles(:,:,:) = 0.0_real64
+            & orbital_density_profiles(max_orbitals,max_orbitals,nuclear_density_grid_point_count) )
+        orbital_density_profiles(:,:,:) = 0.0_real64
         level_electron_density_profiles(:,:) = 0.0_real64
-        allocate( density_fit_parameters(6,active_level_count),effective_electron_density(active_level_count), &
-            density_fit_residual(active_level_count) )
+        allocate( field_shift_factors_by_level(6,active_level_count),contact_density_at_origin(active_level_count), &
+            density_fit_residual_per_mille(active_level_count) )
 
         call alloc (leading_sms_by_level, active_level_count,"leading_sms_by_level", "calculate_isotope_shifts_mpi")
         call alloc (total_sms_by_level, active_level_count,"total_sms_by_level", "calculate_isotope_shifts_mpi")
@@ -138,132 +141,142 @@ contains
             "calculate_isotope_shifts_mpi")
         call alloc (leading_nms_by_level, active_level_count,"leading_nms_by_level","calculate_isotope_shifts_mpi")
 
-        do i = 1,active_level_count
-            leading_sms_by_level(i)  = 0.0_real64
-            total_sms_by_level(i)  = 0.0_real64
-            contact_density_by_level(i) = 0.0_real64
-            total_nms_by_level(i) = 0.0_real64
-            radius_by_level(i) = 0.0_real64
-            radius_squared_by_level(i) = 0.0_real64
-            inverse_radius_by_level(i) = 0.0_real64
-            inverse_radius_squared_by_level(i) = 0.0_real64
-            leading_nms_by_level(i) = 0.0_real64
+        do level_index = 1,active_level_count
+            leading_sms_by_level(level_index)  = 0.0_real64
+            total_sms_by_level(level_index)  = 0.0_real64
+            contact_density_by_level(level_index) = 0.0_real64
+            total_nms_by_level(level_index) = 0.0_real64
+            radius_by_level(level_index) = 0.0_real64
+            radius_squared_by_level(level_index) = 0.0_real64
+            inverse_radius_by_level(level_index) = 0.0_real64
+            inverse_radius_squared_by_level(level_index) = 0.0_real64
+            leading_nms_by_level(level_index) = 0.0_real64
         end do
 
-        do i = 1,orbital_count
-            do orbital_index = 1,orbital_count
-                if (orbital_kappa(i)==orbital_kappa(orbital_index)) then
-                    contact_density_integrals(i,orbital_index) = field_shift_radial_integral(i,orbital_index)
-                    if(yes2) then
-                        call field_shift_radial_integral_vector(i,orbital_index,field_shift_radial_integral_profiles, &
+        do table_bra_orbital_index = 1,orbital_count
+            do table_ket_orbital_index = 1,orbital_count
+                if (orbital_kappa(table_bra_orbital_index)==orbital_kappa(table_ket_orbital_index)) then
+                    contact_density_integrals(table_bra_orbital_index,table_ket_orbital_index) = &
+                        & field_shift_radial_integral(table_bra_orbital_index,table_ket_orbital_index)
+                    if(compute_higher_order_field_shift) then
+                        call field_shift_radial_integral_vector(table_bra_orbital_index,table_ket_orbital_index, &
+                            & orbital_density_profiles, &
                             & nuclear_density_grid_point_count)
                     end if
-                    call normal_mass_shift_radial_integral(i,orbital_index,total_nms_integrals(i,orbital_index), &
-                        & leading_nms_integrals(i,orbital_index))
-                    radius_integrals(i,orbital_index) = integrate_weighted_radial_overlap(i,orbital_index,1)
-                    radius_squared_integrals(i,orbital_index) = integrate_weighted_radial_overlap(i,orbital_index,2)
-                    inverse_radius_integrals(i,orbital_index) = integrate_weighted_radial_overlap(i,orbital_index,-1)
-                    inverse_radius_squared_integrals(i,orbital_index) = integrate_weighted_radial_overlap(i,orbital_index,-2)
+                    call normal_mass_shift_radial_integral(table_bra_orbital_index,table_ket_orbital_index, &
+                        & total_nms_integrals(table_bra_orbital_index,table_ket_orbital_index), &
+                        & leading_nms_integrals(table_bra_orbital_index,table_ket_orbital_index))
+                    radius_integrals(table_bra_orbital_index,table_ket_orbital_index) = &
+                        & integrate_weighted_radial_overlap(table_bra_orbital_index,table_ket_orbital_index,1)
+                    radius_squared_integrals(table_bra_orbital_index,table_ket_orbital_index) = &
+                        & integrate_weighted_radial_overlap(table_bra_orbital_index,table_ket_orbital_index,2)
+                    inverse_radius_integrals(table_bra_orbital_index,table_ket_orbital_index) = &
+                        & integrate_weighted_radial_overlap(table_bra_orbital_index,table_ket_orbital_index,-1)
+                    inverse_radius_squared_integrals(table_bra_orbital_index,table_ket_orbital_index) = &
+                        & integrate_weighted_radial_overlap(table_bra_orbital_index,table_ket_orbital_index,-2)
                 else
-                    contact_density_integrals(i,orbital_index) = 0.0_real64
-                    field_shift_radial_integral_profiles(i,orbital_index,:) = 0.0_real64
-                    total_nms_integrals(i,orbital_index) = 0.0_real64
-                    radius_integrals(i,orbital_index) = 0.0_real64
-                    radius_squared_integrals(i,orbital_index) = 0.0_real64
-                    inverse_radius_integrals(i,orbital_index) = 0.0_real64
-                    inverse_radius_squared_integrals(i,orbital_index) = 0.0_real64
-                    leading_nms_integrals(i,orbital_index) = 0.0_real64
+                    contact_density_integrals(table_bra_orbital_index,table_ket_orbital_index) = 0.0_real64
+                    orbital_density_profiles(table_bra_orbital_index,table_ket_orbital_index,:) = 0.0_real64
+                    total_nms_integrals(table_bra_orbital_index,table_ket_orbital_index) = 0.0_real64
+                    radius_integrals(table_bra_orbital_index,table_ket_orbital_index) = 0.0_real64
+                    radius_squared_integrals(table_bra_orbital_index,table_ket_orbital_index) = 0.0_real64
+                    inverse_radius_integrals(table_bra_orbital_index,table_ket_orbital_index) = 0.0_real64
+                    inverse_radius_squared_integrals(table_bra_orbital_index,table_ket_orbital_index) = 0.0_real64
+                    leading_nms_integrals(table_bra_orbital_index,table_ket_orbital_index) = 0.0_real64
                 end if
             end do
         end do
 
-        do i = 1,orbital_count
-            do orbital_index = 1,orbital_count
-                if (i/=orbital_index) then
-                    reduced_rank1_angular_element = reduced_angular_element(orbital_kappa(i),1,orbital_kappa(orbital_index))
+        do table_bra_orbital_index = 1,orbital_count
+            do table_ket_orbital_index = 1,orbital_count
+                if (table_bra_orbital_index/=table_ket_orbital_index) then
+                    reduced_rank1_angular_element = reduced_angular_element(orbital_kappa(table_bra_orbital_index),1, &
+                        & orbital_kappa(table_ket_orbital_index))
                     if (dabs(reduced_rank1_angular_element) > matrix_element_screening_cutoff) then
-                        vinti_integrals  (i,orbital_index) = vinti_radial_integral(i,orbital_index)
-                        recoil_corrected_vinti_integrals(i,orbital_index) = vinti_integrals(i, &
-                            & orbital_index)                                  &
-                            + specific_mass_shift_radial_integral_2(i,orbital_index)/ &
+                        vinti_integrals  (table_bra_orbital_index,table_ket_orbital_index) = &
+                            & vinti_radial_integral(table_bra_orbital_index,table_ket_orbital_index)
+                        recoil_corrected_vinti_integrals(table_bra_orbital_index,table_ket_orbital_index) = &
+                            & vinti_integrals(table_bra_orbital_index, &
+                            & table_ket_orbital_index) &
+                            + specific_mass_shift_radial_integral_2(table_bra_orbital_index,table_ket_orbital_index)/ &
                                 & reduced_rank1_angular_element                                &
-                            + specific_mass_shift_radial_integral_3(i,orbital_index)
+                            + specific_mass_shift_radial_integral_3(table_bra_orbital_index,table_ket_orbital_index)
                     else
-                        vinti_integrals (i,orbital_index) = 0.0_real64
-                        recoil_corrected_vinti_integrals(i,orbital_index) = 0.0_real64
+                        vinti_integrals (table_bra_orbital_index,table_ket_orbital_index) = 0.0_real64
+                        recoil_corrected_vinti_integrals(table_bra_orbital_index,table_ket_orbital_index) = 0.0_real64
                     end if
                 else
-                    vinti_integrals (i,orbital_index) = 0.0_real64
-                    recoil_corrected_vinti_integrals(i,orbital_index) = 0.0_real64
+                    vinti_integrals (table_bra_orbital_index,table_ket_orbital_index) = 0.0_real64
+                    recoil_corrected_vinti_integrals(table_bra_orbital_index,table_ket_orbital_index) = 0.0_real64
                 end if
             end do
         end do
 
         if (mpi_rank == 0) then
-            call open_isotope_shift_angular_cache(name,avail_ob,1,cache_status,one_body_cache_unit)
+            call open_isotope_shift_angular_cache(state_name,one_body_cache_available,1,cache_status,one_body_cache_unit)
             if (cache_status /= 0) call fail_input_io_mpi(cache_status,one_body_cache_unit, &
-                & "isotope: one-body angular cache "//trim(name))
-            if (avail_ob) then
+                & "isotope: one-body angular cache "//trim(state_name))
+            if (one_body_cache_available) then
                 close(one_body_cache_unit,iostat=cache_status)
                 if (cache_status /= 0) call fail_input_io_mpi(cache_status, one_body_cache_unit, &
                     "isotope: close one-body angular cache")
             end if
-            call open_isotope_shift_angular_cache(name,avail_tb,2,cache_status,two_body_cache_unit)
+            call open_isotope_shift_angular_cache(state_name,two_body_cache_available,2,cache_status,two_body_cache_unit)
             if (cache_status /= 0) call fail_input_io_mpi(cache_status,two_body_cache_unit, &
-                & "isotope: two-body angular cache "//trim(name))
-            if (avail_tb) then
+                & "isotope: two-body angular cache "//trim(state_name))
+            if (two_body_cache_available) then
                 close(two_body_cache_unit,iostat=cache_status)
                 if (cache_status /= 0) call fail_input_io_mpi(cache_status, two_body_cache_unit, &
                     "isotope: close two-body angular cache")
             end if
-            avail_ob_mpi = merge(1, 0, avail_ob)
-            avail_tb_mpi = merge(1, 0, avail_tb)
-            if ((.not. avail_ob) .and. (.not. avail_tb)) then
+            one_body_cache_available_flag = merge(1, 0, one_body_cache_available)
+            two_body_cache_available_flag = merge(1, 0, two_body_cache_available)
+            if ((.not. one_body_cache_available) .and. (.not. two_body_cache_available)) then
                 print *," Save ang. coefficients of one- and two-body op.?"
-                saveyes = read_yes_no ()
+                save_angular_cache = read_yes_no ()
                 print *
-                if(saveyes) then
+                if(save_angular_cache) then
                     one_body_cache_mode = 1
                     two_body_cache_mode = 1
                 end if
-            else if (.not. avail_ob) then
+            else if (.not. one_body_cache_available) then
                 print *," Save ang. coefficients of one-body op. ?"
-                saveyes = read_yes_no ()
+                save_angular_cache = read_yes_no ()
                 print *
-                if(saveyes) one_body_cache_mode = 1
-            else if (.not. avail_tb) then
+                if(save_angular_cache) one_body_cache_mode = 1
+            else if (.not. two_body_cache_available) then
                 print *," Save ang. coefficients of two-body op. ?"
-                saveyes = read_yes_no ()
+                save_angular_cache = read_yes_no ()
                 print *
-                if(saveyes) two_body_cache_mode = 1
+                if(save_angular_cache) two_body_cache_mode = 1
             end if
         end if
-        call mpi_bcast(avail_ob_mpi, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-        call mpi_bcast(avail_tb_mpi, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+        call mpi_bcast(one_body_cache_available_flag, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+        call mpi_bcast(two_body_cache_available_flag, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
         call mpi_bcast(one_body_cache_mode, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
         call mpi_bcast(two_body_cache_mode, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-        avail_ob = avail_ob_mpi == 1
-        avail_tb = avail_tb_mpi == 1
+        one_body_cache_available = one_body_cache_available_flag == 1
+        two_body_cache_available = two_body_cache_available_flag == 1
         if (mpi_rank == 0) then
             ! Saving angular coefficients still has to stay on the root
             ! process because the serial file format is shared.
-            serial_save = ((.not. avail_ob .and. one_body_cache_mode == 1) .or.      &
-                (.not. avail_tb .and. two_body_cache_mode == 1))
-            serial_save_mpi = merge(1, 0, serial_save)
+            write_cache_on_root = ((.not. one_body_cache_available .and. one_body_cache_mode == 1) .or. &
+                (.not. two_body_cache_available .and. two_body_cache_mode == 1))
+            write_cache_on_root_flag = merge(1, 0, write_cache_on_root)
         end if
-        call mpi_bcast(serial_save_mpi, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-        serial_save = serial_save_mpi == 1
+        call mpi_bcast(write_cache_on_root_flag, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+        write_cache_on_root = write_cache_on_root_flag == 1
 
-        if (serial_save) then
+        if (write_cache_on_root) then
             call mpi_barrier(mpi_comm_world, mpi_error_code)
             if (mpi_rank == 0) then
-                if (avail_ob) then
-                    open(newunit=one_body_cache_unit, file=isotope_shift_cache_path(name, 1), &
+                if (one_body_cache_available) then
+                    open(newunit=one_body_cache_unit, file=isotope_shift_cache_path(state_name, 1), &
                         status="OLD", form="UNFORMATTED")
-                    if (yes2) then
+                    if (compute_higher_order_field_shift) then
                         call read_seltzer_field_shift_factors(contact_density_integrals,total_nms_integrals, &
                             & radius_integrals,radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals, &
-                            leading_nms_integrals,field_shift_radial_integral_profiles,level_electron_density_profiles, &
+                            leading_nms_integrals,orbital_density_profiles,level_electron_density_profiles, &
                                 & nuclear_density_grid_point_count)
                     else
                         call read_field_shift_factors(contact_density_integrals,total_nms_integrals,radius_integrals, &
@@ -273,14 +286,14 @@ contains
                     close(one_body_cache_unit)
                 else
                     if (one_body_cache_mode == 1) then
-                        open(newunit=one_body_cache_unit, file=isotope_shift_cache_path(name, 1), &
+                        open(newunit=one_body_cache_unit, file=isotope_shift_cache_path(state_name, 1), &
                             status="REPLACE", form="UNFORMATTED")
                     end if
-                    if (yes2) then
+                    if (compute_higher_order_field_shift) then
                         call calculate_seltzer_field_shift_factors(one_body_cache_mode,contact_density_integrals, &
                             & total_nms_integrals,radius_integrals,radius_squared_integrals,inverse_radius_integrals, &
                             & inverse_radius_squared_integrals, &
-                            leading_nms_integrals,field_shift_radial_integral_profiles,level_electron_density_profiles, &
+                            leading_nms_integrals,orbital_density_profiles,level_electron_density_profiles, &
                                 & nuclear_density_grid_point_count)
                     else
                         call calculate_field_shift_factors(one_body_cache_mode,contact_density_integrals, &
@@ -289,14 +302,14 @@ contains
                     end if
                 end if
 
-                if (avail_tb) then
-                    open(newunit=two_body_cache_unit, file=isotope_shift_cache_path(name, 2), &
+                if (two_body_cache_available) then
+                    open(newunit=two_body_cache_unit, file=isotope_shift_cache_path(state_name, 2), &
                         status="OLD", form="UNFORMATTED")
                     call read_specific_mass_shift(vinti_integrals,recoil_corrected_vinti_integrals)
                     close(two_body_cache_unit)
                 else
                     if (two_body_cache_mode == 1) then
-                        open(newunit=two_body_cache_unit, file=isotope_shift_cache_path(name, 2), &
+                        open(newunit=two_body_cache_unit, file=isotope_shift_cache_path(state_name, 2), &
                             status="REPLACE", form="UNFORMATTED")
                     end if
                     call calculate_specific_mass_shift(two_body_cache_mode,vinti_integrals,recoil_corrected_vinti_integrals)
@@ -304,13 +317,13 @@ contains
             end if
             call mpi_barrier(mpi_comm_world, mpi_error_code)
         else
-            if (avail_ob) then
-                open(newunit=one_body_cache_unit, file=isotope_shift_cache_path(name, 1), &
+            if (one_body_cache_available) then
+                open(newunit=one_body_cache_unit, file=isotope_shift_cache_path(state_name, 1), &
                     status="OLD", form="UNFORMATTED")
-                if (yes2) then
+                if (compute_higher_order_field_shift) then
                     call read_seltzer_field_shift_factors_mpi(contact_density_integrals,total_nms_integrals, &
                         & radius_integrals,radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals, &
-                        leading_nms_integrals,field_shift_radial_integral_profiles,level_electron_density_profiles, &
+                        leading_nms_integrals,orbital_density_profiles,level_electron_density_profiles, &
                             & nuclear_density_grid_point_count)
                 else
                     call read_field_shift_factors_mpi(contact_density_integrals,total_nms_integrals,radius_integrals, &
@@ -318,11 +331,11 @@ contains
                 end if
                 close(one_body_cache_unit)
             else
-                if(yes2) then
+                if(compute_higher_order_field_shift) then
                     call calculate_seltzer_field_shift_factors_mpi(one_body_cache_mode,contact_density_integrals, &
                         & total_nms_integrals,radius_integrals,radius_squared_integrals,inverse_radius_integrals, &
                         & inverse_radius_squared_integrals, &
-                        leading_nms_integrals,field_shift_radial_integral_profiles,level_electron_density_profiles, &
+                        leading_nms_integrals,orbital_density_profiles,level_electron_density_profiles, &
                             & nuclear_density_grid_point_count)
                 else
                     call calculate_field_shift_factors_mpi(one_body_cache_mode,contact_density_integrals, &
@@ -331,8 +344,8 @@ contains
                 end if
             end if
 
-            if (avail_tb) then
-                open(newunit=two_body_cache_unit, file=isotope_shift_cache_path(name, 2), &
+            if (two_body_cache_available) then
+                open(newunit=two_body_cache_unit, file=isotope_shift_cache_path(state_name, 2), &
                     status="OLD", form="UNFORMATTED")
                 call read_specific_mass_shift_mpi(vinti_integrals,recoil_corrected_vinti_integrals)
                 close(two_body_cache_unit)
@@ -351,7 +364,8 @@ contains
             call reduce_mpi_real_sum_to_root(inverse_radius_by_level(:), active_level_count)
             call reduce_mpi_real_sum_to_root(inverse_radius_squared_by_level(:), active_level_count)
             call reduce_mpi_real_sum_to_root(leading_nms_by_level(:), active_level_count)
-            if (yes2) call reduce_mpi_real_sum_to_root(level_electron_density_profiles(:,:), active_level_count* &
+            if (compute_higher_order_field_shift) call reduce_mpi_real_sum_to_root(level_electron_density_profiles(:,:), &
+                & active_level_count* &
                 nuclear_density_grid_point_count)
         end if
 
@@ -360,82 +374,91 @@ contains
             write(summary_output_unit,*)
             write(summary_output_unit,*)
             write (summary_output_unit,'(" Level  J Parity  Energy")')
-            do i = 1, active_level_count
-                write (summary_output_unit,'(1x,i3,5x,2a,3x,d20.10,"  (a.u.)")') active_level_indices(i), &
-                    format_j_label(level_two_j_plus_one(i)), &
-                    & parity_labels((level_parity_signs(i)+3)/2), &
-                    hamiltonian_energy_shift+shifted_eigenvalues(i)
+            do level_index = 1, active_level_count
+                write (summary_output_unit,'(1x,i3,5x,2a,3x,d20.10,"  (a.u.)")') active_level_indices(level_index), &
+                    format_j_label(level_two_j_plus_one(level_index)), &
+                    & parity_labels((level_parity_signs(level_index)+3)/2), &
+                    hamiltonian_energy_shift+shifted_eigenvalues(level_index)
             end do
             write (summary_output_unit,'(//" Level  J Parity  Normal mass shift parameter")')
-            do i = 1,active_level_count
+            do level_index = 1,active_level_count
                 write(summary_output_unit,'(/,29x,"<K^1>",13x,"<K^2+K^3>",9x,"<K^1+K^2+K^3>")')
-                write (summary_output_unit,'(1x,i3,5x,2a,3x,3d20.10,"  (a.u.)")') active_level_indices(i), &
-                    format_j_label(level_two_j_plus_one(i)), &
-                    & parity_labels((level_parity_signs(i)+3)/2), &
-                    leading_nms_by_level(i),(total_nms_by_level(i)-leading_nms_by_level(i)),total_nms_by_level(i)
-                normal_mass_shift_hz_u=leading_nms_by_level(i)*electron_mass_u*hartree_to_wavenumber_cm*speed_of_light_cm_per_s
-                write (summary_output_unit,'(20x,3d20.10,2x,"(GHz u)")') normal_mass_shift_hz_u*(1.0e-9_real64), &
-                    (total_nms_by_level(i)-leading_nms_by_level(i))*electron_mass_u*hartree_to_wavenumber_cm* &
+                write (summary_output_unit,'(1x,i3,5x,2a,3x,3d20.10,"  (a.u.)")') active_level_indices(level_index), &
+                    format_j_label(level_two_j_plus_one(level_index)), &
+                    & parity_labels((level_parity_signs(level_index)+3)/2), &
+                    leading_nms_by_level(level_index),(total_nms_by_level(level_index)-leading_nms_by_level(level_index)), &
+                        & total_nms_by_level(level_index)
+                leading_nms_hz_u=leading_nms_by_level(level_index)*electron_mass_u*hartree_to_wavenumber_cm*speed_of_light_cm_per_s
+                write (summary_output_unit,'(20x,3d20.10,2x,"(GHz u)")') leading_nms_hz_u*(1.0e-9_real64), &
+                    (total_nms_by_level(level_index)-leading_nms_by_level(level_index))*electron_mass_u*hartree_to_wavenumber_cm* &
                         & speed_of_light_cm_per_s*(1.0e-9_real64), &
-                    total_nms_by_level(i)*electron_mass_u*hartree_to_wavenumber_cm*speed_of_light_cm_per_s*(1.0e-9_real64)
+                    total_nms_by_level(level_index)*electron_mass_u*hartree_to_wavenumber_cm*speed_of_light_cm_per_s*(1.0e-9_real64)
             end do
 
             write (summary_output_unit,'(//" Level  J Parity  Specific mass shift parameter")')
-            do i = 1,active_level_count
+            do level_index = 1,active_level_count
                 write(summary_output_unit,'(/,29x,"<K^1>",13x,"<K^2+K^3>",9x,"<K^1+K^2+K^3>")')
-                write (summary_output_unit,'(1x,i3,5x,2a,3x,3d20.10,"  (a.u.)")') active_level_indices(i), &
-                    format_j_label(level_two_j_plus_one(i)), &
-                    & parity_labels((level_parity_signs(i)+3)/2), &
-                    leading_sms_by_level(i),total_sms_by_level(i)-leading_sms_by_level(i),total_sms_by_level(i)
-                specific_mass_shift_hz_u=leading_sms_by_level(i)*electron_mass_u*hartree_to_wavenumber_cm*speed_of_light_cm_per_s
-                if (dabs(specific_mass_shift_hz_u) <= (10**8)) then
-                    write (summary_output_unit,'(20x,3d20.10,2x,"(MHz u)")') specific_mass_shift_hz_u*(1.0e-6_real64), &
-                        (total_sms_by_level(i)-leading_sms_by_level(i))*electron_mass_u*hartree_to_wavenumber_cm* &
+                write (summary_output_unit,'(1x,i3,5x,2a,3x,3d20.10,"  (a.u.)")') active_level_indices(level_index), &
+                    format_j_label(level_two_j_plus_one(level_index)), &
+                    & parity_labels((level_parity_signs(level_index)+3)/2), &
+                    leading_sms_by_level(level_index),total_sms_by_level(level_index)-leading_sms_by_level(level_index), &
+                        & total_sms_by_level(level_index)
+                leading_sms_hz_u=leading_sms_by_level(level_index)*electron_mass_u*hartree_to_wavenumber_cm*speed_of_light_cm_per_s
+                if (dabs(leading_sms_hz_u) <= (10**8)) then
+                    write (summary_output_unit,'(20x,3d20.10,2x,"(MHz u)")') leading_sms_hz_u*(1.0e-6_real64), &
+                        (total_sms_by_level(level_index)-leading_sms_by_level(level_index))*electron_mass_u* &
+                            & hartree_to_wavenumber_cm* &
                             & speed_of_light_cm_per_s*(1.0e-6_real64), &
-                        total_sms_by_level(i)*electron_mass_u*hartree_to_wavenumber_cm*speed_of_light_cm_per_s*(1.0e-6_real64)
+                        total_sms_by_level(level_index)*electron_mass_u*hartree_to_wavenumber_cm*speed_of_light_cm_per_s*( &
+                            & 1.0e-6_real64)
                 else
-                    write (summary_output_unit,'(20x,3d20.10,2x,"(GHz u)")') specific_mass_shift_hz_u*(1.0e-9_real64), &
-                        (total_sms_by_level(i)-leading_sms_by_level(i))*electron_mass_u*hartree_to_wavenumber_cm* &
+                    write (summary_output_unit,'(20x,3d20.10,2x,"(GHz u)")') leading_sms_hz_u*(1.0e-9_real64), &
+                        (total_sms_by_level(level_index)-leading_sms_by_level(level_index))*electron_mass_u* &
+                            & hartree_to_wavenumber_cm* &
                             & speed_of_light_cm_per_s*(1.0e-9_real64), &
-                        total_sms_by_level(i)*electron_mass_u*hartree_to_wavenumber_cm*speed_of_light_cm_per_s*(1.0e-9_real64)
+                        total_sms_by_level(level_index)*electron_mass_u*hartree_to_wavenumber_cm*speed_of_light_cm_per_s*( &
+                            & 1.0e-9_real64)
                 end if
             end do
-            if(yes2) then
+            if(compute_higher_order_field_shift) then
                 write (summary_output_unit,'(//" Level  J Parity  Electron density in atomic units"//24x,"Dens. (a.u.)")')
-                do i = 1,active_level_count
-                    call fit_electron_density(radial_grid,level_electron_density_profiles(i,:),nuclear_charge, &
-                        & nuclear_model_parameters,nuclear_density_grid_point_count,density_fit_parameters(:,i), &
-                        & effective_electron_density(i), &
-                        & density_fit_residual(i))
-                    write (summary_output_unit,'(1x,i3,5x,2a,3x,d20.10)') active_level_indices(i), &
-                        format_j_label(level_two_j_plus_one(i)), &
-                        parity_labels((level_parity_signs(i)+3)/2),effective_electron_density(i)
+                do level_index = 1,active_level_count
+                    call fit_electron_density(radial_grid,level_electron_density_profiles(level_index,:),nuclear_charge, &
+                        & nuclear_model_parameters,nuclear_density_grid_point_count,field_shift_factors_by_level(:,level_index), &
+                        & contact_density_at_origin(level_index), &
+                        & density_fit_residual_per_mille(level_index))
+                    write (summary_output_unit,'(1x,i3,5x,2a,3x,d20.10)') active_level_indices(level_index), &
+                        format_j_label(level_two_j_plus_one(level_index)), &
+                        parity_labels((level_parity_signs(level_index)+3)/2),contact_density_at_origin(level_index)
                 end do
                 write (summary_output_unit, &
                     & '(//" Level  J Parity  Field shift electronic factors and average point discrepancy in fit"//&
                     &24x,"F0 (GHz/fm^2)",6x," F2 (GHz/fm^4)",6x," F4 (GHz/fm^6)",6x," F6 (GHz/fm^8)",6x,&
                     &" Disc. (per mille)")')
-                do i = 1,active_level_count
-                    write (summary_output_unit,'(1x,i3,5x,2a,3x,4d20.10,f10.4)') active_level_indices(i), &
-                        format_j_label(level_two_j_plus_one(i)), &
-                        parity_labels((level_parity_signs(i)+3)/2),density_fit_parameters(1,i),density_fit_parameters(2,i), &
-                        density_fit_parameters(3,i),density_fit_parameters(4,i),density_fit_residual(i)
+                do level_index = 1,active_level_count
+                    write (summary_output_unit,'(1x,i3,5x,2a,3x,4d20.10,f10.4)') active_level_indices(level_index), &
+                        format_j_label(level_two_j_plus_one(level_index)), &
+                        parity_labels((level_parity_signs(level_index)+3)/2),field_shift_factors_by_level(1,level_index), &
+                            & field_shift_factors_by_level(2,level_index), &
+                        field_shift_factors_by_level(3,level_index),field_shift_factors_by_level(4,level_index), &
+                            & density_fit_residual_per_mille(level_index)
                 end do
                 write (summary_output_unit,'(//&
                     &" Level  J Parity  Field shift electronic factors (corrected for varying density inside nucleus)"//&
                     &24x,"F0VED0 (GHz/fm^2)   F0VED1 (GHz/fm^4)")')
-                do i = 1,active_level_count
-                    write (summary_output_unit,'(1x,i3,5x,2a,3x,2d20.10)') active_level_indices(i), &
-                        format_j_label(level_two_j_plus_one(i)), &
-                        parity_labels((level_parity_signs(i)+3)/2),density_fit_parameters(5,i),density_fit_parameters(6,i)
+                do level_index = 1,active_level_count
+                    write (summary_output_unit,'(1x,i3,5x,2a,3x,2d20.10)') active_level_indices(level_index), &
+                        format_j_label(level_two_j_plus_one(level_index)), &
+                        parity_labels((level_parity_signs(level_index)+3)/2),field_shift_factors_by_level(5,level_index), &
+                            & field_shift_factors_by_level(6,level_index)
                 end do
                 write(summary_output_unit,*)
             else
                 write (summary_output_unit,'(//" Electron density in atomic units"//" Level  J Parity",8x,"DENS (a.u.)"/)')
-                do i = 1,active_level_count
-                    write (summary_output_unit,'(1x,i3,5x,2a,3x,d20.10)') active_level_indices(i), &
-                        format_j_label(level_two_j_plus_one(i)), &
-                        parity_labels((level_parity_signs(i)+3)/2),contact_density_by_level(i)
+                do level_index = 1,active_level_count
+                    write (summary_output_unit,'(1x,i3,5x,2a,3x,d20.10)') active_level_indices(level_index), &
+                        format_j_label(level_two_j_plus_one(level_index)), &
+                        parity_labels((level_parity_signs(level_index)+3)/2),contact_density_by_level(level_index)
                 end do
             end if
         end if

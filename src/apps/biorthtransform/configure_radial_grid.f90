@@ -20,7 +20,8 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        logical   :: yes
+        logical   :: revise_speed_of_light
+        logical :: revise_radial_grid
 
         if (nuclear_model_parameter_count == 0) then
             radial_grid_scale = exp((-65.0_real64/16.0_real64))/nuclear_charge
@@ -40,8 +41,8 @@ contains
             write (output_unit, *) " HP = ", asymptotic_grid_step, ";"
             write (output_unit, *) " N = ", radial_point_count, ";"
             write (output_unit, *) " revise these values?"
-            yes = read_yes_no()
-            if (yes) then
+            revise_radial_grid = read_yes_no()
+            if (revise_radial_grid) then
                 write (output_unit, *) "Enter RNT:"
                 read (input_unit, *) radial_grid_scale
                 write (output_unit, *) "Enter H:"
@@ -59,8 +60,8 @@ contains
             write (output_unit, *) "The physical speed of light in"
             write (output_unit, *) " atomic units is", vacuum_speed_of_light_au, ";"
             write (output_unit, *) " revise this value?"
-            yes = read_yes_no()
-            if (yes) then
+            revise_speed_of_light = read_yes_no()
+            if (revise_speed_of_light) then
                 write (output_unit, *) "Enter the revised value:"
                 read (input_unit, *) speed_of_light_au
             else

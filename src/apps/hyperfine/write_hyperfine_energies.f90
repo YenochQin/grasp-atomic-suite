@@ -28,25 +28,25 @@ contains
         real(real64), intent(in) :: shifted_eigenvalues(level_count)
 
         ! Local declarations
-        integer      :: level_index, level_label, parity_label_index
-        real(real64) :: energy_hartree, energy_wavenumber, energy_ev
+        integer      :: level_index, reported_root_index, parity_label_index
+        real(real64) :: reported_energy_hartree, reported_wavenumber_cm, reported_energy_ev
         ! Always print the eigenenergies
         write (summary_output_unit, '(/,"Eigenenergies:")')
         write (summary_output_unit, '(/,"Level  J Parity",7x,"Hartrees",14x,"Kaysers",16x,"eV"/)')
         write (hyperfine_output_unit, '(/,"Eigenenergies:")')
         write (hyperfine_output_unit, '(/,"Level  J Parity",7x,"Hartrees",14x,"Kaysers",16x,"eV"/)')
         do level_index = 1, level_count
-            level_label = level_indices(level_index)
-            energy_hartree = shifted_eigenvalues(level_index) + hamiltonian_energy_shift
-            energy_wavenumber = energy_hartree*hartree_to_wavenumber_cm
-            energy_ev = energy_hartree*hartree_to_ev
+            reported_root_index = level_indices(level_index)
+            reported_energy_hartree = shifted_eigenvalues(level_index) + hamiltonian_energy_shift
+            reported_wavenumber_cm = reported_energy_hartree*hartree_to_wavenumber_cm
+            reported_energy_ev = reported_energy_hartree*hartree_to_ev
             parity_label_index = (level_parity_signs(level_index)+3)/2
-            write (summary_output_unit, '(1i3,2x,2a,1p,3d22.14)') level_label, &
-                & format_j_label(level_two_j_plus_one(level_index)), parity_labels(parity_label_index), energy_hartree, &
-                & energy_wavenumber, energy_ev
-            write (hyperfine_output_unit, '(1i3,2x,2a,1p,3d22.14)') level_label, &
-                & format_j_label(level_two_j_plus_one(level_index)), parity_labels(parity_label_index), energy_hartree, &
-                & energy_wavenumber, energy_ev
+            write (summary_output_unit, '(1i3,2x,2a,1p,3d22.14)') reported_root_index, &
+                & format_j_label(level_two_j_plus_one(level_index)), parity_labels(parity_label_index), reported_energy_hartree, &
+                & reported_wavenumber_cm, reported_energy_ev
+            write (hyperfine_output_unit, '(1i3,2x,2a,1p,3d22.14)') reported_root_index, &
+                & format_j_label(level_two_j_plus_one(level_index)), parity_labels(parity_label_index), reported_energy_hartree, &
+                & reported_wavenumber_cm, reported_energy_ev
         end do
         if (level_count > 1) then
             ! Energy separations
@@ -56,18 +56,18 @@ contains
                 write (hyperfine_output_unit, '(/,"Energy of each level relative to immediately lower"," level:")')
                 write (hyperfine_output_unit, '(/,"Level  J Parity",7x,"Hartrees",14x,"Kaysers",16x,"eV"/)')
                 do level_index = 2, level_count
-                    level_label = level_indices(level_index)
-                    energy_hartree = shifted_eigenvalues(level_index) - shifted_eigenvalues(level_index-1)
-                    energy_wavenumber = energy_hartree*hartree_to_wavenumber_cm
-                    energy_ev = energy_hartree*hartree_to_ev
+                    reported_root_index = level_indices(level_index)
+                    reported_energy_hartree = shifted_eigenvalues(level_index) - shifted_eigenvalues(level_index-1)
+                    reported_wavenumber_cm = reported_energy_hartree*hartree_to_wavenumber_cm
+                    reported_energy_ev = reported_energy_hartree*hartree_to_ev
                     parity_label_index = (level_parity_signs(level_index)+3)/2
-                    write (summary_output_unit, '(1i3,2x,2a,1p,3d22.14)') level_label, &
+                    write (summary_output_unit, '(1i3,2x,2a,1p,3d22.14)') reported_root_index, &
                 & format_j_label(level_two_j_plus_one(level_index)), &
                         & parity_labels(parity_label_index), &
-                        & energy_hartree, energy_wavenumber, energy_ev
-                    write (hyperfine_output_unit, '(1i3,2x,2a,1p,3d22.14)') level_label, &
+                        & reported_energy_hartree, reported_wavenumber_cm, reported_energy_ev
+                    write (hyperfine_output_unit, '(1i3,2x,2a,1p,3d22.14)') reported_root_index, &
                 & format_j_label(level_two_j_plus_one(level_index)), &
-                        & parity_labels(parity_label_index), energy_hartree, energy_wavenumber, energy_ev
+                        & parity_labels(parity_label_index), reported_energy_hartree, reported_wavenumber_cm, reported_energy_ev
                 end do
             end if
             ! Energies relative to level 1
@@ -77,18 +77,18 @@ contains
                 write (hyperfine_output_unit, '(/,"Energy of each level relative to lowest level:")')
                 write (hyperfine_output_unit, '(/,"Level  J Parity",7x,"Hartrees",14x,"Kaysers",16x,"eV"/)')
                 do level_index = 2, level_count
-                    level_label = level_indices(level_index)
-                    energy_hartree = shifted_eigenvalues(level_index) - shifted_eigenvalues(1)
-                    energy_wavenumber = energy_hartree*hartree_to_wavenumber_cm
-                    energy_ev = energy_hartree*hartree_to_ev
+                    reported_root_index = level_indices(level_index)
+                    reported_energy_hartree = shifted_eigenvalues(level_index) - shifted_eigenvalues(1)
+                    reported_wavenumber_cm = reported_energy_hartree*hartree_to_wavenumber_cm
+                    reported_energy_ev = reported_energy_hartree*hartree_to_ev
                     parity_label_index = (level_parity_signs(level_index)+3)/2
-                    write (summary_output_unit, '(1i3,2x,2a,1p,3d22.14)') level_label, &
+                    write (summary_output_unit, '(1i3,2x,2a,1p,3d22.14)') reported_root_index, &
                 & format_j_label(level_two_j_plus_one(level_index)), &
                         & parity_labels(parity_label_index), &
-                        & energy_hartree, energy_wavenumber, energy_ev
-                    write (hyperfine_output_unit, '(1i3,2x,2a,1p,3d22.14)') level_label, &
+                        & reported_energy_hartree, reported_wavenumber_cm, reported_energy_ev
+                    write (hyperfine_output_unit, '(1i3,2x,2a,1p,3d22.14)') reported_root_index, &
                 & format_j_label(level_two_j_plus_one(level_index)), &
-                        & parity_labels(parity_label_index), energy_hartree, energy_wavenumber, energy_ev
+                        & parity_labels(parity_label_index), reported_energy_hartree, reported_wavenumber_cm, reported_energy_ev
                 end do
             end if
         end if

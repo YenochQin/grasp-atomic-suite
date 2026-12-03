@@ -7,7 +7,7 @@ module read_transition_options_interface
     public :: read_transition_options
 contains
 
-    subroutine read_transition_options(paths)
+    subroutine read_transition_options(state_paths)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: input_unit, output_unit
         use, intrinsic :: iso_fortran_env, only: real64
@@ -38,18 +38,19 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        type(state_files), intent(in) :: paths(2)
+        type(state_files), intent(in) :: state_paths(2)
 
         ! Local declarations
-        logical :: yes
+        logical :: revise_speed_of_light
+        logical :: revise_radial_grid
         ! Rank zero reads changes to the speed of light and broadcasts its choice.
         if (nondefault_options_flag /= 0) then
             if (mpi_rank == 0) then
                 print *, "The physical speed of light in"
                 print *, " atomic units is",vacuum_speed_of_light_au,";"
                 print *, " revise this value?"
-                yes = read_yes_no ()
-                if (yes) then
+                revise_speed_of_light = read_yes_no ()
+                if (revise_speed_of_light) then
                     print *, "Enter the revised value:"
                     read *,speed_of_light_au
                 else
@@ -86,8 +87,8 @@ contains
                 write (output_unit, *) " HP = ", asymptotic_grid_step, ";"
                 write (output_unit, *) " N = ", radial_point_count, ";"
                 write (output_unit, *) " revise these values?"
-                yes = read_yes_no()
-                if (yes) then
+                revise_radial_grid = read_yes_no()
+                if (revise_radial_grid) then
                     write (output_unit, *) "Enter RNT:"
                     read (input_unit, *) radial_grid_scale
                     write (output_unit, *) "Enter H:"
@@ -109,9 +110,9 @@ contains
         ! Build the radial grid and its derivative arrays.
         call initialize_radial_grid
         ! Load the initial state radial wavefunctions.
-        call read_initial_radial_wavefunctions (paths(1)%orbitals, report_progress=.false.)
+        call read_initial_radial_wavefunctions (state_paths(1)%orbitals, report_progress=.false.)
         ! Load the final state radial wavefunctions.
-        call read_final_radial_wavefunctions (paths(2)%orbitals, report_progress=.false.)
+        call read_final_radial_wavefunctions (state_paths(2)%orbitals, report_progress=.false.)
 
         ! Construct the radial overlap matrix.
         call calculate_biorthogonal_overlap

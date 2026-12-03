@@ -11,7 +11,7 @@ contains
     ! Let beta = alpha Z_eff and nu = n + sqrt(k^2 - beta^2) - abs(k).
     ! Then E(n,k) / Z_eff^2 = ((1 + beta^2 / nu^2)^(-1/2) - 1) / beta^2.
     ! Return -speed_of_light_au when the effective charge cannot be computed.
-    real(real64) function electron_screening_factor (j)
+    real(real64) function electron_screening_factor (orbital_index)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real32
         use, intrinsic :: iso_fortran_env, only: real64
@@ -20,29 +20,31 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer , intent(in) :: j
+        integer , intent(in) :: orbital_index
 
         ! Local declarations
-        real(real64) :: a, aa, bb, cc, t, beta
+        real(real64) :: energy_factor, quadratic_coefficient, half_linear_term_magnitude, constant_term, &
+            & quarter_discriminant, scaled_effective_charge
         ! The stored orbital energy parameter is -E(n,k).
-        a = 1 - orbital_energy_parameters(j)/(speed_of_light_au*speed_of_light_au)
-        a = 1/(a*a) - 1
-        if (a < 0.0_real32) then
+        energy_factor = 1 - orbital_energy_parameters(orbital_index)/(speed_of_light_au*speed_of_light_au)
+        energy_factor = 1/(energy_factor*energy_factor) - 1
+        if (energy_factor < 0.0_real32) then
             electron_screening_factor = -speed_of_light_au
             return
         end if
-        a = 1/sqrt(a)
-        aa = 1 + a*a
-        bb = a*dble(orbital_principal_n(j)-iabs(orbital_kappa(j)))
-        cc = dble((orbital_principal_n(j)-iabs(orbital_kappa(j)))**2-orbital_kappa(j)**2)
-        t = bb*bb - aa*cc
-        if (t < 0.0_real32) then
+        energy_factor = 1/sqrt(energy_factor)
+        quadratic_coefficient = 1 + energy_factor*energy_factor
+        half_linear_term_magnitude = energy_factor*dble(orbital_principal_n(orbital_index)-iabs(orbital_kappa(orbital_index)))
+        constant_term = &
+            & dble((orbital_principal_n(orbital_index)-iabs(orbital_kappa(orbital_index)))**2-orbital_kappa(orbital_index)**2)
+        quarter_discriminant = half_linear_term_magnitude*half_linear_term_magnitude - quadratic_coefficient*constant_term
+        if (quarter_discriminant < 0.0_real32) then
             electron_screening_factor = -speed_of_light_au
             return
         end if
-        beta = bb + sqrt(t)
-        beta = beta/aa
-        electron_screening_factor = nuclear_charge - beta*speed_of_light_au
+        scaled_effective_charge = half_linear_term_magnitude + sqrt(quarter_discriminant)
+        scaled_effective_charge = scaled_effective_charge/quadratic_coefficient
+        electron_screening_factor = nuclear_charge - scaled_effective_charge*speed_of_light_au
         return
     end function electron_screening_factor
 end module electron_screening_factor_interface

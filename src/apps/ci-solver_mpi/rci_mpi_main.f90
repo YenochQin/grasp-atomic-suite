@@ -53,14 +53,14 @@ program rci_mpi_main
     integer, parameter :: maximum_input_symmetry_blocks = 50
     integer, parameter :: nblk=50
     integer(int64) :: matrix_generation
-    character(:), allocatable :: matrix_path
+    character(:), allocatable :: restart_file_path
     integer(int64) :: start_clock_count
     integer :: core_subshell_count, max_orbital_two_j
-    logical :: yes
+    logical :: use_default_settings
     logical :: is_restart
     character(state_name_length+1) :: state_name
     character(len=128) :: startup_directory, scratch_directory, permanent_directory
-    character(:), allocatable :: name, nucleus_file_path, orbital_path, descriptor_file_path
+    character(:), allocatable :: state_path_prefix, nucleus_file_path, radial_file_path, descriptor_file_path
     character(len=8) :: block_labels(maximum_input_symmetry_blocks)
     ! Initialize MPI and set up the I/O and scratch directories.
 
@@ -76,8 +76,8 @@ program rci_mpi_main
     if (mpi_rank == 0) then
         write (stderr_unit,*)
         write (stderr_unit, *) "Default settings? "
-        yes = read_yes_no()
-        if (yes) then
+        use_default_settings = read_yes_no()
+        if (use_default_settings) then
             nondefault_options_flag = 0
 
         else
@@ -89,12 +89,12 @@ program rci_mpi_main
 
     ! Read the state name used to resolve the input and output paths.
 
-    name = ""
+    state_path_prefix = ""
     nucleus_file_path = ""
-    orbital_path = ""
+    radial_file_path = ""
     descriptor_file_path = ""
     call read_mpi_state_name(state_name)
-    matrix_path = rci_restart_path(state_name, mpi_rank)
+    restart_file_path = rci_restart_path(state_name, mpi_rank)
     matrix_generation = 0_int64
     if (save_matrix_source) then
         if (mpi_rank == 0) call system_clock(matrix_generation)
@@ -105,9 +105,9 @@ program rci_mpi_main
         write(calculation_log_unit,"(a)") "y            ! Default settings"
         write(calculation_log_unit,"(a)") trim(state_name)
         nucleus_file_path = trim(permanent_directory)//"/"//nucleus_data_filename
-        name = trim(permanent_directory)//"/"//trim(state_name)
-        orbital_path = orbital_input_path(name)
-        descriptor_file_path = descriptor_input_path(name)
+        state_path_prefix = trim(permanent_directory)//"/"//trim(state_name)
+        radial_file_path = orbital_input_path(state_path_prefix)
+        descriptor_file_path = descriptor_input_path(state_path_prefix)
     end if
 
     do
@@ -119,13 +119,13 @@ program rci_mpi_main
         call configure_ci_debug_output
         call initialize_machine_constants
         call initialize_physical_constants
-        if (mpi_rank == 0)  call open_summary_file (name)
+        if (mpi_rank == 0)  call open_summary_file (state_path_prefix)
         call open_csf_blocks_mpi (descriptor_file_path, core_subshell_count, block_labels)
-        call connect_ci_restart_file (state_name, nucleus_file_path, orbital_path, block_labels, is_restart)
+        call connect_ci_restart_file (state_name, nucleus_file_path, radial_file_path, block_labels, is_restart)
         ! Validate the requested eigenpairs before writing mixing and restart records.
-        call open_mixing_output_mpi (name, block_labels)
+        call open_mixing_output_mpi (state_path_prefix, block_labels)
         if (.not. is_restart) call write_ci_restart_header()
-        call bind_matrix_run(matrix_path, is_restart)
+        call bind_matrix_run(restart_file_path, is_restart)
         if (mpi_rank == 0)  call write_input_summary
         call initialize_log_factorial_table
 
@@ -143,7 +143,8 @@ program rci_mpi_main
         write (output_unit, *) "Calling solve_hamiltonian_blocks..."
 
         call solve_hamiltonian_blocks (core_subshell_count, max_orbital_two_j)
-        call seal_matrix_source(matrix_path, trim(name)//ci_mixing_suffix, mpi_rank, mpi_process_count, matrix_generation)
+        call seal_matrix_source(restart_file_path, trim(state_path_prefix)//ci_mixing_suffix, mpi_rank, mpi_process_count, &
+            & matrix_generation)
 
         if (prerun_stage /= 1) exit
         prerun_stage = 2

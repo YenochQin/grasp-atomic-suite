@@ -7,7 +7,7 @@ module configure_debug_output_interface
     public :: configure_debug_output
 contains
 
-    subroutine configure_debug_output(default_file_path)
+    subroutine configure_debug_output(default_debug_path)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
         use debug_output_settings, only: angular_debug_unit
@@ -18,12 +18,15 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character(*), intent(in) :: default_file_path
+        character(*), intent(in) :: default_debug_path
 
         ! Local declarations
         integer   :: open_status
         logical   :: prompt_answer
-        character :: file_path*256, form*11, status*3
+        logical :: enable_debug_output
+        logical :: enable_radial_output
+        logical :: enable_angular_output
+        character :: debug_file_path*256, debug_file_form*11, debug_file_status*3
         ! Initialize the diagnostic output flags.
         ldbpa = .false.
         ldbpg = .false.
@@ -31,25 +34,25 @@ contains
         if (nondefault_options_flag == 0) return
 
         write (output_unit, *) "Generate debug printout?"
-        prompt_answer = read_yes_no()
-        if (prompt_answer) then
+        enable_debug_output = read_yes_no()
+        if (enable_debug_output) then
             ! Open the formatted diagnostic file.
-            form = "FORMATTED"
-            status = "NEW"
-            write (output_unit, *) "File  ", default_file_path, "  will be created as the"
+            debug_file_form = "FORMATTED"
+            debug_file_status = "NEW"
+            write (output_unit, *) "File  ", default_debug_path, "  will be created as the"
             write (output_unit, *) " debug printout file; enter another"
             write (output_unit, *) " file name if this is not acceptable;"
             write (output_unit, *) " null otherwise:"
-            read (*, "(A)") file_path
-            if (len_trim(file_path) == 0) file_path = default_file_path
+            read (*, "(A)") debug_file_path
+            if (len_trim(debug_file_path) == 0) debug_file_path = default_debug_path
             do
-                call open_calculation_file (angular_debug_unit, file_path, form, status, open_status)
+                call open_calculation_file (angular_debug_unit, debug_file_path, debug_file_form, debug_file_status, open_status)
                 if (open_status == 0) exit
                 do
                     write (output_unit, *) "Enter a name for the debug printout"
                     write (output_unit, *) " file that is to be created:"
-                    read (*, "(A)") file_path
-                    if (len_trim(file_path) /= 0) exit
+                    read (*, "(A)") debug_file_path
+                    if (len_trim(debug_file_path) /= 0) exit
                 end do
             end do
             ! Read the general output options.
@@ -61,8 +64,8 @@ contains
             if (prompt_answer) ldbpg(2) = .true.
             ! Set options for radial modules
             write (output_unit, *) " Printout from radial modules?"
-            prompt_answer = read_yes_no()
-            if (prompt_answer) then
+            enable_radial_output = read_yes_no()
+            if (enable_radial_output) then
                 write (output_unit, *) " Printout from RADGRD?"
                 prompt_answer = read_yes_no()
                 if (prompt_answer) rmcdhf_debug_flags(1) = .true.
@@ -75,8 +78,8 @@ contains
             end if
             ! Set options for angular modules
             write (output_unit, *) " Printout from angular modules?"
-            prompt_answer = read_yes_no()
-            if (prompt_answer) then
+            enable_angular_output = read_yes_no()
+            if (enable_angular_output) then
                 write (output_unit, *) " Printout from LODCSL?"
                 prompt_answer = read_yes_no()
                 if (prompt_answer) ldbpa(1) = .true.

@@ -1,0 +1,480 @@
+{
+  "schema_version": 1,
+  "source_revision": "00661c0b1b83a1e31064b41192629abccc8229a5 + audited GJ shared sources",
+  "purpose": "Record the variable naming decisions for the Fortran sources compiled directly into hyperfine and hyperfine_mpi after the shared GJ batch.",
+  "out_of_build": [],
+  "shared_sources": {
+    "inventory": "gj_variable_names_snapshot.json",
+    "files": {
+      "src/apps/hyperfine/read_hyperfine_options.f90": "58d127651a8772cc79b8ef6a15e98cda101324d5a2e478a0d84e0d88692ec964",
+      "src/apps/hyperfine/read_mixing_blocks.f90": "3a254c86bea0def42dfb6428c89a52b773422fc69b8d541a4071a8613cd38483",
+      "src/apps/hyperfine/hyperfine_one_electron_element.f90": "f641139f4faf747f19afee467ce971f46d94d862a0aec493b5c0c8fed6a2b1cd",
+      "src/apps/hyperfine/hyperfine_radial_integral.f90": "09c69f24c46d2b560b3c242caa5bb1a770e5b92d13065c6d88ee9e2c16338f12",
+      "src/apps/hyperfine/configure_debug_output.f90": "591be3a52cdd94e9e5273bceea496937273e71260da3b3dc5d84e55ba5d5a8fe"
+    }
+  },
+  "counts": {
+    "scopes": 7,
+    "original_entities": 203,
+    "renamed": 80,
+    "retained": 123,
+    "introduced_variables": 6,
+    "changed_files": 7,
+    "scopes_without_declarations": 1,
+    "files": 8
+  },
+  "files": {
+    "src/apps/hyperfine/write_hyperfine_energies.f90": {
+      "targets": [
+        "hyperfine",
+        "hyperfine_mpi"
+      ],
+      "before_sha256": "1df221e51782caeed7ebb1ded6a7d3694224d79550705458798c273047db2c51",
+      "after_sha256": "0f0f18212d6b97d1e58eb5f26b6b79e1c5af8cbb6cfa9ed3030d113203b3c6c4",
+      "scopes": {
+        "write_hyperfine_energies": {
+          "meaning": "Restore absolute energies from the shifted eigenvalues and format energies in Hartree, cm^-1 and eV. Mode 1 selects successive separations, mode 2 selects separations from the first root, and mode 3 selects both. The root and parity labels come from the mixing metadata.",
+          "arguments": [
+            "hamiltonian_energy_shift",
+            "shifted_eigenvalues",
+            "level_two_j_plus_one",
+            "level_parity_signs",
+            "level_indices",
+            "level_count",
+            "energy_separation_mode"
+          ],
+          "callers": [],
+          "importers": [
+            "src/apps/hyperfine/write_input_summary.f90"
+          ],
+          "renamed": {
+            "level_label": "reported_root_index",
+            "energy_hartree": "reported_energy_hartree",
+            "energy_wavenumber": "reported_wavenumber_cm",
+            "energy_ev": "reported_energy_ev"
+          },
+          "retained": [
+            "energy_separation_mode",
+            "hamiltonian_energy_shift",
+            "level_count",
+            "level_index",
+            "level_indices",
+            "level_parity_signs",
+            "level_two_j_plus_one",
+            "parity_label_index",
+            "shifted_eigenvalues"
+          ]
+        }
+      }
+    },
+    "src/apps/hyperfine/hyperfine_nuclear_factors.f90": {
+      "targets": [
+        "hyperfine",
+        "hyperfine_mpi"
+      ],
+      "before_sha256": "28e8d6b1abb13c5a4a2609521ee631b0bd59df2d5290eabf4595c09cd10a6df7",
+      "after_sha256": "af89873bf178c038b994686febae061beca407fb6cb0b60ca4291c7ff65f8e2c",
+      "scopes": {
+        "calculate_nuclear_factors": {
+          "meaning": "Convert the input nuclear moments to factors for the MHz interaction constants and to reduced nuclear moments in atomic units for J-I recoupling. Spin zero has no nuclear tensors and I < 1 has no reduced quadrupole.",
+          "arguments": [
+            "magnetic_dipole_mhz_scale",
+            "electric_quadrupole_mhz_scale",
+            "reduced_nuclear_dipole",
+            "reduced_nuclear_quadrupole"
+          ],
+          "callers": [
+            "src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90",
+            "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90"
+          ],
+          "renamed": {
+            "dipole_mhz": "magnetic_dipole_mhz_scale",
+            "quadrupole_mhz": "electric_quadrupole_mhz_scale",
+            "reduced_dipole": "reduced_nuclear_dipole",
+            "reduced_quadrupole": "reduced_nuclear_quadrupole"
+          },
+          "retained": [
+            "barn_to_bohr_squared",
+            "hartree_to_mhz",
+            "nuclear_magneton_au"
+          ]
+        }
+      }
+    },
+    "src/apps/hyperfine/open_summary_file.f90": {
+      "targets": [
+        "hyperfine",
+        "hyperfine_mpi"
+      ],
+      "before_sha256": "cd23decabe898d64f4df483d86ce409adc7f4725f8221c8aa0fe6647ae78f7e6",
+      "after_sha256": "c9c47dc46e8fd2644ce86cbccff1fe4190eb709ba8825169e9c02bc3dca6c37f",
+      "scopes": {
+        "open_summary_file": {
+          "meaning": "Derive the diagonal and off-diagonal output paths from the state name and mixing-file kind.",
+          "arguments": [
+            "state_name",
+            "mixing_file_kind"
+          ],
+          "callers": [
+            "src/apps/hyperfine/hyperfine_main.f90",
+            "src/apps/hyperfine/hyperfine_mpi_main.f90"
+          ],
+          "renamed": {
+            "state_name_end": "state_name_first_blank",
+            "file_path": "diagonal_report_path",
+            "hyperfine_file_path": "off_diagonal_report_path",
+            "form": "report_file_form",
+            "status": "report_file_status"
+          },
+          "retained": [
+            "mixing_file_kind",
+            "open_status",
+            "state_name"
+          ],
+          "retained_rationale": {
+            "mixing_file_kind": "The established property input code, 0 for CI and 1 for MCDHF.",
+            "open_status": "Status returned by the calculation file opening wrapper."
+          }
+        }
+      }
+    },
+    "src/apps/hyperfine/write_input_summary.f90": {
+      "targets": [
+        "hyperfine",
+        "hyperfine_mpi"
+      ],
+      "before_sha256": "1ab767cc7350d74feda6befcc7d706d1dd2e819f07c83dfff5ab0c47c50d6b55",
+      "after_sha256": "1ab767cc7350d74feda6befcc7d706d1dd2e819f07c83dfff5ab0c47c50d6b55",
+      "scopes": {
+        "write_input_summary": {
+          "meaning": "Write the input summary to the diagonal report using imported state. No local declarations.",
+          "arguments": [],
+          "callers": [
+            "src/apps/hyperfine/hyperfine_main.f90",
+            "src/apps/hyperfine/hyperfine_mpi_main.f90"
+          ],
+          "renamed": {},
+          "retained": []
+        }
+      }
+    },
+    "src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90": {
+      "targets": [
+        "hyperfine"
+      ],
+      "before_sha256": "8a06e554c069e0f1726a73bc0f94338f17476b5e0eb404b14e49fa49cf5fab4e",
+      "after_sha256": "a375ffa7191d59135f9023731accbe5e1baf7fd6e422cfae5904d3a50cc0eebf",
+      "scopes": {
+        "calculate_hyperfine_matrix_elements": {
+          "meaning": "Contract rank-1 and rank-2 one-electron tensors and magnetic contributions over CSF pairs and mixing coefficients. Report A and B in MHz, dimensionless Land\u00e9 factors, and recoupled F matrix elements in Hartree.",
+          "arguments": [],
+          "callers": [
+            "src/apps/hyperfine/hyperfine_main.f90"
+          ],
+          "renamed": {
+            "first_orbital_index": "table_bra_orbital_index",
+            "second_orbital_index": "table_ket_orbital_index",
+            "column_csf_j_code": "column_two_j_plus_one",
+            "row_csf_j_code": "row_two_j_plus_one",
+            "csf_j_code_difference": "csf_two_j_difference",
+            "first_mixing_offset": "first_level_coefficient_offset",
+            "second_mixing_offset": "second_level_coefficient_offset",
+            "first_output_level": "first_report_level",
+            "second_output_level": "second_report_level",
+            "first_recoupled_level": "first_recoupling_level",
+            "second_recoupled_level": "second_recoupling_level",
+            "lande_g_radial_integrals": "magnetic_radial_integrals",
+            "lande_g_angular_factors": "magnetic_angular_factors",
+            "lande_g_correction_angular_factors": "anomalous_angular_factors",
+            "lande_g_angular_factor": "magnetic_angular_factor",
+            "lande_g_correction_angular_factor": "anomalous_angular_factor",
+            "reduced_lande_g_elements": "reduced_magnetic_elements",
+            "reduced_lande_correction_elements": "reduced_anomalous_elements",
+            "lande_g_csf_matrix_element": "csf_magnetic_element",
+            "lande_g_correction_csf_matrix_element": "csf_anomalous_element",
+            "hyperfine_contribution": "level_pair_hyperfine_contribution",
+            "lande_g_contribution": "level_pair_magnetic_contribution",
+            "lande_g_correction_contribution": "level_pair_anomalous_contribution",
+            "inverse_j_norm": "inverse_angular_momentum_norm",
+            "dipole_hyperfine_element": "dipole_element_hartree",
+            "quadrupole_hyperfine_element": "quadrupole_element_hartree",
+            "number_text": "column_number_text",
+            "text_length": "column_number_length"
+          },
+          "retained": [
+            "bra_orbital_index",
+            "column_csf_index",
+            "contribution_magnitude_cutoff",
+            "dipole_delta_j_one_scale",
+            "dipole_racah_coefficient",
+            "dipole_same_j_scale",
+            "electric_quadrupole_mhz_scale",
+            "electronic_j",
+            "first_level_column_amplitude",
+            "first_level_index",
+            "first_level_row_amplitude",
+            "first_level_two_j",
+            "first_level_two_j_plus_one",
+            "highest_two_f",
+            "hyperfine_angular_factor",
+            "hyperfine_angular_factors",
+            "hyperfine_csf_matrix_element",
+            "hyperfine_radial_integrals",
+            "ket_orbital_index",
+            "lande_g",
+            "lande_g_correction",
+            "lowest_two_f",
+            "magnetic_dipole_mhz_scale",
+            "operator_parity",
+            "quadrupole_delta_j_one_scale",
+            "quadrupole_delta_j_two_scale",
+            "quadrupole_racah_coefficient",
+            "quadrupole_same_j_scale",
+            "radial_overlap_integrals",
+            "recoupling_phase",
+            "recoupling_prefactor",
+            "reduced_hyperfine_elements",
+            "reduced_nuclear_dipole",
+            "reduced_nuclear_quadrupole",
+            "row_csf_index",
+            "second_level_column_amplitude",
+            "second_level_index",
+            "second_level_row_amplitude",
+            "second_level_two_j",
+            "second_level_two_j_plus_one",
+            "shell_coefficients",
+            "tensor_rank",
+            "two_f",
+            "two_nuclear_spin",
+            "wrote_matrix_heading"
+          ],
+          "retained_rationale": {
+            "bra_orbital_index": "Bra orbital returned by the one-electron tensor coefficient routine.",
+            "first_level_two_j": "Twice the first electronic level\u2019s angular momentum for F recoupling.",
+            "first_level_two_j_plus_one": "First electronic level\u2019s stored 2J+1 code.",
+            "ket_orbital_index": "Ket orbital returned by the one-electron tensor coefficient routine.",
+            "lande_g": "Dimensionless normalized electronic Land\u00e9 factor.",
+            "lande_g_correction": "Dimensionless normalized anomalous magnetic moment correction.",
+            "recoupling_phase": "Sign phase evaluated from the integer representations of I, J, and F.",
+            "reduced_hyperfine_elements": "Five electronic reduced tensor channels per ordered level pair, before nuclear scaling.",
+            "second_level_two_j": "Twice the second electronic level\u2019s angular momentum for F recoupling.",
+            "second_level_two_j_plus_one": "Second electronic level\u2019s stored 2J+1 code.",
+            "shell_coefficients": "One-electron angular coefficients by subshell for diagonal orbital pairs. Slot 1 supplies the coefficient for an orbital transfer.",
+            "two_nuclear_spin": "Twice the nuclear spin as an integer.",
+            "wrote_matrix_heading": "Integer flag reset for each pair before writing the first qualifying F matrix element."
+          },
+          "split_uses": {
+            "bra_orbital_index": [
+              "diagonal_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/hyperfine/hyperfine_main.f90": {
+      "targets": [
+        "hyperfine"
+      ],
+      "before_sha256": "5494e9205fb00ddafb0b740b197967133d092cd16b9cc359f7a744d016a74b36",
+      "after_sha256": "b229f3c91d75b5700e6d716b6f342bdf9b044fc57d761351e58d0aaf97f87bd0",
+      "scopes": {
+        "hyperfine_main": {
+          "meaning": "Read interactive settings and state name, load the basis and mixing data, and write the reports.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "name": "state_name",
+            "prompt_answer": "use_default_settings"
+          },
+          "retained": [
+            "mixing_file_kind",
+            "start_clock_count",
+            "unused_core_subshell_count"
+          ],
+          "retained_rationale": {
+            "mixing_file_kind": "The established property input code, 0 for CI and 1 for MCDHF.",
+            "unused_core_subshell_count": "Required output of basis loading, unused by this property driver."
+          },
+          "split_uses": {
+            "prompt_answer": [
+              "read_ci_mixing"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90": {
+      "targets": [
+        "hyperfine_mpi"
+      ],
+      "before_sha256": "cf2bb3e11f3a50eb71246db998e62c4141e6f38f28b4f325926ff2546ff9f4a3",
+      "after_sha256": "b5f8b2d1f3b72855d4d7312ac242984106eceb758ab20efe75c031e9524e51bc",
+      "scopes": {
+        "calculate_hyperfine_matrix_elements_mpi": {
+          "meaning": "Filter CSF pairs by orbital occupation differences, distribute contraction over the column CSFs, and sum the rank-local electronic matrix elements at the root for formatting and J-I recoupling.",
+          "arguments": [],
+          "callers": [
+            "src/apps/hyperfine/hyperfine_mpi_main.f90"
+          ],
+          "renamed": {
+            "first_orbital_index": "table_bra_orbital_index",
+            "second_orbital_index": "table_ket_orbital_index",
+            "column_csf_j_code": "column_two_j_plus_one",
+            "row_csf_j_code": "row_two_j_plus_one",
+            "csf_j_code_difference": "csf_two_j_difference",
+            "first_mixing_offset": "first_level_coefficient_offset",
+            "second_mixing_offset": "second_level_coefficient_offset",
+            "first_output_level": "first_report_level",
+            "second_output_level": "second_report_level",
+            "first_recoupled_level": "first_recoupling_level",
+            "second_recoupled_level": "second_recoupling_level",
+            "lande_g_radial_integrals": "magnetic_radial_integrals",
+            "lande_g_angular_factors": "magnetic_angular_factors",
+            "lande_g_correction_angular_factors": "anomalous_angular_factors",
+            "lande_g_angular_factor": "magnetic_angular_factor",
+            "lande_g_correction_angular_factor": "anomalous_angular_factor",
+            "reduced_lande_g_elements": "reduced_magnetic_elements",
+            "reduced_lande_correction_elements": "reduced_anomalous_elements",
+            "lande_g_csf_matrix_element": "csf_magnetic_element",
+            "lande_g_correction_csf_matrix_element": "csf_anomalous_element",
+            "hyperfine_contribution": "level_pair_hyperfine_contribution",
+            "lande_g_contribution": "level_pair_magnetic_contribution",
+            "lande_g_correction_contribution": "level_pair_anomalous_contribution",
+            "inverse_j_norm": "inverse_angular_momentum_norm",
+            "dipole_hyperfine_element": "dipole_element_hartree",
+            "quadrupole_hyperfine_element": "quadrupole_element_hartree",
+            "hyperfine_value_count": "hyperfine_reduction_count",
+            "column_csf_occupation": "column_orbital_occupation",
+            "row_csf_occupation": "row_orbital_occupation",
+            "increased_occupation_orbital": "column_extra_electron_orbital",
+            "decreased_occupation_orbital": "row_extra_electron_orbital",
+            "lande_g_orbital_elements": "magnetic_orbital_elements",
+            "lande_correction_orbital_elements": "anomalous_orbital_elements"
+          },
+          "retained": [
+            "bra_orbital_index",
+            "column_csf_index",
+            "contribution_magnitude_cutoff",
+            "differing_occupation_count",
+            "dipole_delta_j_one_scale",
+            "dipole_racah_coefficient",
+            "dipole_same_j_scale",
+            "electric_quadrupole_mhz_scale",
+            "electronic_j",
+            "first_level_column_amplitude",
+            "first_level_index",
+            "first_level_row_amplitude",
+            "first_level_two_j",
+            "first_level_two_j_plus_one",
+            "highest_two_f",
+            "hyperfine_angular_factor",
+            "hyperfine_angular_factors",
+            "hyperfine_csf_matrix_element",
+            "hyperfine_orbital_elements",
+            "hyperfine_radial_integrals",
+            "ket_orbital_index",
+            "lande_g",
+            "lande_g_correction",
+            "level_pair_count",
+            "lowest_two_f",
+            "magnetic_dipole_mhz_scale",
+            "operator_parity",
+            "quadrupole_delta_j_one_scale",
+            "quadrupole_delta_j_two_scale",
+            "quadrupole_racah_coefficient",
+            "quadrupole_same_j_scale",
+            "radial_overlap_integrals",
+            "recoupling_phase",
+            "recoupling_prefactor",
+            "reduced_hyperfine_elements",
+            "reduced_nuclear_dipole",
+            "reduced_nuclear_quadrupole",
+            "row_csf_index",
+            "second_level_column_amplitude",
+            "second_level_index",
+            "second_level_row_amplitude",
+            "second_level_two_j",
+            "second_level_two_j_plus_one",
+            "shell_coefficients",
+            "tensor_rank",
+            "two_f",
+            "two_nuclear_spin",
+            "wrote_matrix_heading"
+          ],
+          "retained_rationale": {
+            "bra_orbital_index": "Bra orbital returned by the one-electron tensor coefficient routine.",
+            "first_level_two_j": "Twice the first electronic level\u2019s angular momentum for F recoupling.",
+            "first_level_two_j_plus_one": "First electronic level\u2019s stored 2J+1 code.",
+            "ket_orbital_index": "Ket orbital returned by the one-electron tensor coefficient routine.",
+            "lande_g": "Dimensionless normalized electronic Land\u00e9 factor.",
+            "lande_g_correction": "Dimensionless normalized anomalous magnetic moment correction.",
+            "level_pair_count": "Flattened extent of the ordered pairs of active levels.",
+            "recoupling_phase": "Sign phase evaluated from the integer representations of I, J, and F.",
+            "reduced_hyperfine_elements": "Five electronic reduced tensor channels per ordered level pair, before nuclear scaling.",
+            "second_level_two_j": "Twice the second electronic level\u2019s angular momentum for F recoupling.",
+            "second_level_two_j_plus_one": "Second electronic level\u2019s stored 2J+1 code.",
+            "shell_coefficients": "One-electron angular coefficients by subshell for diagonal orbital pairs. Slot 1 supplies the coefficient for an orbital transfer.",
+            "two_nuclear_spin": "Twice the nuclear spin as an integer.",
+            "wrote_matrix_heading": "Integer flag reset for each pair before writing the first qualifying F matrix element."
+          },
+          "split_uses": {
+            "first_orbital_index": [
+              "occupation_orbital_index"
+            ],
+            "bra_orbital_index": [
+              "diagonal_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/hyperfine/hyperfine_mpi_main.f90": {
+      "targets": [
+        "hyperfine_mpi"
+      ],
+      "before_sha256": "d6bbd2e194b668ed914832ed4f434d2199aa43471f9f2c4ef2b9bcd18d8a1cfb",
+      "after_sha256": "f71f8b8c65cda19a435aa431aa19ea575418386e3f8124276a213452e78bae12",
+      "scopes": {
+        "hyperfine_mpi_main": {
+          "meaning": "Read command-line or interactive settings on the root, distribute the state, and report the maximum elapsed time by stage over all MPI ranks.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "name": "state_name",
+            "prompt_answer": "use_default_settings",
+            "input_status": "command_line_status",
+            "elapsed_time_reduction_buffer": "stage_seconds_max_buffer"
+          },
+          "retained": [
+            "basis_loading_seconds",
+            "clock_tick_rate",
+            "hyperfine_matrix_element_seconds",
+            "hyperfine_option_input_seconds",
+            "maximum_clock_count",
+            "mixing_file_kind",
+            "mixing_input_seconds",
+            "stage_finish_clock_count",
+            "stage_start_clock_count",
+            "start_clock_count",
+            "unused_core_subshell_count",
+            "use_command_line_arguments"
+          ],
+          "retained_rationale": {
+            "clock_tick_rate": "SYSTEM_CLOCK counts per second.",
+            "maximum_clock_count": "SYSTEM_CLOCK wrap limit used in elapsed-time conversion.",
+            "mixing_file_kind": "The established property input code, 0 for CI and 1 for MCDHF.",
+            "unused_core_subshell_count": "Required output of basis loading, unused by this property driver."
+          },
+          "split_uses": {
+            "input_status": [
+              "state_name_read_status"
+            ],
+            "prompt_answer": [
+              "read_ci_mixing"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

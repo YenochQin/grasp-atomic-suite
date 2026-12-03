@@ -7,7 +7,7 @@ module connect_ci_restart_file_interface
     public :: connect_ci_restart_file
 contains
 
-    subroutine connect_ci_restart_file(state, nucleus_file_path, radial_file_path, block_labels, is_restart)
+    subroutine connect_ci_restart_file(state_name, nucleus_file_path, radial_file_path, block_labels, is_restart)
         ! Module dependencies
         use array_memory_management, only: alloc
         use calculation_input_defaults, only: nondefault_options_flag
@@ -28,7 +28,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        character(*), intent(in) :: state
+        character(*), intent(in) :: state_name
         character  :: nucleus_file_path*(*)
         character  :: radial_file_path*(*)
         character(len=8)  :: block_labels(*)
@@ -46,7 +46,7 @@ contains
 
         end if
         call mpi_bcast (is_restart, 1, mpi_logical, 0, mpi_comm_world, mpi_error_code)
-        call open_rci_restart_file(restart_matrix_unit, rci_restart_path(state, mpi_rank), is_restart, &
+        call open_rci_restart_file(restart_matrix_unit, rci_restart_path(state_name, mpi_rank), is_restart, &
             abort_input_mpi)
         ! Allocate the per-block CSF cutoffs for both new and restarted runs.
         call alloc (csf_cutoff_by_block, symmetry_block_count, "csf_cutoff_by_block", "connect_ci_restart_file")

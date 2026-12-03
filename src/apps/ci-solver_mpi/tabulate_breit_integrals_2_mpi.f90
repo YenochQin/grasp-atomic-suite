@@ -25,14 +25,14 @@ contains
         integer             :: max_orbital_two_j
 
         ! Local declarations
-        integer :: n
+        integer :: breit_integral_count
 
-        call tabulate_breit_integrals_2 ((mpi_rank), (mpi_process_count), n, max_orbital_two_j)
+        call tabulate_breit_integrals_2 ((mpi_rank), (mpi_process_count), breit_integral_count, max_orbital_two_j)
 
         ! Share the radial integrals and their indices across ranks.
 
-        call allreduce_mpi_integer_sum (breit_integral_indices_2, n)
-        call allreduce_mpi_real_sum (breit_integral_values_2, n)
+        call allreduce_mpi_integer_sum (breit_integral_indices_2, breit_integral_count)
+        call allreduce_mpi_real_sum (breit_integral_values_2, breit_integral_count)
 
         return
     end subroutine tabulate_breit_integrals_2_mpi

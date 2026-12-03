@@ -29,80 +29,86 @@ contains
         integer, intent(in)           :: ci_input_mode
         character(*), intent(in) :: state_name
         procedure(abort_input), optional :: abort_handler
-        integer :: total_csf_count, nvectot, nblock, nvecpat, &
-            ncfpat, nvecsizpat, neavsum, jb, nb, ncfblk, nevblk, iatjp, iaspa
-        real(real64) :: eavsum
-        character :: file_path*256
-        type(mixing_file) :: input_file
+        integer :: total_csf_count, total_level_count, block_count, preceding_level_count, &
+            preceding_csf_count, preceding_coefficient_count, contributing_csf_count, block_index, stored_block_index, &
+                & block_csf_count, block_level_count, block_two_j_plus_one, block_parity_sign
+        real(real64) :: weighted_energy_shift_sum
+        character :: mixing_path*256
+        type(mixing_file) :: mixing_input
 
-        file_path = mixing_input_path(state_name, ci_input_mode == 0)
-        call open_mixing_input(input_file, file_path, loaded_csf_basis_id)
-        call validate_mixing_basis(input_file, abort_handler)
-        total_csf_count = input_file%csf_count
-        nvectot = input_file%level_count
-        nblock = input_file%block_count
-        if (int(total_csf_count,int64)*nvectot > huge(csf_count)) &
-            call fail_input_io(0, input_file%unit, "Mixing vector size exceeds integer index capacity", abort_handler)
+        mixing_path = mixing_input_path(state_name, ci_input_mode == 0)
+        call open_mixing_input(mixing_input, mixing_path, loaded_csf_basis_id)
+        call validate_mixing_basis(mixing_input, abort_handler)
+        total_csf_count = mixing_input%csf_count
+        total_level_count = mixing_input%level_count
+        block_count = mixing_input%block_count
+        if (int(total_csf_count,int64)*total_level_count > huge(csf_count)) &
+            call fail_input_io(0, mixing_input%unit, "Mixing vector size exceeds integer index capacity", abort_handler)
         write (*, *) "   nelec  = ", electron_count
         write (*, *) "   ncftot = ", total_csf_count
         write (*, *) "   nw     = ", orbital_count
-        write (*, *) "   nblock = ", nblock
+        write (*, *) "   nblock = ", block_count
         write (*, *)
 
         ! Allocate the assembled level arrays and mixing vectors.
 
-        allocate(shifted_eigenvalues(nvectot))
-        allocate(csf_mixing_coefficients(total_csf_count*nvectot))
-        call alloc (active_level_indices, nvectot, "active_level_indices", "read_mixing_blocks")
-        call alloc (level_two_j_plus_one, nvectot, "level_two_j_plus_one", "read_mixing_blocks")
-        call alloc (level_parity_signs, nvectot, "level_parity_signs", "read_mixing_blocks")
+        allocate(shifted_eigenvalues(total_level_count))
+        allocate(csf_mixing_coefficients(total_csf_count*total_level_count))
+        call alloc (active_level_indices, total_level_count, "active_level_indices", "read_mixing_blocks")
+        call alloc (level_two_j_plus_one, total_level_count, "level_two_j_plus_one", "read_mixing_blocks")
+        call alloc (level_parity_signs, total_level_count, "level_parity_signs", "read_mixing_blocks")
 
         ! Initialize mixing coefficients to zero; others are fine
-        csf_mixing_coefficients(:nvectot*total_csf_count) = 0.0_real64
+        csf_mixing_coefficients(:total_level_count*total_csf_count) = 0.0_real64
 
         ! Track the offsets of completed blocks and the CSF-weighted energy sum.
 
-        nvecpat = 0
-        ncfpat = 0
-        nvecsizpat = 0
-        neavsum = 0
-        eavsum = 0.0_real64
+        preceding_level_count = 0
+        preceding_csf_count = 0
+        preceding_coefficient_count = 0
+        contributing_csf_count = 0
+        weighted_energy_shift_sum = 0.0_real64
 
         write (*, *) "  block     ncf     nev    2j+1  parity"
-        do jb = 1, nblock
+        do block_index = 1, block_count
 
-            call next_mixing_block(input_file, nb, ncfblk, nevblk, iatjp, iaspa)
-            write (*, "(5I8)") nb, ncfblk, nevblk, iatjp, iaspa
+            call next_mixing_block(mixing_input, stored_block_index, block_csf_count, block_level_count, &
+                & block_two_j_plus_one, block_parity_sign)
+            write (*, "(5I8)") stored_block_index, block_csf_count, block_level_count, block_two_j_plus_one, block_parity_sign
 
-            if (nevblk > 0) then
+            if (block_level_count > 0) then
 
-                call read_mixing_levels(input_file, active_level_indices(nvecpat+1:nvecpat+nevblk), &
-                    hamiltonian_energy_shift, shifted_eigenvalues(nvecpat+1:nvecpat+nevblk))
-                call assemble_mixing_block(input_file, shifted_eigenvalues(nvecpat+1:nvecpat+nevblk), &
-                    level_two_j_plus_one(nvecpat+1:nvecpat+nevblk), level_parity_signs(nvecpat+1:nvecpat+nevblk), &
-                    csf_mixing_coefficients(nvecsizpat+ncfpat+1:), total_csf_count, &
-                    iatjp, iaspa, hamiltonian_energy_shift, eavsum, neavsum)
+                call read_mixing_levels(mixing_input, &
+                    & active_level_indices(preceding_level_count+1:preceding_level_count+block_level_count), &
+                    hamiltonian_energy_shift, shifted_eigenvalues(preceding_level_count+1:preceding_level_count+block_level_count))
+                call assemble_mixing_block(mixing_input, &
+                    & shifted_eigenvalues(preceding_level_count+1:preceding_level_count+block_level_count), &
+                    level_two_j_plus_one(preceding_level_count+1:preceding_level_count+block_level_count), &
+                        & level_parity_signs(preceding_level_count+1:preceding_level_count+block_level_count), &
+                    csf_mixing_coefficients(preceding_coefficient_count+preceding_csf_count+1:), total_csf_count, &
+                    block_two_j_plus_one, block_parity_sign, hamiltonian_energy_shift, weighted_energy_shift_sum, &
+                        & contributing_csf_count)
             end if
 
-            nvecpat = nvecpat + nevblk
-            ncfpat = ncfpat + ncfblk
-            nvecsizpat = nvecsizpat + nevblk*total_csf_count
+            preceding_level_count = preceding_level_count + block_level_count
+            preceding_csf_count = preceding_csf_count + block_csf_count
+            preceding_coefficient_count = preceding_coefficient_count + block_level_count*total_csf_count
 
         end do
 
         ! Average the block energy shifts weighted by the CSF counts of the blocks containing eigenstates.
 
-        hamiltonian_energy_shift = eavsum/neavsum
+        hamiltonian_energy_shift = weighted_energy_shift_sum/contributing_csf_count
 
-        if (total_csf_count /= neavsum) write (output_unit, *) &
+        if (total_csf_count /= contributing_csf_count) write (output_unit, *) &
             "Not all blocks are diagonalized --- Average E ", "not correct"
 
         ! Express the level energies relative to the common shift.
-        shifted_eigenvalues(:nvectot) = shifted_eigenvalues(:nvectot) - hamiltonian_energy_shift
+        shifted_eigenvalues(:total_level_count) = shifted_eigenvalues(:total_level_count) - hamiltonian_energy_shift
 
-        close(input_file%unit)
+        close(mixing_input%unit)
 
-        active_level_count = nvectot
+        active_level_count = total_level_count
 
         return
     end subroutine read_mixing_blocks

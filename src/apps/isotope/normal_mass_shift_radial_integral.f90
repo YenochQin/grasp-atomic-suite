@@ -7,7 +7,7 @@ module normal_mass_shift_radial_integral_interface
     public :: normal_mass_shift_radial_integral
 contains
 
-    subroutine normal_mass_shift_radial_integral (first_orbital,second_orbital,relativistic_nms_integral,leading_nms_integral)
+    subroutine normal_mass_shift_radial_integral (bra_orbital_index,ket_orbital_index,total_nms_integral,leading_nms_integral)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real32
@@ -25,106 +25,113 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        real(real64), intent(out) :: relativistic_nms_integral, leading_nms_integral
-        integer, intent(in) :: first_orbital
-        integer, intent(in) :: second_orbital
+        real(real64), intent(out) :: total_nms_integral, leading_nms_integral
+        integer, intent(in) :: bra_orbital_index
+        integer, intent(in) :: ket_orbital_index
 
         ! Local declarations
-        real(real64) :: pa(radial_workspace_capacity), pb(radial_workspace_capacity), qa(radial_workspace_capacity), &
-            qb(radial_workspace_capacity)
-        real(real64) :: a1, a2, piece1, piece2, piece3, piece4
-        integer :: kap1, kap2, i, l1, l2, j1, j2, l2_tilda
+        real(real64) :: bra_large_derivative(radial_workspace_capacity), ket_large_derivative(radial_workspace_capacity), &
+            & bra_small_derivative(radial_workspace_capacity), &
+            ket_small_derivative(radial_workspace_capacity)
+        real(real64) :: large_l_factor, small_l_factor, derivative_kinetic_term, angular_kinetic_term, &
+            & derivative_recoil_term, angular_recoil_term
+        integer :: bra_kappa, ket_kappa, radial_index, bra_large_l, ket_large_l, unused_bra_two_j, ket_two_j, ket_small_l
         leading_nms_integral   = 0.0_real64
-        relativistic_nms_integral = 0.0_real64
-        kap1 = orbital_kappa(first_orbital)
-        kap2 = orbital_kappa(second_orbital)
+        total_nms_integral = 0.0_real64
+        bra_kappa = orbital_kappa(bra_orbital_index)
+        ket_kappa = orbital_kappa(ket_orbital_index)
         ! The orbital pair contributes only when both kappa values match.
-        if (kap1 /= kap2) then
+        if (bra_kappa /= ket_kappa) then
             write (*,'("normal_mass_shift_radial_integral: Attempt to calculate I(",1i2,1a2,",",1i2,1a2,")")') &
-                orbital_principal_n(first_orbital),orbital_symmetry_labels(first_orbital),orbital_principal_n(second_orbital), &
-                & orbital_symmetry_labels(second_orbital)
+                orbital_principal_n(bra_orbital_index),orbital_symmetry_labels(bra_orbital_index), &
+                    & orbital_principal_n(ket_orbital_index), &
+                & orbital_symmetry_labels(ket_orbital_index)
             stop
         end if
         ! Determine the l quantum numbers
-        if (kap1 > 0) then
-            l1 =  kap1
+        if (bra_kappa > 0) then
+            bra_large_l =  bra_kappa
         else
-            l1 = -kap1-1
+            bra_large_l = -bra_kappa-1
         end if
-        if (kap2 > 0) then
-            l2 =  kap2
+        if (ket_kappa > 0) then
+            ket_large_l =  ket_kappa
         else
-            l2 = -kap2-1
+            ket_large_l = -ket_kappa-1
         end if
-        if (l1 /= l2) return
+        if (bra_large_l /= ket_large_l) return
         ! Determine j and the orbital angular momentum of the small component.
-        j1 = 2*iabs(orbital_kappa(first_orbital))-1
-        j2 = 2*iabs(orbital_kappa(second_orbital))-1
-        l2_tilda = j2 - l2
-        integration_last_index = max (orbital_last_grid_index(first_orbital),orbital_last_grid_index(second_orbital))
+        unused_bra_two_j = 2*iabs(orbital_kappa(bra_orbital_index))-1
+        ket_two_j = 2*iabs(orbital_kappa(ket_orbital_index))-1
+        ket_small_l = ket_two_j - ket_large_l
+        integration_last_index = max (orbital_last_grid_index(bra_orbital_index),orbital_last_grid_index(ket_orbital_index))
         ! Kinetic energy contribution
         !
         ! Piece involving derivatives
-        call differentiate_radial_wavefunctions (first_orbital)
-        pa(1) = 0.0_real64
-        qa(1) = 0.0_real64
-        do i = 2,integration_last_index
-            pa(i) = radial_workspace_a(i)
-            qa(i) = radial_workspace_b(i)
+        call differentiate_radial_wavefunctions (bra_orbital_index)
+        bra_large_derivative(1) = 0.0_real64
+        bra_small_derivative(1) = 0.0_real64
+        do radial_index = 2,integration_last_index
+            bra_large_derivative(radial_index) = radial_workspace_a(radial_index)
+            bra_small_derivative(radial_index) = radial_workspace_b(radial_index)
         end do
-        call differentiate_radial_wavefunctions (second_orbital)
-        pb(1) = 0.0_real64
-        qb(1) = 0.0_real64
-        do i = 2,integration_last_index
-            pb(i) = radial_workspace_a(i)
-            qb(i) = radial_workspace_b(i)
+        call differentiate_radial_wavefunctions (ket_orbital_index)
+        ket_large_derivative(1) = 0.0_real64
+        ket_small_derivative(1) = 0.0_real64
+        do radial_index = 2,integration_last_index
+            ket_large_derivative(radial_index) = radial_workspace_a(radial_index)
+            ket_small_derivative(radial_index) = radial_workspace_b(radial_index)
         end do
         radial_workspace_a(1) = 0.0_real64
-        do i = 2,integration_last_index
-            radial_workspace_a(i) = (pa(i)*pb(i)+qa(i)*qb(i))/radial_grid_derivative(i)
+        do radial_index = 2,integration_last_index
+            radial_workspace_a(radial_index) = &
+                & (bra_large_derivative(radial_index)*ket_large_derivative(radial_index)+bra_small_derivative(radial_index)* &
+                & ket_small_derivative(radial_index))/radial_grid_derivative(radial_index)
         end do
-        call integrate_radial_grid (piece1)
-        piece1 = piece1/(transformed_grid_step*transformed_grid_step)
-        a1 = dble(l2*(l2+1))
-        a2 = dble(l2_tilda*(l2_tilda+1))
+        call integrate_radial_grid (derivative_kinetic_term)
+        derivative_kinetic_term = derivative_kinetic_term/(transformed_grid_step*transformed_grid_step)
+        large_l_factor = dble(ket_large_l*(ket_large_l+1))
+        small_l_factor = dble(ket_small_l*(ket_small_l+1))
         radial_workspace_a(1) = 0.0_real64
-        do i = 2,integration_last_index
-            radial_workspace_a(i) = radial_grid_derivative(i)                                                  &
-                *(a1*radial_large_components(i,first_orbital)*radial_large_components(i, &
-                & second_orbital)+a2*radial_small_components(i,first_orbital)* &
-                & radial_small_components(i,second_orbital))                 &
-                /(radial_grid(i)*radial_grid(i))
+        do radial_index = 2,integration_last_index
+            radial_workspace_a(radial_index) = radial_grid_derivative(radial_index) &
+                *(large_l_factor*radial_large_components(radial_index,bra_orbital_index)*radial_large_components(radial_index, &
+                & ket_orbital_index)+small_l_factor*radial_small_components(radial_index,bra_orbital_index)* &
+                & radial_small_components(radial_index,ket_orbital_index)) &
+                /(radial_grid(radial_index)*radial_grid(radial_index))
         end do
-        call integrate_radial_grid (piece2)
+        call integrate_radial_grid (angular_kinetic_term)
         ! Pieces not involving derivatives
         radial_workspace_a(1) = 0.0_real64
-        do i = 2,integration_last_index
-            radial_workspace_a(i) = (radial_small_components(i,first_orbital)*pb(i)+radial_small_components(i, &
-                second_orbital)*pa(i))/radial_grid(i)
+        do radial_index = 2,integration_last_index
+            radial_workspace_a(radial_index) = (radial_small_components(radial_index, &
+                & bra_orbital_index)*ket_large_derivative(radial_index)+radial_small_components(radial_index, &
+                ket_orbital_index)*bra_large_derivative(radial_index))/radial_grid(radial_index)
         end do
-        call integrate_radial_grid (piece3)
-        piece3 = -2.0_real32*nuclear_charge*piece3/(speed_of_light_au*transformed_grid_step)
-        if (kap2 /= 1) then
+        call integrate_radial_grid (derivative_recoil_term)
+        derivative_recoil_term = -2.0_real32*nuclear_charge*derivative_recoil_term/(speed_of_light_au*transformed_grid_step)
+        if (ket_kappa /= 1) then
             radial_workspace_a(1) = 0.0_real64
-            do i = 2,integration_last_index
-                radial_workspace_a(i) = radial_grid_derivative(i)                                               &
-                    * (radial_small_components(i,first_orbital)*radial_large_components(i, &
-                    & second_orbital)+radial_large_components(i,first_orbital)* &
-                    & radial_small_components(i,second_orbital))                   &
-                    /(radial_grid(i)*radial_grid(i))
+            do radial_index = 2,integration_last_index
+                radial_workspace_a(radial_index) = radial_grid_derivative(radial_index) &
+                    * (radial_small_components(radial_index,bra_orbital_index)*radial_large_components(radial_index, &
+                    & ket_orbital_index)+radial_large_components(radial_index,bra_orbital_index)* &
+                    & radial_small_components(radial_index,ket_orbital_index)) &
+                    /(radial_grid(radial_index)*radial_grid(radial_index))
             end do
-            call integrate_radial_grid (piece4)
-            piece4 = -piece4*nuclear_charge*(dble (kap2)-1.0_real32)/speed_of_light_au
+            call integrate_radial_grid (angular_recoil_term)
+            angular_recoil_term = -angular_recoil_term*nuclear_charge*(dble (ket_kappa)-1.0_real32)/speed_of_light_au
         else
-            piece4 = 0.0_real64
+            angular_recoil_term = 0.0_real64
         end if
-        leading_nms_integral = 0.5_real32*(piece1+piece2)
-        relativistic_nms_integral = 0.5_real32*(piece1+piece2+piece3+piece4)
+        leading_nms_integral = 0.5_real32*(derivative_kinetic_term+angular_kinetic_term)
+        total_nms_integral = 0.5_real32*(derivative_kinetic_term+angular_kinetic_term+derivative_recoil_term+angular_recoil_term)
         if (rmcdhf_debug_flags(5)) then
             call ensure_debug_output()
             write (angular_debug_unit,'(/" K (",1i2,1a2,",",1i2,1a2,") = ",1pd19.12)') &
-                orbital_principal_n(first_orbital),orbital_symmetry_labels(first_orbital),orbital_principal_n(second_orbital), &
-                & orbital_symmetry_labels(second_orbital),relativistic_nms_integral
+                orbital_principal_n(bra_orbital_index),orbital_symmetry_labels(bra_orbital_index), &
+                    & orbital_principal_n(ket_orbital_index), &
+                & orbital_symmetry_labels(ket_orbital_index),total_nms_integral
         end if
         return
     end subroutine normal_mass_shift_radial_integral

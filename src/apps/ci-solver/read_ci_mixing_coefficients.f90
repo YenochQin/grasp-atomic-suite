@@ -21,7 +21,7 @@ contains
         character(len=8), intent(in) :: block_labels(*)
 
         ! Local declarations
-        integer :: noffset, symmetry_block_index, level_index
+        integer :: completed_level_count, symmetry_block_index, level_index
 
 
         call alloc (highest_selected_level_by_block, symmetry_block_count, "highest_selected_level_by_block", &
@@ -31,14 +31,14 @@ contains
         call read_block_level_selection (block_labels)
         ! Map each selected level to its symmetry block.
         call alloc (level_block_indices, selected_level_count, "level_block_indices", "read_ci_mixing_coefficients")
-        noffset = 0
+        completed_level_count = 0
         do symmetry_block_index = 1, symmetry_block_count
             do level_index = 1, eigenvector_counts_by_block(symmetry_block_index)
-                level_block_indices(level_index + noffset) = symmetry_block_index
+                level_block_indices(level_index + completed_level_count) = symmetry_block_index
             end do
-            noffset = noffset + eigenvector_counts_by_block(symmetry_block_index)
+            completed_level_count = completed_level_count + eigenvector_counts_by_block(symmetry_block_index)
         end do
-        if (noffset /= selected_level_count) stop "read_ci_mixing_coefficients: selected level count mismatch"
+        if (completed_level_count /= selected_level_count) stop "read_ci_mixing_coefficients: selected level count mismatch"
         return
     end subroutine read_ci_mixing_coefficients
 end module read_ci_mixing_coefficients_interface

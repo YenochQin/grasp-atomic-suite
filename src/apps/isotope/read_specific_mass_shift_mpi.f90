@@ -30,19 +30,21 @@ contains
 
         ! Local declarations
         real(real64) :: weighted_mixing_product(active_level_count)
-        real(real64) :: total_sms_contribution, leading_sms_contribution, coeffsms, radial_k1, radial_sms,&
-            pair_scale, term_k1, term_sms
-        integer :: column_csf, row_csf, level_index, orbital_a, orbital_b, orbital_c, orbital_d, level_mixing_offset, &
+        real(real64) :: total_sms_contribution, leading_sms_contribution, angular_coefficient, leading_radial_product, &
+            & recoil_radial_product,&
+            csf_pair_weight, leading_sms_element, total_sms_element
+        integer :: column_csf_index, row_csf_index, level_index, orbital_a, orbital_b, orbital_c, orbital_d, &
+            & level_coefficient_offset, &
             & packed_orbital_label, io_status
         logical :: rank_owns_record
 
         call manage_angular_coefficient_buffer (1)
         rewind(two_body_cache_unit)
         do
-            read (two_body_cache_unit,iostat = io_status) column_csf,row_csf
+            read (two_body_cache_unit,iostat = io_status) column_csf_index,row_csf_index
             if (io_status /= 0) exit
-            read(two_body_cache_unit) coeffsms,packed_orbital_label
-            rank_owns_record = mod(column_csf-1, mpi_process_count) == mpi_rank
+            read(two_body_cache_unit) angular_coefficient,packed_orbital_label
+            rank_owns_record = mod(column_csf_index-1, mpi_process_count) == mpi_rank
             if (rank_owns_record) then
                 orbital_d = mod (packed_orbital_label, orbital_index_radix)
                 packed_orbital_label = packed_orbital_label/orbital_index_radix
@@ -50,26 +52,26 @@ contains
                 packed_orbital_label = packed_orbital_label/orbital_index_radix
                 orbital_c = mod (packed_orbital_label, orbital_index_radix)
                 orbital_a = packed_orbital_label/orbital_index_radix
-                radial_k1 = vinti_integrals(orbital_a,orbital_c) * vinti_integrals(orbital_b,orbital_d)
-                radial_sms = (recoil_corrected_vinti_integrals(orbital_a,orbital_c) * vinti_integrals(orbital_b, &
+                leading_radial_product = vinti_integrals(orbital_a,orbital_c) * vinti_integrals(orbital_b,orbital_d)
+                recoil_radial_product = (recoil_corrected_vinti_integrals(orbital_a,orbital_c) * vinti_integrals(orbital_b, &
                     & orbital_d)                 &
                     + recoil_corrected_vinti_integrals(orbital_b,orbital_d) * vinti_integrals(orbital_a,orbital_c))/2.0_real64
-                if (radial_k1 == 0.0_real64 .and. radial_sms == 0.0_real64) cycle
-                term_k1 = -coeffsms * radial_k1
-                term_sms = -coeffsms * radial_sms
-                if (row_csf == column_csf) then
-                    pair_scale = 1.0_real64
+                if (leading_radial_product == 0.0_real64 .and. recoil_radial_product == 0.0_real64) cycle
+                leading_sms_element = -angular_coefficient * leading_radial_product
+                total_sms_element = -angular_coefficient * recoil_radial_product
+                if (row_csf_index == column_csf_index) then
+                    csf_pair_weight = 1.0_real64
                 else
-                    pair_scale = 2.0_real64
+                    csf_pair_weight = 2.0_real64
                 end if
                 do level_index = 1,active_level_count
-                    level_mixing_offset = (level_index-1)*csf_count
-                    weighted_mixing_product(level_index) = pair_scale * csf_mixing_coefficients(column_csf+ &
-                        & level_mixing_offset) * csf_mixing_coefficients(row_csf+level_mixing_offset)
+                    level_coefficient_offset = (level_index-1)*csf_count
+                    weighted_mixing_product(level_index) = csf_pair_weight * csf_mixing_coefficients(column_csf_index+ &
+                        & level_coefficient_offset) * csf_mixing_coefficients(row_csf_index+level_coefficient_offset)
                 end do
                 do level_index = 1,active_level_count
-                    leading_sms_contribution = weighted_mixing_product(level_index) * term_k1
-                    total_sms_contribution = weighted_mixing_product(level_index) * term_sms
+                    leading_sms_contribution = weighted_mixing_product(level_index) * leading_sms_element
+                    total_sms_contribution = weighted_mixing_product(level_index) * total_sms_element
                     leading_sms_by_level(level_index) = leading_sms_by_level(level_index) + leading_sms_contribution
                     total_sms_by_level(level_index) = total_sms_by_level(level_index) + total_sms_contribution
                 end do

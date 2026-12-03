@@ -19,19 +19,21 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer :: i, j
-        real(real64) :: result
+        integer :: initial_orbital_index, final_orbital_index
+        real(real64) :: radial_overlap
 
-        do i = 1, initial_orbital_count
-            do j = 1, final_orbital_count
-                if (initial_orbital_kappa(i) /= final_orbital_kappa(j)) cycle
+        do initial_orbital_index = 1, initial_orbital_count
+            do final_orbital_index = 1, final_orbital_count
+                if (initial_orbital_kappa(initial_orbital_index) /= final_orbital_kappa(final_orbital_index)) cycle
                 ! Clear the full workspace for the orbital orthogonality check.
                 radial_workspace_a = 0.0_real64
-                call calculate_biorthogonal_radial_overlap(i, j, result)
+                call calculate_biorthogonal_radial_overlap(initial_orbital_index, final_orbital_index, radial_overlap)
                 if (mpi_rank == 0)                                          &
-                    write (*,'(a,i2,a,a,i2,a,a,e20.13)') "<",initial_orbital_principal_n(i), &
-                        initial_orbital_symmetry_labels(i),"|",final_orbital_principal_n(j),final_orbital_symmetry_labels(j),"> =",&
-                    result
+                    write (*,'(a,i2,a,a,i2,a,a,e20.13)') "<",initial_orbital_principal_n(initial_orbital_index), &
+                        initial_orbital_symmetry_labels(initial_orbital_index),"|", &
+                            & final_orbital_principal_n(final_orbital_index), &
+                            & final_orbital_symmetry_labels(final_orbital_index),"> =",&
+                    radial_overlap
             end do
         end do
 

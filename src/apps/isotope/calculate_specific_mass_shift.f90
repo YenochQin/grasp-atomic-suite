@@ -37,43 +37,44 @@ contains
         ! Local constants
 
         ! Local declarations
-        character(len=11) :: number_text
+        character(len=11) :: column_number_text
         real(real64) :: total_sms_contribution, leading_sms_contribution, angular_coefficient
-        integer      :: i,level_index,k,packed_orbital_label,level_mixing_offset,csf_index,row_csf,column_two_j_plus_one, &
+        integer      :: coefficient_index,level_index,tensor_rank,packed_orbital_label,level_coefficient_offset, &
+            & column_csf_index,row_csf_index,column_two_j_plus_one, &
             & orbital_a,orbital_b,orbital_c,orbital_d,include_closed_shell_terms
-        integer      :: text_length
+        integer      :: column_number_length
 
         include_closed_shell_terms = 1
         ! Allocate the angular coefficient buffer.
         call manage_angular_coefficient_buffer (1)
         ! Contract the two-electron mass-shift operator over the CSF pairs.
-        do csf_index = 1,csf_count
-            call format_integer (csf_index,number_text,text_length)
-            if (mod(csf_index,100)==0) then
-                print *, "Column "//number_text(1:text_length)//" complete;"
+        do column_csf_index = 1,csf_count
+            call format_integer (column_csf_index,column_number_text,column_number_length)
+            if (mod(column_csf_index,100)==0) then
+                print *, "Column "//column_number_text(1:column_number_length)//" complete;"
             end if
-            column_two_j_plus_one = csf_total_j_code (csf_index)
-            do row_csf = csf_index,csf_count
+            column_two_j_plus_one = csf_total_j_code (column_csf_index)
+            do row_csf_index = column_csf_index,csf_count
                 ! The scalar mass-shift operator couples CSFs of the same J.
-                if (csf_total_j_code(row_csf) == column_two_j_plus_one) then
+                if (csf_total_j_code(row_csf_index) == column_two_j_plus_one) then
                     angular_coefficient_count = 0
-                    call calculate_two_electron_angular_coefficients (csf_index, row_csf, calculate_closed_shell_mcp, &
+                    call calculate_two_electron_angular_coefficients (column_csf_index, row_csf_index, calculate_closed_shell_mcp, &
                         & include_closed_shell_terms, 1)
-                    do i = 1,angular_coefficient_count
-                        angular_coefficient = angular_coefficients(i)
+                    do coefficient_index = 1,angular_coefficient_count
+                        angular_coefficient = angular_coefficients(coefficient_index)
                         if (abs (angular_coefficient) > matrix_element_screening_cutoff) then
-                            orbital_a = angular_coefficient_labels(1,i)
-                            orbital_b = angular_coefficient_labels(2,i)
-                            orbital_c = angular_coefficient_labels(3,i)
-                            orbital_d = angular_coefficient_labels(4,i)
-                            k   = angular_coefficient_labels(5,i)
+                            orbital_a = angular_coefficient_labels(1,coefficient_index)
+                            orbital_b = angular_coefficient_labels(2,coefficient_index)
+                            orbital_c = angular_coefficient_labels(3,coefficient_index)
+                            orbital_d = angular_coefficient_labels(4,coefficient_index)
+                            tensor_rank   = angular_coefficient_labels(5,coefficient_index)
                             ! Retain rank-1 terms in the two-electron tensor coupling.
-                            if (angular_coefficient_labels(5,i) == 1) then
+                            if (angular_coefficient_labels(5,coefficient_index) == 1) then
                                 if (ldbpa(2)) then
                                     call ensure_debug_output()
                                     write (angular_debug_unit, &
                                         & '(" V^[(",1i2,")]_[",1i3,",",1i3,"]"," (",1i2,1a2,",",1i2,1a2,";",1i2,1a2,",",1i2,&
-                                        &1a2,") = ",1pd19.12)') k,csf_index,row_csf,                            &
+                                        &1a2,") = ",1pd19.12)') tensor_rank,column_csf_index,row_csf_index, &
                                         orbital_principal_n(orbital_a),orbital_symmetry_labels(orbital_a), &
                                             & orbital_principal_n(orbital_b), &
                                         & orbital_symmetry_labels(orbital_b),                   &
@@ -81,7 +82,7 @@ contains
                                             & orbital_principal_n(orbital_d), &
                                         & orbital_symmetry_labels(orbital_d),angular_coefficient
                                 end if
-                                if(angular_cache_write_mode==1) write(two_body_cache_unit) csf_index,row_csf
+                                if(angular_cache_write_mode==1) write(two_body_cache_unit) column_csf_index,row_csf_index
                                 ! Pack the four orbital indices in the order a, c, b, d.
                                 packed_orbital_label  = ((orbital_a*orbital_index_radix + orbital_c)*orbital_index_radix+ &
                                     & orbital_b)*orbital_index_radix+orbital_d
@@ -89,25 +90,30 @@ contains
                                     write(two_body_cache_unit) angular_coefficient,packed_orbital_label
                                 end if
                                 do level_index = 1,active_level_count
-                                    level_mixing_offset = (level_index-1)*csf_count
-                                    leading_sms_contribution = - csf_mixing_coefficients(csf_index+level_mixing_offset)* &
-                                        & csf_mixing_coefficients(row_csf+level_mixing_offset) &
+                                    level_coefficient_offset = (level_index-1)*csf_count
+                                    leading_sms_contribution = - &
+                                        & csf_mixing_coefficients(column_csf_index+level_coefficient_offset)* &
+                                        & csf_mixing_coefficients(row_csf_index+level_coefficient_offset) &
                                         * angular_coefficient                                    &
-                                        * vinti_integrals (angular_coefficient_labels(1,i),angular_coefficient_labels(3, &
-                                            & i))              &
-                                        * vinti_integrals (angular_coefficient_labels(2,i),angular_coefficient_labels(4,i))
-                                    total_sms_contribution = - csf_mixing_coefficients(csf_index+level_mixing_offset)* &
-                                        & csf_mixing_coefficients(row_csf+level_mixing_offset) &
+                                        * vinti_integrals (angular_coefficient_labels(1,coefficient_index), &
+                                            & angular_coefficient_labels(3, &
+                                            & coefficient_index)) &
+                                        * vinti_integrals (angular_coefficient_labels(2,coefficient_index), &
+                                            & angular_coefficient_labels(4,coefficient_index))
+                                    total_sms_contribution = - csf_mixing_coefficients(column_csf_index+level_coefficient_offset)* &
+                                        & csf_mixing_coefficients(row_csf_index+level_coefficient_offset) &
                                         * angular_coefficient                                    &
-                                        * ( recoil_corrected_vinti_integrals(angular_coefficient_labels(1,i), &
-                                            & angular_coefficient_labels(3,i))            &
-                                        * vinti_integrals (angular_coefficient_labels(2,i),angular_coefficient_labels(4, &
-                                            & i))              &
-                                        + recoil_corrected_vinti_integrals(angular_coefficient_labels(2,i), &
-                                            & angular_coefficient_labels(4,i))              &
-                                        * vinti_integrals (angular_coefficient_labels(1,i),angular_coefficient_labels(3, &
-                                            & i)) )/2.0_real64
-                                    if (row_csf/=csf_index) then
+                                        * ( recoil_corrected_vinti_integrals(angular_coefficient_labels(1,coefficient_index), &
+                                            & angular_coefficient_labels(3,coefficient_index)) &
+                                        * vinti_integrals (angular_coefficient_labels(2,coefficient_index), &
+                                            & angular_coefficient_labels(4, &
+                                            & coefficient_index)) &
+                                        + recoil_corrected_vinti_integrals(angular_coefficient_labels(2,coefficient_index), &
+                                            & angular_coefficient_labels(4,coefficient_index)) &
+                                        * vinti_integrals (angular_coefficient_labels(1,coefficient_index), &
+                                            & angular_coefficient_labels(3, &
+                                            & coefficient_index)) )/2.0_real64
+                                    if (row_csf_index/=column_csf_index) then
                                         total_sms_contribution = 2.0_real64 * total_sms_contribution
                                         leading_sms_contribution = 2.0_real64 * leading_sms_contribution
                                     end if

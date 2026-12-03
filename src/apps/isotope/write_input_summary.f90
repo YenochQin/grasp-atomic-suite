@@ -31,22 +31,24 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer   :: lenth, iccut, orbital_index
-        character :: record*256
+        integer   :: formatted_length, first_order_summary_cutoff, orbital_index
+        character :: formatted_integer*256
         ! Write a timestamp in the summary header.
         !
         ! Report the electron, orbital, and CSF counts.
         write (summary_output_unit, *)
-        call format_integer_with_context (electron_count, record, lenth, "write_input_summary: electron_count")
-        write (summary_output_unit, *) "There are "//record(1:lenth)//" electrons in the cloud"
-        call format_integer_with_context (csf_count, record, lenth, "write_input_summary: csf_count")
-        write (summary_output_unit, *) " in "//record(1:lenth)//" relativistic CSFs"
-        call format_integer_with_context (orbital_count, record, lenth, "write_input_summary: orbital_count")
-        write (summary_output_unit, *) " based on "//record(1:lenth)//" relativistic subshells."
+        call format_integer_with_context (electron_count, formatted_integer, formatted_length, &
+            & "write_input_summary: electron_count")
+        write (summary_output_unit, *) "There are "//formatted_integer(1:formatted_length)//" electrons in the cloud"
+        call format_integer_with_context (csf_count, formatted_integer, formatted_length, "write_input_summary: csf_count")
+        write (summary_output_unit, *) " in "//formatted_integer(1:formatted_length)//" relativistic CSFs"
+        call format_integer_with_context (orbital_count, formatted_integer, formatted_length, "write_input_summary: orbital_count")
+        write (summary_output_unit, *) " based on "//formatted_integer(1:formatted_length)//" relativistic subshells."
         ! Report the first-order cutoff when the calculation restricts CSF interactions.
         if (use_first_order_csf_perturbation) then
-            call format_integer_with_context (iccut, record, lenth, "write_input_summary: iccut")
-            write (summary_output_unit, *) " CSFs 1--"//record(1:lenth)//" constitute"//   &
+            call format_integer_with_context (first_order_summary_cutoff, formatted_integer, formatted_length, &
+                & "write_input_summary: iccut")
+            write (summary_output_unit, *) " CSFs 1--"//formatted_integer(1:formatted_length)//" constitute"// &
                 " the zero-order space;"
         end if
         ! Report the nuclear model and isotope parameters.
@@ -56,9 +58,9 @@ contains
             write (summary_output_unit, *) " Fermi nucleus:"
             write (summary_output_unit, '("  c =",1p,1d19.12," Bohr radii,"/"  a =",1d19.12," Bohr radii;")') &
                 nuclear_model_parameters(1), nuclear_model_parameters(2)
-            call format_integer_with_context (first_grid_index_beyond_fermi_c, record, lenth, &
+            call format_integer_with_context (first_grid_index_beyond_fermi_c, formatted_integer, formatted_length, &
                 "write_input_summary: first_grid_index_beyond_fermi")
-            write (summary_output_unit, *) " there are "//record(1:lenth)//&
+            write (summary_output_unit, *) " there are "//formatted_integer(1:formatted_length)//&
                 " tabulation points in the nucleus."
         else
             write (summary_output_unit, *) " point nucleus."

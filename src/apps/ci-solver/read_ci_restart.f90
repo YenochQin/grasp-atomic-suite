@@ -18,12 +18,12 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         implicit none (type, external)
 
-        logical :: requested_self_energy
+        logical :: requested_self_energy_setting
         write(output_unit, *) "Calling read_ci_restart ..."
         call read_rci_restart_header(restart_matrix_unit)
         write (stderr_unit, *) "Estimate contributions from the self-energy? (must match the saved matrix)"
-        requested_self_energy = read_yes_no()
-        if (requested_self_energy .neqv. estimate_self_energy) call fail_input_io(0, restart_matrix_unit, &
+        requested_self_energy_setting = read_yes_no()
+        if (requested_self_energy_setting .neqv. estimate_self_energy) call fail_input_io(0, restart_matrix_unit, &
             "RCI restart self-energy setting differs from the saved matrix. Start a new RCI calculation.")
         if (estimate_self_energy) then
             write(calculation_log_unit,"(a)") "y            ! Estimate contributions from the self-energy?"

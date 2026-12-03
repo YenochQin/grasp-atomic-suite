@@ -9,7 +9,7 @@ contains
 
     subroutine assemble_hamiltonian_block (mpi_rank, mpi_process_count, symmetry_block_index, &
         & closed_shell_breit_shift,first_local_csf_column, initial_stored_element_count, &
-        inverse_nuclear_mass,slf_en)
+        inverse_nuclear_mass,csf_self_energies)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use grasp_parameters, only: orbital_index_radix
@@ -73,20 +73,26 @@ contains
         integer             :: symmetry_block_index, first_local_csf_column
         integer, intent(in) :: mpi_rank, mpi_process_count
         real(real64)        :: closed_shell_breit_shift, inverse_nuclear_mass
-        real(real64) :: slf_en(*)
+        real(real64) :: csf_self_energies(*)
 
         ! Local declarations
         real(real64) :: shell_coefficients(max_orbitals)
         real(real64) :: first_vinti_radial_integral, second_vinti_radial_integral, radial_integral_value
 
         ! Local declarations
-        integer :: ipi, csf_index, inc1, inc2, kt, ipt, include_closed_shell_terms, coulomb_one_body_coefficient_count, &
+        integer :: prerun_level_index, csf_index, include_coulomb_terms, include_breit_terms, kt, ipt, &
+            & include_closed_shell_terms, coulomb_one_body_coefficient_count, &
             & coulomb_two_body_coefficient_count, &
-            i, j, nmcbp, closed_shell_contribution_count, ic, nelc, irstart, ket_csf_index, orbital_index, ket_orbital_index,  &
-            itype, iia
+            angular_coefficient_index, occupation_csf_index, breit_coefficient_count, closed_shell_contribution_count, &
+                & bra_csf_index, stored_row_element_count, first_ket_csf_index, ket_csf_index, bra_orbital_index, &
+                & ket_orbital_index, &
+            breit_integral_type, diagonal_integral_orbital_index
+        integer :: core_orbital_index
+        integer :: stored_entry_index
         type(reuse_block) :: cache
         logical :: reuse_row
-        real(real64) :: elemnt, precoeff, tcoeff, vcoeff, contr
+        real(real64) :: matrix_element, prerun_weight_product, one_body_angular_coefficient, coulomb_angular_coefficient, &
+            & breit_contribution
         print *, "Calling assemble_hamiltonian_block ..."
         matrix_element_screening_cutoff = rci_element_cutoff
 
@@ -95,9 +101,10 @@ contains
         inverse_nuclear_mass = 1.0_real64/nuclear_mass_in_electron_masses
 
         if (prerun_stage == 2) then
-            do ipi = 1,active_level_count
+            do prerun_level_index = 1,active_level_count
                 do csf_index = 1,csf_count
-                    write (*,*) ipi,csf_index,previous_csf_mixing_coefficients(csf_index+(ipi-1)*csf_count)
+                    write (*,*) prerun_level_index,csf_index, &
+                        & previous_csf_mixing_coefficients(csf_index+(prerun_level_index-1)*csf_count)
                 end do
             end do
         end if
@@ -106,8 +113,8 @@ contains
 
         allocate(hamiltonian_values(csf_count))
         allocate(matrix_partner_indices(csf_count))
-        inc1 = 1
-        inc2 = 1
+        include_coulomb_terms = 1
+        include_breit_terms = 1
         ! Initialize counters and options for the Dirac-Coulomb terms.
         kt  = 0
         ipt = 1
@@ -119,48 +126,49 @@ contains
         if (include_transverse_interaction) then
 
             ! Identify orbitals eligible for the core Breit term.
-            do i = 1, orbital_count
-                breit_core_orbital_occupations(i) = 0
-                do j = 1, csf_count
-                    if (classify_subshell_occupation(i,j) <= 0) exit
+            do core_orbital_index = 1, orbital_count
+                breit_core_orbital_occupations(core_orbital_index) = 0
+                do occupation_csf_index = 1, csf_count
+                    if (classify_subshell_occupation(core_orbital_index,occupation_csf_index) <= 0) exit
                 end do
-                if (j > csf_count) breit_core_orbital_occupations(i) = 1
+                if (occupation_csf_index > csf_count) breit_core_orbital_occupations(core_orbital_index) = 1
             end do
 
-            nmcbp = 0
+            breit_coefficient_count = 0
             closed_shell_contribution_count = 0
         end if
 
         ! Process the lower-triangular rows assigned to this rank.
 
         call open_reuse_block(symmetry_block_index, csf_count, cache)
-        do ic = first_local_csf_column, csf_count, mpi_process_count
+        do bra_csf_index = first_local_csf_column, csf_count, mpi_process_count
 
-            nelc = 0    ! counter - Number of non-zeros of this row
+            stored_row_element_count = 0    ! counter - Number of non-zeros of this row
 
             ! Check whether the angular data for this row can be reused.
 
-            reuse_row = load_reuse_row(cache, ic)
-            irstart = 1
-            do ket_csf_index = irstart, ic
+            reuse_row = load_reuse_row(cache, bra_csf_index)
+            first_ket_csf_index = 1
+            do ket_csf_index = first_ket_csf_index, bra_csf_index
 
                 if (use_first_order_csf_perturbation .and. (ket_csf_index > active_csf_cutoffs(1))) then
-                    if (ket_csf_index/=ic) cycle
+                    if (ket_csf_index/=bra_csf_index) cycle
                 end if
 
                 if (reuse_row) then
-                    if (take_reused_element(cache, ket_csf_index, nelc, matrix_partner_indices, hamiltonian_values)) cycle
+                    if (take_reused_element(cache, ket_csf_index, stored_row_element_count, matrix_partner_indices, &
+                        & hamiltonian_values)) cycle
                 end if
                 if (cache%report) cache%calculated = cache%calculated + 1
-                elemnt = 0.0_real64     ! accumulates various contributions to H
+                matrix_element = 0.0_real64     ! accumulates various contributions to H
 
                 ! Generate the integral list for the matrix element of the
                 ! one-body operators
                 if (prerun_stage == 1) then
-                    inc1 = 0
-                    inc2 = 0
-                    if (ic<=prerun_csf_count .or. ic==ket_csf_index) then
-                        inc1 = 1
+                    include_coulomb_terms = 0
+                    include_breit_terms = 0
+                    if (bra_csf_index<=prerun_csf_count .or. bra_csf_index==ket_csf_index) then
+                        include_coulomb_terms = 1
                     end if
                 end if
 
@@ -169,61 +177,67 @@ contains
                     ! Off diagonal elements are included only if the
                     ! products of the weights from the prerun are larger
                     ! than the cutoff.
-                    if (ic == ket_csf_index) then
-                        inc1 = 1
-                        inc2 = 1
+                    if (bra_csf_index == ket_csf_index) then
+                        include_coulomb_terms = 1
+                        include_breit_terms = 1
                     else
-                        inc1 = 0
-                        inc2 = 0
+                        include_coulomb_terms = 0
+                        include_breit_terms = 0
                     end if
-                    do ipi = 1,active_level_count
-                        precoeff =                                           &
-                            dabs(previous_csf_mixing_coefficients(ic+(ipi-1)*csf_count)* &
-                                previous_csf_mixing_coefficients(ket_csf_index+(ipi-1)*csf_count))
-                        if (precoeff > prerun_one_body_weight_cutoff) inc1 = 1
-                        if (precoeff > prerun_two_body_weight_cutoff) inc2 = 1
+                    do prerun_level_index = 1,active_level_count
+                        prerun_weight_product = &
+                            dabs(previous_csf_mixing_coefficients(bra_csf_index+(prerun_level_index-1)*csf_count)* &
+                                previous_csf_mixing_coefficients(ket_csf_index+(prerun_level_index-1)*csf_count))
+                        if (prerun_weight_product > prerun_one_body_weight_cutoff) include_coulomb_terms = 1
+                        if (prerun_weight_product > prerun_two_body_weight_cutoff) include_breit_terms = 1
                     end do
                 end if
 
-                if (inc1 == 1) then
-                    call calculate_one_electron_scalar_coefficients(ic,ket_csf_index,orbital_index,ket_orbital_index, &
+                if (include_coulomb_terms == 1) then
+                    call calculate_one_electron_scalar_coefficients(bra_csf_index,ket_csf_index,bra_orbital_index, &
+                        & ket_orbital_index, &
                         & shell_coefficients)
                     ! Accumulate the contribution from the one-body operators:
                     ! kinetic energy, electron-nucleus interaction; update the
                     ! angular integral counter
-                    if (orbital_index /= 0) then
-                        if (orbital_index == ket_orbital_index) then
-                            do orbital_index = 1,orbital_count
-                                iia = orbital_index
-                                tcoeff = shell_coefficients(orbital_index)
-                                if (abs (tcoeff) > matrix_element_screening_cutoff) then
+                    if (bra_orbital_index /= 0) then
+                        if (bra_orbital_index == ket_orbital_index) then
+                            do bra_orbital_index = 1,orbital_count
+                                diagonal_integral_orbital_index = bra_orbital_index
+                                one_body_angular_coefficient = shell_coefficients(bra_orbital_index)
+                                if (abs (one_body_angular_coefficient) > matrix_element_screening_cutoff) then
                                     coulomb_one_body_coefficient_count = coulomb_one_body_coefficient_count + 1
-                                    call one_electron_integral (iia, iia, radial_integral_value)
-                                    elemnt = elemnt + radial_integral_value*tcoeff
+                                    call one_electron_integral (diagonal_integral_orbital_index, &
+                                        & diagonal_integral_orbital_index, radial_integral_value)
+                                    matrix_element = matrix_element + radial_integral_value*one_body_angular_coefficient
                                     if (include_normal_mass_shift) then
-                                        call kinetic_energy_integral (iia,iia,radial_integral_value)
-                                        elemnt = elemnt + radial_integral_value*inverse_nuclear_mass*tcoeff
+                                        call kinetic_energy_integral (diagonal_integral_orbital_index, &
+                                            & diagonal_integral_orbital_index,radial_integral_value)
+                                        matrix_element = matrix_element + &
+                                            & radial_integral_value*inverse_nuclear_mass*one_body_angular_coefficient
                                     end if
                                     if (include_vacuum_polarization) then
-                                        call calculate_vacuum_polarization_integral (iia, iia, radial_integral_value)
-                                        elemnt = elemnt + radial_integral_value*tcoeff
+                                        call calculate_vacuum_polarization_integral (diagonal_integral_orbital_index, &
+                                            & diagonal_integral_orbital_index, radial_integral_value)
+                                        matrix_element = matrix_element + radial_integral_value*one_body_angular_coefficient
                                     end if
                                 end if
                             end do
                         else
-                            tcoeff = shell_coefficients(1)
-                            if (abs (tcoeff) > matrix_element_screening_cutoff) then
+                            one_body_angular_coefficient = shell_coefficients(1)
+                            if (abs (one_body_angular_coefficient) > matrix_element_screening_cutoff) then
                                 coulomb_one_body_coefficient_count = coulomb_one_body_coefficient_count + 1
-                                call one_electron_integral (orbital_index, ket_orbital_index, radial_integral_value)
-                                elemnt = elemnt + radial_integral_value*tcoeff
+                                call one_electron_integral (bra_orbital_index, ket_orbital_index, radial_integral_value)
+                                matrix_element = matrix_element + radial_integral_value*one_body_angular_coefficient
                                 if (include_normal_mass_shift) then
-                                    call kinetic_energy_integral (orbital_index, ket_orbital_index, radial_integral_value)
-                                    elemnt = elemnt + radial_integral_value*inverse_nuclear_mass*tcoeff
+                                    call kinetic_energy_integral (bra_orbital_index, ket_orbital_index, radial_integral_value)
+                                    matrix_element = matrix_element + &
+                                        & radial_integral_value*inverse_nuclear_mass*one_body_angular_coefficient
                                 end if
                                 if (include_vacuum_polarization) then
-                                    call calculate_vacuum_polarization_integral (orbital_index, ket_orbital_index, &
+                                    call calculate_vacuum_polarization_integral (bra_orbital_index, ket_orbital_index, &
                                 & radial_integral_value)
-                                    elemnt = elemnt + radial_integral_value*tcoeff
+                                    matrix_element = matrix_element + radial_integral_value*one_body_angular_coefficient
                                 end if
                             end if
                         end if
@@ -234,73 +248,90 @@ contains
                     ! is computed first because the orbital indices may be
                     ! permuted by RKINTC
                     angular_coefficient_count = 0
-                    call calculate_two_electron_angular_coefficients (ic, ket_csf_index, calculate_closed_shell_mcp, &
+                    call calculate_two_electron_angular_coefficients (bra_csf_index, ket_csf_index, calculate_closed_shell_mcp, &
                         & include_closed_shell_terms, 1)
-                    do i = 1, angular_coefficient_count
-                        vcoeff = angular_coefficients(i)
-                        if (abs (vcoeff) > matrix_element_screening_cutoff) then
+                    do angular_coefficient_index = 1, angular_coefficient_count
+                        coulomb_angular_coefficient = angular_coefficients(angular_coefficient_index)
+                        if (abs (coulomb_angular_coefficient) > matrix_element_screening_cutoff) then
                             coulomb_two_body_coefficient_count = coulomb_two_body_coefficient_count + 1
                             if (include_specific_mass_shift) then
-                                if (angular_coefficient_labels(5,i) == 1) then
-                                    call calculate_vinti_integral (angular_coefficient_labels(1,i), angular_coefficient_labels(3, &
-                                        & i), first_vinti_radial_integral)
-                                    call calculate_vinti_integral (angular_coefficient_labels(2,i), angular_coefficient_labels(4, &
-                                        & i), second_vinti_radial_integral)
-                                    elemnt = elemnt - first_vinti_radial_integral*second_vinti_radial_integral* &
-                                        & inverse_nuclear_mass*vcoeff
+                                if (angular_coefficient_labels(5,angular_coefficient_index) == 1) then
+                                    call calculate_vinti_integral (angular_coefficient_labels(1,angular_coefficient_index), &
+                                        & angular_coefficient_labels(3, &
+                                        & angular_coefficient_index), first_vinti_radial_integral)
+                                    call calculate_vinti_integral (angular_coefficient_labels(2,angular_coefficient_index), &
+                                        & angular_coefficient_labels(4, &
+                                        & angular_coefficient_index), second_vinti_radial_integral)
+                                    matrix_element = matrix_element - first_vinti_radial_integral*second_vinti_radial_integral* &
+                                        & inverse_nuclear_mass*coulomb_angular_coefficient
                                 end if
                             end if
-                            call lookup_slater_integral (angular_coefficient_labels(1,i), angular_coefficient_labels(2,i), &
-                                angular_coefficient_labels(3,i), angular_coefficient_labels(4,i),                     &
-                                angular_coefficient_labels(5,i), radial_integral_value)
-                            elemnt = elemnt + radial_integral_value*vcoeff
+                            call lookup_slater_integral (angular_coefficient_labels(1,angular_coefficient_index), &
+                                & angular_coefficient_labels(2,angular_coefficient_index), &
+                                angular_coefficient_labels(3,angular_coefficient_index), angular_coefficient_labels(4, &
+                                    & angular_coefficient_index), &
+                                angular_coefficient_labels(5,angular_coefficient_index), radial_integral_value)
+                            matrix_element = matrix_element + radial_integral_value*coulomb_angular_coefficient
                         end if
                     end do
                     angular_coefficient_debug_flag = 0
 
                 end if
                 ! Include the Breit term when enabled and selected by the prerun cutoff.
-                if (include_transverse_interaction .and. (inc2==1)) then
+                if (include_transverse_interaction .and. (include_breit_terms==1)) then
                     !    Accumulate the contribution from the two-electron
                     !    transverse interaction operator
                     angular_coefficient_count = 0
-                    call calculate_two_electron_angular_coefficients (ic, ket_csf_index, closed_shell_breit_callback, 1, 2)
-                    do i = 1, angular_coefficient_count
-                        if (dabs (angular_coefficients(i)) > matrix_element_screening_cutoff) then
-                            nmcbp = nmcbp + 1
-                            itype = abs (angular_coefficient_labels(6,i))
-                            if (itype == 1) then
-                                call breit_radial_integral_1 (angular_coefficient_labels(1,i), angular_coefficient_labels(2,i), &
-                                    angular_coefficient_labels(3,i), angular_coefficient_labels(4,i),               &
-                                    angular_coefficient_labels(5,i), radial_integral_value)
-                            else if (itype == 2) then
-                                call breit_radial_integral_2 (angular_coefficient_labels(1,i), angular_coefficient_labels(2,i), &
-                                    angular_coefficient_labels(3,i), angular_coefficient_labels(4,i),               &
-                                    angular_coefficient_labels(5,i), radial_integral_value)
-                            else if (itype == 3) then
-                                call breit_radial_integral_3 (angular_coefficient_labels(1,i), angular_coefficient_labels(2,i), &
-                                    angular_coefficient_labels(3,i), angular_coefficient_labels(4,i),               &
-                                    angular_coefficient_labels(5,i), radial_integral_value)
-                            else if (itype == 4) then
-                                call breit_radial_integral_4 (angular_coefficient_labels(1,i), angular_coefficient_labels(2,i), &
-                                    angular_coefficient_labels(3,i), angular_coefficient_labels(4,i),               &
-                                    angular_coefficient_labels(5,i), radial_integral_value)
-                            else if (itype == 5) then
-                                call breit_radial_integral_5 (angular_coefficient_labels(1,i), angular_coefficient_labels(2,i), &
-                                    angular_coefficient_labels(3,i), angular_coefficient_labels(4,i),               &
-                                    angular_coefficient_labels(5,i), radial_integral_value)
-                            else if (itype == 6) then
-                                call breit_radial_integral_6 (angular_coefficient_labels(1,i), angular_coefficient_labels(2,i), &
-                                    angular_coefficient_labels(3,i), angular_coefficient_labels(4,i),               &
-                                    angular_coefficient_labels(5,i), radial_integral_value)
+                    call calculate_two_electron_angular_coefficients (bra_csf_index, ket_csf_index, &
+                        & closed_shell_breit_callback, 1, 2)
+                    do angular_coefficient_index = 1, angular_coefficient_count
+                        if (dabs (angular_coefficients(angular_coefficient_index)) > matrix_element_screening_cutoff) then
+                            breit_coefficient_count = breit_coefficient_count + 1
+                            breit_integral_type = abs (angular_coefficient_labels(6,angular_coefficient_index))
+                            if (breit_integral_type == 1) then
+                                call breit_radial_integral_1 (angular_coefficient_labels(1,angular_coefficient_index), &
+                                    & angular_coefficient_labels(2,angular_coefficient_index), &
+                                    angular_coefficient_labels(3,angular_coefficient_index), angular_coefficient_labels(4, &
+                                        & angular_coefficient_index), &
+                                    angular_coefficient_labels(5,angular_coefficient_index), radial_integral_value)
+                            else if (breit_integral_type == 2) then
+                                call breit_radial_integral_2 (angular_coefficient_labels(1,angular_coefficient_index), &
+                                    & angular_coefficient_labels(2,angular_coefficient_index), &
+                                    angular_coefficient_labels(3,angular_coefficient_index), angular_coefficient_labels(4, &
+                                        & angular_coefficient_index), &
+                                    angular_coefficient_labels(5,angular_coefficient_index), radial_integral_value)
+                            else if (breit_integral_type == 3) then
+                                call breit_radial_integral_3 (angular_coefficient_labels(1,angular_coefficient_index), &
+                                    & angular_coefficient_labels(2,angular_coefficient_index), &
+                                    angular_coefficient_labels(3,angular_coefficient_index), angular_coefficient_labels(4, &
+                                        & angular_coefficient_index), &
+                                    angular_coefficient_labels(5,angular_coefficient_index), radial_integral_value)
+                            else if (breit_integral_type == 4) then
+                                call breit_radial_integral_4 (angular_coefficient_labels(1,angular_coefficient_index), &
+                                    & angular_coefficient_labels(2,angular_coefficient_index), &
+                                    angular_coefficient_labels(3,angular_coefficient_index), angular_coefficient_labels(4, &
+                                        & angular_coefficient_index), &
+                                    angular_coefficient_labels(5,angular_coefficient_index), radial_integral_value)
+                            else if (breit_integral_type == 5) then
+                                call breit_radial_integral_5 (angular_coefficient_labels(1,angular_coefficient_index), &
+                                    & angular_coefficient_labels(2,angular_coefficient_index), &
+                                    angular_coefficient_labels(3,angular_coefficient_index), angular_coefficient_labels(4, &
+                                        & angular_coefficient_index), &
+                                    angular_coefficient_labels(5,angular_coefficient_index), radial_integral_value)
+                            else if (breit_integral_type == 6) then
+                                call breit_radial_integral_6 (angular_coefficient_labels(1,angular_coefficient_index), &
+                                    & angular_coefficient_labels(2,angular_coefficient_index), &
+                                    angular_coefficient_labels(3,angular_coefficient_index), angular_coefficient_labels(4, &
+                                        & angular_coefficient_index), &
+                                    angular_coefficient_labels(5,angular_coefficient_index), radial_integral_value)
                             end if
-                            contr = angular_coefficients(i)*radial_integral_value
-                            if (angular_coefficient_labels(6,i) > 0) then
-                                elemnt = elemnt + contr
+                            breit_contribution = angular_coefficients(angular_coefficient_index)*radial_integral_value
+                            if (angular_coefficient_labels(6,angular_coefficient_index) > 0) then
+                                matrix_element = matrix_element + breit_contribution
                             else
                                 !    A negative type label marks a closed-shell Breit contribution.
                                 closed_shell_contribution_count = closed_shell_contribution_count + 1
-                                closed_shell_breit_shift = closed_shell_breit_shift + contr
+                                closed_shell_breit_shift = closed_shell_breit_shift + breit_contribution
                             end if
                         end if
                     end do
@@ -308,29 +339,31 @@ contains
                     ! The closed-shell Breit shift is common to all diagonal entries.
                 end if
                 ! Store the diagonal and off-diagonal elements above the magnitude cutoff.
-                if ( (ket_csf_index == ic) .or. (dabs (elemnt) > matrix_element_screening_cutoff) ) then
-                    nelc       = nelc + 1
-                    hamiltonian_values(nelc)  = elemnt
-                    matrix_partner_indices(nelc) = ket_csf_index
+                if ( (ket_csf_index == bra_csf_index) .or. (dabs (matrix_element) > matrix_element_screening_cutoff) ) then
+                    stored_row_element_count       = stored_row_element_count + 1
+                    hamiltonian_values(stored_row_element_count)  = matrix_element
+                    matrix_partner_indices(stored_row_element_count) = ket_csf_index
                 end if
             end do
 
             ! A replayed diagonal already contains its verified one-electron self-energy.
-            if (estimate_self_energy .and. .not. reuse_row) hamiltonian_values(nelc) = hamiltonian_values(nelc) + slf_en(ic)
+            if (estimate_self_energy .and. .not. reuse_row) hamiltonian_values(stored_row_element_count) = &
+                & hamiltonian_values(stored_row_element_count) + csf_self_energies(bra_csf_index)
             ! Write the completed sparse row to the restart file.
-            write (restart_matrix_unit) nelc, closed_shell_breit_shift, (hamiltonian_values(ket_csf_index), ket_csf_index = &
-                & 1, nelc),            &
-                (matrix_partner_indices(ket_csf_index), ket_csf_index = 1, nelc)
+            write (restart_matrix_unit) stored_row_element_count, closed_shell_breit_shift, &
+                & (hamiltonian_values(stored_entry_index), stored_entry_index = &
+                & 1, stored_row_element_count), &
+                (matrix_partner_indices(stored_entry_index), stored_entry_index = 1, stored_row_element_count)
             ! Accumulate the diagonal before adding the closed-shell Breit shift.
-            hamiltonian_energy_shift = hamiltonian_energy_shift + hamiltonian_values(nelc)
+            hamiltonian_energy_shift = hamiltonian_energy_shift + hamiltonian_values(stored_row_element_count)
 
-            if (mod (ic, 100) == 0 .or.                                   &
-                ic < mpi_process_count*2 .or. ic > (csf_count-mpi_process_count*2)) then
-                print *, "Row ", ic, ": ", nelc, " nonzero elements;"       &
+            if (mod (bra_csf_index, 100) == 0 .or. &
+                bra_csf_index < mpi_process_count*2 .or. bra_csf_index > (csf_count-mpi_process_count*2)) then
+                print *, "Row ", bra_csf_index, ": ", stored_row_element_count, " nonzero elements;" &
                     , "  block = ", symmetry_block_index
             end if
             ! Update the counter for the total number of elements
-            stored_matrix_element_count = stored_matrix_element_count + nelc
+            stored_matrix_element_count = stored_matrix_element_count + stored_row_element_count
         end do
         ! Release the angular coefficient buffer.
         call finish_reuse_block(cache, symmetry_block_index, mpi_rank)
@@ -347,7 +380,7 @@ contains
         block_slater_integral_count = rk_local_count(size(local_slater_integral_values), mpi_rank, mpi_process_count)
         block_coulomb_two_body_coefficient_count = coulomb_two_body_coefficient_count
         block_breit_integral_counts = breit_integral_counts
-        block_breit_coefficient_count = nmcbp
+        block_breit_coefficient_count = breit_coefficient_count
         block_breit_core_coefficient_count = closed_shell_contribution_count
         block_vacuum_polarization_integral_count = vacuum_polarization_integral_count
         block_kinetic_integral_count = kinetic_integral_count

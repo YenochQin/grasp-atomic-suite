@@ -9,10 +9,10 @@ contains
 
     ! The orbital counts include inactive and active orbitals in each kappa group.
     ! Rotate the large and small radial components in place and return the corresponding CI counter-rotations.
-    subroutine transform_orbital_sets(initial_large_components, initial_small_components, initial_orbitals_by_symmetry, &
-                & initial_inactive_by_symmetry, final_large_components, final_small_components, final_orbitals_by_symmetry, &
-                & final_inactive_by_symmetry, &
-        radial_point_count, symmetry_count, workspace, workspace_size, global_trace_level, initial_orbital_rotations, &
+    subroutine transform_orbital_sets(initial_large_components, initial_small_components, initial_orbital_counts_by_group, &
+                & unused_initial_inactive_counts, final_large_components, final_small_components, final_orbital_counts_by_group, &
+                & unused_final_inactive_counts, &
+        radial_point_count, kappa_group_count, workspace, workspace_size, global_trace_level, initial_orbital_rotations, &
                 & initial_ci_rotations, final_orbital_rotations, final_ci_rotations)
         ! Module dependencies
         use biorthogonal_subshell_layout, only: set_unpaired_rotations
@@ -36,10 +36,10 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: radial_point_count,  symmetry_count
+        integer, intent(in) :: radial_point_count,  kappa_group_count
         integer, intent(in) :: workspace_size,  global_trace_level
-        integer, intent(in) :: initial_orbitals_by_symmetry(symmetry_count), final_orbitals_by_symmetry(symmetry_count)
-        integer :: initial_inactive_by_symmetry(symmetry_count), final_inactive_by_symmetry(symmetry_count)
+        integer, intent(in) :: initial_orbital_counts_by_group(kappa_group_count), final_orbital_counts_by_group(kappa_group_count)
+        integer :: unused_initial_inactive_counts(kappa_group_count), unused_final_inactive_counts(kappa_group_count)
         real(real64) :: initial_large_components(radial_point_count, *), initial_small_components(radial_point_count, *), &
                 & final_large_components(radial_point_count, *), final_small_components(radial_point_count, *)
         real(real64)  :: initial_orbital_rotations(*), final_orbital_rotations(*)
@@ -47,14 +47,16 @@ contains
         real(real64), intent(inout) :: workspace(*)
 
         ! Local declarations
-        integer :: local_trace_level, trace_level, first_initial_orbital, first_final_orbital, max_initial_symmetry_size, &
-                & max_final_symmetry_size, max_symmetry_size, total_initial_orbitals, &
+        integer :: local_trace_level, trace_level, first_initial_orbital, first_final_orbital, max_initial_group_size, &
+                & max_final_group_size, max_kappa_group_size, total_initial_orbitals, &
             total_final_orbitals, next_workspace_index, initial_components_start, final_components_start, &
                 & rotated_components_start, full_overlap_start, overlap_block_start, inverse_overlap_start, &
-            initial_rotation_start, final_rotation_start, auxiliary_workspace_start, symmetry_index, initial_rotation_offset, &
-                & final_rotation_offset, initial_orbital_count, final_orbital_count, paired_orbital_count, initial_orbital,&
-            final_orbital, larger_components_start, smaller_components_start, larger_orbital_count, smaller_orbital_count, &
-                & larger_rotation_start, smaller_rotation_start, unpaired_orbital_count, rotation_column, &
+            initial_rotation_start, final_rotation_start, auxiliary_workspace_start, kappa_group_index, initial_rotation_offset, &
+                & final_rotation_offset, initial_orbital_count, final_orbital_count, paired_orbital_count, &
+                    & initial_orbital_position,&
+            final_orbital_position, larger_components_start, smaller_components_start, larger_orbital_count, &
+                & smaller_orbital_count, &
+                & larger_rotation_start, smaller_rotation_start, unpaired_orbital_count, rotation_column_index, &
             initial_ci_rotation_start, orbital_index, final_ci_rotation_start
         real(real64) :: diagonal_element, inverse_diagonal_element
 
@@ -69,42 +71,42 @@ contains
         end if
         first_initial_orbital = 1
         first_final_orbital = 1
-        max_initial_symmetry_size = find_integer_extremum(initial_orbitals_by_symmetry,symmetry_count,1)
-        max_final_symmetry_size = find_integer_extremum(final_orbitals_by_symmetry,symmetry_count,1)
-        max_symmetry_size = max(max_initial_symmetry_size,max_final_symmetry_size)
-        if (trace_level >= 10) write (output_unit, *) " NLIMX,NLFMX NLIFMX ", max_initial_symmetry_size, max_final_symmetry_size, &
-            max_symmetry_size
-        total_initial_orbitals = sum_integer_vector(initial_orbitals_by_symmetry,symmetry_count)
-        total_final_orbitals = sum_integer_vector(final_orbitals_by_symmetry,symmetry_count)
+        max_initial_group_size = find_integer_extremum(initial_orbital_counts_by_group,kappa_group_count,1)
+        max_final_group_size = find_integer_extremum(final_orbital_counts_by_group,kappa_group_count,1)
+        max_kappa_group_size = max(max_initial_group_size,max_final_group_size)
+        if (trace_level >= 10) write (output_unit, *) " NLIMX,NLFMX NLIFMX ", max_initial_group_size, max_final_group_size, &
+            max_kappa_group_size
+        total_initial_orbitals = sum_integer_vector(initial_orbital_counts_by_group,kappa_group_count)
+        total_final_orbitals = sum_integer_vector(final_orbital_counts_by_group,kappa_group_count)
         if (trace_level >= 10) write (output_unit, *) " NLTI NLTF", total_initial_orbitals, total_final_orbitals
         ! Scratch space for orbital rotations
         next_workspace_index = 1
         initial_components_start = next_workspace_index
-        next_workspace_index = next_workspace_index + max_initial_symmetry_size*radial_point_count
+        next_workspace_index = next_workspace_index + max_initial_group_size*radial_point_count
 
         final_components_start = next_workspace_index
-        next_workspace_index = next_workspace_index + max_final_symmetry_size*radial_point_count
+        next_workspace_index = next_workspace_index + max_final_group_size*radial_point_count
 
         rotated_components_start = next_workspace_index
-        next_workspace_index = next_workspace_index + max_symmetry_size*radial_point_count
+        next_workspace_index = next_workspace_index + max_kappa_group_size*radial_point_count
         ! Reserve workspace for the full overlap matrix and its per-kappa blocks.
         full_overlap_start = next_workspace_index
         next_workspace_index = next_workspace_index + total_initial_orbitals*total_final_orbitals
 
         overlap_block_start = next_workspace_index
-        next_workspace_index = next_workspace_index + max_symmetry_size**2
+        next_workspace_index = next_workspace_index + max_kappa_group_size**2
 
         inverse_overlap_start = next_workspace_index
-        next_workspace_index = next_workspace_index + max_symmetry_size**2
+        next_workspace_index = next_workspace_index + max_kappa_group_size**2
 
         initial_rotation_start = next_workspace_index
-        next_workspace_index = next_workspace_index + max_symmetry_size**2
+        next_workspace_index = next_workspace_index + max_kappa_group_size**2
 
         final_rotation_start = next_workspace_index
-        next_workspace_index = next_workspace_index + max_symmetry_size**2
+        next_workspace_index = next_workspace_index + max_kappa_group_size**2
 
         auxiliary_workspace_start = next_workspace_index
-        next_workspace_index = next_workspace_index + max_symmetry_size**2 + max_symmetry_size*(max_symmetry_size + 1)
+        next_workspace_index = next_workspace_index + max_kappa_group_size**2 + max_kappa_group_size*(max_kappa_group_size + 1)
         if (workspace_size <= next_workspace_index - 1) then
             write (output_unit,*)" transform_orbital_sets in trouble ! "
             write (output_unit,*)" Increase dimension of scratch before call to BIOTR1"
@@ -114,34 +116,34 @@ contains
         end if
         call calculate_subshell_overlap (workspace(full_overlap_start), total_initial_orbitals,total_final_orbitals)
 
-        do symmetry_index = 1, symmetry_count
+        do kappa_group_index = 1, kappa_group_count
             if (trace_level >= 5) then
-                write (output_unit, *) "   L = ", symmetry_index
+                write (output_unit, *) "   L = ", kappa_group_index
                 write (output_unit, *) "       Orbital rotation..."
             end if
             ! Locate this kappa group's block in the packed rotation matrices.
-            if (symmetry_index == 1) then
+            if (kappa_group_index == 1) then
                 initial_rotation_offset = 1
                 final_rotation_offset = 1
             else
-                initial_rotation_offset = initial_rotation_offset + initial_orbitals_by_symmetry(symmetry_index-1)**2
-                final_rotation_offset = final_rotation_offset + final_orbitals_by_symmetry(symmetry_index-1)**2
+                initial_rotation_offset = initial_rotation_offset + initial_orbital_counts_by_group(kappa_group_index-1)**2
+                final_rotation_offset = final_rotation_offset + final_orbital_counts_by_group(kappa_group_index-1)**2
             end if
             if (trace_level >= 1) then
                 write (output_unit, *)
                 write (output_unit, *) &
-                    " BIOTRN : Information on transformations of shells with L =",symmetry_index
+                    " BIOTRN : Information on transformations of shells with L =",kappa_group_index
                 write (output_unit, *)
             end if
-            initial_orbital_count = initial_orbitals_by_symmetry(symmetry_index)
-            final_orbital_count = final_orbitals_by_symmetry(symmetry_index)
+            initial_orbital_count = initial_orbital_counts_by_group(kappa_group_index)
+            final_orbital_count = final_orbital_counts_by_group(kappa_group_index)
             ! Locate the first orbital of this kappa in each state's orbital list.
-            if (symmetry_index == 1) then
+            if (kappa_group_index == 1) then
                 first_initial_orbital = 1
                 first_final_orbital = 1
             else
-                first_initial_orbital = first_initial_orbital + initial_orbitals_by_symmetry(symmetry_index-1)
-                first_final_orbital = first_final_orbital + final_orbitals_by_symmetry(symmetry_index-1)
+                first_initial_orbital = first_initial_orbital + initial_orbital_counts_by_group(kappa_group_index-1)
+                first_final_orbital = first_final_orbital + final_orbital_counts_by_group(kappa_group_index-1)
             end if
 
             paired_orbital_count = min(initial_orbital_count,final_orbital_count)
@@ -158,11 +160,11 @@ contains
                 cycle
             end if
 
-            do initial_orbital = 1, paired_orbital_count
-                do final_orbital = 1, paired_orbital_count
-                    workspace(overlap_block_start+(final_orbital-1)*paired_orbital_count+initial_orbital- &
-                & 1) = workspace(full_overlap_start-1+(final_orbital+first_final_orbital-1-1)*total_initial_orbitals&
-                        +initial_orbital+first_initial_orbital-1)
+            do initial_orbital_position = 1, paired_orbital_count
+                do final_orbital_position = 1, paired_orbital_count
+                    workspace(overlap_block_start+(final_orbital_position-1)*paired_orbital_count+initial_orbital_position- &
+                & 1) = workspace(full_overlap_start-1+(final_orbital_position+first_final_orbital-1-1)*total_initial_orbitals&
+                        +initial_orbital_position+first_initial_orbital-1)
                 end do
             end do
             if (trace_level >= 15) then
@@ -204,20 +206,20 @@ contains
                 ! Use S^T instead of S when the extra orbitals belong to the initial state.
                 if (initial_orbital_count > final_orbital_count) then
                     ! Rows are final orbitals and columns are initial orbitals.
-                    do initial_orbital = smaller_orbital_count + 1, larger_orbital_count
-                        do final_orbital = 1, final_orbital_count
-                            workspace(overlap_block_start+(initial_orbital-smaller_orbital_count-1)*final_orbital_count+ &
-                & final_orbital-1) = workspace(full_overlap_start-1+(final_orbital+first_final_orbital-1-&
-                                1)*total_initial_orbitals+initial_orbital+first_initial_orbital-1)
+                    do initial_orbital_position = smaller_orbital_count + 1, larger_orbital_count
+                        do final_orbital_position = 1, final_orbital_count
+                            workspace(overlap_block_start+(initial_orbital_position-smaller_orbital_count-1)*final_orbital_count+ &
+                & final_orbital_position-1) = workspace(full_overlap_start-1+(final_orbital_position+first_final_orbital-1-&
+                                1)*total_initial_orbitals+initial_orbital_position+first_initial_orbital-1)
                         end do
                     end do
                 else if (final_orbital_count > initial_orbital_count) then
                     ! Rows are initial orbitals and columns are final orbitals.
-                    do final_orbital = smaller_orbital_count + 1, larger_orbital_count
-                        do initial_orbital = 1, initial_orbital_count
-                            workspace(overlap_block_start+(final_orbital-smaller_orbital_count-1)*initial_orbital_count+ &
-                & initial_orbital-1) = workspace(full_overlap_start-1+(final_orbital+first_final_orbital-1-&
-                                1)*total_initial_orbitals+initial_orbital+first_initial_orbital-1)
+                    do final_orbital_position = smaller_orbital_count + 1, larger_orbital_count
+                        do initial_orbital_position = 1, initial_orbital_count
+                            workspace(overlap_block_start+(final_orbital_position-smaller_orbital_count-1)*initial_orbital_count+ &
+                & initial_orbital_position-1) = workspace(full_overlap_start-1+(final_orbital_position+first_final_orbital-1-&
+                                1)*total_initial_orbitals+initial_orbital_position+first_initial_orbital-1)
                         end do
                     end do
                 end if
@@ -236,17 +238,17 @@ contains
                 & unpaired_orbital_count)
                 ! Assemble the rotation for the larger orbital set.
                 call fill_vector (workspace(auxiliary_workspace_start), 0.0_real64, larger_orbital_count**2)
-                do rotation_column = 1, larger_orbital_count
-                    if (rotation_column <= paired_orbital_count) then
-                        call copy_vector (workspace(larger_rotation_start+(rotation_column-1)*paired_orbital_count), &
-                & workspace(auxiliary_workspace_start+(rotation_column-1)*larger_orbital_count), &
+                do rotation_column_index = 1, larger_orbital_count
+                    if (rotation_column_index <= paired_orbital_count) then
+                        call copy_vector (workspace(larger_rotation_start+(rotation_column_index-1)*paired_orbital_count), &
+                & workspace(auxiliary_workspace_start+(rotation_column_index-1)*larger_orbital_count), &
                             smaller_orbital_count)
                     else
-                        call copy_vector (workspace(overlap_block_start+(rotation_column-smaller_orbital_count-1)* &
-                & smaller_orbital_count), workspace(auxiliary_workspace_start+(rotation_column-1)*larger_orbital_count), &
+                        call copy_vector (workspace(overlap_block_start+(rotation_column_index-smaller_orbital_count-1)* &
+                & smaller_orbital_count), workspace(auxiliary_workspace_start+(rotation_column_index-1)*larger_orbital_count), &
                             smaller_orbital_count)
-                        workspace(auxiliary_workspace_start-1+(rotation_column-1)*larger_orbital_count+ &
-                & rotation_column) = 1.0_real64
+                        workspace(auxiliary_workspace_start-1+(rotation_column_index-1)*larger_orbital_count+ &
+                & rotation_column_index) = 1.0_real64
                     end if
                 end do
                 call copy_vector (workspace(auxiliary_workspace_start), workspace(larger_rotation_start), larger_orbital_count**2)
@@ -295,11 +297,11 @@ contains
             if (trace_level >= 1) then
                 write (output_unit, *) " Test of overlap of biorthonormal functions"
                 ! Rows are initial orbitals and columns are final orbitals.
-                do final_orbital = 1, final_orbital_count
-                    do initial_orbital = 1, initial_orbital_count
-                        workspace(overlap_block_start+(final_orbital-1)*initial_orbital_count+initial_orbital- &
-                & 1) = workspace(full_overlap_start-1+(final_orbital+first_final_orbital-1-1)*total_initial_orbitals&
-                            +initial_orbital+first_initial_orbital-1)
+                do final_orbital_position = 1, final_orbital_count
+                    do initial_orbital_position = 1, initial_orbital_count
+                        workspace(overlap_block_start+(final_orbital_position-1)*initial_orbital_count+initial_orbital_position- &
+                & 1) = workspace(full_overlap_start-1+(final_orbital_position+first_final_orbital-1-1)*total_initial_orbitals&
+                            +initial_orbital_position+first_initial_orbital-1)
                     end do
                 end do
                 call multiply_submatrices (workspace(auxiliary_workspace_start), workspace(initial_rotation_start), &

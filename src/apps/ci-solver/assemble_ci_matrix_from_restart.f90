@@ -7,7 +7,7 @@ module assemble_ci_matrix_from_restart_interface
     public :: assemble_ci_matrix_from_restart
 contains
 
-    subroutine assemble_ci_matrix_from_restart(restart_header_status, nelmnt_a, closed_shell_breit_shift)
+    subroutine assemble_ci_matrix_from_restart(restart_header_status, max_rank_stored_element_count, closed_shell_breit_shift)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit
         use, intrinsic :: iso_fortran_env, only: real64, int64
@@ -23,11 +23,11 @@ contains
 
         ! Arguments
         integer, intent(in)        :: restart_header_status
-        integer(int64), intent(out) :: nelmnt_a
+        integer(int64), intent(out) :: max_rank_stored_element_count
         real(real64), intent(in)   :: closed_shell_breit_shift
 
         ! Local declarations
-        real(real64)          :: densty
+        real(real64)          :: matrix_density
         ! Report integral counts only when the block was assembled in this run.
         if (restart_header_status /= 0) then
             write (summary_output_unit, '("CUTOFF set to ",1p,d17.10)') block_matrix_element_cutoff
@@ -53,15 +53,15 @@ contains
 
         ! The stored diagonal excludes the constant closed-shell Breit shift.
 
-        nelmnt_a = block_stored_element_count
+        max_rank_stored_element_count = block_stored_element_count
 
-        densty = dble(block_stored_element_count)/dble((block_assembly_csf_count*(block_assembly_csf_count + 1))/2)
+        matrix_density = dble(block_stored_element_count)/dble((block_assembly_csf_count*(block_assembly_csf_count + 1))/2)
 
         hamiltonian_energy_shift = hamiltonian_energy_shift/dble(block_assembly_csf_count) + closed_shell_breit_shift
 
         write (summary_output_unit, '("Elements that exceed CUTOFF in the lower"," triangle of the H matrix: ",1i8)') &
             block_stored_element_count
-        write (summary_output_unit, '("Density of the H(amiltonian) matrix: ",1p,d22.15)') densty
+        write (summary_output_unit, '("Density of the H(amiltonian) matrix: ",1p,d22.15)') matrix_density
         write (summary_output_unit, *)
         write (summary_output_unit, '("Average energy = ",1p,d19.12," Hartrees.")') hamiltonian_energy_shift
         write (summary_output_unit, *) hamiltonian_energy_shift, closed_shell_breit_shift, block_assembly_csf_count

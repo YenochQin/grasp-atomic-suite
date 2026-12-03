@@ -47,20 +47,23 @@ program biorthtransform_main
     use run_timer, only: begin_run_timer, finish_run_timer
     implicit none (type, external)
     integer, parameter :: orbital_transformation_workspace_size = 10000000
-    integer :: ninshli(max_biorthogonal_kappa_groups), ninshlf(max_biorthogonal_kappa_groups)
+    integer :: unused_initial_inactive_counts(max_biorthogonal_kappa_groups), &
+        & unused_final_inactive_counts(max_biorthogonal_kappa_groups)
     integer :: global_trace_level, local_trace_level, trace_level, mixing_file_kind, initial_core_subshell_count, &
         & final_core_subshell_count, mxl
     integer(int64) :: start_clock_count
     real(real64) :: orbital_transformation_workspace(orbital_transformation_workspace_size)
-    real(real64) :: cishl(max_biorthogonal_kappa_groups*max_biorthogonal_kappa_groups)
-    real(real64)   :: s(max_orbitals, max_orbitals)
-    real(real64) :: cfshl(max_biorthogonal_kappa_groups*max_biorthogonal_kappa_groups)
-    logical :: yes
-    character(state_name_length+1) :: name(2)
+    real(real64) :: initial_orbital_rotation_matrices(max_biorthogonal_kappa_groups*max_biorthogonal_kappa_groups)
+    real(real64)   :: radial_overlap_matrix(max_orbitals, max_orbitals)
+    real(real64) :: final_orbital_rotation_matrices(max_biorthogonal_kappa_groups*max_biorthogonal_kappa_groups)
+    logical :: use_default_settings
+    logical :: dump_angular_data
+    logical :: read_ci_mixing
+    character(state_name_length+1) :: state_names(2)
     character(len=128) :: nucleus_file_path
 
-    type(biorthogonal_pair) :: pair
-    character(64) :: basis_ids(2)
+    type(biorthogonal_pair) :: state_pair
+    character(64) :: csf_basis_ids(2)
 
     call begin_run_timer (start_clock_count, "BIORTHTRANSFORM", banner=biorthtransform_banner)
     nucleus_file_path = nucleus_data_filename
@@ -79,26 +82,26 @@ program biorthtransform_main
     write(*,*)
 
     write (output_unit, *) "Default settings?"
-    yes = read_yes_no()
+    use_default_settings = read_yes_no()
     write (output_unit, *)
-    if (yes) then
+    if (use_default_settings) then
         nondefault_options_flag = 0
         angular_output_dump_flag = 1
     else
         nondefault_options_flag = 1
         write (output_unit, *) "Dump angular data on file?"
-        yes = read_yes_no()
+        dump_angular_data = read_yes_no()
         write (output_unit, *)
-        if (yes) then
+        if (dump_angular_data) then
             angular_output_dump_flag = 1
         else
             angular_output_dump_flag = 0
         end if
     end if
     write (output_unit, *) "Input from a CI calculation?"
-    yes = read_yes_no()
+    read_ci_mixing = read_yes_no()
     write (output_unit, *)
-    if (yes) then
+    if (read_ci_mixing) then
         mixing_file_kind = 0
     else
         mixing_file_kind = 1
@@ -116,30 +119,30 @@ program biorthtransform_main
     ! Initialize the radial integration and derivative stencils.
     call initialize_radial_stencil_weights
     ! Resolve the input paths and prepare output for the transformed orbitals and mixing coefficients.
-    call read_state_pair(name(1), name(2))
-    if (name(1) == name(2)) then
+    call read_state_pair(state_names(1), state_names(2))
+    if (state_names(1) == state_names(2)) then
         write(*, "(a)") "Same state on both sides. Run rtransition with the original orbital and mixing files."
         call finish_run_timer (start_clock_count, "BIORTHTRANSFORM")
         stop
     end if
-    pair = files_for_biorthogonal_pair(name, mixing_file_kind == 0, ".")
+    state_pair = files_for_biorthogonal_pair(state_names, mixing_file_kind == 0, ".")
     call select_biorthogonal_symmetries()
     ! Load the initial-state CSF descriptors.
-    call load_merged_csf_basis (name(1), initial_core_subshell_count,1)
-    basis_ids(1) = loaded_csf_basis_id
+    call load_merged_csf_basis (state_names(1), initial_core_subshell_count,1)
+    csf_basis_ids(1) = loaded_csf_basis_id
     ! Preserve the initial-state data before loading the final state.
     call copy_state_csf_data (1)
     ! Load the final-state CSF descriptors.
-    call load_merged_csf_basis (name(2), final_core_subshell_count,2)
-    basis_ids(2) = loaded_csf_basis_id
+    call load_merged_csf_basis (state_names(2), final_core_subshell_count,2)
+    csf_basis_ids(2) = loaded_csf_basis_id
     ! Preserve the final-state data for the transformation.
     call copy_state_csf_data (2)
     ! Group the initial and final orbitals by kappa.
     call prepare_biorthogonal_subshells (global_trace_level, initial_core_subshell_count, final_core_subshell_count)
-    call begin_biorthogonal_output(pair)
+    call begin_biorthogonal_output(state_pair)
     ! Read the initial and final radial orbital sets.
-    call read_initial_radial_wavefunctions (name(1), global_trace_level)
-    call read_final_radial_wavefunctions (name(2), global_trace_level)
+    call read_initial_radial_wavefunctions (state_names(1), global_trace_level)
+    call read_final_radial_wavefunctions (state_names(2), global_trace_level)
     ! Calculate the radial overlap matrices
     write (*, *)
     write (*, *) " ******************************************"
@@ -149,17 +152,19 @@ program biorthtransform_main
 
     call calculate_orbital_overlap_matrix
 
-    call calculate_subshell_overlap (s, initial_orbital_count, final_orbital_count)
+    call calculate_subshell_overlap (radial_overlap_matrix, initial_orbital_count, final_orbital_count)
 
     mxl = kappa_group_count
     ! Transform the orbitals and build the CI counter-rotation matrices.
     call transform_orbital_sets (initial_radial_large_components, initial_radial_small_components, &
-        initial_orbital_counts_by_group, ninshli, &
+        initial_orbital_counts_by_group, unused_initial_inactive_counts, &
         final_radial_large_components, final_radial_small_components, &
-        final_orbital_counts_by_group, ninshlf, max_radial_points, kappa_group_count, orbital_transformation_workspace, &
+        final_orbital_counts_by_group, unused_final_inactive_counts, max_radial_points, kappa_group_count, &
+            & orbital_transformation_workspace, &
             orbital_transformation_workspace_size, &
             & global_trace_level, &
-        cishl, initial_orbital_rotation_values, cfshl, final_orbital_rotation_values)
+        initial_orbital_rotation_matrices, initial_orbital_rotation_values, final_orbital_rotation_matrices, &
+            & final_orbital_rotation_values)
     write (*, *)
     write (*, *) " ****************************************"
     write (*, *) "  Overlap matrix after orbital rotations"
@@ -168,12 +173,12 @@ program biorthtransform_main
 
     call calculate_orbital_overlap_matrix
     ! Write the transformed radial functions to file
-    call write_transformed_radial_wavefunctions (pair%sides)
+    call write_transformed_radial_wavefunctions (state_pair%sides)
     ! Use each state's angular coefficients to counter-transform its mixing coefficients.
-    call prepare_biorthogonal_mcp (name(1), 1, global_trace_level, mixing_file_kind, pair%sides(1)%mixing)
-    call prepare_biorthogonal_mcp (name(2), 2, global_trace_level, mixing_file_kind, pair%sides(2)%mixing)
+    call prepare_biorthogonal_mcp (state_names(1), 1, global_trace_level, mixing_file_kind, state_pair%sides(1)%mixing)
+    call prepare_biorthogonal_mcp (state_names(2), 2, global_trace_level, mixing_file_kind, state_pair%sides(2)%mixing)
 
-    call complete_biorthogonal_output(pair, name, basis_ids)
+    call complete_biorthogonal_output(state_pair, state_names, csf_basis_ids)
     call finish_run_timer (start_clock_count, "BIORTHTRANSFORM")
 
     stop
