@@ -6,7 +6,7 @@ program descriptor_lifecycle
    use csf_coupling_data, only: csf_subshell_quantum_codes, csf_angular_codes
    use csf_pair_quantum_numbers, only: prepare_csf_pair_quantum_numbers
    use csf_pair_angular_state, only: bra_intermediate_couplings, ket_intermediate_couplings, peel_orbital_count
-   use csf_quantum_queries, only: csf_intermediate_coupling, csf_total_j_code, csf_parity_code
+   use csf_quantum_queries, only: csf_total_j_code, csf_parity_code
    use csf_descriptor_reader, only: descriptor_source, open_descriptor_source, close_descriptor_source, read_descriptor_block, &
       loaded_csf_basis_id
    use csf_full_basis_reader, only: load_csf_basis
@@ -137,8 +137,6 @@ contains
       if (any(couplings(:4,:) /= reshape([1,2,1,2, 1,2,3,2, 1,1,2,2],[4,3]))) &
          error stop "Unexpected cumulative codes"
       if (csf_total_j_code(1) /= 2 .or. csf_parity_code(1) /= 1) error stop "Unexpected symmetry"
-      if (csf_intermediate_coupling(1,2) /= 3 .or. csf_intermediate_coupling(2,2) /= 2) &
-         error stop "Unexpected open-shell step"
       call prepare_csf_pair_quantum_numbers(1,3)
       if (peel_orbital_count /= 3) error stop "Unexpected pair peel count"
       if (any(bra_intermediate_couplings(:2) /= [1,2]) .or. any(ket_intermediate_couplings(:2) /= [2,2])) &

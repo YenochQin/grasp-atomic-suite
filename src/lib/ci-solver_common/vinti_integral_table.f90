@@ -8,7 +8,7 @@ module vinti_integral_table
 
     ! Module state
     integer :: vinti_integral_capacity, vinti_integral_count
-    integer, pointer :: vinti_integral_indices(:)
-    real(real64), pointer :: vinti_integral_values(:)
+    integer, allocatable :: vinti_integral_indices(:)
+    real(real64), allocatable :: vinti_integral_values(:)
     logical :: first_vinti_lookup
 end module vinti_integral_table

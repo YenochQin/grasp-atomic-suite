@@ -10,7 +10,6 @@ contains
     ! Count the first-group entries by rank, then have each process fill its assigned table positions.
     subroutine tabulate_breit_integrals_1 (mpi_rank, mpi_process_count, integral_count, max_orbital_two_j)
         !  Module dependencies
-        use array_memory_management, only: alloc
         use breit_integral_tables, only: breit_integral_indices_1, breit_integral_values_1
         use orbital_csf_basis, only: orbital_two_j, orbital_count
         use breit_rank_offsets, only: maximum_breit_multipole_rank, first_breit_integral_group_offsets
@@ -29,6 +28,7 @@ contains
         integer             :: integral_count, max_orbital_two_j
 
         ! Local declarations
+        integer :: storage_status
         logical :: compute_values
         integer :: orbital_scan_index, orbital_label_radix, multipole_rank, orbital_index, orbital_b, orbital_c, orbital_d
 
@@ -73,8 +73,10 @@ contains
             end do
             ! Allocate memory for integral book keeping
             if (compute_values) exit
-            call alloc (breit_integral_indices_1,integral_count,"breit_integral_indices_1","tabulate_breit_integrals_1")
-            call alloc (breit_integral_values_1,integral_count,"breit_integral_values_1","tabulate_breit_integrals_1")
+            allocate(breit_integral_indices_1(integral_count), stat=storage_status)
+            if (storage_status /= 0) error stop "tabulate_breit_integrals_1: cannot allocate breit_integral_indices_1"
+            allocate(breit_integral_values_1(integral_count), stat=storage_status)
+            if (storage_status /= 0) error stop "tabulate_breit_integrals_1: cannot allocate breit_integral_values_1"
 
             ! Unassigned positions remain zero for the caller's elementwise MPI reduction.
 

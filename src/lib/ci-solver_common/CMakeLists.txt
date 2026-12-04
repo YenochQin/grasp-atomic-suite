@@ -25,16 +25,15 @@ add_library(rci_common STATIC
     calculate_vinti_integral.f90
     ci_restart_units.f90
     configure_ci_debug_output.f90
+    radial_integral_cache.f90
     coulomb_integral_table.f90
     coulomb_radial_integral.f90
     coulomb_rank_offsets.f90
     distributed_slater_integrals.f90
     evaluate_breit_hartree_z.f90
-    find_breit_integral_index.f90
     fullerton_rinker_k_function.f90
     fullerton_rinker_l_function.f90
     hydrogenic_radial_components.f90
-    hydrogenic_radial_overlap.f90
     hydrogenic_self_energy_factor.f90
     kinetic_energy_integral.f90
     klarsfeld_maquet_self_energy_factor.f90
@@ -47,7 +46,6 @@ add_library(rci_common STATIC
     prepare_correction_integral_tables.f90
     qed_orbital_cutoffs.f90
     radial_density_ratio.f90
-    rci_hamiltonian_records.f90
     rci_level_energies.f90
     rci_matrix_reuse.f90
     rci_matrix_file_position.f90
@@ -67,9 +65,9 @@ add_library(rci_common STATIC
     vacuum_polarization_integral.f90
     vacuum_polarization_integral_table.f90
     vinti_integral_table.f90
-    write_ci_eigenvectors.f90
     $<TARGET_OBJECTS:rci_breit_collector>
 )
 setup_fortran_modules(rci_common)
 target_link_libraries_Fortran(rci_common PRIVATE spin_angular breit_angular_support core grasp_shared)
 install(TARGETS rci_common DESTINATION lib/)
+retire_fortran_modules("rci_common" find_breit_integral_index_interface hydrogenic_radial_overlap_interface rci_hamiltonian_records)

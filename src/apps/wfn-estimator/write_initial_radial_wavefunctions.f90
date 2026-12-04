@@ -9,7 +9,6 @@ contains
 
     subroutine write_initial_radial_wavefunctions(initial_wavefunction_path)
         ! Module dependencies
-        use array_memory_management, only: dalloc
         use radial_wavefunction_format, only: write_radial_orbitals
         use radial_wavefunctions, only: radial_large_components, radial_small_components
         implicit none (type, external)
@@ -26,8 +25,16 @@ contains
         call write_radial_orbitals(wavefunction_output_unit)
 
         close(wavefunction_output_unit)
-        call dalloc (radial_large_components, "radial_large_components", "write_initial_radial_wavefunctions")
-        call dalloc (radial_small_components, "radial_small_components", "write_initial_radial_wavefunctions")
+        if (associated(radial_large_components)) then
+            deallocate(radial_large_components)
+        else
+            write(*,'(a)') "write_initial_radial_wavefunctions: radial_large_components is not allocated"
+        end if
+        if (associated(radial_small_components)) then
+            deallocate(radial_small_components)
+        else
+            write(*,'(a)') "write_initial_radial_wavefunctions: radial_small_components is not allocated"
+        end if
         return
     end subroutine write_initial_radial_wavefunctions
 end module write_initial_radial_wavefunctions_interface

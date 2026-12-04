@@ -13,11 +13,9 @@ OBJS = \
 	build_direct_radial_potential.o \
 	build_orbital_potential_mpi.o \
 	check_orbital_damping.o \
-	read_al_average_options_mpi.o \
 	read_eol_level_weights.o \
 	read_eol_average_options_mpi.o \
 	read_scf_options_mpi.o \
-	write_hamiltonian_records_mpi.o \
 	calculate_lagrange_multipliers_mpi.o \
 	improve_orbital_mpi.o \
 	update_scf_mixing_mpi.o \

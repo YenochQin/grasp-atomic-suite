@@ -23,7 +23,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use csf_progress, only: csf_progress_reporter
         use grasp_parameters,   only: orbital_index_radix, max_orbitals
-        use array_memory_management, only: alloc, dalloc, ralloc
         use transition_basis_blocks, only: initial_transition_block_count, final_transition_block_count, &
             initial_cumulative_csf_counts, final_cumulative_csf_counts
         use debug_output_settings,         only: angular_debug_flags
@@ -53,10 +52,11 @@ contains
         real(real64), parameter :: cutoff = 1.0e-10_real64
 
         ! Local declarations
+        integer :: storage_status
         integer :: coefficient_scratch_unit
         integer :: initial_block_index, final_block_index, record_coefficient_capacity, first_initial_csf_index, &
             first_final_csf_index, &
-            bra_csf_index, ket_csf_index, record_coefficient_count, orbital_index, ket_orbital_index, new_record_capacity, &
+            bra_csf_index, ket_csf_index, record_coefficient_count, orbital_index, ket_orbital_index, &
                 record_coefficient_index
         integer :: process_count, process_rank, first_owned_csf_offset, final_csf_offset, initial_block_csf_count
         integer(int64) :: sort_counts(2)
@@ -64,8 +64,8 @@ contains
         character(48) :: phase
         type(csf_progress_reporter) :: progress
         type(transition_cache_key) :: key
-        integer, pointer :: record_integral_labels(:)
-        real(real64), pointer:: record_angular_coefficients(:)
+        integer, allocatable :: record_integral_labels(:)
+        real(real64), allocatable :: record_angular_coefficients(:)
         real(real64) :: shell_coefficients(max_orbitals)
         process_count = 1
         process_rank = -1
@@ -96,9 +96,11 @@ contains
                 open(newunit=coefficient_scratch_unit, status="scratch", form="unformatted", action="readwrite")
                 ! Buffer the orbital-pair contributions above the cutoff for one CSF pair at a time.
                 record_coefficient_capacity = 32
-                call alloc (record_integral_labels, record_coefficient_capacity, "LABEL", "write_transition_angular_coefficients")
-                call alloc (record_angular_coefficients, record_coefficient_capacity, "COEFF", &
-                    "write_transition_angular_coefficients")
+                allocate(record_integral_labels(record_coefficient_capacity), stat=storage_status)
+                if (storage_status /= 0) error stop "write_transition_angular_coefficients: cannot allocate record_integral_labels"
+                allocate(record_angular_coefficients(record_coefficient_capacity), stat=storage_status)
+                if (storage_status /= 0) &
+                    error stop "write_transition_angular_coefficients: cannot allocate record_angular_coefficients"
 
                 do bra_csf_index = first_initial_csf_index + first_owned_csf_offset, &
                     initial_cumulative_csf_counts(initial_block_index), process_count
@@ -122,12 +124,7 @@ contains
                                     if (abs(shell_coefficients(orbital_index)) <= cutoff) cycle
                                     record_coefficient_count = record_coefficient_count + 1
                                     if (record_coefficient_count > record_coefficient_capacity) then
-                                        new_record_capacity = 2*record_coefficient_capacity
-                                        call ralloc (record_integral_labels,  new_record_capacity, "LABEL", &
-                                            "write_transition_angular_coefficients")
-                                        call ralloc (record_angular_coefficients,  new_record_capacity, "COEFF", &
-                                            "write_transition_angular_coefficients")
-                                        record_coefficient_capacity = new_record_capacity
+                                        call grow_angular_record()
                                     end if
                                     record_integral_labels(record_coefficient_count) = orbital_index*orbital_index_radix + &
                                         orbital_index
@@ -137,12 +134,7 @@ contains
                                 if (abs(shell_coefficients(1)) > cutoff) then
                                     record_coefficient_count = record_coefficient_count + 1
                                     if (record_coefficient_count > record_coefficient_capacity) then
-                                        new_record_capacity = 2*record_coefficient_capacity
-                                        call ralloc (record_integral_labels,  new_record_capacity, "LABEL", &
-                                            "write_transition_angular_coefficients")
-                                        call ralloc (record_angular_coefficients,  new_record_capacity, "COEFF", &
-                                            "write_transition_angular_coefficients")
-                                        record_coefficient_capacity = new_record_capacity
+                                        call grow_angular_record()
                                     end if
                                     record_integral_labels(record_coefficient_count) = orbital_index*orbital_index_radix + &
                                         ket_orbital_index
@@ -161,8 +153,16 @@ contains
 
                     end do
                 end do
-                call dalloc (record_integral_labels,  "LABEL", "write_transition_angular_coefficients")
-                call dalloc (record_angular_coefficients,  "COEFF", "write_transition_angular_coefficients")
+                if (allocated(record_integral_labels)) then
+                    deallocate(record_integral_labels)
+                else
+                    write(*,'(a)') "write_transition_angular_coefficients: record_integral_labels is not allocated"
+                end if
+                if (allocated(record_angular_coefficients)) then
+                    deallocate(record_angular_coefficients)
+                else
+                    write(*,'(a)') "write_transition_angular_coefficients: record_angular_coefficients is not allocated"
+                end if
                 ! Reorder the block pair's records by packed orbital label for radial contraction.
                 call sort_transition_angular_coefficients(coefficient_scratch_unit, transition_angular_unit, &
                     angular_debug_flags(2), &
@@ -178,6 +178,20 @@ contains
         call report_sorted_coefficients(reduce_angular_counts)
 
     contains
+
+        subroutine grow_angular_record()
+            integer, allocatable :: new_labels(:)
+            real(real64), allocatable :: new_coefficients(:)
+            integer :: used
+
+            used = record_coefficient_count-1
+            allocate(new_labels(2*used), new_coefficients(2*used))
+            new_labels(:used) = record_integral_labels(:used)
+            new_coefficients(:used) = record_angular_coefficients(:used)
+            call move_alloc(new_labels, record_integral_labels)
+            call move_alloc(new_coefficients, record_angular_coefficients)
+            record_coefficient_capacity = size(record_integral_labels)
+        end subroutine grow_angular_record
 
         subroutine report_sorted_coefficients(reduce_counts)
             procedure(sum_angular_sort_counts), optional :: reduce_counts
@@ -241,12 +255,12 @@ contains
                     cached_forward_coulomb_elements, cached_reverse_coulomb_elements, &
                     cached_forward_magnetic_elements, cached_reverse_magnetic_elements, &
                     packed_transition_integral_labels, transition_integral_coefficient_offsets, &
-                    transition_matrix_capacity, 2)
+                    transition_matrix_capacity, 2, populated=matrix_integral_count-1)
             packed_transition_integral_labels(matrix_integral_count) = packed_integral_label
             ! Read configuration pairs and coefficients for this integral
             do while (record_pair_count + preceding_coefficient_count > transition_coefficient_capacity)
                 call resize_transition_integral_arrays (transition_bra_csf_indices, transition_ket_csf_indices, &
-                    transition_angular_coefficients, transition_coefficient_capacity, 2)
+                    transition_angular_coefficients, transition_coefficient_capacity, 2, populated=preceding_coefficient_count)
             end do
             transition_integral_coefficient_offsets(matrix_integral_count) = preceding_coefficient_count
             read (transition_angular_unit) (transition_bra_csf_indices(record_pair_index + preceding_coefficient_count), &

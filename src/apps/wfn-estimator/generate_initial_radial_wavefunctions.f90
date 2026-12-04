@@ -12,7 +12,6 @@ contains
         ! Module dependencies
         use calculation_file_units, only: calculation_log_unit
         use, intrinsic :: iso_fortran_env, only: real64
-        use array_memory_management, only: alloc
         use radial_node_count_settings, only: relative_extremum_cutoff
         use atomic_calculation_state, only: nuclear_charge, speed_of_light_au, max_radial_points
         use calculation_input_defaults, only: nondefault_options_flag
@@ -44,6 +43,7 @@ contains
         character(len=*), intent(in) :: default_orbital_path
 
         ! Local declarations
+        integer :: storage_status
         integer  :: selected_orbital_indices(max_orbitals)
         integer :: orbital_index, absolute_kappa, estimation_method, selected_subshell_count, selected_subshell_index
         real(real64) :: nuclear_charge_ratio_squared, kappa_squared
@@ -54,10 +54,10 @@ contains
         ! The node counter ignores extrema below 5% of the sampled peak amplitude.
         relative_extremum_cutoff = 0.05_real64
         call build_thomas_fermi_potential
-        call alloc (radial_large_components,max_radial_points,orbital_count,"radial_large_components", &
-            "generate_initial_radial_wavefunctions")
-        call alloc (radial_small_components,max_radial_points,orbital_count,"radial_small_components", &
-            "generate_initial_radial_wavefunctions")
+        allocate(radial_large_components(max_radial_points, orbital_count), stat=storage_status)
+        if (storage_status /= 0) error stop "generate_initial_radial_wavefunctions: cannot allocate radial_large_components"
+        allocate(radial_small_components(max_radial_points, orbital_count), stat=storage_status)
+        if (storage_status /= 0) error stop "generate_initial_radial_wavefunctions: cannot allocate radial_small_components"
 
         ! The point-nucleus origin exponent is sqrt(kappa**2 - (Z/c)**2).
         nuclear_charge_ratio_squared = nuclear_charge/speed_of_light_au

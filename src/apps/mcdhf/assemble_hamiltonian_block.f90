@@ -13,7 +13,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use grasp_parameters,    only: orbital_index_radix
-        use array_memory_management, only: alloc, dalloc
         use sparse_hamiltonian_storage, only: stored_matrix_element_count, hamiltonian_values, stored_segment_end_offsets
         use mcp_file_metadata, only: max_mcp_file_multipole_rank
         use orbital_csf_basis, only: csf_count, orbital_count, orbital_kappa, orbital_two_j
@@ -40,6 +39,7 @@ contains
         character(len=*), parameter :: routine_name = "assemble_hamiltonian_block"
 
         ! Local declarations
+        integer :: storage_status
         integer(int64) :: diagonal_element_index
         integer :: block_csf_offset, orbital_index, csf_index, csf_orbital_occupation, highest_relevant_multipole_rank, &
             & multipole_rank, same_orbital_rank_limit, partner_orbital_index, &
@@ -191,8 +191,10 @@ contains
         ! Local storage for reading mcpXXX files
 
         contribution_buffer_capacity = 1
-        call alloc (buffered_angular_coefficients, contribution_buffer_capacity, "COEFF", "assemble_hamiltonian_block" )
-        call alloc (buffered_matrix_positions, contribution_buffer_capacity, "INDX", "assemble_hamiltonian_block")
+        allocate(buffered_angular_coefficients(contribution_buffer_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "assemble_hamiltonian_block: cannot allocate buffered_angular_coefficients"
+        allocate(buffered_matrix_positions(contribution_buffer_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "assemble_hamiltonian_block: cannot allocate buffered_matrix_positions"
 
         ! Accumulate one-electron terms that require MCP coefficients
 
@@ -224,11 +226,21 @@ contains
             ! Read column index, sparse matrix index, and coefficient
             ! for all contributions from this integral.
             if (contribution_count > contribution_buffer_capacity) then
-                call dalloc (buffered_angular_coefficients, "COEFF", "assemble_hamiltonian_block")
-                call dalloc (buffered_matrix_positions, "INDX", "assemble_hamiltonian_block")
+                if (associated(buffered_angular_coefficients)) then
+                    deallocate(buffered_angular_coefficients)
+                else
+                    write(*,'(a)') "assemble_hamiltonian_block: buffered_angular_coefficients is not allocated"
+                end if
+                if (associated(buffered_matrix_positions)) then
+                    deallocate(buffered_matrix_positions)
+                else
+                    write(*,'(a)') "assemble_hamiltonian_block: buffered_matrix_positions is not allocated"
+                end if
                 contribution_buffer_capacity = contribution_count
-                call alloc (buffered_angular_coefficients, contribution_buffer_capacity, "COEFF", "assemble_hamiltonian_block")
-                call alloc (buffered_matrix_positions, contribution_buffer_capacity, "INDX", "assemble_hamiltonian_block")
+                allocate(buffered_angular_coefficients(contribution_buffer_capacity), stat=storage_status)
+                if (storage_status /= 0) error stop "assemble_hamiltonian_block: cannot allocate buffered_angular_coefficients"
+                allocate(buffered_matrix_positions(contribution_buffer_capacity), stat=storage_status)
+                if (storage_status /= 0) error stop "assemble_hamiltonian_block: cannot allocate buffered_matrix_positions"
             end if
             read (mcp_input_units(31)) (file_csf_column,buffered_matrix_positions(contribution_index), &
                 & buffered_angular_coefficients(contribution_index),contribution_index=1,contribution_count)
@@ -289,11 +301,21 @@ contains
                 ! Read column index, sparse matrix index, and coefficient
                 ! for all contributions from this integral.
                 if (contribution_count > contribution_buffer_capacity) then
-                    call dalloc (buffered_angular_coefficients, "COEFF", "assemble_hamiltonian_block")
-                    call dalloc (buffered_matrix_positions, "INDX", "assemble_hamiltonian_block")
+                    if (associated(buffered_angular_coefficients)) then
+                        deallocate(buffered_angular_coefficients)
+                    else
+                        write(*,'(a)') "assemble_hamiltonian_block: buffered_angular_coefficients is not allocated"
+                    end if
+                    if (associated(buffered_matrix_positions)) then
+                        deallocate(buffered_matrix_positions)
+                    else
+                        write(*,'(a)') "assemble_hamiltonian_block: buffered_matrix_positions is not allocated"
+                    end if
                     contribution_buffer_capacity = contribution_count
-                    call alloc (buffered_angular_coefficients, contribution_buffer_capacity, "COEFF", "assemble_hamiltonian_block")
-                    call alloc (buffered_matrix_positions, contribution_buffer_capacity, "INDX", "assemble_hamiltonian_block")
+                    allocate(buffered_angular_coefficients(contribution_buffer_capacity), stat=storage_status)
+                    if (storage_status /= 0) error stop "assemble_hamiltonian_block: cannot allocate buffered_angular_coefficients"
+                    allocate(buffered_matrix_positions(contribution_buffer_capacity), stat=storage_status)
+                    if (storage_status /= 0) error stop "assemble_hamiltonian_block: cannot allocate buffered_matrix_positions"
                 end if
                 read (mcp_input_units(mcp_channel)) (file_csf_column,buffered_matrix_positions(contribution_index), &
                     & buffered_angular_coefficients(contribution_index),contribution_index=1,contribution_count)
@@ -319,8 +341,16 @@ contains
 
         ! Deallocate local storage
 
-        call dalloc (buffered_angular_coefficients, "COEFF", "assemble_hamiltonian_block")
-        call dalloc (buffered_matrix_positions, "INDX", "assemble_hamiltonian_block")
+        if (associated(buffered_angular_coefficients)) then
+            deallocate(buffered_angular_coefficients)
+        else
+            write(*,'(a)') "assemble_hamiltonian_block: buffered_angular_coefficients is not allocated"
+        end if
+        if (associated(buffered_matrix_positions)) then
+            deallocate(buffered_matrix_positions)
+        else
+            write(*,'(a)') "assemble_hamiltonian_block: buffered_matrix_positions is not allocated"
+        end if
 
         return
     end subroutine assemble_hamiltonian_block

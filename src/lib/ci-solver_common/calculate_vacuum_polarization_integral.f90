@@ -12,7 +12,7 @@ contains
         !  Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: orbital_index_radix
-        use array_memory_management, only: alloc, ralloc
+        use radial_integral_cache, only: grow_radial_integral_cache
         use vacuum_polarization_integral_table, only: vacuum_polarization_integral_indices, &
             vacuum_polarization_integral_values, first_vacuum_polarization_lookup, vacuum_polarization_integral_capacity, &
             vacuum_polarization_integral_count
@@ -28,6 +28,7 @@ contains
         ! Local constants
 
         ! Local declarations
+        integer :: storage_status
         logical :: found
         integer :: orbital_swap_temp, packed_integral_index, table_position, search_upper_index, search_lower_index, &
             & search_midpoint_index, new_integral_capacity, shifted_entry_index
@@ -79,10 +80,8 @@ contains
                 ! Grow the table by half its current capacity when another pair will not fit.
                 if (vacuum_polarization_integral_count > vacuum_polarization_integral_capacity) then
                     new_integral_capacity = vacuum_polarization_integral_capacity+vacuum_polarization_integral_capacity/2
-                    call ralloc (vacuum_polarization_integral_indices,new_integral_capacity, &
-                        "vacuum_polarization_integral_indices", "calculate_vacuum_polarization_integral")
-                    call ralloc (vacuum_polarization_integral_values,new_integral_capacity,"vacuum_polarization_integral_values", &
-                        "calculate_vacuum_polarization_integral")
+                    call grow_radial_integral_cache(vacuum_polarization_integral_indices, vacuum_polarization_integral_values, &
+                        vacuum_polarization_integral_count-1, new_integral_capacity)
                     vacuum_polarization_integral_capacity = new_integral_capacity
                 end if
                 do shifted_entry_index = vacuum_polarization_integral_count,table_position+2,-1
@@ -97,10 +96,12 @@ contains
         else
             first_vacuum_polarization_lookup = .false.
             vacuum_polarization_integral_capacity = 2
-            call alloc (vacuum_polarization_integral_indices,vacuum_polarization_integral_capacity, &
-                "vacuum_polarization_integral_indices", "calculate_vacuum_polarization_integral")
-            call alloc (vacuum_polarization_integral_values,vacuum_polarization_integral_capacity, &
-                "vacuum_polarization_integral_values", "calculate_vacuum_polarization_integral")
+            allocate(vacuum_polarization_integral_indices(vacuum_polarization_integral_capacity), stat=storage_status)
+            if (storage_status /= 0) &
+                error stop "calculate_vacuum_polarization_integral: cannot allocate vacuum_polarization_integral_indices"
+            allocate(vacuum_polarization_integral_values(vacuum_polarization_integral_capacity), stat=storage_status)
+            if (storage_status /= 0) &
+                error stop "calculate_vacuum_polarization_integral: cannot allocate vacuum_polarization_integral_values"
             radial_integral_value = vacuum_polarization_integral (first_orbital,second_orbital)
             vacuum_polarization_integral_count = 1
             vacuum_polarization_integral_indices(1) = packed_integral_index

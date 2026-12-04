@@ -10,7 +10,6 @@ contains
     subroutine tabulate_slater_integrals(mpi_rank, mpi_process_count, slater_integral_count, max_orbital_two_j)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
-        use array_memory_management, only: alloc
         use distributed_slater_integrals, only: local_slater_integral_indices, local_slater_integral_values
         use coulomb_rank_offsets, only: maximum_coulomb_multipole_rank, coulomb_integral_offsets_by_rank
         use orbital_csf_basis, only: orbital_count, orbital_l, orbital_two_j
@@ -26,6 +25,7 @@ contains
         integer, intent(out) :: slater_integral_count, max_orbital_two_j
 
         ! Local declarations
+        integer :: storage_status
         logical :: gen
         integer :: orbital_index_base, orbital_scan_index, multipole_rank, orbital_index, orbital_b, orbital_c, orbital_d
 
@@ -70,10 +70,10 @@ contains
             end do
             ! Allocate memory for integral book keeping
             if (gen) exit
-            call alloc(local_slater_integral_indices, slater_integral_count, &
-                "local_slater_integral_indices", "tabulate_slater_integrals")
-            call alloc(local_slater_integral_values, slater_integral_count, &
-                "local_slater_integral_values", "tabulate_slater_integrals")
+            allocate(local_slater_integral_indices(slater_integral_count), stat=storage_status)
+            if (storage_status /= 0) error stop "tabulate_slater_integrals: cannot allocate local_slater_integral_indices"
+            allocate(local_slater_integral_values(slater_integral_count), stat=storage_status)
+            if (storage_status /= 0) error stop "tabulate_slater_integrals: cannot allocate local_slater_integral_values"
 
             ! Unassigned positions remain zero for the caller's elementwise MPI reduction.
 

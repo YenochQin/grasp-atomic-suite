@@ -2,10 +2,9 @@
 
 2026-11-20 在共享库的模块命名迁移基础上更新了过程名。
 表中的模块路径指向过程的实现文件。外部 Fortran 调用方可按表更新 `USE, ONLY` 导入，
-使用重新安装的 `.mod` 文件和静态库重新编译、链接。使用 CSF 字节写入入口时，关键字为
-`unpacked_value`、`byte_index` 和 `packed_values`。
+使用重新安装的 `.mod` 文件和静态库重新编译、链接。标为已移除的入口仅记录历史名称。
 
-`radial_node_count` 和 `csf_byte_packing` 直接定义 `count_radial_nodes` 和 `pack_csf_subshell_byte`。
+`radial_node_count` 直接定义 `count_radial_nodes`。
 Davidson 求解入口为 `solve_davidson_eigenpairs`，矩阵–向量回调接口为 `davidson_matrix_vector_operator`。
 双电子角系数入口为 `calculate_two_electron_angular_coefficients`。
 
@@ -14,7 +13,7 @@ Davidson 求解入口为 `solve_davidson_eigenpairs`，矩阵–向量回调接�
 
 | 原过程或变量名 | 当前名称 |
 | --- | --- |
-| `mpi_runtime::mpix_bytes` | `create_contiguous_mpi_byte_datatype` |
+| `mpi_runtime::mpix_bytes` | `create_contiguous_mpi_byte_datatype`（已移除） |
 | `mpi_utilities::mpix_startup` | `start_mpi_application` |
 | `mpi_utilities::mpix_shutdown` | `finish_mpi_application` |
 | `davidson_eigensolver::dvd_operator` | `davidson_matrix_vector_operator` |
@@ -56,17 +55,17 @@ Davidson 求解入口为 `solve_davidson_eigenpairs`，矩阵–向量回调接�
 | `items` | `parse_level_selection` | [level_selection_parser](../../src/lib/core/level_selection_parser.f90) |
 | `itjpo` | `csf_total_j_code` | [csf_quantum_queries](../../src/lib/core/csf_quantum_queries.f90) |
 | `itrig` | `satisfies_angular_triangle` | [angular_momentum_triangle](../../src/lib/core/angular_momentum_triangle.f90) |
-| `jcup` | `csf_intermediate_coupling` | [csf_quantum_queries](../../src/lib/core/csf_quantum_queries.f90) |
+| `jcup` | `csf_intermediate_coupling`（已移除） | [csf_quantum_queries](../../src/lib/core/csf_quantum_queries.f90) |
 | `jqs` | `csf_subshell_quantum_code` | [csf_quantum_queries](../../src/lib/core/csf_quantum_queries.f90) |
 | `ldigit` | `is_decimal_digit` | [decimal_digit_check](../../src/lib/core/decimal_digit_check.f90) |
 | `lodiso` | `load_nucleus_data` | [nucleus_data_input](../../src/lib/core/nucleus_data_input.f90) |
 | `lodrwf` | `read_radial_wavefunction_records` | [radial_wavefunction_records](../../src/lib/core/radial_wavefunction_records.f90) |
 | `lodstate` | `read_block_level_selection` | [block_level_selection](../../src/lib/core/block_level_selection.f90) |
-| `ltab` | `lookup_subshell_parents` | [subshell_parent_table](../../src/lib/core/subshell_parent_table.f90) |
+| `ltab` | `lookup_subshell_parents` | subshell_parent_table（已从应用库移除） |
 | `nucpot` | `calculate_nuclear_coulomb_potential` | [nuclear_coulomb_potential](../../src/lib/core/nuclear_coulomb_potential.f90) |
 | `openfl` | `open_calculation_file` | [file_open](../../src/lib/core/file_open.f90) |
 | `orthsc` | `orthogonalize_radial_orbitals` | [radial_orbital_orthogonalization](../../src/lib/core/radial_orbital_orthogonalization.f90) |
-| `pack`（实现 `pack_impl`） | `pack_csf_subshell_byte` | [csf_byte_packing](../../src/lib/core/csf_byte_packing.f90) |
+| `pack`（实现 `pack_impl`） | `pack_csf_subshell_byte` | csf_byte_packing（已从应用库移除） |
 | `posfile` | `position_calculation_file` | [file_positioning](../../src/lib/core/file_positioning.f90) |
 | `quad` | `integrate_radial_grid` | [radial_quadrature](../../src/lib/core/radial_quadrature.f90) |
 | `radgrd` | `initialize_radial_grid` | [radial_grid_setup](../../src/lib/core/radial_grid_setup.f90) |
@@ -75,13 +74,13 @@ Davidson 求解入口为 `solve_davidson_eigenpairs`，矩阵–向量回调接�
 | `setcon` | `initialize_physical_constants` | [physical_constants](../../src/lib/core/physical_constants.f90) |
 | `setcsla` | `load_angular_csf_basis` | [csf_basis_loader](../../src/lib/core/csf_basis_loader.f90) |
 | `setiso` | `read_nucleus_data` | [nucleus_data_input](../../src/lib/core/nucleus_data_input.f90) |
-| `setj` | `initialize_angular_recoupling_tables` | [angular_recoupling_tables](../../src/lib/core/angular_recoupling_tables.f90) |
+| `setj` | `initialize_angular_recoupling_tables` | angular_recoupling_tables（已从应用库移除） |
 | `setmc` | `initialize_machine_constants` | [machine_constants](../../src/lib/core/machine_constants.f90) |
 | `setpot` | `calculate_radial_dirac_coefficients` | [radial_dirac_coefficients](../../src/lib/core/radial_dirac_coefficients.f90) |
 | `setqic` | `initialize_radial_stencil_weights` | [radial_stencil_weights](../../src/lib/core/radial_stencil_weights.f90) |
 | `setqna` | `prepare_csf_pair_quantum_numbers` | [csf_pair_quantum_numbers](../../src/lib/core/csf_pair_quantum_numbers.f90) |
 | `setrwfa` | `read_radial_wavefunction_file` | [radial_wavefunction_input](../../src/lib/core/radial_wavefunction_input.f90) |
-| `skrc` | `coulomb_rank_bounds` | [coulomb_tensor_rank_range](../../src/lib/core/coulomb_tensor_rank_range.f90) |
+| `skrc` | `coulomb_rank_bounds` | coulomb_tensor_rank_range（已从应用库移除） |
 | `slater` | `calculate_slater_radial_integral` | [slater_radial_integral](../../src/lib/core/slater_radial_integral.f90) |
 | `speak` | `buffer_mcp_coefficient` | [mcp_coefficient_output](../../src/lib/core/mcp_coefficient_output.f90) |
 | `spicmv2` | `multiply_sparse_symmetric_matrix` | [sparse_symmetric_matvec](../../src/lib/core/sparse_symmetric_matvec.f90) |
@@ -177,7 +176,7 @@ Davidson 求解入口为 `solve_davidson_eigenpairs`，矩阵–向量回调接�
 | `sixj4` | `wigner_6j_j_four` | [wigner_6j_with_j_four](../../src/lib/spin_angular/wigner_6j_with_j_four.f90) |
 | `sixj5` | `wigner_6j_j_one_half` | [wigner_6j_with_j_one_half](../../src/lib/spin_angular/wigner_6j_with_j_one_half.f90) |
 | `snrc` | `breit_rank_bounds` | [breit_radial_rank_ranges](../../src/lib/spin_angular/breit_radial_rank_ranges.f90) |
-| `suwjj` | `evaluate_reduced_w_from_cfp` | [jj_reduced_w_from_cfp](../../src/lib/spin_angular/jj_reduced_w_from_cfp.f90) |
+| `suwjj` | `evaluate_reduced_w_from_cfp` | jj_reduced_w_from_cfp（已从应用库移除） |
 | `w1jjg` | `evaluate_high_j_w` | [jj_w_matrix_element_high_j](../../src/lib/spin_angular/jj_w_matrix_element_high_j.f90) |
 | `wap1` | `evaluate_jj_wa` | [jj_wa_matrix_element](../../src/lib/spin_angular/jj_wa_matrix_element.f90) |
 | `wap1jjg` | `evaluate_high_j_wa` | [jj_wa_matrix_element_high_j](../../src/lib/spin_angular/jj_wa_matrix_element_high_j.f90) |
@@ -192,7 +191,7 @@ Davidson 求解入口为 `solve_davidson_eigenpairs`，矩阵–向量回调接�
 | `dvdrvr` | `iterate_davidson_solver` | [davidson_iteration](../../src/lib/davidson_eigensolver/davidson_iteration.f90) |
 | `dvdson` | `control_davidson_solver` | [davidson_solver_control](../../src/lib/davidson_eigensolver/davidson_solver_control.f90) |
 | `gdvd` | `solve_davidson_eigenpairs` | [davidson_eigensolver](../../src/lib/davidson_eigensolver/davidson_eigensolver.f90) |
-| `iniest` | `estimate_davidson_sparse_eigenpairs` | [davidson_sparse_initial_estimates](../../src/lib/davidson_eigensolver/davidson_sparse_initial_estimates.f90) |
+| `iniest` | `estimate_davidson_sparse_eigenpairs` | davidson_sparse_initial_estimates（已从应用库移除） |
 | `initdvd` | `initialize_davidson_subspace` | [davidson_initial_subspace](../../src/lib/davidson_eigensolver/davidson_initial_subspace.f90) |
 | `mgs_nrm` | `orthonormalize_davidson_vectors` | [davidson_orthonormalization](../../src/lib/davidson_eigensolver/davidson_orthonormalization.f90) |
 | `multbc` | `transform_davidson_basis` | [davidson_basis_transform](../../src/lib/davidson_eigensolver/davidson_basis_transform.f90) |
@@ -211,8 +210,8 @@ Davidson 求解入口为 `solve_davidson_eigenpairs`，矩阵–向量回调接�
 | `gisummpi` | `allreduce_mpi_integer_sum` | [mpi_utilities](../../src/lib/mpi/mpi_utilities.f90) |
 | `iniestmpi` | `estimate_mpi_initial_eigenvectors` | [mpi_initial_eigenvectors](../../src/lib/mpi/mpi_initial_eigenvectors.f90) |
 | `lodrwfmpi` | `read_mpi_radial_wavefunction_records` | [mpi_radial_wavefunction_reader](../../src/lib/mpi/mpi_radial_wavefunction_reader.f90) |
-| `mpix_chkpt` | `check_mpi_checkpoint` | [mpi_utilities](../../src/lib/mpi/mpi_utilities.f90) |
-| `mpix_printmsg` | `print_mpi_message` | [mpi_utilities](../../src/lib/mpi/mpi_utilities.f90) |
+| `mpix_chkpt` | `check_mpi_checkpoint`（已移除） | [mpi_utilities](../../src/lib/mpi/mpi_utilities.f90) |
+| `mpix_printmsg` | `print_mpi_message`（已移除） | [mpi_utilities](../../src/lib/mpi/mpi_utilities.f90) |
 | `setisompi` | `read_mpi_nucleus_data` | [mpi_nucleus_input](../../src/lib/mpi/mpi_nucleus_input.f90) |
 | `setrwfmpi` | `read_mpi_radial_wavefunction_file` | [mpi_radial_wavefunction_file](../../src/lib/mpi/mpi_radial_wavefunction_file.f90) |
 | `spicmvmpi` | `multiply_mpi_sparse_matrix` | [mpi_sparse_matrix_product](../../src/lib/mpi/mpi_sparse_matrix_product.f90) |

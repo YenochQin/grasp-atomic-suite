@@ -15,7 +15,6 @@ contains
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: orbital_index_radix
-        use array_memory_management, only: alloc, dalloc, ralloc
         use orbital_csf_basis, only: orbital_count, orbital_principal_n, orbital_symmetry_labels
         use transition_matrix_workspace, only: requested_multipole_count
 
@@ -37,11 +36,12 @@ contains
         integer, parameter :: nca = 65536
 
         ! Local declarations
-        integer, pointer :: node_integral_labels(:), right_child_nodes(:), left_child_nodes(:), &
+        integer :: storage_status
+        integer, allocatable :: node_integral_labels(:), right_child_nodes(:), left_child_nodes(:), &
             & first_coefficient_indices(:), coefficient_sort_links(:), parent_nodes(:), coefficient_end_offsets(:), &
             & sorted_integral_labels(:), &
             record_integral_labels(:), initial_csf_index_workspace(:), final_csf_indices(:)
-        real(real64), pointer :: sorted_angular_coefficients(:), record_coefficients(:)
+        real(real64), allocatable :: sorted_angular_coefficients(:), record_coefficients(:)
         integer :: total_coefficient_count, distinct_integral_count, record_capacity, label_capacity, coefficient_capacity, &
             & initial_csf_index, final_csf_index, record_coefficient_count, tree_node_index, coefficient_position, &
                 tree_node_count, &
@@ -59,8 +59,10 @@ contains
         distinct_integral_count = 0
         ! Initial allocation of storage to local arrays
         record_capacity = 1
-        call alloc (record_integral_labels, record_capacity, "record_integral_labels", "sort_transition_angular_coefficients")
-        call alloc (record_coefficients, record_capacity, "record_coefficients", "sort_transition_angular_coefficients")
+        allocate(record_integral_labels(record_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "sort_transition_angular_coefficients: cannot allocate record_integral_labels"
+        allocate(record_coefficients(record_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "sort_transition_angular_coefficients: cannot allocate record_coefficients"
         call resize_transition_label_arrays (first_coefficient_indices, node_integral_labels, parent_nodes, &
             & left_child_nodes, coefficient_end_offsets, right_child_nodes, sorted_integral_labels, &
             label_capacity, 1)
@@ -73,10 +75,8 @@ contains
             if (io_status == iostat_end) exit
             if (io_status /= 0) error stop trim(io_message)
             if (record_coefficient_count > record_capacity) then
-                call ralloc (record_integral_labels, record_coefficient_count, "record_integral_labels", &
-                    "sort_transition_angular_coefficients")
-                call ralloc (record_coefficients, record_coefficient_count, "record_coefficients", &
-                    "sort_transition_angular_coefficients")
+                deallocate(record_integral_labels, record_coefficients)
+                allocate(record_integral_labels(record_coefficient_count), record_coefficients(record_coefficient_count))
                 record_capacity = record_coefficient_count
             end if
             read (coefficient_scratch_unit, iostat=io_status) (record_integral_labels(record_entry_index), &
@@ -262,8 +262,16 @@ contains
             end do
         end if
         ! Deallocate storage for local arrays
-        call dalloc (record_integral_labels, "record_integral_labels", "sort_transition_angular_coefficients")
-        call dalloc (record_coefficients, "record_coefficients", "sort_transition_angular_coefficients")
+        if (allocated(record_integral_labels)) then
+            deallocate(record_integral_labels)
+        else
+            write(*,'(a)') "sort_transition_angular_coefficients: record_integral_labels is not allocated"
+        end if
+        if (allocated(record_coefficients)) then
+            deallocate(record_coefficients)
+        else
+            write(*,'(a)') "sort_transition_angular_coefficients: record_coefficients is not allocated"
+        end if
         call resize_transition_label_arrays (first_coefficient_indices, node_integral_labels, parent_nodes, &
             & left_child_nodes, coefficient_end_offsets, right_child_nodes, sorted_integral_labels, &
             label_capacity, 3)

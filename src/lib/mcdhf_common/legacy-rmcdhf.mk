@@ -1,3 +1,10 @@
+ifeq ($(APP_NAME),mcdhf_mpi)
+APP_RETIRED_MODULES := read_al_average_options_mpi_interface.mod write_hamiltonian_records_mpi_interface.mod
+APP_EXTRA_CLEAN_FILES := read_al_average_options_mpi.o write_hamiltonian_records_mpi.o
+else
+APP_RETIRED_MODULES := read_al_average_options_interface.mod write_hamiltonian_records_interface.mod
+APP_EXTRA_CLEAN_FILES := read_al_average_options.o write_hamiltonian_records.o
+endif
 include ../../lib/legacy-application.mk
 
 POTENTIAL_OBJECTS = assemble_orbital_potential_coefficients.o build_direct_radial_potential.o build_exchange_radial_potential.o

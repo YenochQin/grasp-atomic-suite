@@ -16,7 +16,6 @@ contains
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: orbital_index_radix
-        use array_memory_management, only: alloc, dalloc
         use orbital_csf_basis,           only: orbital_principal_n, csf_count, orbital_symmetry_labels
         use standard_io_units, only: stderr_unit
         use angular_coefficient_channels, only: channel_coefficients, channel_packed_orbital_labels, &
@@ -25,6 +24,7 @@ contains
         implicit none (type, external)
 
         ! Local declarations
+        integer :: storage_status
         integer :: mcp_append_unit
         integer :: heap_parent_index, heap_child_index
 
@@ -79,8 +79,10 @@ contains
             stop
         end if
         if (coefficient_count > 0) then
-            if (mcp_channel_index == 33) call alloc (orbital_swap_counts, coefficient_count,"NSWAP", &
-                & "sort_mcp_coefficients_in_memory")
+            if (mcp_channel_index == 33) then
+                allocate(orbital_swap_counts(coefficient_count), stat=storage_status)
+                if (storage_status /= 0) error stop "sort_mcp_coefficients_in_memory: cannot allocate orbital_swap_counts"
+            end if
         end if
         ! Heapsort after Press et al. Move the column, position and coefficient with each label.
         if (mcp_channel_index==33 .and. coefficient_count>1) then
@@ -314,7 +316,13 @@ contains
             write (angular_debug_unit, '("  Number of integrals is ",1i4)') distinct_integral_count
         end if
         if (coefficient_count > 0) then
-            if (mcp_channel_index == 33) call dalloc (orbital_swap_counts, "NSWAP", "sort_mcp_coefficients_in_memory")
+            if (mcp_channel_index == 33) then
+                if (associated(orbital_swap_counts)) then
+                    deallocate(orbital_swap_counts)
+                else
+                    write(*,'(a)') "sort_mcp_coefficients_in_memory: orbital_swap_counts is not allocated"
+                end if
+            end if
         end if
 
         return

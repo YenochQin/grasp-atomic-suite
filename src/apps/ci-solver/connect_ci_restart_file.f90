@@ -9,7 +9,6 @@ contains
 
     subroutine connect_ci_restart_file(state_name, nucleus_file_path, radial_file_path, block_labels, is_restart)
         ! Module dependencies
-        use array_memory_management, only: alloc
         use calculation_input_defaults, only: nondefault_options_flag
         use ci_restart_units, only: restart_matrix_unit
         use hamiltonian_symmetry_blocks, only: symmetry_block_count
@@ -22,6 +21,7 @@ contains
         use read_ci_restart_interface, only: read_ci_restart
         use read_ci_options_interface, only: read_ci_options
         implicit none (type, external)
+        integer :: storage_status
 
         ! Arguments
         character(*), intent(in) :: state_name
@@ -39,7 +39,8 @@ contains
         end if
         call open_rci_restart_file(restart_matrix_unit, rci_restart_path(state_name), is_restart)
         ! Allocate the per-block CSF cutoffs for both new and restarted runs.
-        call alloc (csf_cutoff_by_block, symmetry_block_count, "csf_cutoff_by_block", "connect_ci_restart_file")
+        allocate(csf_cutoff_by_block(symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "connect_ci_restart_file: cannot allocate csf_cutoff_by_block"
 
         if (is_restart) then
             call read_ci_restart

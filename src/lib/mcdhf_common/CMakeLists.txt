@@ -1,8 +1,6 @@
 add_library(rmcdhf_common STATIC
     apply_lagrange_constraints.f90
     apply_off_diagonal_integrals.f90
-    basis_csf_parity.f90
-    basis_csf_two_j_plus_one.f90
     build_radial_inhomogeneous_terms.f90
     build_variation_source_term.f90
     calculate_deferred_corrections.f90
@@ -20,10 +18,8 @@ add_library(rmcdhf_common STATIC
     integrate_radial_inward.f90
     integrate_radial_outward.f90
     orthogonalize_same_kappa_orbitals.f90
-    orthogonalize_to_more_consistent_orbitals.f90
     print_radial_wavefunction.f90
     print_scf_results.f90
-    read_al_level_weights.f90
     rmcdhf_input_summary.f90
     rmcdhf_summary_file.f90
     solve_radial_eigenvalue.f90
@@ -36,3 +32,5 @@ add_library(rmcdhf_common STATIC
 setup_fortran_modules(rmcdhf_common)
 target_link_libraries_Fortran(rmcdhf_common PRIVATE core grasp_shared)
 install(TARGETS rmcdhf_common DESTINATION lib/)
+retire_fortran_modules("rmcdhf_common" basis_csf_parity_interface basis_csf_two_j_plus_one_interface
+    orthogonalize_to_more_consistent_orbitals_interface read_al_level_weights_interface)

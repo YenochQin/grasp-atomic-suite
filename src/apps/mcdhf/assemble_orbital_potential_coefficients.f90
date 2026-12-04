@@ -14,7 +14,6 @@ contains
         use mcp_file_metadata, only: mcp_input_units
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use grasp_parameters,    only: orbital_index_radix
-        use array_memory_management, only: alloc, dalloc, ralloc
         use input_error_handling, only: fail_input_io
         use orbital_csf_basis, only: csf_count, orbital_count, orbital_kappa, orbital_two_j
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
@@ -23,7 +22,8 @@ contains
         use mcp_file_metadata, only: max_mcp_file_multipole_rank
         use serial_mpi_context, only: mpi_process_count, mpi_rank
         use symmetry_block_offsets, only: csf_offsets_by_block
-        use scf_iteration_state, only: orbital_occupation_weights, direct_coefficient_count, exchange_coefficient_count, &
+        use scf_iteration_state, only: reserve_potential_coefficients, &
+            orbital_occupation_weights, direct_coefficient_count, exchange_coefficient_count, &
             y_potential_coefficient_count, direct_coefficient_capacity, exchange_coefficient_capacity, &
             y_potential_coefficient_capacity, direct_coefficients, exchange_coefficients, y_potential_coefficients, &
             direct_orbital_indices, exchange_coefficient_labels, y_potential_coefficient_labels
@@ -43,6 +43,7 @@ contains
         real(real64), parameter :: eps = 1.0e-10_real64
 
         ! Local declarations
+        integer :: storage_status
         integer :: one_electron_partner_orbital_index
         integer  :: decoded_integral_orbital_indices(4)
         integer :: coefficient_buffer_size, current_orbital_kappa, current_orbital_two_j, packed_orbital_label_offset, &
@@ -65,11 +66,12 @@ contains
         ! Initializations
 
         coefficient_buffer_size = 1
-        call alloc (channel_coefficients, coefficient_buffer_size, "channel_coefficients", &
-            "assemble_orbital_potential_coefficients" )
-        call alloc (channel_csf_columns, coefficient_buffer_size, "channel_csf_columns", "assemble_orbital_potential_coefficients")
-        call alloc (channel_matrix_positions, coefficient_buffer_size, "channel_matrix_positions", &
-            "assemble_orbital_potential_coefficients")
+        allocate(channel_coefficients(coefficient_buffer_size), stat=storage_status)
+        if (storage_status /= 0) error stop "assemble_orbital_potential_coefficients: cannot allocate channel_coefficients"
+        allocate(channel_csf_columns(coefficient_buffer_size), stat=storage_status)
+        if (storage_status /= 0) error stop "assemble_orbital_potential_coefficients: cannot allocate channel_csf_columns"
+        allocate(channel_matrix_positions(coefficient_buffer_size), stat=storage_status)
+        if (storage_status /= 0) error stop "assemble_orbital_potential_coefficients: cannot allocate channel_matrix_positions"
 
         direct_coefficient_count = 0
         exchange_coefficient_count = 0
@@ -111,21 +113,9 @@ contains
 
                 ! Keep the locally accumulated contribution, which can differ across ranks.
                 y_potential_coefficient_count = y_potential_coefficient_count + 1
-                if (y_potential_coefficient_count > y_potential_coefficient_capacity ) then
-                    if (y_potential_coefficient_capacity > 0) then
-                        y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                        call ralloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                            "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                        call ralloc(y_potential_coefficients, y_potential_coefficient_capacity, "y_potential_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-
-                    else
-                        y_potential_coefficient_capacity = 64
-                        call alloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                            "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                        call alloc(y_potential_coefficients, y_potential_coefficient_capacity, "y_potential_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                    end if
+                if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
+                    call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                        y_potential_coefficient_capacity, y_potential_coefficient_count)
                 end if
                 y_potential_coefficients(y_potential_coefficient_count) = direct_potential_coefficient
                 y_potential_coefficient_labels(y_potential_coefficient_count) = multipole_rank + packed_orbital_label_offset
@@ -166,20 +156,8 @@ contains
                 ! Keep the locally accumulated contribution, which can differ across ranks.
                 exchange_coefficient_count = exchange_coefficient_count + 1
                 if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                    if (exchange_coefficient_capacity > 0) then
-                        exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                        call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, "exchange_coefficient_labels", &
-                            "assemble_orbital_potential_coefficients")
-
-                    else
-                        exchange_coefficient_capacity = 64
-                        call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, "exchange_coefficient_labels", &
-                            "assemble_orbital_potential_coefficients")
-                    end if
+                    call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                        exchange_coefficient_capacity, exchange_coefficient_count)
                 end if
                 exchange_coefficients(exchange_coefficient_count) = exchange_potential_coefficient
                 exchange_coefficient_labels(exchange_coefficient_count) = multipole_rank + packed_orbital_label_offset
@@ -274,16 +252,31 @@ contains
                 end if
 
                 if (contribution_count > coefficient_buffer_size) then
-                    call dalloc (channel_coefficients, "channel_coefficients", "assemble_orbital_potential_coefficients")
-                    call dalloc (channel_csf_columns, "channel_csf_columns", "assemble_orbital_potential_coefficients")
-                    call dalloc (channel_matrix_positions, "channel_matrix_positions", "assemble_orbital_potential_coefficients")
+                    if (associated(channel_coefficients)) then
+                        deallocate(channel_coefficients)
+                    else
+                        write(*,'(a)') "assemble_orbital_potential_coefficients: channel_coefficients is not allocated"
+                    end if
+                    if (associated(channel_csf_columns)) then
+                        deallocate(channel_csf_columns)
+                    else
+                        write(*,'(a)') "assemble_orbital_potential_coefficients: channel_csf_columns is not allocated"
+                    end if
+                    if (associated(channel_matrix_positions)) then
+                        deallocate(channel_matrix_positions)
+                    else
+                        write(*,'(a)') "assemble_orbital_potential_coefficients: channel_matrix_positions is not allocated"
+                    end if
                     coefficient_buffer_size = contribution_count
-                    call alloc (channel_coefficients, coefficient_buffer_size, "channel_coefficients", &
-                        "assemble_orbital_potential_coefficients" )
-                    call alloc (channel_csf_columns, coefficient_buffer_size, "channel_csf_columns", &
-                        "assemble_orbital_potential_coefficients")
-                    call alloc (channel_matrix_positions, coefficient_buffer_size, "channel_matrix_positions", &
-                        "assemble_orbital_potential_coefficients")
+                    allocate(channel_coefficients(coefficient_buffer_size), stat=storage_status)
+                    if (storage_status /= 0) &
+                        error stop "assemble_orbital_potential_coefficients: cannot allocate channel_coefficients"
+                    allocate(channel_csf_columns(coefficient_buffer_size), stat=storage_status)
+                    if (storage_status /= 0) &
+                        error stop "assemble_orbital_potential_coefficients: cannot allocate channel_csf_columns"
+                    allocate(channel_matrix_positions(coefficient_buffer_size), stat=storage_status)
+                    if (storage_status /= 0) &
+                        error stop "assemble_orbital_potential_coefficients: cannot allocate channel_matrix_positions"
                 end if
 
                 ! Read the column index, the sparse matrix index, and the
@@ -330,20 +323,8 @@ contains
 
                 direct_coefficient_count = direct_coefficient_count + 1
                 if (direct_coefficient_count > direct_coefficient_capacity) then
-                    if (direct_coefficient_capacity > 0) then
-                        direct_coefficient_capacity = 2*direct_coefficient_capacity
-                        call ralloc (direct_coefficients, direct_coefficient_capacity, "direct_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call ralloc (direct_orbital_indices, direct_coefficient_capacity, "direct_orbital_indices", &
-                            "assemble_orbital_potential_coefficients")
-
-                    else
-                        direct_coefficient_capacity = 64
-                        call alloc (direct_coefficients, direct_coefficient_capacity, "direct_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call alloc (direct_orbital_indices, direct_coefficient_capacity, "direct_orbital_indices", &
-                            "assemble_orbital_potential_coefficients")
-                    end if
+                    call reserve_potential_coefficients(direct_orbital_indices, direct_coefficients, &
+                        direct_coefficient_capacity, direct_coefficient_count)
                 end if
                 direct_coefficients(direct_coefficient_count) = contracted_coefficient
                 direct_orbital_indices(direct_coefficient_count) = one_electron_partner_orbital_index
@@ -434,17 +415,31 @@ contains
                     ! At least one subshell index matches; allocate storage
                     ! for reading in the rest of this block
                     if (contribution_count > coefficient_buffer_size) then
-                        call dalloc (channel_coefficients, "channel_coefficients", "assemble_orbital_potential_coefficients")
-                        call dalloc (channel_csf_columns, "channel_csf_columns", "assemble_orbital_potential_coefficients")
-                        call dalloc (channel_matrix_positions, "channel_matrix_positions", &
-                            "assemble_orbital_potential_coefficients")
+                        if (associated(channel_coefficients)) then
+                            deallocate(channel_coefficients)
+                        else
+                            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_coefficients is not allocated"
+                        end if
+                        if (associated(channel_csf_columns)) then
+                            deallocate(channel_csf_columns)
+                        else
+                            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_csf_columns is not allocated"
+                        end if
+                        if (associated(channel_matrix_positions)) then
+                            deallocate(channel_matrix_positions)
+                        else
+                            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_matrix_positions is not allocated"
+                        end if
                         coefficient_buffer_size = contribution_count
-                        call alloc (channel_coefficients, coefficient_buffer_size, "channel_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call alloc (channel_csf_columns, coefficient_buffer_size, "channel_csf_columns", &
-                            "assemble_orbital_potential_coefficients")
-                        call alloc (channel_matrix_positions, coefficient_buffer_size, "channel_matrix_positions", &
-                            "assemble_orbital_potential_coefficients")
+                        allocate(channel_coefficients(coefficient_buffer_size), stat=storage_status)
+                        if (storage_status /= 0) &
+                            error stop "assemble_orbital_potential_coefficients: cannot allocate channel_coefficients"
+                        allocate(channel_csf_columns(coefficient_buffer_size), stat=storage_status)
+                        if (storage_status /= 0) &
+                            error stop "assemble_orbital_potential_coefficients: cannot allocate channel_csf_columns"
+                        allocate(channel_matrix_positions(coefficient_buffer_size), stat=storage_status)
+                        if (storage_status /= 0) &
+                            error stop "assemble_orbital_potential_coefficients: cannot allocate channel_matrix_positions"
                     end if
 
                     ! Read the column, sparse matrix index, and coefficient for each contribution to this integral.
@@ -506,20 +501,8 @@ contains
 
                         exchange_coefficient_count = exchange_coefficient_count + 1
                         if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                            if (exchange_coefficient_capacity > 0) then
-                                exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                                call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-
-                            else
-                                exchange_coefficient_capacity = 64
-                                call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                            end if
+                            call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                                exchange_coefficient_capacity, exchange_coefficient_count)
                         end if
                         exchange_coefficients(exchange_coefficient_count) = contracted_coefficient
                         exchange_coefficient_labels(exchange_coefficient_count) = packed_potential_label
@@ -566,20 +549,8 @@ contains
 
                             y_potential_coefficient_count = y_potential_coefficient_count + 1
                             if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
-                                if (y_potential_coefficient_capacity > 0) then
-                                    y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                                    call ralloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    call ralloc(y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-
-                                else
-                                    y_potential_coefficient_capacity = 64
-                                    call alloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    call alloc(y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-                                end if
+                                call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                                    y_potential_coefficient_capacity, y_potential_coefficient_count)
                             end if
                             y_potential_coefficients(y_potential_coefficient_count) = contracted_coefficient + &
                                 & contracted_coefficient
@@ -614,20 +585,8 @@ contains
 
                             exchange_coefficient_count = exchange_coefficient_count + 1
                             if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                                if (exchange_coefficient_capacity > 0) then
-                                    exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                                    call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                        "assemble_orbital_potential_coefficients")
-                                    call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                        "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-
-                                else
-                                    exchange_coefficient_capacity = 64
-                                    call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                        "assemble_orbital_potential_coefficients")
-                                    call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                        "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                end if
+                                call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                                    exchange_coefficient_capacity, exchange_coefficient_count)
                             end if
                             exchange_coefficients(exchange_coefficient_count) = contracted_coefficient + contracted_coefficient
                             exchange_coefficient_labels(exchange_coefficient_count) = packed_potential_label
@@ -673,20 +632,8 @@ contains
                         if (coefficient_index > y_potential_coefficient_count) then
                             y_potential_coefficient_count = y_potential_coefficient_count + 1
                             if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
-                                if (y_potential_coefficient_capacity > 0) then
-                                    y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                                    call ralloc (y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    call ralloc (y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-
-                                else
-                                    y_potential_coefficient_capacity = 64
-                                    call alloc (y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    call alloc (y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-                                end if
+                                call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                                    y_potential_coefficient_capacity, y_potential_coefficient_count)
                             end if
                             y_potential_coefficients(y_potential_coefficient_count) = contracted_coefficient + &
                                 & contracted_coefficient
@@ -707,19 +654,8 @@ contains
 
                         exchange_coefficient_count = exchange_coefficient_count + 1
                         if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                            if (exchange_coefficient_capacity > 0) then
-                                exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                                call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-
-                            else
-                                call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                            end if
+                            call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                                exchange_coefficient_capacity, exchange_coefficient_count)
                         end if
                         exchange_coefficients(exchange_coefficient_count) = contracted_coefficient
                         exchange_coefficient_labels(exchange_coefficient_count) = packed_exchange_label
@@ -746,20 +682,8 @@ contains
 
                         y_potential_coefficient_count = y_potential_coefficient_count + 1
                         if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
-                            if (y_potential_coefficient_capacity > 0) then
-                                y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                                call ralloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                    "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                call ralloc(y_potential_coefficients, y_potential_coefficient_capacity, &
-                                    "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-
-                            else
-                                y_potential_coefficient_capacity = 64
-                                call alloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                    "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                call alloc(y_potential_coefficients, y_potential_coefficient_capacity, "y_potential_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                            end if
+                            call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                                y_potential_coefficient_capacity, y_potential_coefficient_count)
                         end if
                         y_potential_coefficients(y_potential_coefficient_count) = 4.0_real64*contracted_coefficient
                         y_potential_coefficient_labels(y_potential_coefficient_count) = packed_potential_label
@@ -771,9 +695,21 @@ contains
         end do
 
         ! Deallocate storage for arrays local to this routine
-        call dalloc (channel_coefficients, "channel_coefficients", "assemble_orbital_potential_coefficients")
-        call dalloc (channel_csf_columns, "channel_csf_columns", "assemble_orbital_potential_coefficients")
-        call dalloc (channel_matrix_positions, "channel_matrix_positions", "assemble_orbital_potential_coefficients")
+        if (associated(channel_coefficients)) then
+            deallocate(channel_coefficients)
+        else
+            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_coefficients is not allocated"
+        end if
+        if (associated(channel_csf_columns)) then
+            deallocate(channel_csf_columns)
+        else
+            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_csf_columns is not allocated"
+        end if
+        if (associated(channel_matrix_positions)) then
+            deallocate(channel_matrix_positions)
+        else
+            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_matrix_positions is not allocated"
+        end if
 
         return
     end subroutine assemble_orbital_potential_coefficients

@@ -45,7 +45,6 @@
 | [`factor_lower_upper.f90`](../../lib/biorthogonal_common/factor_lower_upper.f90) | 无主元交换地分解 $A=LU$。下三角 $L$ 按行打包，上三角 $U$ 按列打包，两者均含对角，且 $L$ 的对角为 1。 |
 | [`invert_banded_matrix.f90`](../../lib/biorthogonal_common/invert_banded_matrix.f90) | 用平面旋转将矩阵三角化，计算行列式，并以最小和最大绝对对角元之比判断奇异性。通过检查后回代求逆。 |
 | [`invert_dense_submatrix.f90`](../../lib/biorthogonal_common/invert_dense_submatrix.f90) | 原地求左上方子矩阵的逆。标量直接取倒数，其余调用平面旋转求逆，奇异时经输入错误处理路径退出。 |
-| [`one_electron_occupation_allowed.f90`](one_electron_occupation_allowed.f90)（保留源码） | 逐壳比较两 CSF 的占据，按占据差判断该对能否连接到一体算符。 |
 | [`prepare_biorthogonal_mcp.f90`](prepare_biorthogonal_mcp.f90) | 为选定态重新装入 CSF 数据，初始化阶乘表，生成或复用双正交一体角记录，再用记录和变换矩阵反变换态向量。 |
 | [`prepare_biorthogonal_subshells.f90`](prepare_biorthogonal_subshells.f90) | 收集两态的 $\kappa$ 值并建立对称组，检查两态轨道排序是否同为正序或同为逆序。生成原轨道、组内顺序与闭核／活跃分区间的映射，为方阵重叠和不等维变换准备索引。 |
 | [`transform_orbital_sets.f90`](transform_orbital_sets.f90) | 各 $\kappa$ 组取共同方块重叠 $S$，把 $S^{-1}$ 作 UL 分解，得到满足 $C_i^{\mathsf T}SC_f=I$ 的轨道旋转。额外轨道以共同子空间的投影消去重叠，再按两侧变换矩阵更新 $P,Q$ 及反变换所需数据。 |

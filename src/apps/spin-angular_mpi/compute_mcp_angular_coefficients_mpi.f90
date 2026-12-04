@@ -21,13 +21,11 @@ contains
         use, intrinsic :: iso_fortran_env, only: int64, output_unit, real64
         use rangular_profile, only: stage_clock, record_stage
         use grasp_parameters,   only:  max_orbitals, orbital_index_radix
-        use array_memory_management, only: alloc, dalloc
         use mpi_state,           only:  mpi_rank, mpi_process_count
         use mpi_f08, only: mpi_comm_world, mpi_integer8, mpi_reduce, mpi_success, mpi_sum
 
         ! Procedure interfaces
         use write_mcp_sparsity_summary_mpi_interface, only: write_mcp_sparsity_summary_mpi
-        use locate_mcp_restart_position_interface, only: locate_mcp_restart_position
 
         ! Module dependencies
         use angular_coefficient_buffer, only: manage_angular_coefficient_buffer
@@ -62,8 +60,8 @@ contains
         ! Local constants
         integer, parameter :: orbital_index_radix_squared = orbital_index_radix*orbital_index_radix
 
-
         ! Local declarations
+        integer :: storage_status
         integer, pointer :: two_electron_counts_by_rank(:)
         integer :: first_bra_csf_column_index,first_ket_csf_row_index, matrix_element_position, one_electron_coefficient_count, &
             multipole_rank, bra_csf_column_index, ket_csf_row_index, orbital_a, &
@@ -79,14 +77,12 @@ contains
         type(csf_progress_reporter) :: progress
         ! Track this rank's contribution count separately for each V channel.
         stage_start_count = stage_clock()
-        call alloc(two_electron_counts_by_rank, 0, max_coulomb_multipole_rank, "two_electron_counts_by_rank", &
-            "compute_spin_angular_coefficients_mpi")
+        allocate(two_electron_counts_by_rank(0:max_coulomb_multipole_rank), stat=storage_status)
+        if (storage_status /= 0) error stop "compute_spin_angular_coefficients_mpi: cannot allocate two_electron_counts_by_rank"
         ! The application entry point starts a fresh generation for each block.
         if (is_restart) then
             print *, "Not ready for RESTART"
             stop
-            call locate_mcp_restart_position (first_bra_csf_column_index, first_ket_csf_row_index, matrix_element_position, &
-                & one_electron_coefficient_count, two_electron_counts_by_rank)
         else
             first_bra_csf_column_index = 1 + mpi_rank
             matrix_element_position = 0
@@ -270,7 +266,11 @@ contains
                 " sorted: T=", block_sorted_counts(1), ", V=", block_sorted_counts(2)
             flush (output_unit)
         end if
-        call dalloc(two_electron_counts_by_rank, "two_electron_counts_by_rank", "compute_spin_angular_coefficients_mpi")
+        if (associated(two_electron_counts_by_rank)) then
+            deallocate(two_electron_counts_by_rank)
+        else
+            write(*,'(a)') "compute_spin_angular_coefficients_mpi: two_electron_counts_by_rank is not allocated"
+        end if
     contains
 
         subroutine store_contribution(mcp_channel_index, packed_integral_label, angular_coefficient)

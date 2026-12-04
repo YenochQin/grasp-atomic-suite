@@ -19,7 +19,6 @@ OBJS = \
 	open_mixing_output.o \
 	connect_ci_restart_file.o \
 	open_summary_file.o \
-	electron_screening_factor.o \
 	write_input_summary.o \
 	assemble_hamiltonian_block.o \
 	assemble_ci_matrix.o \

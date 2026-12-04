@@ -48,9 +48,7 @@
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`connect_mcp_files.f90`](../spin-angular_mpi/connect_mcp_files.f90) | 从轨道的最大 `2j` 确定 V 通道数并分配临时通道单元。 |
-| [`locate_mcp_restart_position.f90`](../../lib/spin-angular_support/locate_mcp_restart_position.f90) | 留存的续算定位例程。现行生成入口从头写出分片，可用 `--lbl-reuse` 复用已验证的前缀列。 |
 | [`open_mcp_outputs_mpi.f90`](../spin-angular_mpi/open_mcp_outputs_mpi.f90) | rank 0 读入零阶分区并集体确认成功，向所有 rank 广播限制标志及各块截止位置，再初始化本 rank 的目录分片。 |
-| [`rangular_summary_file.f90`](../../lib/spin-angular_support/rangular_summary_file.f90) | 把路径关联到摘要输出单元，检查打开状态。摘要内容由输入汇总例程写入。 |
 | [`open_temporary_mcp_channels.f90`](../spin-angular_mpi/open_temporary_mcp_channels.f90) | 用含 rank 的前缀和通道号生成临时路径。每块打开全部临时通道，在首条记录写入块号。 |
 | [`sort_mcp_coefficients.f90`](../spin-angular_mpi/sort_mcp_coefficients.f90) | 从临时文件读取轨道标签、系数、CSF 列和矩阵位置，对标签执行堆排序且同步移动关联字段。将相同积分标签归组后写出贡献数与记录。 |
 | [`rangular_input_summary.f90`](../../lib/spin-angular_support/rangular_input_summary.f90) | 用日期时间和块、CSF、轨道计数生成摘要，记录角积分的相互作用限制与相关设置。 |

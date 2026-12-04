@@ -54,5 +54,4 @@ CI 模式写出 `name.cihyperfine` 和 `name.cihyperfine.off-diagonal`。前一�
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`open_summary_file.f90`](open_summary_file.f90) | 根据混合来源分别打开对角报告及相应的 `.hyperfine.off-diagonal` 或 `.cihyperfine.off-diagonal` 态对报告。 |
-| [`write_hyperfine_energies.f90`](write_hyperfine_energies.f90) | 提供用 Hartree、波数和 eV 列出电子能级与能量间隔的例程。当前默认流程的超精细常数与 F 分辨矩阵元由矩阵例程输出。 |
 | [`write_input_summary.f90`](write_input_summary.f90) | 在两份报告的文件头记录核自旋、磁偶极矩（核磁子）和电四极矩（barn）。 |

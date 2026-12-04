@@ -21,11 +21,9 @@ contains
         use rangular_profile, only: stage_clock, record_stage
         use rangular_reuse, only: reuse_requested, begin_reuse_block, end_reuse_block, load_reused_pair
         use grasp_parameters,   only:  max_orbitals, orbital_index_radix
-        use array_memory_management, only: alloc, dalloc, ralloc
 
         ! Procedure interfaces
         use write_mcp_sparsity_summary_interface, only: write_mcp_sparsity_summary
-        use locate_mcp_restart_position_interface, only: locate_mcp_restart_position
 
         ! Module dependencies
         use angular_coefficient_buffer, only: manage_angular_coefficient_buffer
@@ -72,6 +70,7 @@ contains
         integer, parameter :: initial_sort_buffer_capacity = 8388608
 
         ! Local declarations
+        integer :: storage_status
         integer, pointer :: two_electron_counts_by_rank(:)
         logical :: channel_spilled_to_disk(31:32+max_coulomb_multipole_rank)
         integer :: first_bra_csf_column_index,first_ket_csf_row_index,matrix_element_position, &
@@ -87,25 +86,22 @@ contains
         ! Divide the initial buffer capacity among T and all V channels.
         stage_start_count = stage_clock()
         sort_capacity_per_channel = initial_sort_buffer_capacity/(2+max_coulomb_multipole_rank)
-        call alloc(two_electron_counts_by_rank, 0, max_coulomb_multipole_rank, "two_electron_counts_by_rank", &
-            "compute_spin_angular_coefficients")
-        call alloc (channel_coefficients,sort_capacity_per_channel,max_coulomb_multipole_rank+2,"channel_coefficients", &
-            "compute_spin_angular_coefficients")
-        call alloc (channel_csf_columns,sort_capacity_per_channel,max_coulomb_multipole_rank+2,"channel_csf_columns", &
-            "compute_spin_angular_coefficients")
-        call alloc (channel_matrix_positions,sort_capacity_per_channel,max_coulomb_multipole_rank+2,"channel_matrix_positions", &
-            "compute_spin_angular_coefficients")
-        call alloc (channel_packed_orbital_labels,sort_capacity_per_channel,max_coulomb_multipole_rank+2, &
-            "channel_packed_orbital_labels","compute_spin_angular_coefficients")
+        allocate(two_electron_counts_by_rank(0:max_coulomb_multipole_rank), stat=storage_status)
+        if (storage_status /= 0) error stop "compute_spin_angular_coefficients: cannot allocate two_electron_counts_by_rank"
+        allocate(channel_coefficients(sort_capacity_per_channel, max_coulomb_multipole_rank+2), stat=storage_status)
+        if (storage_status /= 0) error stop "compute_spin_angular_coefficients: cannot allocate channel_coefficients"
+        allocate(channel_csf_columns(sort_capacity_per_channel, max_coulomb_multipole_rank+2), stat=storage_status)
+        if (storage_status /= 0) error stop "compute_spin_angular_coefficients: cannot allocate channel_csf_columns"
+        allocate(channel_matrix_positions(sort_capacity_per_channel, max_coulomb_multipole_rank+2), stat=storage_status)
+        if (storage_status /= 0) error stop "compute_spin_angular_coefficients: cannot allocate channel_matrix_positions"
+        allocate(channel_packed_orbital_labels(sort_capacity_per_channel, max_coulomb_multipole_rank+2), stat=storage_status)
+        if (storage_status /= 0) error stop "compute_spin_angular_coefficients: cannot allocate channel_packed_orbital_labels"
         channel_spilled_to_disk = .false.
         !
         ! The application entry point starts a fresh generation for each block.
         if (is_restart) then
             print *, "Not ready for RESTART"
             stop
-            call locate_mcp_restart_position (first_bra_csf_column_index, first_ket_csf_row_index, matrix_element_position, &
-                & one_electron_coefficient_count, &
-                & two_electron_counts_by_rank)
         else
             first_bra_csf_column_index = 1 + mpi_rank
             matrix_element_position = 0
@@ -298,20 +294,41 @@ contains
             if (nondefault_options_flag /= 0 .and. mpi_rank == 0)               &
                 write (summary_output_unit,*) " k = ", multipole_rank, ": ", distinct_radial_integral_count, " Slater integrals;"
         end do
-        call dalloc (channel_coefficients,"channel_coefficients","compute_spin_angular_coefficients")
-        call dalloc (channel_csf_columns,"channel_csf_columns","compute_spin_angular_coefficients")
-        call dalloc (channel_matrix_positions,"channel_matrix_positions","compute_spin_angular_coefficients")
-        call dalloc (channel_packed_orbital_labels,"channel_packed_orbital_labels","compute_spin_angular_coefficients")
-        call dalloc(two_electron_counts_by_rank, "two_electron_counts_by_rank", "compute_spin_angular_coefficients")
+        if (allocated(channel_coefficients)) then
+            deallocate(channel_coefficients)
+        else
+            write(*,'(a)') "compute_spin_angular_coefficients: channel_coefficients is not allocated"
+        end if
+        if (allocated(channel_csf_columns)) then
+            deallocate(channel_csf_columns)
+        else
+            write(*,'(a)') "compute_spin_angular_coefficients: channel_csf_columns is not allocated"
+        end if
+        if (allocated(channel_matrix_positions)) then
+            deallocate(channel_matrix_positions)
+        else
+            write(*,'(a)') "compute_spin_angular_coefficients: channel_matrix_positions is not allocated"
+        end if
+        if (allocated(channel_packed_orbital_labels)) then
+            deallocate(channel_packed_orbital_labels)
+        else
+            write(*,'(a)') "compute_spin_angular_coefficients: channel_packed_orbital_labels is not allocated"
+        end if
+        if (associated(two_electron_counts_by_rank)) then
+            deallocate(two_electron_counts_by_rank)
+        else
+            write(*,'(a)') "compute_spin_angular_coefficients: two_electron_counts_by_rank is not allocated"
+        end if
     contains
         ! Both retained and newly generated contributions follow the existing memory/spill policy.
         subroutine store_contribution(mcp_channel_index, packed_integral_label, angular_coefficient)
             integer, intent(in) :: mcp_channel_index, packed_integral_label
             real(real64), intent(in) :: angular_coefficient
             integer :: channel_array_index, channel_coefficient_count, buffered_coefficient_index, &
-                & coefficient_channel_count, allocation_probe_succeeded
+                & coefficient_channel_count, new_capacity
             integer(int64) :: requested_total_capacity
-            character(*), parameter :: routine_name = "compute_spin_angular_coefficients"
+            integer :: buffered_counts(2+max_coulomb_multipole_rank)
+            logical :: grew
             if (mcp_channel_index == 31) then
                 if (one_electron_coefficient_count >= huge(0)-1) error stop "Scalar count exceeds integer capacity"
                 one_electron_coefficient_count = one_electron_coefficient_count + 1
@@ -326,21 +343,17 @@ contains
             coefficient_channel_count = 2+max_coulomb_multipole_rank
             if (.not. channel_spilled_to_disk(mcp_channel_index) .and. channel_coefficient_count > sort_capacity_per_channel) then
                 requested_total_capacity = (int(sort_capacity_per_channel,int64)+ &
-                    & sort_capacity_per_channel/2)*coefficient_channel_count
-                allocation_probe_succeeded = 0
-                ! The allocation probe also allocates three integer arrays as a single buffer.
-                if (3*requested_total_capacity <= huge(0)) call try_allocate_sort_buffers(int(requested_total_capacity) &
-                    & ,allocation_probe_succeeded)
-                if (allocation_probe_succeeded == 1) then
-                    sort_capacity_per_channel = int(requested_total_capacity)/coefficient_channel_count
-                    call ralloc(channel_coefficients,sort_capacity_per_channel,coefficient_channel_count, &
-                        & "channel_coefficients",routine_name)
-                    call ralloc(channel_csf_columns,sort_capacity_per_channel,coefficient_channel_count, &
-                        & "channel_csf_columns",routine_name)
-                    call ralloc(channel_matrix_positions,sort_capacity_per_channel,coefficient_channel_count, &
-                        & "channel_matrix_positions",routine_name)
-                    call ralloc(channel_packed_orbital_labels,sort_capacity_per_channel,coefficient_channel_count, &
-                        "channel_packed_orbital_labels",routine_name)
+                    & max(1, sort_capacity_per_channel/2))*coefficient_channel_count
+                grew = .false.
+                if (requested_total_capacity <= huge(0)/3_int64) then
+                    new_capacity = int(requested_total_capacity)/coefficient_channel_count
+                    buffered_counts = [one_electron_coefficient_count, two_electron_counts_by_rank]
+                    buffered_counts(channel_array_index) = channel_coefficient_count-1
+                    where (channel_spilled_to_disk) buffered_counts = 0
+                    call try_allocate_sort_buffers(new_capacity, buffered_counts, grew)
+                end if
+                if (grew) then
+                    sort_capacity_per_channel = new_capacity
                 else
                     call open_temporary_mcp_channels(symmetry_block_index, mcp_channel_index, temporary_file_prefix)
                     do buffered_coefficient_index = 1, channel_coefficient_count-1

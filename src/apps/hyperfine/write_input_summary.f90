@@ -12,8 +12,6 @@ contains
         use calculation_file_units, only: hyperfine_output_unit, summary_output_unit
         use isotope_properties,        only: nuclear_spin, nuclear_magnetic_dipole_moment, nuclear_electric_quadrupole_moment
 
-        ! Procedure interfaces
-        use write_hyperfine_energies_interface, only: write_hyperfine_energies
         implicit none (type, external)
         ! Write nuclear data
         write (summary_output_unit, '("Nuclear spin                        ",1p,d22.15," au")') nuclear_spin
@@ -24,8 +22,5 @@ contains
         write (hyperfine_output_unit, '("Nuclear magnetic dipole moment      ",1p,d22.15," n.m.")') nuclear_magnetic_dipole_moment
         write (hyperfine_output_unit, '("Nuclear electric quadrupole moment  ",1p,d22.15," barns")') &
             nuclear_electric_quadrupole_moment
-        ! Write the list of eigenpair indices
-        return
-        return
     end subroutine write_input_summary
 end module write_input_summary_interface

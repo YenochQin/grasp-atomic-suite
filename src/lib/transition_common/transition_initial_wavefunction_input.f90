@@ -14,7 +14,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: max_radial_points
-        use array_memory_management, only: alloc, dalloc
         use atomic_calculation_state, only: max_radial_points, nuclear_charge, speed_of_light_au
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count
         use biorthogonal_orbital_sets, only: initial_orbital_symmetry_labels, initial_orbital_energy_parameters, &
@@ -22,6 +21,7 @@ contains
         use radial_wavefunctions, only: initial_orbital_last_grid_index, initial_orbital_origin_parameters, &
             initial_radial_large_components, initial_radial_small_components
         implicit none (type, external)
+        integer :: storage_status
 
         ! Arguments and local declarations
         integer :: wavefunction_input_unit
@@ -35,10 +35,10 @@ contains
         if (report_progress) write (output_unit, *) "Loading Radial WaveFunction File for initial state..."
         call open_wavefunction_input(wavefunction_input_unit, orbital_path, io_status)
         if (io_status /= 0) error stop "Cannot open radial wavefunction: "//trim(orbital_path)
-        call alloc (initial_radial_large_components, max_radial_points, initial_orbital_count, "initial_radial_large_components", &
-            "read_initial_radial_wavefunctions")
-        call alloc (initial_radial_small_components, max_radial_points, initial_orbital_count, "initial_radial_small_components", &
-            "read_initial_radial_wavefunctions")
+        allocate(initial_radial_large_components(max_radial_points, initial_orbital_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_initial_radial_wavefunctions: cannot allocate initial_radial_large_components"
+        allocate(initial_radial_small_components(max_radial_points, initial_orbital_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_initial_radial_wavefunctions: cannot allocate initial_radial_small_components"
         ! Use |kappa| for the finite-nucleus origin exponent and sqrt(kappa**2 - (Z/c)**2) for a point nucleus.
         squared_nuclear_coupling = nuclear_charge/speed_of_light_au
         squared_nuclear_coupling = squared_nuclear_coupling*squared_nuclear_coupling
@@ -77,9 +77,12 @@ contains
                 stored_radial_point_count, io_status)
             if (is_iostat_end(io_status)) exit
             if (io_status /= 0) error stop "Invalid orbital metadata"
-            call alloc (stored_large_component, stored_radial_point_count, "PA", "read_initial_radial_wavefunctions")
-            call alloc (stored_small_component, stored_radial_point_count, "QA", "read_initial_radial_wavefunctions")
-            call alloc (stored_radial_grid, stored_radial_point_count, "RA", "read_initial_radial_wavefunctions")
+            allocate(stored_large_component(stored_radial_point_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_initial_radial_wavefunctions: cannot allocate stored_large_component"
+            allocate(stored_small_component(stored_radial_point_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_initial_radial_wavefunctions: cannot allocate stored_small_component"
+            allocate(stored_radial_grid(stored_radial_point_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_initial_radial_wavefunctions: cannot allocate stored_radial_grid"
             ! Read the full payload. Copy P and Q at their existing indices for integration on the common grid.
             call read_orbital_payload(layout, stored_origin_parameter, stored_large_component, stored_small_component, &
                 stored_radial_grid)
@@ -98,9 +101,21 @@ contains
                 end do
                 loaded_orbital_count = loaded_orbital_count + 1
             end do
-            call dalloc (stored_large_component, "PA", "read_initial_radial_wavefunctions")
-            call dalloc (stored_small_component, "QA", "read_initial_radial_wavefunctions")
-            call dalloc (stored_radial_grid, "RA", "read_initial_radial_wavefunctions")
+            if (associated(stored_large_component)) then
+                deallocate(stored_large_component)
+            else
+                write(*,'(a)') "read_initial_radial_wavefunctions: stored_large_component is not allocated"
+            end if
+            if (associated(stored_small_component)) then
+                deallocate(stored_small_component)
+            else
+                write(*,'(a)') "read_initial_radial_wavefunctions: stored_small_component is not allocated"
+            end if
+            if (associated(stored_radial_grid)) then
+                deallocate(stored_radial_grid)
+            else
+                write(*,'(a)') "read_initial_radial_wavefunctions: stored_radial_grid is not allocated"
+            end if
         end do
         ! Incomplete orbital input cannot supply the subsequent mapped radial integrals.
         if (loaded_orbital_count < initial_orbital_count) then

@@ -12,7 +12,7 @@ module mpi_indexed_mcp
 
     public :: indexed_mcp, open_indexed_mcp_writer, finish_indexed_mcp, open_indexed_mcp_reader, close_indexed_mcp
     public :: write_indexed_sparse, write_indexed_group, start_indexed_channel, read_indexed_sparse
-    public :: read_indexed_group, read_indexed_contributions, indexed_column_count, decode_mcp_label
+    public :: read_indexed_contributions, indexed_column_count, decode_mcp_label
     public :: mcp_segment_size, mcp_group, contribution_bytes, mcp_group_directory_bytes
     public :: read_indexed_directory, validate_indexed_group, check_sparse_structure
     public :: mpi_spin_angular_prefix
@@ -434,17 +434,6 @@ contains
         read(file%unit, pos=file%directory+mcp_group_directory_bytes*(index-1), iostat=read_status) entries
         call verify(read_status == 0, file, "read group directory entries", read_status)
     end subroutine read_indexed_directory
-
-    subroutine read_indexed_group(file, index, position, available, previous_label, group, one_electron)
-        type(indexed_mcp), intent(in) :: file
-        integer(int64), intent(in) :: index, position, available, previous_label
-        type(mcp_group), intent(out) :: group
-        logical, intent(in) :: one_electron
-        type(mcp_group) :: entry(1)
-        call read_indexed_directory(file,index,entry)
-        group = entry(1)
-        call validate_indexed_group(file,position,available,previous_label,group,one_electron)
-    end subroutine read_indexed_group
 
     ! Check the next contiguous payload position, ascending packed label and remaining channel count.
     subroutine validate_indexed_group(file, position, available, previous_label, group, one_electron)

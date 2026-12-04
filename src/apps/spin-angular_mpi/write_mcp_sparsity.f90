@@ -13,13 +13,13 @@ contains
         use mpi_indexed_mcp, only: indexed_mcp, write_indexed_sparse
         use mcp_generation_options, only: mcp_temporary_units
         use, intrinsic :: iso_fortran_env, only: output_unit
-        use array_memory_management, only: alloc, dalloc
         use orbital_csf_basis, only: csf_count
         use standard_io_units, only: stderr_unit
 
         ! Procedure interfaces
         use write_mcp_sparsity_summary_mpi_interface, only: write_mcp_sparsity_summary_mpi
         implicit none (type, external)
+        integer :: storage_status
 
         ! Arguments and local declarations
         type(indexed_mcp), intent(inout) :: indexed_output
@@ -43,8 +43,10 @@ contains
             write (stderr_unit, *) "write_mcp_sparsity: nb = ", symmetry_block_index, ".NE. mb (=", stored_symmetry_block_index, ")"
             stop
         end if
-        call alloc (column_end_positions, 0,  csf_count,"column_end_positions","write_mcp_sparsity"  )
-        call alloc (row_indices, nonzero_element_count, "row_indices", "write_mcp_sparsity" )
+        allocate(column_end_positions(0:csf_count), stat=storage_status)
+        if (storage_status /= 0) error stop "write_mcp_sparsity: cannot allocate column_end_positions"
+        allocate(row_indices(nonzero_element_count), stat=storage_status)
+        if (storage_status /= 0) error stop "write_mcp_sparsity: cannot allocate row_indices"
 
         previous_column_end = 0
         previous_column_index = 0
@@ -61,8 +63,16 @@ contains
         ! Serialize cumulative ends only for this rank's cyclically owned columns.
         call write_indexed_sparse(indexed_output,symmetry_block_index, &
             column_end_positions(mpi_rank+1:csf_count:mpi_process_count),row_indices)
-        call dalloc (column_end_positions, "column_end_positions", "write_mcp_sparsity")
-        call dalloc (row_indices, "row_indices", "write_mcp_sparsity")
+        if (associated(column_end_positions)) then
+            deallocate(column_end_positions)
+        else
+            write(*,'(a)') "write_mcp_sparsity: column_end_positions is not allocated"
+        end if
+        if (associated(row_indices)) then
+            deallocate(row_indices)
+        else
+            write(*,'(a)') "write_mcp_sparsity: row_indices is not allocated"
+        end if
         call write_sparsity_summary (print_details, nonzero_element_count, csf_count)
         return
     end subroutine write_mcp_sparsity

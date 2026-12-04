@@ -11,8 +11,8 @@ module level_selection_parser
 contains
     subroutine parse_level_selection(selected_level_count, maximum_level_index, input_line, parse_status)
         ! Module dependencies
-        use array_memory_management, only: alloc, ralloc
-        use atomic_calculation_state, only: requested_level_indices
+        use atomic_calculation_state, only: resize_requested_levels, &
+            requested_level_indices
         use standard_io_units, only: stderr_unit
         use integer_format, only: format_integer
         implicit none (type, external)
@@ -24,6 +24,7 @@ contains
         character (len = *), intent(in) :: input_line
 
         ! Local declarations
+        integer :: storage_status
         integer :: length_of_record, allocated_level_capacity, range_start_position, token_start, &
             & character_index, token_end, &
             token_width, width_text_length, read_status, parsed_level_index, range_start_level, additional_level_count, &
@@ -40,7 +41,9 @@ contains
 
         if (allocated_level_capacity == 0) then
             allocated_level_capacity = 1
-            call alloc (requested_level_indices, allocated_level_capacity, "requested_level_indices", "parse_level_selection")
+            if (allocated(requested_level_indices)) deallocate(requested_level_indices)
+            allocate(requested_level_indices(allocated_level_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "parse_level_selection: cannot allocate requested_level_indices"
         end if
         range_start_position = 0
         character_index = 1
@@ -82,7 +85,7 @@ contains
             if (range_start_position == 0) then
                 selected_level_count = selected_level_count + 1
                 if (selected_level_count > allocated_level_capacity) then
-                    call ralloc (requested_level_indices, selected_level_count, "requested_level_indices", "parse_level_selection")
+                    call resize_requested_levels(selected_level_count, selected_level_count-1)
                     allocated_level_capacity = selected_level_count
                 end if
 
@@ -101,7 +104,7 @@ contains
 
                 selected_level_count = selected_level_count + additional_level_count
                 if (selected_level_count > allocated_level_capacity) then
-                    call ralloc (requested_level_indices, selected_level_count, "requested_level_indices", "parse_level_selection")
+                    call resize_requested_levels(selected_level_count, selected_level_count-additional_level_count)
                     allocated_level_capacity = selected_level_count
                 end if
                 do range_offset = 1, additional_level_count
@@ -121,7 +124,7 @@ contains
 
         if (selected_level_count /= allocated_level_capacity) then
             write (stderr_unit, *) "parse_level_selection: selected level count differs from allocated capacity"
-            call ralloc (requested_level_indices, selected_level_count, "requested_level_indices", "parse_level_selection")
+            call resize_requested_levels(selected_level_count, selected_level_count)
         end if
 
         parse_status = 0

@@ -16,11 +16,9 @@ calculate_lagrange_multipliers.f90
 connect_mcp_files.f90
 open_mixing_output.f90
 build_orbital_potential.f90
-read_al_average_options.f90
 read_eol_level_weights.f90
 read_eol_average_options.f90
 read_scf_options.f90
-write_hamiltonian_records.f90
 diagonalize_hamiltonian_block.f90
 solve_hamiltonian_blocks.f90
 update_scf_mixing.f90

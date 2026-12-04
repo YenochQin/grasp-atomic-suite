@@ -110,8 +110,6 @@ cmake --build build-gf16 --target isotope-line-shift
 | [`read_seltzer_field_shift_factors_mpi.f90`](read_seltzer_field_shift_factors_mpi.f90) | 用 rank 记录筛选缓存条目，重建本地一体矩阵元和近核密度剖面，按态累加等待归约。 |
 | [`read_specific_mass_shift.f90`](read_specific_mass_shift.f90) | 解包缓存的二体角标签得到轨道四元组，代入 Vinti 表与修正表，再按各态向量重算首项和总 SMS。 |
 | [`read_specific_mass_shift_mpi.f90`](read_specific_mass_shift_mpi.f90) | 按 rank 所有权筛选二体角缓存，解包轨道标签，用共同径向表重算各能级的局部 SMS 贡献。 |
-| [`write_input_summary.f90`](write_input_summary.f90) | 向 ISOTOPE 报告写电子、轨道和 CSF 规模等输入摘要。 |
-| [`write_level_energies.f90`](write_level_energies.f90) | 按所选能级写能量和可选相邻能差或相对最低态的能差，分别用 Hartree、cm⁻¹ 与 eV 表示。 |
 
 #### 支持例程
 

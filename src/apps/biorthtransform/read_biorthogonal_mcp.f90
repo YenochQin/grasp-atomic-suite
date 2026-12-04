@@ -14,7 +14,6 @@ contains
         use input_error_handling, only: fail_input_io
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: orbital_index_radix, max_orbitals
-        use array_memory_management, only: alloc, dalloc
         use eigenstate_expansions, only: hamiltonian_energy_shift, shifted_eigenvalues, csf_mixing_coefficients
         use orbital_csf_basis,           only: csf_count
         use selected_level_indices, only: active_level_indices, active_level_count
@@ -35,6 +34,7 @@ contains
         implicit none (type, external)
 
         ! Local declarations
+        integer :: storage_status
         type(mixing_file) :: input_file
         integer :: biorthogonal_mixing_output_unit, io_status
 
@@ -128,8 +128,10 @@ contains
         do symmetry_block_index = 1, transition_block_count
             ! Read the CI vectors
             call read_state_mixing_coefficients(state_name, mixing_file_kind, symmetry_block_index, input_file)
-            call alloc (transfer_power_workspace, csf_count*active_level_count, "transfer_power_workspace", "read_biorthogonal_mcp")
-            call alloc (transformed_ci_workspace, csf_count*active_level_count, "transformed_ci_workspace", "read_biorthogonal_mcp")
+            allocate(transfer_power_workspace(csf_count*active_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_biorthogonal_mcp: cannot allocate transfer_power_workspace"
+            allocate(transformed_ci_workspace(csf_count*active_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_biorthogonal_mcp: cannot allocate transformed_ci_workspace"
             ! Read the angular record for this symmetry block.
             read(biorthogonal_angular_unit) cached_csf_count,cached_orbital_count,cached_kappa_group_count
             do rotation_group_index = 1,kappa_group_count
@@ -142,11 +144,16 @@ contains
                 end if
                 read(biorthogonal_angular_unit) mcp_integral_count,mcp_coefficient_count
                 if(mcp_coefficient_count*mcp_integral_count==0) cycle
-                call alloc (mcp_bra_csf_indices,mcp_coefficient_count, "mcp_bra_csf_indices", "read_biorthogonal_mcp")
-                call alloc (mcp_ket_csf_indices,mcp_coefficient_count, "mcp_ket_csf_indices", "read_biorthogonal_mcp")
-                call alloc (mcp_packed_orbital_pairs,mcp_integral_count, "mcp_packed_orbital_pairs", "read_biorthogonal_mcp")
-                call alloc (mcp_coefficient_values,mcp_coefficient_count, "mcp_coefficient_values", "read_biorthogonal_mcp")
-                call alloc (mcp_coefficient_end_offsets,mcp_integral_count, "mcp_coefficient_end_offsets", "read_biorthogonal_mcp")
+                allocate(mcp_bra_csf_indices(mcp_coefficient_count), stat=storage_status)
+                if (storage_status /= 0) error stop "read_biorthogonal_mcp: cannot allocate mcp_bra_csf_indices"
+                allocate(mcp_ket_csf_indices(mcp_coefficient_count), stat=storage_status)
+                if (storage_status /= 0) error stop "read_biorthogonal_mcp: cannot allocate mcp_ket_csf_indices"
+                allocate(mcp_packed_orbital_pairs(mcp_integral_count), stat=storage_status)
+                if (storage_status /= 0) error stop "read_biorthogonal_mcp: cannot allocate mcp_packed_orbital_pairs"
+                allocate(mcp_coefficient_values(mcp_coefficient_count), stat=storage_status)
+                if (storage_status /= 0) error stop "read_biorthogonal_mcp: cannot allocate mcp_coefficient_values"
+                allocate(mcp_coefficient_end_offsets(mcp_integral_count), stat=storage_status)
+                if (storage_status /= 0) error stop "read_biorthogonal_mcp: cannot allocate mcp_coefficient_end_offsets"
 
                 do integral_record_index = 1,mcp_integral_count
                     read(biorthogonal_angular_unit) mcp_packed_orbital_pairs(integral_record_index), &
@@ -164,16 +171,44 @@ contains
                 & inactive_counts_by_group(rotation_group_index), local_trace_level, transformed_ci_workspace, &
                     & transfer_power_workspace)
                 ! Deallocate storage for this kappa.
-                call dalloc (mcp_bra_csf_indices, "mcp_bra_csf_indices", "read_biorthogonal_mcp")
-                call dalloc (mcp_ket_csf_indices, "mcp_ket_csf_indices", "read_biorthogonal_mcp")
-                call dalloc (mcp_packed_orbital_pairs, "mcp_packed_orbital_pairs", "read_biorthogonal_mcp")
-                call dalloc (mcp_coefficient_values, "mcp_coefficient_values", "read_biorthogonal_mcp")
-                call dalloc (mcp_coefficient_end_offsets, "mcp_coefficient_end_offsets", "read_biorthogonal_mcp")
+                if (associated(mcp_bra_csf_indices)) then
+                    deallocate(mcp_bra_csf_indices)
+                else
+                    write(*,'(a)') "read_biorthogonal_mcp: mcp_bra_csf_indices is not allocated"
+                end if
+                if (associated(mcp_ket_csf_indices)) then
+                    deallocate(mcp_ket_csf_indices)
+                else
+                    write(*,'(a)') "read_biorthogonal_mcp: mcp_ket_csf_indices is not allocated"
+                end if
+                if (associated(mcp_packed_orbital_pairs)) then
+                    deallocate(mcp_packed_orbital_pairs)
+                else
+                    write(*,'(a)') "read_biorthogonal_mcp: mcp_packed_orbital_pairs is not allocated"
+                end if
+                if (associated(mcp_coefficient_values)) then
+                    deallocate(mcp_coefficient_values)
+                else
+                    write(*,'(a)') "read_biorthogonal_mcp: mcp_coefficient_values is not allocated"
+                end if
+                if (associated(mcp_coefficient_end_offsets)) then
+                    deallocate(mcp_coefficient_end_offsets)
+                else
+                    write(*,'(a)') "read_biorthogonal_mcp: mcp_coefficient_end_offsets is not allocated"
+                end if
 
             end do
 
-            call dalloc (transfer_power_workspace, "transfer_power_workspace", "read_biorthogonal_mcp")
-            call dalloc (transformed_ci_workspace, "transformed_ci_workspace", "read_biorthogonal_mcp")
+            if (associated(transfer_power_workspace)) then
+                deallocate(transfer_power_workspace)
+            else
+                write(*,'(a)') "read_biorthogonal_mcp: transfer_power_workspace is not allocated"
+            end if
+            if (associated(transformed_ci_workspace)) then
+                deallocate(transformed_ci_workspace)
+            else
+                write(*,'(a)') "read_biorthogonal_mcp: transformed_ci_workspace is not allocated"
+            end if
             ! Write the rotated CI vectors using the source symmetry directory and basis digest.
             if (symmetry_block_index == 1) then
                 call open_transformed_mixing_stream(input_file, trim(output_path), biorthogonal_mixing_output_unit, io_status)
@@ -184,9 +219,21 @@ contains
 
             deallocate(shifted_eigenvalues)
             deallocate(csf_mixing_coefficients)
-            call dalloc (active_level_indices, "active_level_indices", "read_biorthogonal_mcp")
-            call dalloc (level_two_j_plus_one, "level_two_j_plus_one", "read_biorthogonal_mcp")
-            call dalloc (level_parity_signs, "level_parity_signs", "read_biorthogonal_mcp")
+            if (associated(active_level_indices)) then
+                deallocate(active_level_indices)
+            else
+                write(*,'(a)') "read_biorthogonal_mcp: active_level_indices is not allocated"
+            end if
+            if (associated(level_two_j_plus_one)) then
+                deallocate(level_two_j_plus_one)
+            else
+                write(*,'(a)') "read_biorthogonal_mcp: level_two_j_plus_one is not allocated"
+            end if
+            if (associated(level_parity_signs)) then
+                deallocate(level_parity_signs)
+            else
+                write(*,'(a)') "read_biorthogonal_mcp: level_parity_signs is not allocated"
+            end if
         end do
         close (biorthogonal_angular_unit)
         close (input_file%unit)

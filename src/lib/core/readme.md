@@ -332,17 +332,7 @@ $$
 [`reduced_angular_matrix_element.f90`](reduced_angular_matrix_element.f90) 乘上简并度和相位，返回
 $\mathrm{CRE}=(-1)^a\sqrt{(2j_a+1)(2j_b+1)}\,w_k(a,b)$。
 
-### Coulomb 允许阶数与闭壳层配对
-
-[`coulomb_tensor_rank_range.f90`](coulomb_tensor_rank_range.f90) 对一对轨道 $i,j$ 以 $s_i=2j_i+1$ 定义二倍阶数上下界
-
-$$
-2L_{ij}=|s_i-s_j|+2\mathbf 1_{\kappa_i\kappa_j<0},
-\qquad
-2U_{ij}=s_i+s_j-2-2\mathbf 1_{\kappa_i\kappa_j>0}.
-$$
-
-直接项比较 $(1,3),(2,4)$，交换项比较 $(1,4),(2,3)$。当两组下界的奇偶性相同时，首阶取 $k_{\min}=\max(L_1,L_2)$，末阶取 $k_{\max}=\min(U_1,U_2)$，步长为 2。程序返回的计数为 Fortran 整数式 $(k_{\max}-k_{\min})/2+1$。任一侧的两个轨道相同时跳过交换分支。
+### 闭壳层配对
 
 [`closed_shell_mcp.f90`](closed_shell_mcp.f90) 在同一轨道 $a=b$ 的 $k=0$ 直接项使用 $q_a(q_a-1)/2$，高阶偶数项使用 $-\lfloor q_a^2/2\rfloor\,w_k(a,a)^2$。两轨道不同的 $k=0$ 直接项使用 $q_aq_b$，交换项使用 $-q_aq_b\,w_k(a,b)^2$，其阶数从 $\big||\kappa_a|-|\kappa_b|\big|+\mathbf 1_{\kappa_a\kappa_b<0}$ 起每次加 2，止于 $|\kappa_a|+|\kappa_b|-1$。其中 $q_a,q_b$ 为占据数。交换项绝对值低于 $10^{-10}$ 时不写入缓冲。
 
@@ -361,8 +351,6 @@ $$
 $\lvert2K_{\rm prev}-2J_i\rvert\le2K_{\rm new}\le2K_{\rm prev}+2J_i$，且 $2K_{\rm prev}+2J_i-2K_{\rm new}$ 为偶数。Fortran 将总 $2J+1$ 和 $\pi$ 分别写入 `csf_total_j_slot` 和 `csf_parity_slot`，由 `csf_total_j_code` 和 `csf_parity_code` 直接读取。[CSF 量子数查询](csf_quantum_queries.f90)
 
 [`one_electron_csf_filter.f90`](one_electron_csf_filter.f90) 对 $\Delta q_i=q_i^{\rm bra}-q_i^{\rm ket}$ 要求非零差数目为 0 或 2，且 $|\Delta q_i|\le1$。[`two_electron_csf_filter.f90`](two_electron_csf_filter.f90) 要求非零差数目不超过 4，且 $|\Delta q_i|\le2$。[`angular_momentum_triangle.f90`](angular_momentum_triangle.f90) 对传入的 $s_i=2J_i+1$ 检查 $|s_2-s_3|+1\le s_1\le s_2+s_3-1$。
-
-[`subshell_parent_table.f90`](subshell_parent_table.f90) 用 $m=\min(q-1,s-(q-1))+1$ 选择电子或空穴的表项，$s=2j+1$。$m=1$ 时用第 1 行，否则行号为 $s(s-2)/8+m$。同一侧两次作用于同一子壳层时，先将第一个占据取为第二个占据减 1。[`csf_pair_quantum_numbers.f90`](csf_pair_quantum_numbers.f90) 与 [`angular_recoupling_tables.f90`](angular_recoupling_tables.f90) 用这些占据和耦合码组织左右态的耦合树，供外部重耦合计算使用。
 
 ## 稀疏矩阵运算与初始本征基
 

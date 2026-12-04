@@ -11,7 +11,7 @@ contains
     subroutine breit_radial_integral_6 (orbital_a,orbital_b,orbital_c,orbital_d,radial_integral_order,radial_integral_value)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
-        use array_memory_management, only: alloc, ralloc
+        use radial_integral_cache, only: grow_radial_integral_cache
         use breit_integral_tables, only: breit_integral_capacities, breit_integral_counts, breit_integral_indices_6, &
             breit_integral_values_6, first_breit_integral_lookup
         use orbital_csf_basis, only: orbital_count
@@ -25,6 +25,7 @@ contains
         real(real64), intent(out) :: radial_integral_value
 
         ! Local declarations
+        integer :: storage_status
         logical :: found
         integer :: packing_radix, packed_integral_index, table_position, search_upper_index, search_lower_index, &
             & search_midpoint_index, new_integral_capacity, shifted_entry_index
@@ -73,9 +74,8 @@ contains
                 ! Grow the table by half its current capacity when another pair will not fit.
                 if (breit_integral_counts(6) > breit_integral_capacities(6)) then
                     new_integral_capacity = breit_integral_capacities(6)+breit_integral_capacities(6)/2
-                    call ralloc (breit_integral_indices_6,new_integral_capacity,"breit_integral_indices_6", &
-                        "breit_radial_integral_6")
-                    call ralloc (breit_integral_values_6,new_integral_capacity,"breit_integral_values_6", "breit_radial_integral_6")
+                    call grow_radial_integral_cache(breit_integral_indices_6, breit_integral_values_6, &
+                        breit_integral_counts(6)-1, new_integral_capacity)
                     breit_integral_capacities(6)= new_integral_capacity
                 end if
                 do shifted_entry_index = breit_integral_counts(6),table_position+2,-1
@@ -91,8 +91,10 @@ contains
             breit_integral_capacities(6) = 10000
             radial_integral_value = lookup_breit_radial_integral (6,orbital_a,orbital_b,orbital_c,orbital_d,radial_integral_order)
             breit_integral_counts(6) = 1
-            call alloc (breit_integral_indices_6,breit_integral_capacities(6),"breit_integral_indices_6", "breit_radial_integral_6")
-            call alloc (breit_integral_values_6,breit_integral_capacities(6),"breit_integral_values_6", "breit_radial_integral_6")
+            allocate(breit_integral_indices_6(breit_integral_capacities(6)), stat=storage_status)
+            if (storage_status /= 0) error stop "breit_radial_integral_6: cannot allocate breit_integral_indices_6"
+            allocate(breit_integral_values_6(breit_integral_capacities(6)), stat=storage_status)
+            if (storage_status /= 0) error stop "breit_radial_integral_6: cannot allocate breit_integral_values_6"
 
             breit_integral_indices_6(1) = packed_integral_index
             breit_integral_values_6(1) = radial_integral_value

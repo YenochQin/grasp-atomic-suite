@@ -9,7 +9,6 @@ contains
     ! Read the requested eigenpairs for each symmetry block.
     subroutine read_ci_mixing_coefficients (block_labels)
         ! Module dependencies
-        use array_memory_management, only: alloc
         use atomic_calculation_state, only: selected_level_count
         use hamiltonian_symmetry_blocks, only: eigenvector_counts_by_block, &
             highest_selected_level_by_block, symmetry_block_count
@@ -21,16 +20,19 @@ contains
         character(len=8), intent(in) :: block_labels(*)
 
         ! Local declarations
+        integer :: storage_status
         integer :: completed_level_count, symmetry_block_index, level_index
 
 
-        call alloc (highest_selected_level_by_block, symmetry_block_count, "highest_selected_level_by_block", &
-            "read_ci_mixing_coefficients")
-        call alloc (eigenvector_counts_by_block, symmetry_block_count, "eigenvector_counts_by_block", "read_ci_mixing_coefficients")
+        allocate(highest_selected_level_by_block(symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_ci_mixing_coefficients: cannot allocate highest_selected_level_by_block"
+        allocate(eigenvector_counts_by_block(symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_ci_mixing_coefficients: cannot allocate eigenvector_counts_by_block"
 
         call read_block_level_selection (block_labels)
         ! Map each selected level to its symmetry block.
-        call alloc (level_block_indices, selected_level_count, "level_block_indices", "read_ci_mixing_coefficients")
+        allocate(level_block_indices(selected_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_ci_mixing_coefficients: cannot allocate level_block_indices"
         completed_level_count = 0
         do symmetry_block_index = 1, symmetry_block_count
             do level_index = 1, eigenvector_counts_by_block(symmetry_block_index)

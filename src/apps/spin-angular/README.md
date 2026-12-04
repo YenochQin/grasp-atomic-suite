@@ -50,9 +50,7 @@ MCDHF 在优化轨道时将这些系数与径向积分结合，组装哈密顿�
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`connect_mcp_files.f90`](../spin-angular/connect_mcp_files.f90) | 从轨道的最大 `2j` 确定 V 通道数。把闭核数、块大小与标签写入结构文件，并在各通道的 `MC2` 公共头写入 rank 布局、基组尺寸、通道号及 V3 描述符 SHA-256。 |
-| [`locate_mcp_restart_position.f90`](../../lib/spin-angular_support/locate_mcp_restart_position.f90) | 留存的续算定位例程。现行生成入口从头写出各通道，可用 `--lbl-reuse` 复用已验证的前缀列。 |
 | [`open_mcp_outputs.f90`](../spin-angular/open_mcp_outputs.f90) | 写通道头，读取相互作用选项，将标志和首块截止位置写入各通道后关闭文件。 |
-| [`rangular_summary_file.f90`](../../lib/spin-angular_support/rangular_summary_file.f90) | 把路径关联到摘要输出单元，检查打开状态。摘要内容由输入汇总例程写入。 |
 | [`open_temporary_mcp_channels.f90`](../spin-angular/open_temporary_mcp_channels.f90) | 用临时前缀和通道号生成文件路径，在首条记录写入块号。结构通道按块打开，系数通道在相应缓冲区转存时打开。 |
 | [`rangular_profile.f90`](../../lib/spin-angular_support/rangular_profile.f90) | 用 `system_clock` 对输入、内存分配、内核、排序等阶段计时，在启用时写阶段、块号、通道、记录数和存储路径类型。 |
 | [`sort_mcp_coefficients.f90`](../spin-angular/sort_mcp_coefficients.f90) | 从临时文件读取轨道标签、系数、CSF 列和矩阵位置，对标签执行堆排序且同步移动关联字段。将相同积分标签归组后写出贡献数与记录。 |
@@ -66,4 +64,3 @@ MCDHF 在优化轨道时将这些系数与径向积分结合，组装哈密顿�
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`numeric_constants.f90`](../spin-angular/numeric_constants.f90)（保留源码） | 声明实数常量，如分数和小量 `eps`。 |

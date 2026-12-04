@@ -14,7 +14,6 @@ contains
         use csf_progress, only: report_csf_completion
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: max_orbitals
-        use array_memory_management, only: alloc, dalloc
         use debug_output_settings, only: matrix_element_screening_cutoff
         use atomic_calculation_state, only: electron_mass_u, hartree_to_wavenumber_cm, nuclear_charge, &
             speed_of_light_cm_per_s
@@ -78,6 +77,7 @@ contains
         character(*), intent(in) :: state_name
 
         ! Local declarations
+        integer :: storage_status
         real(real64), pointer :: orbital_density_profiles(:, :, :)
         real(real64), pointer   :: level_electron_density_profiles(:, :)
         real(real64), pointer   :: field_shift_factors_by_level(:, :)
@@ -132,16 +132,24 @@ contains
         allocate( field_shift_factors_by_level(6,active_level_count),contact_density_at_origin(active_level_count), &
             density_fit_residual_per_mille(active_level_count) )
 
-        call alloc (leading_sms_by_level, active_level_count,"leading_sms_by_level", "calculate_isotope_shifts_mpi")
-        call alloc (total_sms_by_level, active_level_count,"total_sms_by_level", "calculate_isotope_shifts_mpi")
-        call alloc (contact_density_by_level, active_level_count,"contact_density_by_level","calculate_isotope_shifts_mpi")
-        call alloc (total_nms_by_level, active_level_count,"total_nms_by_level","calculate_isotope_shifts_mpi")
-        call alloc (radius_by_level, active_level_count,"radius_by_level","calculate_isotope_shifts_mpi")
-        call alloc (radius_squared_by_level, active_level_count,"radius_squared_by_level","calculate_isotope_shifts_mpi")
-        call alloc (inverse_radius_by_level, active_level_count,"inverse_radius_by_level","calculate_isotope_shifts_mpi")
-        call alloc (inverse_radius_squared_by_level, active_level_count,"inverse_radius_squared_by_level", &
-            "calculate_isotope_shifts_mpi")
-        call alloc (leading_nms_by_level, active_level_count,"leading_nms_by_level","calculate_isotope_shifts_mpi")
+        allocate(leading_sms_by_level(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_isotope_shifts_mpi: cannot allocate leading_sms_by_level"
+        allocate(total_sms_by_level(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_isotope_shifts_mpi: cannot allocate total_sms_by_level"
+        allocate(contact_density_by_level(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_isotope_shifts_mpi: cannot allocate contact_density_by_level"
+        allocate(total_nms_by_level(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_isotope_shifts_mpi: cannot allocate total_nms_by_level"
+        allocate(radius_by_level(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_isotope_shifts_mpi: cannot allocate radius_by_level"
+        allocate(radius_squared_by_level(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_isotope_shifts_mpi: cannot allocate radius_squared_by_level"
+        allocate(inverse_radius_by_level(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_isotope_shifts_mpi: cannot allocate inverse_radius_by_level"
+        allocate(inverse_radius_squared_by_level(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_isotope_shifts_mpi: cannot allocate inverse_radius_squared_by_level"
+        allocate(leading_nms_by_level(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_isotope_shifts_mpi: cannot allocate leading_nms_by_level"
 
         do level_index = 1,active_level_count
             leading_sms_by_level(level_index)  = 0.0_real64
@@ -467,15 +475,51 @@ contains
             end if
         end if
 
-        call dalloc (leading_sms_by_level,"leading_sms_by_level","calculate_isotope_shifts_mpi")
-        call dalloc (total_sms_by_level,"total_sms_by_level","calculate_isotope_shifts_mpi")
-        call dalloc (contact_density_by_level,"contact_density_by_level","calculate_isotope_shifts_mpi")
-        call dalloc (total_nms_by_level,"total_nms_by_level","calculate_isotope_shifts_mpi")
-        call dalloc (radius_by_level,"radius_by_level","calculate_isotope_shifts_mpi")
-        call dalloc (radius_squared_by_level,"radius_squared_by_level","calculate_isotope_shifts_mpi")
-        call dalloc (inverse_radius_by_level,"inverse_radius_by_level","calculate_isotope_shifts_mpi")
-        call dalloc (inverse_radius_squared_by_level,"inverse_radius_squared_by_level","calculate_isotope_shifts_mpi")
-        call dalloc (leading_nms_by_level,"leading_nms_by_level","calculate_isotope_shifts_mpi")
+        if (associated(leading_sms_by_level)) then
+            deallocate(leading_sms_by_level)
+        else
+            write(*,'(a)') "calculate_isotope_shifts_mpi: leading_sms_by_level is not allocated"
+        end if
+        if (associated(total_sms_by_level)) then
+            deallocate(total_sms_by_level)
+        else
+            write(*,'(a)') "calculate_isotope_shifts_mpi: total_sms_by_level is not allocated"
+        end if
+        if (associated(contact_density_by_level)) then
+            deallocate(contact_density_by_level)
+        else
+            write(*,'(a)') "calculate_isotope_shifts_mpi: contact_density_by_level is not allocated"
+        end if
+        if (associated(total_nms_by_level)) then
+            deallocate(total_nms_by_level)
+        else
+            write(*,'(a)') "calculate_isotope_shifts_mpi: total_nms_by_level is not allocated"
+        end if
+        if (associated(radius_by_level)) then
+            deallocate(radius_by_level)
+        else
+            write(*,'(a)') "calculate_isotope_shifts_mpi: radius_by_level is not allocated"
+        end if
+        if (associated(radius_squared_by_level)) then
+            deallocate(radius_squared_by_level)
+        else
+            write(*,'(a)') "calculate_isotope_shifts_mpi: radius_squared_by_level is not allocated"
+        end if
+        if (associated(inverse_radius_by_level)) then
+            deallocate(inverse_radius_by_level)
+        else
+            write(*,'(a)') "calculate_isotope_shifts_mpi: inverse_radius_by_level is not allocated"
+        end if
+        if (associated(inverse_radius_squared_by_level)) then
+            deallocate(inverse_radius_squared_by_level)
+        else
+            write(*,'(a)') "calculate_isotope_shifts_mpi: inverse_radius_squared_by_level is not allocated"
+        end if
+        if (associated(leading_nms_by_level)) then
+            deallocate(leading_nms_by_level)
+        else
+            write(*,'(a)') "calculate_isotope_shifts_mpi: leading_nms_by_level is not allocated"
+        end if
 
         if (mpi_rank == 0) then
             write(*,*) "-------------------------------"

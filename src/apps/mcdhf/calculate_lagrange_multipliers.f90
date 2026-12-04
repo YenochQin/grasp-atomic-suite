@@ -13,7 +13,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: real32
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: orbital_index_radix
-        use array_memory_management, only: alloc
         use scf_orbital_order, only: orbital_update_order
         use closed_core_subshells, only: closed_core_subshell_count
         use atomic_calculation_state, only: working_tolerance, max_radial_points, speed_of_light_au
@@ -45,6 +44,7 @@ contains
         real(real64), parameter :: relative_occupation_difference_threshold = 1.0e-1_real64
 
         ! Local declarations
+        integer :: storage_status
         integer :: earlier_update_orbital_index
         integer :: pair_setup_pass, earlier_update_position, multiplier_index, later_orbital_kappa, &
             & later_update_position, later_update_orbital_index, packed_orbital_pair_label, &
@@ -100,10 +100,11 @@ contains
                 end do
 
                 if (pair_setup_pass==1 .and. lagrange_multiplier_count>0) then
-                    call alloc (lagrange_multiplier_values, lagrange_multiplier_count, "lagrange_multiplier_values", &
-                        "calculate_lagrange_multipliers")
-                    call alloc (lagrange_orbital_pair_labels, lagrange_multiplier_count, "lagrange_orbital_pair_labels", &
-                        "calculate_lagrange_multipliers")
+                    allocate(lagrange_multiplier_values(lagrange_multiplier_count), stat=storage_status)
+                    if (storage_status /= 0) error stop "calculate_lagrange_multipliers: cannot allocate lagrange_multiplier_values"
+                    allocate(lagrange_orbital_pair_labels(lagrange_multiplier_count), stat=storage_status)
+                    if (storage_status /= 0) &
+                        error stop "calculate_lagrange_multipliers: cannot allocate lagrange_orbital_pair_labels"
                 else
                     exit
                 end if

@@ -10,10 +10,10 @@ contains
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: max_orbitals
-        use array_memory_management, only: alloc
         use transition_block_indices, only: level_block_indices
         use scf_damping_factors, only: mixing_damping_factors, orbital_damping_factors
-        use atomic_calculation_state, only: level_average_weights, requested_level_indices, selected_level_count, &
+        use atomic_calculation_state, only: resize_requested_levels, &
+            level_average_weights, requested_level_indices, selected_level_count, &
             maximum_scf_iterations, orbital_updates_per_scf_iteration, minimum_radial_solver_iterations, requested_level_weights
         use calculation_input_defaults, only: nondefault_options_flag
         use fixed_orbital_flags, only: is_orbital_fixed, fixed_orbital_count
@@ -42,6 +42,7 @@ contains
         character  :: block_labels(*)*8
 
         ! Local declarations
+        integer :: storage_status
         integer :: selected_subshell_index
         integer  :: selected_orbital_indices(max_orbitals)
         integer :: orbital_order_index, selected_subshell_count, varied_orbital_order_index, selected_orbital_index, &
@@ -49,10 +50,10 @@ contains
 
         ! Allocate the selection arrays for each symmetry block.
 
-        call alloc (highest_selected_level_by_block, symmetry_block_count, "highest_selected_level_by_block", &
-            "read_eol_average_options_mpi")
-        call alloc (eigenvector_counts_by_block, symmetry_block_count, "eigenvector_counts_by_block", &
-            "read_eol_average_options_mpi" )
+        allocate(highest_selected_level_by_block(symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_eol_average_options_mpi: cannot allocate highest_selected_level_by_block"
+        allocate(eigenvector_counts_by_block(symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_eol_average_options_mpi: cannot allocate eigenvector_counts_by_block"
 
 
         if (mpi_rank == 0) then
@@ -67,8 +68,7 @@ contains
 
         if (selected_level_count /= 0) then
             if (mpi_rank /=  0) then
-                call alloc (requested_level_indices, selected_level_count, "requested_level_indices", &
-                    "read_eol_average_options_mpi")
+                call resize_requested_levels(selected_level_count, 0)
             end if
 
             call mpi_bcast (requested_level_indices(:selected_level_count), selected_level_count, mpi_integer, 0,         &
@@ -76,7 +76,8 @@ contains
         end if
 
         ! Allocate the storage for and set the weights
-        call alloc (requested_level_weights, selected_level_count, "requested_level_weights", "read_eol_average_options_mpi")
+        allocate(requested_level_weights(selected_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_eol_average_options_mpi: cannot allocate requested_level_weights"
 
         if (mpi_rank == 0) then
             call read_eol_level_weights (nondefault_options_flag, selected_level_count, requested_level_weights)
@@ -84,7 +85,8 @@ contains
         call mpi_bcast (requested_level_weights(:selected_level_count), selected_level_count, mpi_double_precision, 0,  &
             mpi_comm_world, mpi_error_code)
         ! Eigenvector damping
-        call alloc (mixing_damping_factors, selected_level_count, "mixing_damping_factors", "read_eol_average_options_mpi")
+        allocate(mixing_damping_factors(selected_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_eol_average_options_mpi: cannot allocate mixing_damping_factors"
         mixing_damping_factors(:selected_level_count) = 0.0_real64
         ! Print the list of all subshells
         if (mpi_rank == 0) then
@@ -156,9 +158,11 @@ contains
         minimum_radial_solver_iterations = 3
         enforce_orbital_orthogonality = .true.
         ! Allocate the level weights used to form the average.
-        call alloc (level_average_weights, selected_level_count, "level_average_weights", "read_eol_average_options_mpi")
+        allocate(level_average_weights(selected_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_eol_average_options_mpi: cannot allocate level_average_weights"
         ! Map each requested level to its symmetry block.
-        call alloc (level_block_indices, selected_level_count, "level_block_indices", "read_eol_average_options_mpi")
+        allocate(level_block_indices(selected_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_eol_average_options_mpi: cannot allocate level_block_indices"
         selected_level_offset = 0
         do symmetry_block_index = 1, symmetry_block_count
             do level_index = 1, eigenvector_counts_by_block(symmetry_block_index)

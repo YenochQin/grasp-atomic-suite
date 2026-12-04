@@ -12,7 +12,6 @@ contains
         block_csf_offset, block_eigenvalue_offset, block_mixing_offset, total_csf_count)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
-        use array_memory_management, only: alloc, dalloc
         use mpi_io_errors, only: abort_input_mpi
         use ci_root_phase, only: orient_ci_root
         use atomic_calculation_state, only: requested_level_indices
@@ -28,8 +27,6 @@ contains
         use davidson_eigensolver, only: davidson_matrix_vector_operator, solve_davidson_eigenpairs
 
         ! Procedure interfaces
-        use basis_csf_two_j_plus_one_interface, only: basis_csf_two_j_plus_one
-        use basis_csf_parity_interface, only: basis_csf_parity
         use blas_lapack_interfaces, only: dcopy
         implicit none (type, external)
 
@@ -43,6 +40,7 @@ contains
         logical             :: print_details
 
         ! Local declarations
+        integer :: storage_status
         integer :: requested_davidson_root_count, subspace_limit, real_workspace_size, effective_davidson_root_count, &
             & initial_vector_count, iteration_limit, &
             & submatrix_order_limit, expansion_block_size, &
@@ -67,7 +65,8 @@ contains
             subspace_limit   = min (csf_count, 2*requested_davidson_root_count + 80)
             real_workspace_size = 2*csf_count*subspace_limit + subspace_limit*subspace_limit*2 + 11*subspace_limit + &
                 & requested_davidson_root_count
-            call alloc (real_workspace, real_workspace_size, "real_workspace", "diagonalize_hamiltonian_block_mpi")
+            allocate(real_workspace(real_workspace_size), stat=storage_status)
+            if (storage_status /= 0) error stop "diagonalize_hamiltonian_block_mpi: cannot allocate real_workspace"
 
             effective_davidson_root_count = min(requested_davidson_root_count,csf_counts_by_block(symmetry_block_index))
             initial_vector_count = effective_davidson_root_count
@@ -113,8 +112,10 @@ contains
                 coefficient_tolerance = 1.0e-9_real64
                 residual_tolerance = 1.0e-9_real64
                 ! Store the diagonals in a separate array and make it global
-                call alloc (matrix_diagonal, csf_count, "matrix_diagonal", "diagonalize_hamiltonian_block_mpi")
-                call alloc (rank_local_matrix_diagonal, csf_count, "ATMP", "diagonalize_hamiltonian_block_mpi")
+                allocate(matrix_diagonal(csf_count), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block_mpi: cannot allocate matrix_diagonal"
+                allocate(rank_local_matrix_diagonal(csf_count), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block_mpi: cannot allocate rank_local_matrix_diagonal"
                 do csf_index = 1, csf_count
                     rank_local_matrix_diagonal(csf_index) = 0.0_real64
                     matrix_diagonal(csf_index) = 0.0_real64
@@ -126,10 +127,16 @@ contains
                 end do
                 call mpi_allreduce (rank_local_matrix_diagonal, matrix_diagonal, csf_count, mpi_double_precision,  &
                     mpi_sum, mpi_comm_world, mpi_error_code)
-                call dalloc(rank_local_matrix_diagonal,"ATMP", "diagonalize_hamiltonian_block_mpi")
+                if (associated(rank_local_matrix_diagonal)) then
+                    deallocate(rank_local_matrix_diagonal)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block_mpi: rank_local_matrix_diagonal is not allocated"
+                end if
 
-                call alloc (integer_workspace, integer_workspace_size, "integer_workspace", "diagonalize_hamiltonian_block_mpi")
-                call alloc (selected_pair_indices, subspace_limit, "selected_pair_indices", "diagonalize_hamiltonian_block_mpi")
+                allocate(integer_workspace(integer_workspace_size), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block_mpi: cannot allocate integer_workspace"
+                allocate(selected_pair_indices(subspace_limit), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block_mpi: cannot allocate selected_pair_indices"
                 if (csf_count>1000) then
                     call solve_davidson_eigenpairs (multiply_mpi_sparse_matrix,csf_count,subspace_limit,matrix_diagonal, &
                         & lowest_pair_index,highest_pair_index, &
@@ -138,9 +145,21 @@ contains
                         & real_workspace, real_workspace_size, integer_workspace, integer_workspace_size, &
                         solve_high_end, iteration_count, matrix_vector_product_count, mpi_error_code)
                 end if
-                call dalloc (matrix_diagonal, "matrix_diagonal", "diagonalize_hamiltonian_block_mpi")
-                call dalloc (integer_workspace, "integer_workspace", "diagonalize_hamiltonian_block_mpi")
-                call dalloc (selected_pair_indices, "selected_pair_indices", "diagonalize_hamiltonian_block_mpi")
+                if (associated(matrix_diagonal)) then
+                    deallocate(matrix_diagonal)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block_mpi: matrix_diagonal is not allocated"
+                end if
+                if (associated(integer_workspace)) then
+                    deallocate(integer_workspace)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block_mpi: integer_workspace is not allocated"
+                end if
+                if (associated(selected_pair_indices)) then
+                    deallocate(selected_pair_indices)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block_mpi: selected_pair_indices is not allocated"
+                end if
 
                 if (mpi_rank == 0) then
                     write (*,'("solve_davidson_eigenpairs: ",1i3," loops; ",1i3," matrix-vector multiplies.")') iteration_count, &
@@ -167,7 +186,11 @@ contains
             end do
             !
             ! Deallocate storage
-            call dalloc (real_workspace, "real_workspace", "diagonalize_hamiltonian_block_mpi")
+            if (associated(real_workspace)) then
+                deallocate(real_workspace)
+            else
+                write(*,'(a)') "diagonalize_hamiltonian_block_mpi: real_workspace is not allocated"
+            end if
         end if
         do solved_root_index = 1, eigenvector_counts_by_block(symmetry_block_index)
             ! Find the dominant component of each eigenvector

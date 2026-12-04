@@ -12,9 +12,9 @@ contains
     subroutine read_multipole_options
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
-        use array_memory_management, only: alloc, ralloc
         use transition_off_diagonal_flags, only: m1_different_j_only_flag, e2_different_j_only_flag
-        use transition_matrix_workspace, only: requested_multipole_count, requested_multipole_codes
+        use transition_matrix_workspace, only: resize_multipole_codes, &
+            requested_multipole_count, requested_multipole_codes
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_error_code, mpi_integer, mpi_rank
         use yes_no_input, only: read_yes_no
         use mpi_io_errors, only: terminal_abort => abort_input_mpi
@@ -22,6 +22,7 @@ contains
         implicit none (type, external)
 
         ! Local declarations
+        integer :: storage_status
         integer :: multipole_code_capacity, token_start_column, input_column, token_end_column, rank_digit_count, &
             & rank_read_status, multipole_rank
         integer :: multipole_index
@@ -32,7 +33,9 @@ contains
         character :: multipole_rank_digit
         ! Reserve space for the first requested multipole code.
         multipole_code_capacity = 1
-        call alloc (requested_multipole_codes, multipole_code_capacity, "requested_multipole_codes", "read_multipole_options" )
+        if (allocated(requested_multipole_codes)) deallocate(requested_multipole_codes)
+        allocate(requested_multipole_codes(multipole_code_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "read_multipole_options: cannot allocate requested_multipole_codes"
         if (mpi_rank == 0) then
 
             do
@@ -80,8 +83,7 @@ contains
                                 end if
                                 requested_multipole_count = requested_multipole_count + 1
                                 if (requested_multipole_count > multipole_code_capacity) then
-                                    call ralloc (requested_multipole_codes, requested_multipole_count, &
-                                        "requested_multipole_codes", "read_multipole_options" )
+                                    call resize_multipole_codes(requested_multipole_count, requested_multipole_count-1)
                                     multipole_code_capacity = requested_multipole_count
                                 end if
                                 if (is_electric) then
@@ -101,9 +103,9 @@ contains
         end if !myid=0
         call mpi_bcast(requested_multipole_count,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
         ! Trim the multipole array to the number of accepted requests.
-        if (multipole_code_capacity /= requested_multipole_count) call ralloc (requested_multipole_codes, &
-            & requested_multipole_count, &
-            "requested_multipole_codes", "read_multipole_options")
+        if (multipole_code_capacity /= requested_multipole_count) then
+            call resize_multipole_codes(requested_multipole_count, merge(requested_multipole_count, 0, mpi_rank == 0))
+        end if
         call mpi_bcast(requested_multipole_codes(:requested_multipole_count), requested_multipole_count, mpi_integer, &
             0, mpi_comm_world, mpi_error_code)
         ! For M1 and E2, ask whether the two levels must have different J.

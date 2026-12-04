@@ -19,7 +19,7 @@
 
 串行、phase 和 MPI 版的旧 Makefile 都从 `GRASP` 指定的 Suite 构建目录或安装前缀读取静态库和 Fortran 模块。用 `FC` 或 `FC_MPI` 选择与库兼容的编译器，用 `LAPACK_LIBS` 提供 LP64 BLAS/LAPACK 参数。[共享构建规则](../../lib/legacy-application.mk)
 
-启用 `GRASP_BUILD_SERIAL_APPS` 时，构建 `transition_serial` 会同时构建 `transition_common`。从任一子库目录安装都会更新两个归档和对应的 Fortran 模块，再清理旧文本报告接口。仅 MPI 构建可以独立安装 `transition_common`。若现有前缀的串行归档仍含旧文本报告过程，须用启用串行应用的构建升级该前缀。
+启用 `GRASP_BUILD_SERIAL_APPS` 时，构建 `transition_serial` 会同时构建 `transition_common`。从任一子库目录安装都会更新两个归档和对应的 Fortran 模块，并清理已退役的模块。仅 MPI 构建可以独立安装 `transition_common`。若现有前缀的串行归档仍含旧文本报告、角系数缓存或 CSF 权重输出过程，须用启用串行应用的构建升级该前缀。
 
 三版共用角系数生成、能级配对、振幅收缩和 CSV 写出。升级后用新 `.mod` 重新编译调用方。旧 Makefile 记录所用跃迁模块的路径和内容校验和，同秒发生接口更新时也会重编译。只更新跃迁归档时会复用接口相同的对象重新链接。
 
@@ -77,7 +77,6 @@
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`check_transition_mixing_coefficients.f90`](../../lib/transition_common/check_transition_mixing_coefficients.f90) | 将已读进的两态维数、恢复偏移后的本征值、级和 CSF 系数完整打印供诊断。 |
 | [`transition_angular_cache.f90`](../../lib/transition_common/transition_angular_cache.f90) | 核对块头和末尾完成记录中的初末态描述符摘要、多极代码、J 筛选及进程布局。旧格式、截断或身份不符的角缓存会重算。 |
 | [`radiative_line_strengths.f90`](../../lib/transition_common/radiative_line_strengths.f90) | 按多极阶、频率和上下能级简并度计算各规范的 A、gf 与 S，并应用跃迁率阈值。 |
 | [`transition_line_report.f90`](../../lib/transition_common/transition_line_report.f90) | 按发射方向写 CSV。相位入口在每条谱线的末两列记录带符号矩阵元。 |
@@ -90,8 +89,3 @@
 | [`resize_transition_integral_arrays.f90`](../../lib/transition_common/resize_transition_integral_arrays.f90) | 同步分配、扩容或释放角系数与配对的初、末态块内 CSF 索引数组。 |
 | [`resize_transition_label_arrays.f90`](../../lib/transition_common/resize_transition_label_arrays.f90) | 管理角系数排序时的打包标签及关联索引缓冲容量。 |
 | [`resize_transition_matrix_arrays.f90`](../../lib/transition_common/resize_transition_matrix_arrays.f90) | 同步管理打包轨道对标签、系数偏移及矩阵工作数组。偏移存放每个积分组之前的系数数目，末尾偏移给出总数。 |
-| [`right_csf_intermediate_coupling.f90`](../../lib/transition_common/right_csf_intermediate_coupling.f90) | 从配对的 left 基组查询指定 CSF 的开壳层中间耦合编码。 |
-| [`right_csf_parity.f90`](../../lib/transition_common/right_csf_parity.f90) | 从配对的 left 基组角编码记录读取指定 CSF 的宇称。 |
-| [`right_csf_subshell_occupation.f90`](../../lib/transition_common/right_csf_subshell_occupation.f90) | 以合并轨道和 CSF 序号读取指定子壳层占据，为一电子算符判断可连接的 CSF 对。 |
-| [`right_csf_subshell_quantum_number.f90`](../../lib/transition_common/right_csf_subshell_quantum_number.f90) | 从配对的 left 基组读取指定子壳层和 CSF 的量子数。槽 1、2、3 依次是 seniority、$w$ 和 $2J+1$。 |
-| [`right_csf_two_j_plus_one.f90`](../../lib/transition_common/right_csf_two_j_plus_one.f90) | 从配对的 left 基组角编码记录读取指定 CSF 的总 $2J+1$。 |

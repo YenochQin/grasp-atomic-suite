@@ -14,7 +14,6 @@ contains
         use biorthogonal_subshell_layout, only: biorthogonal_angular_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: orbital_index_radix
-        use array_memory_management, only: alloc, dalloc
         use orbital_csf_basis, only: csf_count, orbital_count
         use mcp_coefficient_storage, only: mcp_coefficient_values, mcp_packed_orbital_pairs, mcp_coefficient_end_offsets, &
             mcp_bra_csf_indices, mcp_ket_csf_indices, mcp_coefficient_count, mcp_integral_count
@@ -30,6 +29,7 @@ contains
         character(*), intent(in) :: name
 
         ! Local declarations
+        integer :: storage_status
         integer :: mcp_record_index, heap_root, heap_end, held_bra_csf_index, held_ket_csf_index, held_packed_orbital_pair, &
             heap_child, &
             & current_packed_orbital_pair
@@ -38,11 +38,16 @@ contains
         rewind (kappa_coefficient_units(nfile))
 
         mcp_coefficient_count = number
-        call alloc (mcp_bra_csf_indices,   mcp_coefficient_count, "mcp_bra_csf_indices",   "sort_biorthogonal_mcp")
-        call alloc (mcp_ket_csf_indices,   mcp_coefficient_count, "mcp_ket_csf_indices",   "sort_biorthogonal_mcp")
-        call alloc (mcp_packed_orbital_pairs, mcp_coefficient_count, "mcp_packed_orbital_pairs", "sort_biorthogonal_mcp")
-        call alloc (mcp_coefficient_values,    mcp_coefficient_count, "mcp_coefficient_values",    "sort_biorthogonal_mcp")
-        call alloc (mcp_coefficient_end_offsets, mcp_coefficient_count, "mcp_coefficient_end_offsets", "sort_biorthogonal_mcp")
+        allocate(mcp_bra_csf_indices(mcp_coefficient_count), stat=storage_status)
+        if (storage_status /= 0) error stop "sort_biorthogonal_mcp: cannot allocate mcp_bra_csf_indices"
+        allocate(mcp_ket_csf_indices(mcp_coefficient_count), stat=storage_status)
+        if (storage_status /= 0) error stop "sort_biorthogonal_mcp: cannot allocate mcp_ket_csf_indices"
+        allocate(mcp_packed_orbital_pairs(mcp_coefficient_count), stat=storage_status)
+        if (storage_status /= 0) error stop "sort_biorthogonal_mcp: cannot allocate mcp_packed_orbital_pairs"
+        allocate(mcp_coefficient_values(mcp_coefficient_count), stat=storage_status)
+        if (storage_status /= 0) error stop "sort_biorthogonal_mcp: cannot allocate mcp_coefficient_values"
+        allocate(mcp_coefficient_end_offsets(mcp_coefficient_count), stat=storage_status)
+        if (storage_status /= 0) error stop "sort_biorthogonal_mcp: cannot allocate mcp_coefficient_end_offsets"
         ! Read the unsorted records from this kappa group's scratch unit.
         do mcp_record_index = 1, mcp_coefficient_count
             read (kappa_coefficient_units(nfile)) mcp_bra_csf_indices(mcp_record_index), mcp_ket_csf_indices(mcp_record_index), &
@@ -132,11 +137,31 @@ contains
             write (biorthogonal_angular_unit) mcp_coefficient_values(mcp_record_index), mcp_bra_csf_indices(mcp_record_index), &
                 mcp_ket_csf_indices(mcp_record_index)
         end do
-        call dalloc (mcp_bra_csf_indices,   "mcp_bra_csf_indices",   "sort_biorthogonal_mcp")
-        call dalloc (mcp_ket_csf_indices,   "mcp_ket_csf_indices",   "sort_biorthogonal_mcp")
-        call dalloc (mcp_packed_orbital_pairs, "mcp_packed_orbital_pairs", "sort_biorthogonal_mcp")
-        call dalloc (mcp_coefficient_values,    "mcp_coefficient_values",    "sort_biorthogonal_mcp")
-        call dalloc (mcp_coefficient_end_offsets, "mcp_coefficient_end_offsets", "sort_biorthogonal_mcp")
+        if (associated(mcp_bra_csf_indices)) then
+            deallocate(mcp_bra_csf_indices)
+        else
+            write(*,'(a)') "sort_biorthogonal_mcp: mcp_bra_csf_indices is not allocated"
+        end if
+        if (associated(mcp_ket_csf_indices)) then
+            deallocate(mcp_ket_csf_indices)
+        else
+            write(*,'(a)') "sort_biorthogonal_mcp: mcp_ket_csf_indices is not allocated"
+        end if
+        if (associated(mcp_packed_orbital_pairs)) then
+            deallocate(mcp_packed_orbital_pairs)
+        else
+            write(*,'(a)') "sort_biorthogonal_mcp: mcp_packed_orbital_pairs is not allocated"
+        end if
+        if (associated(mcp_coefficient_values)) then
+            deallocate(mcp_coefficient_values)
+        else
+            write(*,'(a)') "sort_biorthogonal_mcp: mcp_coefficient_values is not allocated"
+        end if
+        if (associated(mcp_coefficient_end_offsets)) then
+            deallocate(mcp_coefficient_end_offsets)
+        else
+            write(*,'(a)') "sort_biorthogonal_mcp: mcp_coefficient_end_offsets is not allocated"
+        end if
         return
         return
     end subroutine sort_biorthogonal_mcp

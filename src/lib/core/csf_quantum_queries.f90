@@ -3,17 +3,15 @@ module csf_quantum_queries
     ! Module dependencies
     use iso_fortran_env, only: int8
     use standard_io_units, only: stderr_unit
-    use orbital_csf_basis, only: csf_count, csf_subshell_occupations, orbital_count, orbital_two_j, &
-        left_orbital_count, left_csf_count, left_occupations, left_kappa
-    use grasp_parameters, only: max_orbitals
-    use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes, left_angular_codes, &
+    use orbital_csf_basis, only: csf_count, csf_subshell_occupations
+    use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes, &
         csf_total_j_slot, csf_parity_slot
     implicit none (type, external)
 
     ! Module interface
     private
     public :: csf_occupation, csf_subshell_quantum_code, csf_cumulative_coupling
-    public :: csf_intermediate_coupling, left_intermediate_coupling, csf_parity_code, csf_total_j_code
+    public :: csf_parity_code, csf_total_j_code
     public :: bind_shared_csf_descriptors, clear_shared_csf_descriptors
 
     ! The MPI loader owns the targets. Serial and mutable bases retain their allocatable arrays.
@@ -67,43 +65,6 @@ contains
             csf_cumulative_coupling = csf_angular_codes(orbital_index,csf_index)
         end if
     end function csf_cumulative_coupling
-
-    ! Step t ends at the (t+1)th open shell. Older callers also query unused steps.
-    integer function csf_intermediate_coupling(coupling_index, csf_index) result(coupling_two_j_plus_one)
-        integer, intent(in) :: coupling_index, csf_index
-        integer :: orbital_index, open_shell_count, occupation
-
-        if (csf_index < 1 .or. csf_index > csf_count) error stop "CSF index is out of range"
-        if (coupling_index < 1 .or. coupling_index >= max_orbitals) error stop "Coupling step is out of range"
-        coupling_two_j_plus_one = 0
-        open_shell_count = 0
-        do orbital_index = 1, orbital_count
-            occupation = csf_occupation(orbital_index,csf_index)
-            if (occupation == 0 .or. occupation == orbital_two_j(orbital_index)+1) cycle
-            open_shell_count = open_shell_count + 1
-            if (open_shell_count /= coupling_index+1) cycle
-            coupling_two_j_plus_one = csf_cumulative_coupling(orbital_index,csf_index)
-            return
-        end do
-    end function csf_intermediate_coupling
-
-    integer function left_intermediate_coupling(coupling_index, csf_index) result(coupling_two_j_plus_one)
-        integer, intent(in) :: coupling_index, csf_index
-        integer :: orbital_index, open_shell_count, occupation
-
-        if (csf_index < 1 .or. csf_index > left_csf_count) error stop "Left CSF index is out of range"
-        if (coupling_index < 1 .or. coupling_index >= left_orbital_count) error stop "Left coupling step is out of range"
-        coupling_two_j_plus_one = 0
-        open_shell_count = 0
-        do orbital_index = 1, left_orbital_count
-            occupation = left_occupations(orbital_index,csf_index)
-            if (occupation == 0 .or. occupation == 2*abs(left_kappa(orbital_index))) cycle
-            open_shell_count = open_shell_count + 1
-            if (open_shell_count /= coupling_index+1) cycle
-            coupling_two_j_plus_one = left_angular_codes(orbital_index,csf_index)
-            return
-        end do
-    end function left_intermediate_coupling
 
     integer function csf_parity_code(csf_index)
         ! Arguments

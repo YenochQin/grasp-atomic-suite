@@ -43,7 +43,6 @@ PROCEDURE_SOURCES = (
     "lib/grasp_shared/initial_orbital_source.f90",
     "apps/wfn-estimator/estimate_thomas_fermi_orbitals.f90",
     "lib/grasp_shared/debug_output_settings.f90",
-    "lib/grasp_shared/array_memory_management.f90",
     "lib/core/file_open.f90",
     "lib/core/weighted_radial_overlap.f90",
     "lib/core/radial_orbital_interpolation.f90",

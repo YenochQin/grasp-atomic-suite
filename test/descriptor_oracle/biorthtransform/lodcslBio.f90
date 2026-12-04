@@ -8,7 +8,7 @@
 !   to ensure correctness and consistency.                             *
 !                                                                      *
 !   Call(s) to: [LIB92]: ALLOC, CONVRT, IQ, ISPAR, ITJPO, JCUP, JQS,   *
-!                        PACK, PARSJL, PRSRCN, PRSRSL                  *
+!                        PARSJL, PRSRCN, PRSRSL                  *
 !                                                                      *
 !   Written by Farid A. Parpia            Last revision: 23 Dec 1992   *
 !   Updated by Xinghong He                               29 Oct 1997   *
@@ -34,7 +34,7 @@
       use subshell_term_table,          only: state_offsets => term_offsets_by_row, state_values => term_quantum_triples
       use standard_io_units, only: stderr_unit, stdin_unit, stdout_unit
       use transition_basis_blocks,            only: transition_block_count, cumulative_csf_counts
-      use array_memory_management, only: alloc, dalloc, ralloc
+      use csf_text_oracle_coupling_data, only: grow_oracle_codes
       use, intrinsic :: iso_fortran_env, only: iostat_end, int8
       use input_error_handling, only: fail_input_io
 !-----------------------------------------------
@@ -44,7 +44,6 @@
       use integer_format, only: format_integer
       use prsrcn_i, only: prsrcn
       use parsjl_i, only: parsjl
-      use csf_byte_packing, only: pack_csf_subshell_byte
       use csf_quantum_queries, only: csf_occupation
       use csf_text_oracle_coupling_data, only: csf_subshell_quantum_code, csf_intermediate_coupling, csf_total_j_code, &
           & csf_parity_code
@@ -69,7 +68,7 @@
       integer :: ncorp1, npeel, npeel2, j, npj, nakj, lenth, ncfd, nrec &
          , ios, ierr, loc, nqs, newsiz, isparc, njx, ioc, ipty, nqsn    &
          , njxn, npeeln, nopen, jlast, ilast, iocci, nkji, ifulli, nu   &
-         , jsub, iqt, nbeg, nend, jxn, jpi, ii, itemp, ncorel
+         , jsub, iqt, nbeg, nend, jxn, jpi, ii, ncorel
       logical :: empty, full
       character          :: recl
       character(len=256) :: record
@@ -130,21 +129,17 @@
       if(igg == 1) then
          ncfd = 1000
          allocate(csf_subshell_occupations(max_orbitals,ncfd))
-         call alloc (csf_subshell_quantum_codes, max_orbitals,3,ncfd, "csf_subshell_quantum_codes",  "lodcslbio")
-         call alloc (csf_coupling_quantum_codes,max_orbitals,  ncfd, "csf_coupling_quantum_codes", "lodcslbio")
+         allocate(csf_subshell_quantum_codes(max_orbitals,3,ncfd), csf_coupling_quantum_codes(max_orbitals,ncfd))
       else if(igg == 2) then
          ncfd = 1000 + csf_count
          call resize_occupations(ncfd)
-         call ralloc (csf_subshell_quantum_codes, max_orbitals,3,ncfd, "csf_subshell_quantum_codes",  "lodcslbio")
-         call ralloc (csf_coupling_quantum_codes,max_orbitals,  ncfd, "csf_coupling_quantum_codes", "lodcslbio")
+         call grow_oracle_codes(ncfd, csf_count)
       else if(igg == 3) then
          deallocate(csf_subshell_occupations)
-         call dalloc (csf_subshell_quantum_codes,  "csf_subshell_quantum_codes",  "lodcslbio")
-         call dalloc (csf_coupling_quantum_codes, "csf_coupling_quantum_codes", "lodcslbio")
+         deallocate(csf_subshell_quantum_codes, csf_coupling_quantum_codes)
          ncfd = 1000
          allocate(csf_subshell_occupations(max_orbitals,ncfd))
-         call alloc (csf_subshell_quantum_codes, max_orbitals,3,ncfd, "csf_subshell_quantum_codes",  "lodcslbio")
-         call alloc (csf_coupling_quantum_codes,max_orbitals,  ncfd, "csf_coupling_quantum_codes", "lodcslbio")
+         allocate(csf_subshell_quantum_codes(max_orbitals,3,ncfd), csf_coupling_quantum_codes(max_orbitals,ncfd))
       end if
 
 !
@@ -246,8 +241,7 @@
          if (csf_count > ncfd) then
             newsiz = ncfd + ncfd/2
             call resize_occupations(newsiz)
-            call ralloc (csf_subshell_quantum_codes, max_orbitals,3,newsiz, "csf_subshell_quantum_codes",  "lodcslbio")
-            call ralloc (csf_coupling_quantum_codes,max_orbitals,  newsiz, "csf_coupling_quantum_codes", "lodcslbio")
+            call grow_oracle_codes(newsiz, csf_count-1)
             ncfd = newsiz
          end if
 !
@@ -288,10 +282,9 @@
 !   in IQ, JQS for the core subshells
 !
          do i = 1, ncore
-            call pack_csf_subshell_byte (orbital_two_j(i) + 1, i, csf_subshell_occupations(1:max_orbitals,csf_count))
-            call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,1,csf_count))
-            call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,2,csf_count))
-            call pack_csf_subshell_byte (1, i, csf_subshell_quantum_codes(1:max_orbitals,3,csf_count))
+            if (abs(orbital_two_j(i) + 1) > huge(0_int8)) error stop "Core occupation exceeds CSF byte range"
+            csf_subshell_occupations(i,csf_count) = int(orbital_two_j(i) + 1, int8)
+            csf_subshell_quantum_codes(i,:,csf_count) = [0_int8, 0_int8, 1_int8]
          end do
 !
 !   Check all subshell, intermediate and final angular momentum
@@ -407,21 +400,20 @@
                      goto 26
                   end if
    11             continue
-                  call pack_csf_subshell_byte (jxn + 1, nopen - 1, csf_coupling_quantum_codes(1:max_orbitals,csf_count))
+                  if (abs(jxn + 1) > huge(0_int8)) error stop "Intermediate coupling exceeds CSF byte range"
+                  csf_coupling_quantum_codes(nopen - 1,csf_count) = int(jxn + 1, int8)
                   jlast = jxn
                else
                   jlast = jsub
                end if
             end if
-            call pack_csf_subshell_byte (iocci, i, csf_subshell_occupations(1:max_orbitals,csf_count))
-            call pack_csf_subshell_byte (nu, i, csf_subshell_quantum_codes(1:max_orbitals,1,csf_count))
-            call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,2,csf_count))
-            call pack_csf_subshell_byte (jsub + 1, i, csf_subshell_quantum_codes(1:max_orbitals,3,csf_count))
+            if (max(abs(iocci),abs(nu),abs(jsub + 1)) > huge(0_int8)) &
+               error stop "Subshell data exceeds CSF byte range"
+            csf_subshell_occupations(i,csf_count) = int(iocci, int8)
+            csf_subshell_quantum_codes(i,:,csf_count) = [int(nu, int8), 0_int8, int(jsub + 1, int8)]
          end do
 !
-         do i = max(1,nopen), orbital_count
-            call pack_csf_subshell_byte (0, i, csf_coupling_quantum_codes(1:max_orbitals,csf_count))
-         end do
+         csf_coupling_quantum_codes(max(1,nopen):orbital_count,csf_count) = 0_int8
 !
          if (nqsn /= nqs) then
             write (stderr_unit, *) "LODCSL: Too many subshell", &
@@ -449,7 +441,8 @@
          end if
 !
          jpi = (jlast + 1)*ipty
-         call pack_csf_subshell_byte (jpi, max_orbitals, csf_coupling_quantum_codes(1:max_orbitals,csf_count))
+         if (abs(jpi) > huge(0_int8)) error stop "Total symmetry exceeds CSF byte range"
+         csf_coupling_quantum_codes(max_orbitals,csf_count) = int(jpi, int8)
 !
          if (csf_count > 1) then
             if (npeeln /= npeel) then
@@ -492,13 +485,12 @@
 !
          if (csf_count == 1) then
             do i = 1, ncore
-               call pack_csf_subshell_byte (orbital_two_j(i) + 1, i, csf_subshell_occupations(1:max_orbitals,1))
-               call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,1,1))
-               call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,2,1))
-               call pack_csf_subshell_byte (1, i, csf_subshell_quantum_codes(1:max_orbitals,3,1))
+               if (abs(orbital_two_j(i) + 1) > huge(0_int8)) error stop "Core occupation exceeds CSF byte range"
+               csf_subshell_occupations(i,1) = int(orbital_two_j(i) + 1, int8)
+               csf_subshell_quantum_codes(i,:,1) = [0_int8, 0_int8, 1_int8]
             end do
-            call pack_csf_subshell_byte (0, 1, csf_coupling_quantum_codes(1:max_orbitals,1))
-            call pack_csf_subshell_byte (1, max_orbitals, csf_coupling_quantum_codes(1:max_orbitals,1))
+            csf_coupling_quantum_codes(1,1) = 0_int8
+            csf_coupling_quantum_codes(max_orbitals,1) = 1_int8
          else
             csf_count = csf_count - 1
          end if
@@ -525,14 +517,8 @@
             orbital_two_j(ii) = orbital_two_j(ii+1)
             orbital_symmetry_labels(ii) = orbital_symmetry_labels(ii+1)
             do j = 1, csf_count
-               itemp = csf_occupation(ii + 1,j)
-               call pack_csf_subshell_byte (itemp, ii, csf_subshell_occupations(1:max_orbitals,j))
-               itemp = csf_subshell_quantum_code(1,ii + 1,j)
-               call pack_csf_subshell_byte (itemp, ii, csf_subshell_quantum_codes(ii:max_orbitals,1,j))
-               itemp = csf_subshell_quantum_code(2,ii + 1,j)
-               call pack_csf_subshell_byte (itemp, ii, csf_subshell_quantum_codes(ii:max_orbitals,2,j))
-               itemp = csf_subshell_quantum_code(3,ii + 1,j)
-               call pack_csf_subshell_byte (itemp, ii, csf_subshell_quantum_codes(ii:max_orbitals,3,j))
+               csf_subshell_occupations(ii,j) = csf_subshell_occupations(ii+1,j)
+               csf_subshell_quantum_codes(ii,:,j) = csf_subshell_quantum_codes(ii+1,:,j)
             end do
          end do
    23    continue

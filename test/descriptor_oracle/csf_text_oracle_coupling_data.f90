@@ -5,8 +5,19 @@ module csf_text_oracle_coupling_data
     implicit none (type, external)
     private :: int8, max_orbitals
     integer, pointer :: left_subshell_quantum_codes(:,:,:) => null(), left_coupling_codes(:,:) => null()
-    integer(int8), pointer :: csf_subshell_quantum_codes(:,:,:) => null(), csf_coupling_quantum_codes(:,:) => null()
+    integer(int8), allocatable :: csf_subshell_quantum_codes(:,:,:), csf_coupling_quantum_codes(:,:)
 contains
+    subroutine grow_oracle_codes(capacity, used)
+        integer, intent(in) :: capacity, used
+        integer(int8), allocatable :: subshells(:,:,:), couplings(:,:)
+
+        allocate(subshells(max_orbitals,3,capacity), couplings(max_orbitals,capacity))
+        subshells(:,:,:used) = csf_subshell_quantum_codes(:,:,:used)
+        couplings(:,:used) = csf_coupling_quantum_codes(:,:used)
+        call move_alloc(subshells, csf_subshell_quantum_codes)
+        call move_alloc(couplings, csf_coupling_quantum_codes)
+    end subroutine grow_oracle_codes
+
     integer function csf_subshell_quantum_code(selector, orbital_index, csf_index)
         integer, intent(in) :: selector, orbital_index, csf_index
         csf_subshell_quantum_code = csf_subshell_quantum_codes(orbital_index,selector,csf_index)

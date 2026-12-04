@@ -9,8 +9,8 @@ contains
     ! Read the requested eigenpairs for each symmetry block.
     subroutine read_ci_mixing_coefficients_mpi (block_labels)
         ! Module dependencies
-        use array_memory_management, only: alloc
-        use atomic_calculation_state, only: requested_level_indices, selected_level_count
+        use atomic_calculation_state, only: resize_requested_levels, &
+            requested_level_indices, selected_level_count
         use hamiltonian_symmetry_blocks, only: eigenvector_counts_by_block, &
             highest_selected_level_by_block, symmetry_block_count
         use transition_basis_blocks,           only: level_block_indices
@@ -23,14 +23,15 @@ contains
         character(len=8), intent(in) :: block_labels(*)
 
         ! Local declarations
+        integer :: storage_status
         integer :: completed_level_count, symmetry_block_index, level_index
 
         ! Read the selection on rank 0 and broadcast it.
 
-        call alloc (highest_selected_level_by_block, symmetry_block_count, "highest_selected_level_by_block", &
-            "read_ci_mixing_coefficients_mpi")
-        call alloc (eigenvector_counts_by_block, symmetry_block_count, "eigenvector_counts_by_block", &
-            "read_ci_mixing_coefficients_mpi")
+        allocate(highest_selected_level_by_block(symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_ci_mixing_coefficients_mpi: cannot allocate highest_selected_level_by_block"
+        allocate(eigenvector_counts_by_block(symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_ci_mixing_coefficients_mpi: cannot allocate eigenvector_counts_by_block"
 
         if (mpi_rank == 0) then
             call read_block_level_selection (block_labels, abort_input_mpi)
@@ -44,8 +45,7 @@ contains
 
         if (selected_level_count /= 0) then
             if (mpi_rank /= 0) then
-                call alloc (requested_level_indices, selected_level_count, "requested_level_indices", &
-                    "read_ci_mixing_coefficients_mpi")
+                call resize_requested_levels(selected_level_count, 0)
             end if
 
             call mpi_bcast (requested_level_indices, selected_level_count, mpi_integer4, 0,            &
@@ -53,7 +53,8 @@ contains
         end if
 
         ! Map each selected level to its symmetry block.
-        call alloc (level_block_indices, selected_level_count, "level_block_indices", "read_ci_mixing_coefficients_mpi")
+        allocate(level_block_indices(selected_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_ci_mixing_coefficients_mpi: cannot allocate level_block_indices"
         completed_level_count = 0
         do symmetry_block_index = 1, symmetry_block_count
             do level_index = 1, eigenvector_counts_by_block(symmetry_block_index)

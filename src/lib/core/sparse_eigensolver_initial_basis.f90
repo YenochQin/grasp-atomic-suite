@@ -12,7 +12,6 @@ contains
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use real_vector_initialization, only: initialize_real_vector
-        use array_memory_management, only: alloc, dalloc
         use blas_lapack_interfaces, only: dcopy, dspevx
         implicit none (type, external)
 
@@ -26,6 +25,7 @@ contains
         real(real64), intent(in) :: sparse_matrix_values(*)
 
         ! Local declarations
+        integer :: storage_status
         integer(int64) :: previous_sparse_column_end, sparse_entry_index
         integer :: submatrix_order, column_index, packed_column_offset, &
             & found_eigenvector_count, lapack_status, negative_lapack_status
@@ -35,8 +35,8 @@ contains
 
         ! Convert the leading sparse block to LAPACK upper-triangle packed storage.
         submatrix_order = min(maximum_submatrix_order,csf_count)
-        call alloc (packed_submatrix, (submatrix_order*(submatrix_order + 1))/2, "packed_submatrix", &
-            "estimate_sparse_initial_basis")
+        allocate(packed_submatrix((submatrix_order*(submatrix_order + 1))/2), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_sparse_initial_basis: cannot allocate packed_submatrix"
         call initialize_real_vector ((submatrix_order*(submatrix_order + 1))/2, 0.0_real64, packed_submatrix, 1)
 
         previous_sparse_column_end = 0
@@ -48,11 +48,16 @@ contains
             previous_sparse_column_end = column_end_offsets(column_index)
         end do
 
-        call alloc(eigenvalues, submatrix_order, "eigenvalues", "estimate_sparse_initial_basis")
-        call alloc (eigenvectors, submatrix_order*requested_eigenvector_count, "eigenvectors", "estimate_sparse_initial_basis")
-        call alloc (real_workspace, 8*submatrix_order, "real_workspace", "estimate_sparse_initial_basis")
-        call alloc (integer_workspace, 8*submatrix_order, "integer_workspace", "estimate_sparse_initial_basis")
-        call alloc (failed_eigenvector_indices, submatrix_order, "failed_eigenvector_indices", "estimate_sparse_initial_basis")
+        allocate(eigenvalues(submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_sparse_initial_basis: cannot allocate eigenvalues"
+        allocate(eigenvectors(submatrix_order*requested_eigenvector_count), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_sparse_initial_basis: cannot allocate eigenvectors"
+        allocate(real_workspace(8*submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_sparse_initial_basis: cannot allocate real_workspace"
+        allocate(integer_workspace(8*submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_sparse_initial_basis: cannot allocate integer_workspace"
+        allocate(failed_eigenvector_indices(submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_sparse_initial_basis: cannot allocate failed_eigenvector_indices"
 
         call dspevx ("Vectors also", "In a range", "Upper triangular", submatrix_order, packed_submatrix, &
             -1.0_real64, -1.0_real64, 1, requested_eigenvector_count, 0.0_real64, found_eigenvector_count, eigenvalues, &
@@ -70,12 +75,36 @@ contains
         call dcopy (requested_eigenvector_count, eigenvalues, 1, &
             & start_vectors_and_eigenvalues(requested_eigenvector_count*csf_count+1), 1)
 
-        call dalloc (packed_submatrix, "packed_submatrix", "estimate_sparse_initial_basis")
-        call dalloc (eigenvalues, "eigenvalues", "estimate_sparse_initial_basis")
-        call dalloc (eigenvectors, "eigenvectors", "estimate_sparse_initial_basis")
-        call dalloc (real_workspace, "real_workspace", "estimate_sparse_initial_basis")
-        call dalloc (integer_workspace, "integer_workspace", "estimate_sparse_initial_basis")
-        call dalloc (failed_eigenvector_indices, "failed_eigenvector_indices", "estimate_sparse_initial_basis")
+        if (associated(packed_submatrix)) then
+            deallocate(packed_submatrix)
+        else
+            write(*,'(a)') "estimate_sparse_initial_basis: packed_submatrix is not allocated"
+        end if
+        if (associated(eigenvalues)) then
+            deallocate(eigenvalues)
+        else
+            write(*,'(a)') "estimate_sparse_initial_basis: eigenvalues is not allocated"
+        end if
+        if (associated(eigenvectors)) then
+            deallocate(eigenvectors)
+        else
+            write(*,'(a)') "estimate_sparse_initial_basis: eigenvectors is not allocated"
+        end if
+        if (associated(real_workspace)) then
+            deallocate(real_workspace)
+        else
+            write(*,'(a)') "estimate_sparse_initial_basis: real_workspace is not allocated"
+        end if
+        if (associated(integer_workspace)) then
+            deallocate(integer_workspace)
+        else
+            write(*,'(a)') "estimate_sparse_initial_basis: integer_workspace is not allocated"
+        end if
+        if (associated(failed_eigenvector_indices)) then
+            deallocate(failed_eigenvector_indices)
+        else
+            write(*,'(a)') "estimate_sparse_initial_basis: failed_eigenvector_indices is not allocated"
+        end if
 
         return
     end subroutine estimate_sparse_initial_basis

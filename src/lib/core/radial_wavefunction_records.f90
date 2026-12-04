@@ -15,7 +15,6 @@ contains
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: max_radial_points
-        use array_memory_management, only: alloc, dalloc
         use debug_output_settings, only: rmcdhf_debug_flags
         use atomic_calculation_state,           only: speed_of_light_au, nuclear_charge
         use radial_grid_state, only: radial_point_count
@@ -34,16 +33,17 @@ contains
         type(wavefunction_layout) :: layout
 
         ! Local declarations
+        integer :: storage_status
         integer :: orbital_index, abs_orbital_kappa, loaded_orbital_count, read_status, file_principal_n, &
             & file_kappa, file_grid_size
         real(real64) :: charge_times_alpha_squared, kappa_squared, file_energy_parameter, file_origin_coefficient, &
             & original_norm_squared
         real(real64), pointer :: file_large_component(:), file_small_component(:), file_radial_grid(:)
         write (output_unit, *) "Loading Radial WaveFunction File ..."
-        call alloc(radial_large_components, max_radial_points, orbital_count, "radial_large_components", &
-            "read_radial_wavefunction_records")
-        call alloc(radial_small_components, max_radial_points, orbital_count, "radial_small_components", &
-            "read_radial_wavefunction_records")
+        allocate(radial_large_components(max_radial_points, orbital_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_radial_wavefunction_records: cannot allocate radial_large_components"
+        allocate(radial_small_components(max_radial_points, orbital_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_radial_wavefunction_records: cannot allocate radial_small_components"
 
         charge_times_alpha_squared = nuclear_charge/speed_of_light_au
         charge_times_alpha_squared = charge_times_alpha_squared*charge_times_alpha_squared
@@ -76,9 +76,12 @@ contains
                 file_energy_parameter, file_grid_size, read_status)
             if (is_iostat_end(read_status)) exit
             if (read_status /= 0) error stop "Invalid orbital metadata"
-            call alloc (file_large_component,file_grid_size, "file_large_component", "read_radial_wavefunction_records")
-            call alloc (file_small_component,file_grid_size, "file_small_component", "read_radial_wavefunction_records")
-            call alloc (file_radial_grid,file_grid_size, "file_radial_grid", "read_radial_wavefunction_records")
+            allocate(file_large_component(file_grid_size), stat=storage_status)
+            if (storage_status /= 0) error stop "read_radial_wavefunction_records: cannot allocate file_large_component"
+            allocate(file_small_component(file_grid_size), stat=storage_status)
+            if (storage_status /= 0) error stop "read_radial_wavefunction_records: cannot allocate file_small_component"
+            allocate(file_radial_grid(file_grid_size), stat=storage_status)
+            if (storage_status /= 0) error stop "read_radial_wavefunction_records: cannot allocate file_radial_grid"
 
             call read_orbital_payload(layout, file_origin_coefficient, file_large_component, &
                 file_small_component, file_radial_grid)
@@ -99,9 +102,21 @@ contains
                 end if
                 loaded_orbital_count = loaded_orbital_count + 1
             end do
-            call dalloc (file_large_component, "file_large_component", "read_radial_wavefunction_records" )
-            call dalloc (file_small_component, "file_small_component", "read_radial_wavefunction_records")
-            call dalloc (file_radial_grid, "file_radial_grid", "read_radial_wavefunction_records")
+            if (associated(file_large_component)) then
+                deallocate(file_large_component)
+            else
+                write(*,'(a)') "read_radial_wavefunction_records: file_large_component is not allocated"
+            end if
+            if (associated(file_small_component)) then
+                deallocate(file_small_component)
+            else
+                write(*,'(a)') "read_radial_wavefunction_records: file_small_component is not allocated"
+            end if
+            if (associated(file_radial_grid)) then
+                deallocate(file_radial_grid)
+            else
+                write(*,'(a)') "read_radial_wavefunction_records: file_radial_grid is not allocated"
+            end if
         end do
         if (rmcdhf_debug_flags(3)) then
             call ensure_debug_output()

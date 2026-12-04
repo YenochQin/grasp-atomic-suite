@@ -9,6 +9,6 @@ module angular_coefficient_channels
 
     ! Channel 31 carries one-electron T. Channel 32+k carries Coulomb V of rank k.
     ! The CSF column and block-local sparse position locate the contribution in channel 30.
-    real(real64), pointer :: channel_coefficients(:, :)
-    integer, pointer :: channel_csf_columns(:, :), channel_matrix_positions(:, :), channel_packed_orbital_labels(:, :)
+    real(real64), allocatable :: channel_coefficients(:, :)
+    integer, allocatable :: channel_csf_columns(:, :), channel_matrix_positions(:, :), channel_packed_orbital_labels(:, :)
 end module angular_coefficient_channels

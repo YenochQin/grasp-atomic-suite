@@ -6,7 +6,7 @@ contains
 !***********************************************************************
 !                                                                      *
       subroutine lodcsh2(nfile, ncore, jb)
-      use, intrinsic :: iso_fortran_env, only: output_unit
+      use, intrinsic :: iso_fortran_env, only: output_unit, int8
 !
 ! IMPORTANT:
 ! ==========
@@ -26,7 +26,7 @@ contains
 !   obtained here.
 !
 !   Call(s) to: [LIB92]: CONVRT, IQ, ISPAR, ITJPO, JCUP, JQS,
-!                        PACK, PARSJL, PRSRCN, PRSRSL
+!                        PARSJL, PRSRCN, PRSRSL
 !                                                                      *
 !   Written by Farid A. Parpia            Last revision: 23 Dec 1992   *
 !   Modified by C. F. Fischer for block calculation      22 May 1997   *
@@ -53,7 +53,6 @@ contains
 !-----------------------------------------------
       use prsrcn_i, only: prsrcn
       use parsjl_i, only: parsjl
-      use csf_byte_packing, only: pack_csf_subshell_byte
       use integer_format, only: format_integer
       use csf_quantum_queries, only: csf_occupation
       use csf_text_oracle_coupling_data, only: csf_subshell_quantum_code, csf_intermediate_coupling
@@ -192,11 +191,9 @@ contains
 !   in IQ, JQS for the core subshells
 !
          do i = 1, ncore
-            call pack_csf_subshell_byte (orbital_two_j(i) + 1, i, &
-                       csf_subshell_occupations(1:max_orbitals,loaded_csf_count))
-            call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,1,loaded_csf_count))
-            call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,2,loaded_csf_count))
-            call pack_csf_subshell_byte (1, i, csf_subshell_quantum_codes(1:max_orbitals,3,loaded_csf_count))
+            if (abs(orbital_two_j(i) + 1) > huge(0_int8)) error stop "Core occupation exceeds CSF byte range"
+            csf_subshell_occupations(i,loaded_csf_count) = int(orbital_two_j(i) + 1, int8)
+            csf_subshell_quantum_codes(i,:,loaded_csf_count) = [0_int8, 0_int8, 1_int8]
          end do
 !
 !   Check all subshell, intermediate and final angular momentum
@@ -311,21 +308,20 @@ contains
                      goto 26
                   end if
    11             continue
-                  call pack_csf_subshell_byte (jxn + 1, nopen - 1, csf_coupling_quantum_codes(1:max_orbitals,loaded_csf_count))
+                  if (abs(jxn + 1) > huge(0_int8)) error stop "Intermediate coupling exceeds CSF byte range"
+                  csf_coupling_quantum_codes(nopen - 1,loaded_csf_count) = int(jxn + 1, int8)
                   jlast = jxn
                else
                   jlast = jsub
                end if
             end if
-            call pack_csf_subshell_byte(iocci, i, csf_subshell_occupations(1:max_orbitals,loaded_csf_count))
-            call pack_csf_subshell_byte (nu, i, csf_subshell_quantum_codes(1:max_orbitals,1,loaded_csf_count))
-            call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,2,loaded_csf_count))
-            call pack_csf_subshell_byte (jsub + 1, i, csf_subshell_quantum_codes(1:max_orbitals,3,loaded_csf_count))
+            if (max(abs(iocci),abs(nu),abs(jsub + 1)) > huge(0_int8)) &
+               error stop "Subshell data exceeds CSF byte range"
+            csf_subshell_occupations(i,loaded_csf_count) = int(iocci, int8)
+            csf_subshell_quantum_codes(i,:,loaded_csf_count) = [int(nu, int8), 0_int8, int(jsub + 1, int8)]
          end do
 !
-         do i = max(1,nopen), orbital_count
-            call pack_csf_subshell_byte (0, i, csf_coupling_quantum_codes(1:max_orbitals,loaded_csf_count))
-         end do
+         csf_coupling_quantum_codes(max(1,nopen):orbital_count,loaded_csf_count) = 0_int8
 !
          if (nqsn /= nqs) then
             write (stderr_unit, *) myname//": Too many subshell", &
@@ -353,7 +349,8 @@ contains
          end if
 !
          jpi = (jlast + 1)*ipty
-         call pack_csf_subshell_byte (jpi, max_orbitals, csf_coupling_quantum_codes(1:max_orbitals,loaded_csf_count))
+         if (abs(jpi) > huge(0_int8)) error stop "Total symmetry exceeds CSF byte range"
+         csf_coupling_quantum_codes(max_orbitals,loaded_csf_count) = int(jpi, int8)
 !
          if (loaded_csf_count > 1) then
             if (npeeln /= npeel) then
@@ -398,13 +395,12 @@ contains
 !
          if (loaded_csf_count == 1) then
             do i = 1, ncore
-               call pack_csf_subshell_byte (orbital_two_j(i) + 1, i, csf_subshell_occupations(1:max_orbitals,1))
-               call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,1,1))
-               call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,2,1))
-               call pack_csf_subshell_byte (1, i, csf_subshell_quantum_codes(1:max_orbitals,3,1))
+               if (abs(orbital_two_j(i) + 1) > huge(0_int8)) error stop "Core occupation exceeds CSF byte range"
+               csf_subshell_occupations(i,1) = int(orbital_two_j(i) + 1, int8)
+               csf_subshell_quantum_codes(i,:,1) = [0_int8, 0_int8, 1_int8]
             end do
-            call pack_csf_subshell_byte (0, 1, csf_coupling_quantum_codes(1:max_orbitals,1))
-            call pack_csf_subshell_byte (1, max_orbitals, csf_coupling_quantum_codes(1:max_orbitals,1))
+            csf_coupling_quantum_codes(1,1) = 0_int8
+            csf_coupling_quantum_codes(max_orbitals,1) = 1_int8
          else
             loaded_csf_count = loaded_csf_count - 1
          end if

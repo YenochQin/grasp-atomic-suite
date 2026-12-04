@@ -35,8 +35,17 @@ module atomic_calculation_state
     ! Extended-optimal-level weights are indexed by selected root and normalized during the SCF update.
     real(real64), pointer :: level_average_weights(:), requested_level_weights(:)
     integer :: selected_level_count, highest_requested_level_index
-    integer, pointer :: requested_level_indices(:)
+    integer, allocatable :: requested_level_indices(:)
     real(real64) :: vacuum_speed_of_light_au, pi
     ! Radial-grid corrections for the current trial orbital's large and small equations.
     real(real64) :: large_deferred_correction(max_radial_points), small_deferred_correction(max_radial_points)
+contains
+    subroutine resize_requested_levels(new_size, used)
+        integer, intent(in) :: new_size, used
+        integer, allocatable :: resized(:)
+
+        allocate(resized(new_size))
+        if (used > 0) resized(:used) = requested_level_indices(:used)
+        call move_alloc(resized, requested_level_indices)
+    end subroutine resize_requested_levels
 end module atomic_calculation_state

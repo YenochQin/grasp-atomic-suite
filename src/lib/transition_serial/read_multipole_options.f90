@@ -12,21 +12,24 @@ contains
     subroutine read_multipole_options
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
-        use array_memory_management, only: alloc, ralloc
         use transition_off_diagonal_flags, only: m1_different_j_only_flag, e2_different_j_only_flag
-        use transition_matrix_workspace, only: requested_multipole_count, requested_multipole_codes
+        use transition_matrix_workspace, only: resize_multipole_codes, &
+            requested_multipole_count, requested_multipole_codes
         use yes_no_input, only: read_yes_no
         use, intrinsic :: iso_fortran_env, only: real32
         implicit none (type, external)
 
         ! Local declarations
+        integer :: storage_status
         integer :: multipole_index
         integer :: multipole_code_capacity, token_start, character_index, token_end, rank_text_length, io_status, multipole_rank
         logical :: is_electric, is_magnetic, yes
         character :: multipole_input_record*256, token_character
         ! Reserve space for the first requested multipole code.
         multipole_code_capacity = 1
-        call alloc (requested_multipole_codes, multipole_code_capacity, "requested_multipole_codes", "read_multipole_options" )
+        if (allocated(requested_multipole_codes)) deallocate(requested_multipole_codes)
+        allocate(requested_multipole_codes(multipole_code_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "read_multipole_options: cannot allocate requested_multipole_codes"
 
         do
             write (output_unit, *) "Enter the list of transition specifications"
@@ -73,8 +76,7 @@ contains
                             end if
                             requested_multipole_count = requested_multipole_count + 1
                             if (requested_multipole_count > multipole_code_capacity) then
-                                call ralloc (requested_multipole_codes, requested_multipole_count, "requested_multipole_codes", &
-                                    "read_multipole_options" )
+                                call resize_multipole_codes(requested_multipole_count, requested_multipole_count-1)
                                 multipole_code_capacity = requested_multipole_count
                             end if
                             if (is_electric) then
@@ -91,9 +93,9 @@ contains
             end do
             if (requested_multipole_count /= 0) exit
         end do
-        if (multipole_code_capacity /= requested_multipole_count) call ralloc (requested_multipole_codes, &
-            requested_multipole_count, &
-            "requested_multipole_codes", "read_multipole_options")
+        if (multipole_code_capacity /= requested_multipole_count) then
+            call resize_multipole_codes(requested_multipole_count, requested_multipole_count)
+        end if
         ! The optional unequal-J selections apply to the M1 and E2 codes only.
         do multipole_index = 1, requested_multipole_count
             if (requested_multipole_codes(multipole_index) == 1) then

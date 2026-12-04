@@ -3,7 +3,6 @@ program davidson_contracts
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     use, intrinsic :: iso_fortran_env, only: real64, int64
     use real_vector_initialization, only: initialize_real_vector
-    use davidson_sparse_initial_estimates, only: estimate_davidson_sparse_eigenpairs
     use sparse_eigensolver_initial_basis, only: estimate_sparse_initial_basis
     use davidson_eigensolver, only: solve_davidson_eigenpairs
     use sparse_symmetric_matvec, only: multiply_sparse_symmetric_matrix
@@ -14,7 +13,7 @@ program davidson_contracts
     implicit none (type, external)
     integer, parameter :: n=3, nd=6, lim=6, lwork=2*nd*lim+2*lim*lim+11*lim+1, liwork=6*lim+1
     integer :: niv, ilow, ihigh, mblock, maxiter, loops, nmv, ierr, i
-    integer :: jcol(0:3), rows(3), blocks(3), selected(lim), iwork(liwork)
+    integer :: jcol(0:3), rows(3), selected(lim), iwork(liwork)
     real(real64) :: values(3), basis(8), work(lwork), diag(nd), h(n,n), big(nd,nd)
     real(real64) :: result(n,2), vectors(n,2), crite, critc, critr, guard(7)
     logical :: hiend
@@ -32,11 +31,7 @@ program davidson_contracts
     values = [1.0_real64,2.0_real64,4.0_real64]
     rows = [1,2,3]
     jcol = [0,1,2,3]
-    blocks = 1
     niv = 2
-    basis = -99
-    call estimate_davidson_sparse_eigenpairs(n,n,niv,values,jcol,rows,basis,blocks,1)
-    call check_estimates()
     basis = -99
     call estimate_sparse_initial_basis(n,n,niv,basis,values,int(jcol,int64),rows)
     call check_estimates()

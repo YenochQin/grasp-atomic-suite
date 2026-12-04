@@ -74,7 +74,6 @@ MPI 构建选用 `mpi_module`，旧 Makefile 通过 `FC_MPI` 编译和链接。[
 | [`evaluate_breit_hartree_z.f90`](../../lib/ci-solver_common/evaluate_breit_hartree_z.f90) | 逐区间积分带 $(s/r)^k$ 权重的径向源，累积从原点至当前点的 Hartree $Z$ 函数，写回供外积分使用的径向工作数组。 |
 | [`fullerton_rinker_k_function.f90`](../../lib/ci-solver_common/fullerton_rinker_k_function.f90) | 按输入 $x$ 的区间选择小参数解析表达或较大参数的逼近，返回二阶真空极化求积需要的 $K_n(x)$。 |
 | [`fullerton_rinker_l_function.f90`](../../lib/ci-solver_common/fullerton_rinker_l_function.f90) | 在不同 $x$ 区间使用 Fullerton–Rinker 的解析级数或衰减逼近，返回四阶势需要的 $L_n(x)$。 |
-| [`hydrogenic_radial_overlap.f90`](../../lib/ci-solver_common/hydrogenic_radial_overlap.f90) | 用给定有效电荷构造同 $n,\kappa$ 的解析氢样轨道，在有效网格上积分 $P P_H+Q Q_H$。 |
 | [`hydrogenic_self_energy_factor.f90`](../../lib/ci-solver_common/hydrogenic_self_energy_factor.f90) | 低主量子数用 Mohr 表。较高 $n$ 的指定 $\kappa$ 借用 $n=2$ 的 Mohr 项，其他轨道进入 Klarsfeld–Maquet 近似。 |
 | [`kinetic_energy_integral.f90`](../../lib/ci-solver_common/kinetic_energy_integral.f90) | 查找当前轨道对的质量位移动能积分。未命中时求当前径向轨道的动能矩阵元并插入有序表。 |
 | [`klarsfeld_maquet_self_energy_factor.f90`](../../lib/ci-solver_common/klarsfeld_maquet_self_energy_factor.f90) | 由 $n,\kappa$ 查 Bethe 对数并求 $Z\alpha$ 下的近似展开项，组合成氢样自能因子。 |
@@ -108,8 +107,6 @@ MPI 构建选用 `mpi_module`，旧 Makefile 通过 `FC_MPI` 编译和链接。[
 | [`open_mixing_output_mpi.f90`](../ci-solver_mpi/open_mixing_output_mpi.f90) | 由 rank 0 打开 CI 混合文件。各 rank 共同进入能级选择广播，文件头仅由输出 rank 写入。 |
 | [`open_summary_file.f90`](../ci-solver_mpi/open_summary_file.f90) | 打开状态的 `.cisum` 文件并设置共享摘要单元，供选项、矩阵规模和能级结果写出。 |
 | [`read_ci_level_selection.f90`](../../lib/ci-solver_common/read_ci_level_selection.f90) | 扫描已求出的每个态的 CSF 系数，用有序插入保留绝对值最大的至多五项，然后将带符号系数与块内 CSF 索引写入总结。 |
-| [`write_ci_eigenvectors.f90`](../../lib/ci-solver_common/write_ci_eigenvectors.f90) | 把所选根和对应本征向量按每页八列展开输出，每行对应一个 CSF，供诊断完整混合系数。 |
-| [`rci_hamiltonian_records.f90`](../../lib/ci-solver_common/rci_hamiltonian_records.f90) | 从已定位到块首行的串行续算流读取矩阵记录，向调试单元打印 $H_{ij}$。 |
 | [`rci_restart_records.f90`](../../lib/ci-solver_common/rci_restart_records.f90) | 校验续算身份和物理设置，从各 rank 的首行开始跨步扫描稀疏记录。每条记录的列号严格递增，对角元为最后一项。 |
 | [`rci_matrix_reuse.f90`](../../lib/ci-solver_common/rci_matrix_reuse.f90) | 校验已完成源计算的冻结轨道和运行凭证，从匹配的 CSF 对提取已有稀疏矩阵元。 |
 | [`write_input_summary.f90`](../ci-solver_mpi/write_input_summary.f90) | 写入 CSF 分块、零阶／一阶截断、核模型、径向网格及启用的哈密顿量修正，记录各块的目标根与轨道参数。 |
@@ -120,5 +117,4 @@ MPI 构建选用 `mpi_module`，旧 Makefile 通过 `FC_MPI` 编译和链接。[
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`ci_restart_units.f90`](../../lib/ci-solver_common/ci_restart_units.f90) | 保存当前打开的矩阵续算逻辑单元，供组装、稀疏乘法和对角化按同一文件定位。 |
-| [`find_breit_integral_index.f90`](../../lib/ci-solver_common/find_breit_integral_index.f90) | 根据积分类型选择六个 Breit 索引数组之一，按给定表位置返回该条目的打包标签。 |
 | [`reduce_sparse_matrix_product.f90`](../../lib/ci-solver_common/reduce_sparse_matrix_product.f90) | 计算一段非对角项的点积 `dot_product(da,db)`，并原地更新另一侧向量 `dc += dconst*da`，累加对称矩阵乘的本地非对角贡献。 |

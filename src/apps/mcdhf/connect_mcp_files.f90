@@ -13,7 +13,6 @@ contains
     subroutine connect_mcp_files(core_subshell_count, input_symmetry_block_count, block_labels, file_prefix)
         ! Module dependencies
         use mcp_file_metadata, only: mcp_input_units
-        use array_memory_management, only: alloc
         use input_error_handling, only: fail_input_io
         use serial_mcp_header, only: read_serial_mcp_header
         use first_order_csf_cutoffs, only: first_order_csf_cutoff
@@ -33,6 +32,7 @@ contains
         character  :: block_labels(*)*8
 
         ! Local declarations
+        integer :: storage_status
         integer :: sparse_input_unit
         integer :: file_prefix_length, io_status, read_status, symmetry_block_index, mcp_channel, text_length
         logical :: all_channels_exist, channel_file_exists
@@ -58,7 +58,8 @@ contains
             call fail_input_io(0, sparse_input_unit, "spin-angular input invalid block count")
         end if
 
-        call alloc (csf_counts_by_block, 0, symmetry_block_count , "csf_counts_by_block", "connect_mcp_files")
+        allocate(csf_counts_by_block(0:symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "connect_mcp_files: cannot allocate csf_counts_by_block"
         csf_counts_by_block(0) = 0
 
         read (sparse_input_unit, iostat=read_status) (csf_counts_by_block(symmetry_block_index),symmetry_block_index=1, &

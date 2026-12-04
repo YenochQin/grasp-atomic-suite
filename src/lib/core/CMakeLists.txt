@@ -46,14 +46,12 @@ add_library(core STATIC
     radial_orbital_interpolation.f90
     level_selection_parser.f90
     angular_momentum_triangle.f90
-    csf_byte_packing.f90
     nucleus_data_format.f90
     radial_orbital_orthogonalization.f90
     mixing_file_format.f90
     radial_wavefunction_format.f90
     radial_wavefunction_records.f90
     block_level_selection.f90
-    subshell_parent_table.f90
     nuclear_coulomb_potential.f90
     file_positioning.f90
     radial_grid_setup.f90
@@ -63,13 +61,11 @@ add_library(core STATIC
     physical_constants.f90
     csf_basis_loader.f90
     nucleus_data_input.f90
-    angular_recoupling_tables.f90
     machine_constants.f90
     radial_dirac_coefficients.f90
     radial_stencil_weights.f90
     csf_pair_quantum_numbers.f90
     radial_wavefunction_input.f90
-    coulomb_tensor_rank_range.f90
     hartree_yz_functions.f90
     slater_radial_integral.f90
     sparse_symmetric_matvec.f90
@@ -84,3 +80,6 @@ setup_fortran_modules(core)
 target_link_libraries(core PUBLIC csf_descriptor)
 target_link_libraries_Fortran(core PRIVATE grasp_shared)
 install(TARGETS core DESTINATION lib/)
+retire_fortran_modules("core"
+    angular_recoupling_tables coulomb_tensor_rank_range csf_byte_packing subshell_parent_table
+)

@@ -9,8 +9,10 @@ add_library(davidson_eigensolver STATIC
     davidson_convergence.f90
     davidson_solver_control.f90
     davidson_eigensolver.f90
-    davidson_sparse_initial_estimates.f90
 )
 setup_fortran_modules(davidson_eigensolver)
 target_link_libraries_Fortran(davidson_eigensolver PRIVATE core grasp_shared)
 install(TARGETS davidson_eigensolver DESTINATION lib/)
+retire_fortran_modules("davidson_eigensolver"
+    davidson_sparse_initial_estimates
+)

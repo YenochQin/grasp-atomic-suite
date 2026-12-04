@@ -9,7 +9,6 @@ program gj
     use standard_io_units, only: stderr_unit
     use program_banners, only: g_factor_banner, g_factor_startup
     use run_timer, only: begin_run_timer, finish_run_timer
-    use array_memory_management, only: alloc, dalloc
     use selected_level_indices,          only: active_level_count
     use compute_gj_only_interface, only: compute_gj_only
 
@@ -36,6 +35,7 @@ program gj
     ! Module dependencies
     use log_factorial_table, only: initialize_log_factorial_table
     implicit none (type, external)
+    integer :: storage_status
     integer :: mixing_file_kind, unused_core_subshell_count
     logical :: use_default_settings
     logical :: read_ci_mixing
@@ -68,13 +68,23 @@ program gj
     call read_hyperfine_options(state_name)
     call read_mixing_blocks(state_name, mixing_file_kind)
     call initialize_log_factorial_table
-    call alloc(diagonal_magnetic_elements, active_level_count, "lande_g_factors", "GJ")
-    call alloc(diagonal_anomalous_elements, active_level_count, "lande_g_factor_corrections", "GJ")
+    allocate(diagonal_magnetic_elements(active_level_count), stat=storage_status)
+    if (storage_status /= 0) error stop "GJ: cannot allocate diagonal_magnetic_elements"
+    allocate(diagonal_anomalous_elements(active_level_count), stat=storage_status)
+    if (storage_status /= 0) error stop "GJ: cannot allocate diagonal_anomalous_elements"
     call write_run_stage("Landé g factors", stderr_unit)
     call compute_gj_only(diagonal_magnetic_elements, diagonal_anomalous_elements)
     call write_lande_g_factors(state_name, mixing_file_kind, diagonal_magnetic_elements, diagonal_anomalous_elements)
-    call dalloc(diagonal_magnetic_elements, "lande_g_factors", "GJ")
-    call dalloc(diagonal_anomalous_elements, "lande_g_factor_corrections", "GJ")
+    if (associated(diagonal_magnetic_elements)) then
+        deallocate(diagonal_magnetic_elements)
+    else
+        write(*,'(a)') "GJ: diagonal_magnetic_elements is not allocated"
+    end if
+    if (associated(diagonal_anomalous_elements)) then
+        deallocate(diagonal_anomalous_elements)
+    else
+        write(*,'(a)') "GJ: diagonal_anomalous_elements is not allocated"
+    end if
     call finish_run_timer (start_clock_count, "GJ", log_unit=stderr_unit)
     stop
 end program gj

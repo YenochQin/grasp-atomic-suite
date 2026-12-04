@@ -2,7 +2,7 @@
 module mpi_state
     ! Module dependencies
     use mpi_f08
-    use mpi_runtime, only: initialize_mpi_runtime, create_contiguous_mpi_byte_datatype
+    use mpi_runtime, only: initialize_mpi_runtime
     implicit none (type, external)
 
     ! Module state

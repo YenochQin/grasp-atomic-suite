@@ -12,7 +12,6 @@ contains
 
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
-        use array_memory_management, only: alloc, dalloc
 
         ! Procedure interfaces
         use blas_lapack_interfaces, only: dcopy, dspevx
@@ -26,6 +25,7 @@ contains
         real(real64) :: trial_basis(*), packed_hamiltonian(*)
 
         ! Local declarations
+        integer :: storage_status
         integer :: mpi_rank, mpi_process_count, lapack_status, initialization_status, initial_submatrix_order, &
             & packed_entry_index, computed_eigenvector_count, trial_vector_index
         real(real64), pointer :: packed_submatrix(:), trial_eigenvalues(:), submatrix_eigenvectors(:), real_workspace(:)
@@ -36,7 +36,8 @@ contains
 
         initial_submatrix_order = min (initial_submatrix_limit, csf_count)
 
-        call alloc (packed_submatrix, initial_submatrix_order*(initial_submatrix_order+1)/2, "AP", "initialize_dense_eigenvectors")
+        allocate(packed_submatrix(initial_submatrix_order*(initial_submatrix_order+1)/2), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_dense_eigenvectors: cannot allocate packed_submatrix"
         call initialize_real_vector (initial_submatrix_order*(initial_submatrix_order+1)/2, 0.0_real64, packed_submatrix, 1)
 
         ! Get the upper left sub-matrix
@@ -45,11 +46,16 @@ contains
             packed_submatrix(packed_entry_index) = packed_hamiltonian(packed_entry_index)
         end do
 
-        call alloc (trial_eigenvalues,   initial_submatrix_order, "EIGVAL", "initialize_dense_eigenvectors")
-        call alloc (submatrix_eigenvectors,   initial_submatrix_order*initial_vector_count, "VEC", "initialize_dense_eigenvectors")
-        call alloc (real_workspace,  8*initial_submatrix_order,  "real_workspace", "initialize_dense_eigenvectors")
-        call alloc (integer_workspace, 5*initial_submatrix_order,  "integer_workspace", "initialize_dense_eigenvectors")
-        call alloc (failed_eigenvector_indices,     initial_submatrix_order,  "IFAIL", "initialize_dense_eigenvectors")
+        allocate(trial_eigenvalues(initial_submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_dense_eigenvectors: cannot allocate trial_eigenvalues"
+        allocate(submatrix_eigenvectors(initial_submatrix_order*initial_vector_count), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_dense_eigenvectors: cannot allocate submatrix_eigenvectors"
+        allocate(real_workspace(8*initial_submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_dense_eigenvectors: cannot allocate real_workspace"
+        allocate(integer_workspace(5*initial_submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_dense_eigenvectors: cannot allocate integer_workspace"
+        allocate(failed_eigenvector_indices(initial_submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_dense_eigenvectors: cannot allocate failed_eigenvector_indices"
 
         ! Diagonalize the leading submatrix for the initial trial vectors.
         call dspevx ("Vectors also","In a range","Upper triangular",      &
@@ -70,12 +76,36 @@ contains
 
         call dcopy (initial_vector_count, trial_eigenvalues, 1, trial_basis(initial_vector_count*csf_count+1), 1)
 
-        call dalloc (packed_submatrix, "AP", "initialize_dense_eigenvectors")
-        call dalloc (trial_eigenvalues, "EIGVAL", "initialize_dense_eigenvectors")
-        call dalloc (submatrix_eigenvectors, "VEC", "initialize_dense_eigenvectors")
-        call dalloc (real_workspace, "real_workspace", "initialize_dense_eigenvectors")
-        call dalloc (integer_workspace, "integer_workspace", "initialize_dense_eigenvectors")
-        call dalloc (failed_eigenvector_indices, "IFAIL", "initialize_dense_eigenvectors")
+        if (associated(packed_submatrix)) then
+            deallocate(packed_submatrix)
+        else
+            write(*,'(a)') "initialize_dense_eigenvectors: packed_submatrix is not allocated"
+        end if
+        if (associated(trial_eigenvalues)) then
+            deallocate(trial_eigenvalues)
+        else
+            write(*,'(a)') "initialize_dense_eigenvectors: trial_eigenvalues is not allocated"
+        end if
+        if (associated(submatrix_eigenvectors)) then
+            deallocate(submatrix_eigenvectors)
+        else
+            write(*,'(a)') "initialize_dense_eigenvectors: submatrix_eigenvectors is not allocated"
+        end if
+        if (associated(real_workspace)) then
+            deallocate(real_workspace)
+        else
+            write(*,'(a)') "initialize_dense_eigenvectors: real_workspace is not allocated"
+        end if
+        if (associated(integer_workspace)) then
+            deallocate(integer_workspace)
+        else
+            write(*,'(a)') "initialize_dense_eigenvectors: integer_workspace is not allocated"
+        end if
+        if (associated(failed_eigenvector_indices)) then
+            deallocate(failed_eigenvector_indices)
+        else
+            write(*,'(a)') "initialize_dense_eigenvectors: failed_eigenvector_indices is not allocated"
+        end if
 
         return
     end subroutine initialize_dense_eigenvectors

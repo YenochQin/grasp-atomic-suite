@@ -1,7 +1,6 @@
 module mpi_utilities
-    use input_error_handling, only: flush_answer_prompt, separate_answer
     ! Module dependencies
-    use mpi_runtime, only: initialize_mpi_runtime, create_contiguous_mpi_byte_datatype, finalize_mpi_runtime
+    use mpi_runtime, only: initialize_mpi_runtime, finalize_mpi_runtime
     implicit none (type, external)
 
     ! Module interface
@@ -11,9 +10,6 @@ module mpi_utilities
     public :: initialize_mpi_runtime_with_status
     public :: finish_mpi_application
     public :: finalize_mpi_runtime
-    public :: print_mpi_message
-    public :: check_mpi_checkpoint
-    public :: create_contiguous_mpi_byte_datatype
     public :: allreduce_mpi_real_sum
     public :: reduce_mpi_real_sum_to_root
     public :: reduce_mpi_real_max_to_root
@@ -133,66 +129,6 @@ contains
 
         return
     end subroutine finish_mpi_application
-
-    ! Print messages on rank 0 in rank order. Workers send the length before the payload.
-    subroutine print_mpi_message (message, rank, process_count)
-
-        ! Module dependencies
-        use mpi_f08, only: mpi_character, mpi_comm_world, mpi_integer, mpi_recv, mpi_send, mpi_status_ignore
-        implicit none (type, external)
-
-        ! Arguments
-        integer, intent(in)  ::  rank, process_count
-        character(len=*), intent(inout) :: message
-
-        ! Local declarations
-        integer :: source_rank, mpi_return_code, message_length
-
-        message_length = len_trim (message)
-
-        if (rank /= 0) then
-            call mpi_send (message_length, 1, mpi_integer, 0, rank, &
-                mpi_comm_world, mpi_return_code)
-            call mpi_send (message, message_length, mpi_character, 0, rank+process_count, &
-                mpi_comm_world, mpi_return_code)
-        else
-            print *, message(1:message_length)
-            do source_rank = 1, process_count - 1
-                call mpi_recv (message_length, 1, mpi_integer, source_rank, &
-                    source_rank, mpi_comm_world, mpi_status_ignore, mpi_return_code)
-                call mpi_recv (message, message_length, mpi_character, source_rank, &
-                    source_rank+process_count, mpi_comm_world, mpi_status_ignore, mpi_return_code)
-                print *, message(1:message_length)
-            end do
-        end if
-
-        return
-    end subroutine print_mpi_message
-
-    ! Pause all ranks until rank 0 receives input.
-    subroutine check_mpi_checkpoint (rank, checkpoint_message)
-        ! Module dependencies
-        use mpi_f08, only: mpi_barrier, mpi_comm_world
-        implicit none (type, external)
-
-        ! Arguments
-        integer, intent(in) :: rank
-        character(len=*), intent(in) :: checkpoint_message
-
-        ! Local declarations
-        integer :: mpi_return_code
-        character(len=1) :: confirmation_character
-        if (rank == 0) then
-            print *, checkpoint_message, "hit any key to continue"
-            call flush_answer_prompt()
-            read (*, "(a)") confirmation_character
-            call separate_answer()
-        end if
-
-        call mpi_barrier (mpi_comm_world, mpi_return_code)
-
-        return
-    end subroutine check_mpi_checkpoint
 
     ! Sum real values element by element and return the result on every rank.
     subroutine allreduce_mpi_real_sum (values, value_count)

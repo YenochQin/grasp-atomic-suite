@@ -7,7 +7,6 @@ program gj_mpi
     use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
-    use array_memory_management, only: alloc, dalloc
     use mpi_state, only: mpi_bcast, mpi_character, mpi_comm_world, mpi_error_code, mpi_finalize, mpi_integer, &
         mpi_process_count, mpi_rank, processor_name, processor_name_length
     use selected_level_indices,          only: active_level_count
@@ -41,6 +40,7 @@ program gj_mpi
     use program_banners, only: g_factor_banner, g_factor_startup
     use mpi_utilities, only: start_mpi_application
     implicit none (type, external)
+    integer :: storage_status
     integer :: command_line_status, mixing_file_kind, unused_core_subshell_count
     integer :: state_name_read_status
     integer(int64) :: start_clock_count
@@ -103,14 +103,24 @@ program gj_mpi
     call read_hyperfine_options(state_name)
     call read_mixing_blocks(state_name, mixing_file_kind)
     call initialize_log_factorial_table
-    call alloc(diagonal_magnetic_elements, active_level_count, "lande_g_factors", "GJ_MPI")
-    call alloc(diagonal_anomalous_elements, active_level_count, "lande_g_factor_corrections", "GJ_MPI")
+    allocate(diagonal_magnetic_elements(active_level_count), stat=storage_status)
+    if (storage_status /= 0) error stop "GJ_MPI: cannot allocate diagonal_magnetic_elements"
+    allocate(diagonal_anomalous_elements(active_level_count), stat=storage_status)
+    if (storage_status /= 0) error stop "GJ_MPI: cannot allocate diagonal_anomalous_elements"
     if (mpi_rank == 0) call write_run_stage("Landé g factors")
     call compute_gj_only_mpi(diagonal_magnetic_elements, diagonal_anomalous_elements)
     if (mpi_rank == 0) call write_lande_g_factors(state_name, mixing_file_kind, diagonal_magnetic_elements, &
         & diagonal_anomalous_elements)
-    call dalloc(diagonal_magnetic_elements, "lande_g_factors", "GJ_MPI")
-    call dalloc(diagonal_anomalous_elements, "lande_g_factor_corrections", "GJ_MPI")
+    if (associated(diagonal_magnetic_elements)) then
+        deallocate(diagonal_magnetic_elements)
+    else
+        write(*,'(a)') "GJ_MPI: diagonal_magnetic_elements is not allocated"
+    end if
+    if (associated(diagonal_anomalous_elements)) then
+        deallocate(diagonal_anomalous_elements)
+    else
+        write(*,'(a)') "GJ_MPI: diagonal_anomalous_elements is not allocated"
+    end if
     call release_shared_csf()
     call finish_mpi_application(mpi_rank, start_clock_count, "GJ_MPI")
     stop

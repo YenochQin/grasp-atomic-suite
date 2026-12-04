@@ -11,7 +11,6 @@ contains
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use rmcdhf_mcp_io, only: mcp_now, profile_stage
-        use array_memory_management, only: alloc, dalloc, ralloc
         use scf_damping_factors, only: orbital_damping_factors
         use atomic_calculation_state, only: working_tolerance, orbital_updates_per_scf_iteration
         use radial_grid_state, only: radial_point_count, radial_grid_derivative
@@ -23,7 +22,8 @@ contains
             orbital_symmetry_labels
         use mpi_element_counts, only: mpi_gather_displacements
         use scf_orthogonality_control, only: enforce_orbital_orthogonality
-        use scf_iteration_state, only: radial_solution_methods, orbital_self_consistency_errors, direct_coefficient_count, &
+        use scf_iteration_state, only: reserve_potential_coefficients, &
+            radial_solution_methods, orbital_self_consistency_errors, direct_coefficient_count, &
             direct_coefficient_capacity, direct_coefficients, direct_orbital_indices
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
         use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters
@@ -61,6 +61,7 @@ contains
         real(real64), parameter :: iteration_reduction_energy_threshold = 1.0e-4_real64
 
         ! Local declarations
+        integer :: storage_status
         integer :: unused_damping_flag, potential_grid_point_count, orbital_sign_reversal_count, matching_grid_index, &
             & radial_node_count, i, orthogonalization_orbital_count
         integer :: total_direct_coefficients, merged_direct_coefficient_count, gathered_rank_slot, &
@@ -91,13 +92,16 @@ contains
             ! Gather each rank's direct coefficients and sum contributions with matching orbital indices.
             if (mpi_process_count>1) then
                 reduction_started = mcp_now()
-                call alloc(gathered_rank_coefficient_counts,mpi_process_count,"ndcof_buffer","improve_orbital_mpi")
+                allocate(gathered_rank_coefficient_counts(mpi_process_count), stat=storage_status)
+                if (storage_status /= 0) error stop "improve_orbital_mpi: cannot allocate gathered_rank_coefficient_counts"
                 call mpi_allgather(direct_coefficient_count, 1, mpi_integer, gathered_rank_coefficient_counts, 1, mpi_integer, &
                     mpi_comm_world, mpi_error_code)
                 call mpi_gather_displacements(gathered_rank_coefficient_counts, direct_displacements, total_direct_coefficients)
                 if (total_direct_coefficients > 0) then
-                    call alloc(gathered_direct_orbital_indices, total_direct_coefficients, "nda_buffer", "improve_orbital_mpi")
-                    call alloc(gathered_direct_coefficients, total_direct_coefficients, "da_buffer", "improve_orbital_mpi")
+                    allocate(gathered_direct_orbital_indices(total_direct_coefficients), stat=storage_status)
+                    if (storage_status /= 0) error stop "improve_orbital_mpi: cannot allocate gathered_direct_orbital_indices"
+                    allocate(gathered_direct_coefficients(total_direct_coefficients), stat=storage_status)
+                    if (storage_status /= 0) error stop "improve_orbital_mpi: cannot allocate gathered_direct_coefficients"
                     call mpi_allgatherv(direct_orbital_indices(:direct_coefficient_count), direct_coefficient_count, mpi_integer, &
                         gathered_direct_orbital_indices, gathered_rank_coefficient_counts, direct_displacements, &
                             & mpi_integer, mpi_comm_world, mpi_error_code)
@@ -123,21 +127,10 @@ contains
                             end do
                             if (matched_direct_coefficient_index==0) then
                                 merged_direct_coefficient_count = merged_direct_coefficient_count + 1
-                                do while (merged_direct_coefficient_count > direct_coefficient_capacity)
-                                    if (direct_coefficient_capacity > 0) then
-                                        direct_coefficient_capacity = 2*direct_coefficient_capacity
-                                        call ralloc(direct_orbital_indices,direct_coefficient_capacity,"direct_orbital_indices", &
-                                            "improve_orbital_mpi")
-                                        call ralloc(direct_coefficients,direct_coefficient_capacity,"direct_coefficients", &
-                                            "improve_orbital_mpi")
-                                    else
-                                        direct_coefficient_capacity = 64
-                                        call alloc(direct_orbital_indices,direct_coefficient_capacity,"direct_orbital_indices", &
-                                            "improve_orbital_mpi")
-                                        call alloc(direct_coefficients,direct_coefficient_capacity,"direct_coefficients", &
-                                            "improve_orbital_mpi")
-                                    end if
-                                end do
+                                if (merged_direct_coefficient_count > direct_coefficient_capacity) then
+                                    call reserve_potential_coefficients(direct_orbital_indices, direct_coefficients, &
+                                        direct_coefficient_capacity, merged_direct_coefficient_count)
+                                end if
                                 direct_orbital_indices(merged_direct_coefficient_count) = &
                                     & gathered_direct_orbital_indices(gathered_coefficient_index)
                                 direct_coefficients(merged_direct_coefficient_count) = &
@@ -147,10 +140,22 @@ contains
                     end do
                     ! Preserve the existing radial solver's effective coefficient count.
                     direct_coefficient_count = maxval(gathered_rank_coefficient_counts)
-                    call dalloc(gathered_direct_orbital_indices,"nda_buffer","improve_orbital_mpi")
-                    call dalloc(gathered_direct_coefficients,"da_buffer","improve_orbital_mpi")
+                    if (associated(gathered_direct_orbital_indices)) then
+                        deallocate(gathered_direct_orbital_indices)
+                    else
+                        write(*,'(a)') "improve_orbital_mpi: gathered_direct_orbital_indices is not allocated"
+                    end if
+                    if (associated(gathered_direct_coefficients)) then
+                        deallocate(gathered_direct_coefficients)
+                    else
+                        write(*,'(a)') "improve_orbital_mpi: gathered_direct_coefficients is not allocated"
+                    end if
                 end if
-                call dalloc(gathered_rank_coefficient_counts,"ndcof_buffer","improve_orbital_mpi")
+                if (associated(gathered_rank_coefficient_counts)) then
+                    deallocate(gathered_rank_coefficient_counts)
+                else
+                    write(*,'(a)') "improve_orbital_mpi: gathered_rank_coefficient_counts is not allocated"
+                end if
                 call profile_stage("direct_coefficient_reduction",orbital_index,0,reduction_started)
             end if
 

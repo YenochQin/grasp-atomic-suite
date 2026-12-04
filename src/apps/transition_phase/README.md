@@ -67,7 +67,6 @@ Coulomb 和 Babushkin 规范的值。
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`check_transition_mixing_coefficients.f90`](../../lib/transition_common/check_transition_mixing_coefficients.f90) | 将已读进的两态维数、恢复偏移后的本征值、级和 CSF 系数完整打印供诊断。 |
 | [`transition_angular_cache.f90`](../../lib/transition_common/transition_angular_cache.f90) | 核对块头和末尾完成记录中的初末态描述符摘要、多极代码、J 筛选及进程布局。旧格式、截断或身份不符的角缓存会重算。 |
 | [`radiative_line_strengths.f90`](../../lib/transition_common/radiative_line_strengths.f90) | 按多极阶、频率和上下能级简并度计算各规范的 A、gf 与 S，并应用跃迁率阈值。 |
 | [`transition_line_report.f90`](../../lib/transition_common/transition_line_report.f90) | 按发射方向写 CSV，在每条谱线的末两列写带符号矩阵元。 |
@@ -80,8 +79,3 @@ Coulomb 和 Babushkin 规范的值。
 | [`resize_transition_integral_arrays.f90`](../../lib/transition_common/resize_transition_integral_arrays.f90) | 同步分配、扩容或释放角系数与配对的初、末态块内 CSF 索引数组。 |
 | [`resize_transition_label_arrays.f90`](../../lib/transition_common/resize_transition_label_arrays.f90) | 管理角系数排序时的打包标签及关联索引缓冲容量。 |
 | [`resize_transition_matrix_arrays.f90`](../../lib/transition_common/resize_transition_matrix_arrays.f90) | 同步管理打包轨道对标签、系数偏移及矩阵工作数组。偏移存放每个积分组之前的系数数目，末尾偏移给出总数。 |
-| [`right_csf_intermediate_coupling.f90`](../../lib/transition_common/right_csf_intermediate_coupling.f90) | 从配对的 left 基组查询指定 CSF 的开壳层中间耦合编码。 |
-| [`right_csf_parity.f90`](../../lib/transition_common/right_csf_parity.f90) | 从配对的 left 基组角编码记录读取指定 CSF 的宇称。 |
-| [`right_csf_subshell_occupation.f90`](../../lib/transition_common/right_csf_subshell_occupation.f90) | 以合并轨道和 CSF 序号读取指定子壳层占据，为一电子算符判断可连接的 CSF 对。 |
-| [`right_csf_subshell_quantum_number.f90`](../../lib/transition_common/right_csf_subshell_quantum_number.f90) | 从配对的 left 基组读取指定子壳层和 CSF 的量子数。槽 1、2、3 依次是 seniority、$w$ 和 $2J+1$。 |
-| [`right_csf_two_j_plus_one.f90`](../../lib/transition_common/right_csf_two_j_plus_one.f90) | 从配对的 left 基组角编码记录读取指定 CSF 的总 $2J+1$。 |

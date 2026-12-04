@@ -13,7 +13,6 @@ contains
         use calculation_file_units, only: hyperfine_output_unit, summary_output_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: max_orbitals
-        use array_memory_management, only: alloc, dalloc
         use hamiltonian_correction_flags, only: use_first_order_csf_perturbation
         use atomic_calculation_state, only: vacuum_speed_of_light_au
         use hyperfine_nuclear_factors, only: calculate_nuclear_factors
@@ -44,6 +43,7 @@ contains
         real(real64), parameter :: contribution_magnitude_cutoff = 1.0e-10_real64
 
         ! Local declarations
+        integer :: storage_status
         type(csf_progress_reporter) :: progress
         integer :: lowest_two_f, highest_two_f, two_f, table_bra_orbital_index, table_ket_orbital_index, tensor_rank, &
             & operator_parity, &
@@ -76,12 +76,12 @@ contains
                 & first_level_column_amplitude, first_level_row_amplitude,&
             second_level_column_amplitude, second_level_row_amplitude
         ! Allocate storage for local arrays
-        call alloc (reduced_hyperfine_elements, 5, active_level_count*active_level_count, "reduced_hyperfine_elements", &
-            "calculate_hyperfine_matrix_elements")
-        call alloc (reduced_magnetic_elements, active_level_count*active_level_count, "reduced_lande_g_elements", &
-            "calculate_hyperfine_matrix_elements")
-        call alloc (reduced_anomalous_elements, active_level_count*active_level_count, "reduced_lande_correction_elements", &
-            "calculate_hyperfine_matrix_elements")
+        allocate(reduced_hyperfine_elements(5, active_level_count*active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_hyperfine_matrix_elements: cannot allocate reduced_hyperfine_elements"
+        allocate(reduced_magnetic_elements(active_level_count*active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_hyperfine_matrix_elements: cannot allocate reduced_magnetic_elements"
+        allocate(reduced_anomalous_elements(active_level_count*active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_hyperfine_matrix_elements: cannot allocate reduced_anomalous_elements"
         ! Initialise
         reduced_hyperfine_elements(:,:active_level_count*active_level_count) = 0.0_real64
         reduced_magnetic_elements(:active_level_count*active_level_count) = 0.0_real64
@@ -449,8 +449,20 @@ contains
                 end do
             end do
         end do
-        call dalloc (reduced_hyperfine_elements, "reduced_hyperfine_elements", "calculate_hyperfine_matrix_elements")
-        call dalloc (reduced_magnetic_elements, "reduced_lande_g_elements", "calculate_hyperfine_matrix_elements")
-        call dalloc (reduced_anomalous_elements, "reduced_lande_correction_elements", "calculate_hyperfine_matrix_elements")
+        if (associated(reduced_hyperfine_elements)) then
+            deallocate(reduced_hyperfine_elements)
+        else
+            write(*,'(a)') "calculate_hyperfine_matrix_elements: reduced_hyperfine_elements is not allocated"
+        end if
+        if (associated(reduced_magnetic_elements)) then
+            deallocate(reduced_magnetic_elements)
+        else
+            write(*,'(a)') "calculate_hyperfine_matrix_elements: reduced_magnetic_elements is not allocated"
+        end if
+        if (associated(reduced_anomalous_elements)) then
+            deallocate(reduced_anomalous_elements)
+        else
+            write(*,'(a)') "calculate_hyperfine_matrix_elements: reduced_anomalous_elements is not allocated"
+        end if
     end subroutine calculate_hyperfine_matrix_elements
 end module calculate_hyperfine_matrix_elements_interface

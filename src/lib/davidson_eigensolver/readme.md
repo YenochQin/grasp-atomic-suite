@@ -6,7 +6,6 @@
 | --- | --- | --- |
 | [davidson_eigensolver.f90](davidson_eigensolver.f90) | `solve_davidson_eigenpairs` | 执行矩阵乘法回调和对角预条件 |
 | [davidson_solver_control.f90](davidson_solver_control.f90) | `control_davidson_solver` | 选择谱端、划分工作区、调度并打包结果 |
-| [davidson_sparse_initial_estimates.f90](davidson_sparse_initial_estimates.f90) | `estimate_davidson_sparse_eigenpairs` | 提取稀疏对称性块的主子矩阵并生成初猜 |
 | [davidson_initial_subspace.f90](davidson_initial_subspace.f90) | `initialize_davidson_subspace` | 扩充初始子空间并构造首个投影 |
 | [davidson_orthonormalization.f90](davidson_orthonormalization.f90) | `orthonormalize_davidson_vectors` | 对新增列执行两遍改进 Gram–Schmidt |
 | [davidson_projected_matrix.f90](davidson_projected_matrix.f90) | `update_davidson_projected_matrix` | 追加上三角打包投影矩阵的列 |
@@ -35,25 +34,6 @@ $$
 以下的 Ritz 值 $\theta_i$ 属于 $\widehat A$，索引 $i$ 使用内部顺序。高端求解将工作区内的目标序号改写为 $N-j+1$。回调始终计算原矩阵 $A$ 的作用，初始化和迭代在把结果写入工作投影前应用 $\sigma$。 [目标选择与结果打包](davidson_solver_control.f90)
 
 ## 稀疏初猜与初始子空间
-
-设指定对称性块的阶数为 $n_b$。`estimate_davidson_sparse_eigenpairs` 使用该块的前 $h=\min(1000,n_b)$ 个基函数。设它们在全空间的序号为 $p_1,\dots,p_h$，嵌入矩阵 $E=[e_{p_1},\dots,e_{p_h}]$ 由全空间坐标单位向量组成。提取出的主子矩阵和回填的初猜满足
-
-$$
-A_s=E^{\mathsf T}AE,\qquad
-A_s y_i=\mu_i y_i,\qquad
-b_i=Ey_i .
-$$
-
-对稀疏输入的第 $p_j$ 列，`column_end_offsets` 给出列首尾界限。若列内相邻存储项的全局行号为 $r_t,r_{t+1}$，令 $d_t$ 为代码中的 `row_index_shift`，$\beta$ 为目标块号，则实际索引更新为
-
-$$
-d_1=p_j-j,\qquad
-d_{t+1}=d_t+\sum_{r=r_t}^{r_{t+1}}\mathbf{1}_{\operatorname{block}(r)\ne\beta},
-\qquad
-i_t=r_t-d_t .
-$$
-
-该接口使用下三角稀疏列。同一列中存储目标对称块的行号，按全空间序号递增。`column_end_offsets(0)=0`，后续偏移包括该列末项。存储项写入一基下三角打包位置 $i_t+(j-1)(2h-j)/2$。`DSPEVX` 求小矩阵的最低 `initial_vector_count` 个本征对。输出工作区把回填后的全空间列向量依次堆叠，再接上对应的 $\mu_i$。 [稀疏初猜源码](davidson_sparse_initial_estimates.f90)
 
 CI 和 MCDHF 的常用内存路径使用上三角稀疏列，列末项为对角元。核心初猜过程用 64 位累计偏移取前导主子矩阵并按上三角打包。串行乘法回调把每个存储的非对角元贡献加到两个对称位置。MPI 回调按 rank 轮转分列，再归约局部乘积。 [核心初猜](../core/sparse_eigensolver_initial_basis.f90) · [串行稀疏乘法](../core/sparse_symmetric_matvec.f90) · [MPI 稀疏乘法](../mpi/mpi_sparse_matrix_product.f90)
 

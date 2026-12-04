@@ -14,10 +14,7 @@
   套件已移除 `vast_kind_param` 和其他共享模块重导出的旧 kind 名。
   外部 Fortran 调用方需改用标准名，再重新编译。`grasp_parameters` 导出六个语义容量常量。
 - 默认整数保持原有宽度。先以默认整数相乘再转换为 `int64` 仍可能溢出，大计数需单独核查。
-- [posix_services](../../src/lib/core/posix_services.f90) 使用 C 互操作连接 POSIX 服务，
-  保留目录操作、访问检查及退出状态契约；这是已验证平台范围内的实现，不代表所有系统兼容。
-- [array_storage_size](../../src/lib/grasp_shared/array_storage_size.f90) 通过 assumed-rank、
-  `STORAGE_SIZE` 和 `SIZE` 计算有效对象的 payload 字节数。
+- `posix_services` 使用 C 互操作执行 shell 命令、查询和切换当前目录，并创建工作目录。[POSIX 服务](../../src/lib/core/posix_services.f90)
 - orbopt 和 strict/diag 变体已退役；历史修复或验收记录不授权恢复这些目标。
   现行范围见[退役说明](adr-0002-retire-strict-and-diagnostic-rmcdhf.md)。
 
@@ -30,11 +27,9 @@
 - 实现默认 private，显式公开原 `*_i` 模块 API；已删除的共享库 `*_I.f90` 不再维护副本。
   使用关键字的调用方按当前过程声明传参。原接口中 `itjj::kg1`、`cpath` 路径参数的 INTENT
   已按实际写入行为改为 OUT。
-- [count_radial_nodes](../../src/lib/core/radial_node_count.f90) 和
-  [pack_csf_subshell_byte](../../src/lib/core/csf_byte_packing.f90) 是各自模块的具体过程。
-  接口回归覆盖过程指针、过程实参和关键字调用。
+- `count_radial_nodes` 支持过程指针、过程实参和关键字调用。[径向节点计数](../../src/lib/core/radial_node_count.f90)
 - [mpi_runtime](../../src/lib/mpi/mpi_runtime.f90) 提供无套件状态依赖的
-  `initialize_mpi_runtime`、`create_contiguous_mpi_byte_datatype`、`finalize_mpi_runtime`；`mpi_utilities` 保留重导出，避免模块依赖环。
+  `initialize_mpi_runtime` 和 `finalize_mpi_runtime`。`mpi_utilities` 重导出这两个过程。
 - `davidson_eigensolver::davidson_matrix_vector_operator` 和 `calculate_two_electron_angular_coefficients` 的回调接口仍是契约的一部分；
   测试替身使用相同模块 API，不能通过另一个外部符号替换模块过程。
 - Davidson 求解库的现行模块和关键字形参见[命名对照](design-0014-davidson-eigensolver-migration.md)。

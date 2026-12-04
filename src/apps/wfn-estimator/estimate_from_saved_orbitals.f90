@@ -14,7 +14,6 @@ contains
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-        use array_memory_management, only: alloc, dalloc
         use debug_output_settings, only: rmcdhf_debug_flags
         use input_error_handling, only: fail_input_io
         use initial_orbital_selection, only: max_orbitals, orbital_initialized
@@ -24,6 +23,7 @@ contains
         use initial_orbital_source, only: orbital_source_description
         use radial_orbital_interpolation, only: interpolate_radial_orbital
         implicit none (type, external)
+        integer :: storage_status
 
         ! Arguments and local declarations
         integer :: wavefunction_input_unit
@@ -59,9 +59,12 @@ contains
                 if (saved_grid_point_count < 2) call fail_input_io(0, wavefunction_input_unit, "Too few radial points")
                 if (.not.ieee_is_finite(saved_orbital_energy_parameter)) &
                     call fail_input_io(0, wavefunction_input_unit, "Invalid orbital metadata: nonfinite energy")
-                call alloc (saved_large_component, saved_grid_point_count, "saved_large_component", "estimate_from_saved_orbitals")
-                call alloc (saved_small_component, saved_grid_point_count, "saved_small_component", "estimate_from_saved_orbitals")
-                call alloc (saved_radial_grid, saved_grid_point_count, "saved_radial_grid", "estimate_from_saved_orbitals")
+                allocate(saved_large_component(saved_grid_point_count), stat=storage_status)
+                if (storage_status /= 0) error stop "estimate_from_saved_orbitals: cannot allocate saved_large_component"
+                allocate(saved_small_component(saved_grid_point_count), stat=storage_status)
+                if (storage_status /= 0) error stop "estimate_from_saved_orbitals: cannot allocate saved_small_component"
+                allocate(saved_radial_grid(saved_grid_point_count), stat=storage_status)
+                if (storage_status /= 0) error stop "estimate_from_saved_orbitals: cannot allocate saved_radial_grid"
                 call read_orbital_payload(saved_wavefunction_layout, orbital_origin_parameters(orbital_index), &
                     saved_large_component, saved_small_component, saved_radial_grid)
                 if (.not.all(ieee_is_finite(saved_radial_grid))) &
@@ -86,9 +89,21 @@ contains
                         orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
                         & orbital_energy_parameters(orbital_index), interpolated_norm_squared
                 end if
-                call dalloc (saved_large_component, "saved_large_component", "estimate_from_saved_orbitals")
-                call dalloc (saved_small_component, "saved_small_component", "estimate_from_saved_orbitals")
-                call dalloc (saved_radial_grid, "saved_radial_grid", "estimate_from_saved_orbitals")
+                if (associated(saved_large_component)) then
+                    deallocate(saved_large_component)
+                else
+                    write(*,'(a)') "estimate_from_saved_orbitals: saved_large_component is not allocated"
+                end if
+                if (associated(saved_small_component)) then
+                    deallocate(saved_small_component)
+                else
+                    write(*,'(a)') "estimate_from_saved_orbitals: saved_small_component is not allocated"
+                end if
+                if (associated(saved_radial_grid)) then
+                    deallocate(saved_radial_grid)
+                else
+                    write(*,'(a)') "estimate_from_saved_orbitals: saved_radial_grid is not allocated"
+                end if
                 orbital_initialized(orbital_index) = .true.
                 orbital_source_description(orbital_index) = 'Saved "'//trim(saved_wavefunction_path)//'"'
                 exit

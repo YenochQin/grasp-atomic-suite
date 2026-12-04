@@ -4,7 +4,6 @@ module mpi_runtime
     ! Module interface
     private
     public :: initialize_mpi_runtime
-    public :: create_contiguous_mpi_byte_datatype
     public :: finalize_mpi_runtime
 contains
     ! Initialize MPI_COMM_WORLD and return the rank, process count and processor name.
@@ -29,24 +28,6 @@ contains
 
         return
     end subroutine initialize_mpi_runtime
-    ! Create and commit byte_count contiguous MPI_BYTE entries. The caller owns the datatype handle.
-    subroutine create_contiguous_mpi_byte_datatype (byte_count, byte_datatype, mpi_return_code)
-
-        ! Module dependencies
-        use mpi_f08, only: mpi_byte, mpi_datatype, mpi_success, mpi_type_commit, mpi_type_contiguous
-        implicit none (type, external)
-
-        ! Arguments
-        integer, intent(in) :: byte_count
-        type(mpi_datatype), intent(out) :: byte_datatype
-        integer, intent(out) :: mpi_return_code
-
-        call mpi_type_contiguous (byte_count, mpi_byte, byte_datatype, mpi_return_code)
-        if (mpi_return_code /= mpi_success) return
-        call mpi_type_commit (byte_datatype, mpi_return_code)
-
-        return
-    end subroutine create_contiguous_mpi_byte_datatype
     ! Collective shutdown with a diagnostic from each calling rank. All ranks must reach the barrier.
     subroutine finalize_mpi_runtime (message, rank)
 

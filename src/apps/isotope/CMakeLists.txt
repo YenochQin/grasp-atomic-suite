@@ -23,12 +23,10 @@ if(GRASP_BUILD_SERIAL_APPS)
         specific_mass_shift_radial_integral_3.f90
         configure_debug_output.f90
         open_summary_file.f90
-        write_input_summary.f90
         read_specific_mass_shift.f90
         calculate_specific_mass_shift.f90
         first_spin_angular_factor.f90
         second_spin_angular_factor.f90
-        write_level_energies.f90
 )
     target_link_libraries_Fortran(isotope PUBLIC grasp_shared core spin_angular breit_angular_support grasp_shared core)
     install(TARGETS isotope DESTINATION bin/)
@@ -64,7 +62,6 @@ if(TARGET mpi_module)
         calculate_specific_mass_shift_mpi.f90
         first_spin_angular_factor.f90
         second_spin_angular_factor.f90
-        write_level_energies.f90
         isotope_mpi_main.f90
 )
     target_link_libraries_Fortran(isotope_mpi PUBLIC mpi_module grasp_shared core spin_angular breit_angular_support grasp_shared core)

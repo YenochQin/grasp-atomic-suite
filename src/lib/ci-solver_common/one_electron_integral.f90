@@ -12,7 +12,7 @@ contains
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: orbital_index_radix
-        use array_memory_management, only: alloc, ralloc
+        use radial_integral_cache, only: grow_radial_integral_cache
         use coulomb_integral_table, only: first_coulomb_integral_lookup, coulomb_integral_indices, coulomb_integral_count, &
             coulomb_integral_capacity, coulomb_integral_values
         use one_electron_radial_integral, only: integrate_one_electron_radial
@@ -23,6 +23,7 @@ contains
         real(real64), intent(out) :: radial_integral_value
 
         ! Local declarations
+        integer :: storage_status
         logical ::  found
         integer :: shifted_entry_index, packed_integral_index, table_position, search_upper_index, search_lower_index, &
             search_midpoint_index, &
@@ -75,8 +76,8 @@ contains
                 ! Grow the table by half its current capacity when another pair will not fit.
                 if (coulomb_integral_count > coulomb_integral_capacity) then
                     new_integral_capacity = coulomb_integral_capacity+coulomb_integral_capacity/2
-                    call ralloc (coulomb_integral_indices,new_integral_capacity,"coulomb_integral_indices","one_electron_integral" )
-                    call ralloc (coulomb_integral_values,new_integral_capacity,"coulomb_integral_values","one_electron_integral")
+                    call grow_radial_integral_cache(coulomb_integral_indices, coulomb_integral_values, &
+                        coulomb_integral_count-1, new_integral_capacity)
                     coulomb_integral_capacity = new_integral_capacity
                 end if
                 do shifted_entry_index = coulomb_integral_count,table_position+2,-1
@@ -89,8 +90,10 @@ contains
         else
             first_coulomb_integral_lookup = .false.
             coulomb_integral_capacity = 2
-            call alloc (coulomb_integral_indices,coulomb_integral_capacity,"coulomb_integral_indices","one_electron_integral" )
-            call alloc (coulomb_integral_values,coulomb_integral_capacity,"coulomb_integral_values","one_electron_integral")
+            allocate(coulomb_integral_indices(coulomb_integral_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "one_electron_integral: cannot allocate coulomb_integral_indices"
+            allocate(coulomb_integral_values(coulomb_integral_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "one_electron_integral: cannot allocate coulomb_integral_values"
             radial_integral_value = integrate_one_electron_radial (first_orbital,second_orbital,0)
             coulomb_integral_count = 1
             coulomb_integral_indices(1) = packed_integral_index

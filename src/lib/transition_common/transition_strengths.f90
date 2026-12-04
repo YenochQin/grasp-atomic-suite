@@ -14,7 +14,6 @@ contains
         use calculation_state_files, only: state_files
         use mixing_file_format, only: mixing_file
         use transition_basis_blocks, only: transition_csf_basis_ids
-        use array_memory_management, only: dalloc
         use transition_basis_blocks, only: initial_transition_block_count, final_transition_block_count
         use atomic_calculation_state, only: electron_count
         use calculation_input_defaults, only: input_mixing_file_kind
@@ -115,19 +114,59 @@ contains
                     call process_transition_block(operator_parity, unequal_j, same_initial_and_final_state, report_here, &
                         signed_elements, reduce_amplitudes)
                     ! Release this final block before advancing its cursor.
-                    call dalloc (final_shifted_eigenvalues, "final_shifted_eigenvalues", "calculate_oscillator_strengths")
-                    call dalloc (final_csf_mixing_coefficients, "final_csf_mixing_coefficients", "calculate_oscillator_strengths")
-                    call dalloc (final_level_indices, "final_level_indices", "calculate_oscillator_strengths")
-                    call dalloc (final_level_two_j_plus_one, "final_level_two_j_plus_one", "calculate_oscillator_strengths")
-                    call dalloc (final_level_parity_signs, "final_level_parity_signs", "calculate_oscillator_strengths")
+                    if (associated(final_shifted_eigenvalues)) then
+                        deallocate(final_shifted_eigenvalues)
+                    else
+                        write(*,'(a)') "calculate_oscillator_strengths: final_shifted_eigenvalues is not allocated"
+                    end if
+                    if (associated(final_csf_mixing_coefficients)) then
+                        deallocate(final_csf_mixing_coefficients)
+                    else
+                        write(*,'(a)') "calculate_oscillator_strengths: final_csf_mixing_coefficients is not allocated"
+                    end if
+                    if (associated(final_level_indices)) then
+                        deallocate(final_level_indices)
+                    else
+                        write(*,'(a)') "calculate_oscillator_strengths: final_level_indices is not allocated"
+                    end if
+                    if (associated(final_level_two_j_plus_one)) then
+                        deallocate(final_level_two_j_plus_one)
+                    else
+                        write(*,'(a)') "calculate_oscillator_strengths: final_level_two_j_plus_one is not allocated"
+                    end if
+                    if (associated(final_level_parity_signs)) then
+                        deallocate(final_level_parity_signs)
+                    else
+                        write(*,'(a)') "calculate_oscillator_strengths: final_level_parity_signs is not allocated"
+                    end if
 
                 end do
                 ! Keep the initial block until all final blocks have been processed.
-                call dalloc (initial_shifted_eigenvalues, "initial_shifted_eigenvalues", "calculate_oscillator_strengths")
-                call dalloc (initial_csf_mixing_coefficients, "initial_csf_mixing_coefficients", "calculate_oscillator_strengths")
-                call dalloc (initial_level_indices, "initial_level_indices", "calculate_oscillator_strengths")
-                call dalloc (initial_level_two_j_plus_one, "initial_level_two_j_plus_one", "calculate_oscillator_strengths")
-                call dalloc (initial_level_parity_signs, "initial_level_parity_signs", "calculate_oscillator_strengths")
+                if (associated(initial_shifted_eigenvalues)) then
+                    deallocate(initial_shifted_eigenvalues)
+                else
+                    write(*,'(a)') "calculate_oscillator_strengths: initial_shifted_eigenvalues is not allocated"
+                end if
+                if (associated(initial_csf_mixing_coefficients)) then
+                    deallocate(initial_csf_mixing_coefficients)
+                else
+                    write(*,'(a)') "calculate_oscillator_strengths: initial_csf_mixing_coefficients is not allocated"
+                end if
+                if (associated(initial_level_indices)) then
+                    deallocate(initial_level_indices)
+                else
+                    write(*,'(a)') "calculate_oscillator_strengths: initial_level_indices is not allocated"
+                end if
+                if (associated(initial_level_two_j_plus_one)) then
+                    deallocate(initial_level_two_j_plus_one)
+                else
+                    write(*,'(a)') "calculate_oscillator_strengths: initial_level_two_j_plus_one is not allocated"
+                end if
+                if (associated(initial_level_parity_signs)) then
+                    deallocate(initial_level_parity_signs)
+                else
+                    write(*,'(a)') "calculate_oscillator_strengths: initial_level_parity_signs is not allocated"
+                end if
 
             end do
             ! Both same-state cursors share one connected unit.
@@ -135,7 +174,11 @@ contains
             close(initial_mixing%unit)
             close(transition_angular_unit)
         end do
-        call dalloc (requested_multipole_codes, "requested_multipole_codes", "calculate_oscillator_strengths")
+        if (allocated(requested_multipole_codes)) then
+            deallocate(requested_multipole_codes)
+        else
+            write(*,'(a)') "calculate_oscillator_strengths: requested_multipole_codes is not allocated"
+        end if
         call resize_transition_matrix_arrays (cached_first_orbital_indices, cached_second_orbital_indices, &
             cached_forward_babushkin_elements, cached_reverse_babushkin_elements, &
             cached_forward_coulomb_elements, cached_reverse_coulomb_elements, &

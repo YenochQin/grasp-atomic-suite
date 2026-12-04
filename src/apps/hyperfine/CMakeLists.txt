@@ -1,6 +1,5 @@
 if(GRASP_BUILD_SERIAL_APPS)
     add_executable(hyperfine
-        write_hyperfine_energies.f90
         read_hyperfine_options.f90
         read_mixing_blocks.f90
         hyperfine_one_electron_element.f90
@@ -18,7 +17,6 @@ endif()
 
 if(TARGET mpi_module)
     add_executable(hyperfine_mpi
-        write_hyperfine_energies.f90
         read_hyperfine_options.f90
         read_mixing_blocks.f90
         hyperfine_one_electron_element.f90

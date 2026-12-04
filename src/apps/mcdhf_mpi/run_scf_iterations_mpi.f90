@@ -14,7 +14,6 @@ contains
         use mpi_io_errors, only: abort_input_mpi
         use calculation_file_units, only: mixing_output_unit
         use, intrinsic :: iso_fortran_env, only: real64
-        use array_memory_management, only: alloc, dalloc
         use transition_block_indices, only: level_block_indices
         use calculation_input_defaults, only: nondefault_options_flag
         use atomic_calculation_state, only: working_tolerance, requested_level_indices, selected_level_count, &
@@ -62,6 +61,7 @@ contains
         character  :: output_wavefunction_path*(*)
 
         ! Local declarations
+        integer :: storage_status
         integer :: orbital_index, symmetry_block_index, scf_iteration, orbital_update_index, extra_orbital_update, &
             & least_consistent_orbital
         real(real64) :: iteration_started, orbital_started
@@ -103,10 +103,14 @@ contains
 
         ! Allocate and fill in auxiliary arrays
 
-        call alloc (csf_offsets_by_block, symmetry_block_count, "csf_offsets_by_block", "run_scf_iterations_mpi")
-        call alloc (eigenvalue_offsets_by_block, symmetry_block_count, "eigenvalue_offsets_by_block", "run_scf_iterations_mpi")
-        call alloc (mixing_offsets_by_block, symmetry_block_count, "mixing_offsets_by_block", "run_scf_iterations_mpi")
-        call alloc (mean_energy_by_block, symmetry_block_count, "mean_energy_by_block", "run_scf_iterations_mpi")
+        allocate(csf_offsets_by_block(symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate csf_offsets_by_block"
+        allocate(eigenvalue_offsets_by_block(symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate eigenvalue_offsets_by_block"
+        allocate(mixing_offsets_by_block(symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate mixing_offsets_by_block"
+        allocate(mean_energy_by_block(symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate mean_energy_by_block"
 
         csf_offsets_by_block(1) = 0
         eigenvalue_offsets_by_block(1) = 0
@@ -128,22 +132,28 @@ contains
         if (extended_optimal_level) then
             allocate(shifted_eigenvalues(selected_level_count))
             allocate(csf_mixing_coefficients(mixing_coefficient_storage_size))
-            call alloc (level_two_j_plus_one, selected_level_count, "level_two_j_plus_one", "run_scf_iterations_mpi")
-            call alloc (level_parity_signs, selected_level_count, "level_parity_signs", "run_scf_iterations_mpi")
+            allocate(level_two_j_plus_one(selected_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate level_two_j_plus_one"
+            allocate(level_parity_signs(selected_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate level_parity_signs"
         end if
 
         direct_coefficient_capacity = 64
         exchange_coefficient_capacity = 64
         y_potential_coefficient_capacity = 64
         ! Initialize potential workspaces on every rank.
-        call alloc (direct_orbital_indices, direct_coefficient_capacity, "direct_orbital_indices","run_scf_iterations_mpi")
-        call alloc (direct_coefficients, direct_coefficient_capacity, "direct_coefficients","run_scf_iterations_mpi")
-        call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, "exchange_coefficient_labels", &
-            "run_scf_iterations_mpi")
-        call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients","run_scf_iterations_mpi")
-        call alloc (y_potential_coefficient_labels, y_potential_coefficient_capacity, "y_potential_coefficient_labels", &
-            "run_scf_iterations_mpi")
-        call alloc (y_potential_coefficients, y_potential_coefficient_capacity, "y_potential_coefficients","run_scf_iterations_mpi")
+        allocate(direct_orbital_indices(direct_coefficient_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate direct_orbital_indices"
+        allocate(direct_coefficients(direct_coefficient_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate direct_coefficients"
+        allocate(exchange_coefficient_labels(exchange_coefficient_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate exchange_coefficient_labels"
+        allocate(exchange_coefficients(exchange_coefficient_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate exchange_coefficients"
+        allocate(y_potential_coefficient_labels(y_potential_coefficient_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate y_potential_coefficient_labels"
+        allocate(y_potential_coefficients(y_potential_coefficient_capacity), stat=storage_status)
+        if (storage_status /= 0) error stop "run_scf_iterations_mpi: cannot allocate y_potential_coefficients"
 
         ! For (E)OL calculations, determine the level energies and
         ! mixing coefficients
@@ -247,45 +257,117 @@ contains
         end if
         if (mpi_rank == 0) call finish_summary
         ! Deallocate storage
-        call dalloc (level_average_weights, "level_average_weights", "run_scf_iterations_mpi")
+        if (associated(level_average_weights)) then
+            deallocate(level_average_weights)
+        else
+            write(*,'(a)') "run_scf_iterations_mpi: level_average_weights is not allocated"
+        end if
 
         if (lagrange_multiplier_count > 0) then
-            call dalloc (lagrange_orbital_pair_labels, "lagrange_orbital_pair_labels", "run_scf_iterations_mpi")
-            call dalloc (lagrange_multiplier_values, "lagrange_multiplier_values", "run_scf_iterations_mpi")
+            if (associated(lagrange_orbital_pair_labels)) then
+                deallocate(lagrange_orbital_pair_labels)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: lagrange_orbital_pair_labels is not allocated"
+            end if
+            if (associated(lagrange_multiplier_values)) then
+                deallocate(lagrange_multiplier_values)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: lagrange_multiplier_values is not allocated"
+            end if
         end if
         call release_shared_csf()
 
         if (direct_coefficient_capacity > 0) then
-            call dalloc (direct_coefficients, "direct_coefficients", "run_scf_iterations_mpi")
-            call dalloc (direct_orbital_indices, "direct_orbital_indices", "run_scf_iterations_mpi")
+            if (allocated(direct_coefficients)) then
+                deallocate(direct_coefficients)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: direct_coefficients is not allocated"
+            end if
+            if (allocated(direct_orbital_indices)) then
+                deallocate(direct_orbital_indices)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: direct_orbital_indices is not allocated"
+            end if
             direct_coefficient_capacity = 0
         end if
 
         if (exchange_coefficient_capacity > 0) then
-            call dalloc (exchange_coefficients, "exchange_coefficients", "run_scf_iterations_mpi")
-            call dalloc (exchange_coefficient_labels, "exchange_coefficient_labels", "run_scf_iterations_mpi")
+            if (allocated(exchange_coefficients)) then
+                deallocate(exchange_coefficients)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: exchange_coefficients is not allocated"
+            end if
+            if (allocated(exchange_coefficient_labels)) then
+                deallocate(exchange_coefficient_labels)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: exchange_coefficient_labels is not allocated"
+            end if
             exchange_coefficient_capacity = 0
         end if
 
         if (y_potential_coefficient_capacity > 0) then
-            call dalloc (y_potential_coefficients, "y_potential_coefficients", "run_scf_iterations_mpi")
-            call dalloc (y_potential_coefficient_labels, "y_potential_coefficient_labels", "run_scf_iterations_mpi")
+            if (allocated(y_potential_coefficients)) then
+                deallocate(y_potential_coefficients)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: y_potential_coefficients is not allocated"
+            end if
+            if (allocated(y_potential_coefficient_labels)) then
+                deallocate(y_potential_coefficient_labels)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: y_potential_coefficient_labels is not allocated"
+            end if
             y_potential_coefficient_capacity = 0
         end if
 
         if (extended_optimal_level) then
             deallocate(shifted_eigenvalues)
             deallocate(csf_mixing_coefficients)
-            call dalloc (level_two_j_plus_one, "level_two_j_plus_one", "run_scf_iterations_mpi")
-            call dalloc (level_parity_signs, "level_parity_signs", "run_scf_iterations_mpi")
-            call dalloc (highest_selected_level_by_block, "highest_selected_level_by_block", "run_scf_iterations_mpi")
-            call dalloc (mean_energy_by_block, "mean_energy_by_block", "run_scf_iterations_mpi")
-            call dalloc (level_block_indices, "level_block_indices", "run_scf_iterations_mpi")
-            call dalloc (requested_level_indices, "requested_level_indices", "run_scf_iterations_mpi")
+            if (associated(level_two_j_plus_one)) then
+                deallocate(level_two_j_plus_one)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: level_two_j_plus_one is not allocated"
+            end if
+            if (associated(level_parity_signs)) then
+                deallocate(level_parity_signs)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: level_parity_signs is not allocated"
+            end if
+            if (associated(highest_selected_level_by_block)) then
+                deallocate(highest_selected_level_by_block)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: highest_selected_level_by_block is not allocated"
+            end if
+            if (associated(mean_energy_by_block)) then
+                deallocate(mean_energy_by_block)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: mean_energy_by_block is not allocated"
+            end if
+            if (associated(level_block_indices)) then
+                deallocate(level_block_indices)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: level_block_indices is not allocated"
+            end if
+            if (allocated(requested_level_indices)) then
+                deallocate(requested_level_indices)
+            else
+                write(*,'(a)') "run_scf_iterations_mpi: requested_level_indices is not allocated"
+            end if
         end if
-        call dalloc (csf_offsets_by_block, "csf_offsets_by_block", "run_scf_iterations_mpi")
-        call dalloc (eigenvalue_offsets_by_block, "eigenvalue_offsets_by_block", "run_scf_iterations_mpi")
-        call dalloc (mixing_offsets_by_block, "mixing_offsets_by_block", "run_scf_iterations_mpi")
+        if (associated(csf_offsets_by_block)) then
+            deallocate(csf_offsets_by_block)
+        else
+            write(*,'(a)') "run_scf_iterations_mpi: csf_offsets_by_block is not allocated"
+        end if
+        if (associated(eigenvalue_offsets_by_block)) then
+            deallocate(eigenvalue_offsets_by_block)
+        else
+            write(*,'(a)') "run_scf_iterations_mpi: eigenvalue_offsets_by_block is not allocated"
+        end if
+        if (associated(mixing_offsets_by_block)) then
+            deallocate(mixing_offsets_by_block)
+        else
+            write(*,'(a)') "run_scf_iterations_mpi: mixing_offsets_by_block is not allocated"
+        end if
 
         return
     end subroutine run_scf_iterations_mpi

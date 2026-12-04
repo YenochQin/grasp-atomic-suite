@@ -17,13 +17,13 @@ contains
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: orbital_index_radix
-        use array_memory_management, only: alloc, dalloc
         use orbital_csf_basis,           only: orbital_principal_n, csf_count, orbital_symmetry_labels
         use standard_io_units, only: stderr_unit
         use integer_format, only: format_integer
         implicit none (type, external)
 
         ! Local declarations
+        integer :: storage_status
         integer :: mcp_append_unit
         integer :: heap_parent_index, heap_child_index
 
@@ -39,7 +39,7 @@ contains
 
         ! Local declarations
         integer, pointer :: csf_column_indices(:), matrix_element_positions(:), packed_orbital_labels(:), orbital_swap_counts(:)
-        real(real64), pointer :: angular_coefficients(:)
+        real(real64), allocatable :: angular_coefficients(:)
         integer :: text_length, channel_number_text_length, io_status, stored_symmetry_block_index, coefficient_index, &
             & heap_root_index, heap_end_index, &
             & saved_csf_column, &
@@ -81,13 +81,19 @@ contains
             stop
         end if
         if (coefficient_count > 0) then
-            call alloc (angular_coefficients, coefficient_count, "angular_coefficients", "sort_mcp_coefficients")
-            call alloc (csf_column_indices, coefficient_count, "csf_column_indices", "sort_mcp_coefficients")
-            call alloc (matrix_element_positions, coefficient_count, "matrix_element_positions", "sort_mcp_coefficients")
-            call alloc (packed_orbital_labels, coefficient_count, "packed_orbital_labels", "sort_mcp_coefficients")
+            allocate(angular_coefficients(coefficient_count), stat=storage_status)
+            if (storage_status /= 0) error stop "sort_mcp_coefficients: cannot allocate angular_coefficients"
+            allocate(csf_column_indices(coefficient_count), stat=storage_status)
+            if (storage_status /= 0) error stop "sort_mcp_coefficients: cannot allocate csf_column_indices"
+            allocate(matrix_element_positions(coefficient_count), stat=storage_status)
+            if (storage_status /= 0) error stop "sort_mcp_coefficients: cannot allocate matrix_element_positions"
+            allocate(packed_orbital_labels(coefficient_count), stat=storage_status)
+            if (storage_status /= 0) error stop "sort_mcp_coefficients: cannot allocate packed_orbital_labels"
 
-            if (mcp_channel_index == 33) call alloc (orbital_swap_counts, coefficient_count,"orbital_swap_counts", &
-                "sort_mcp_coefficients"  )
+            if (mcp_channel_index == 33) then
+                allocate(orbital_swap_counts(coefficient_count), stat=storage_status)
+                if (storage_status /= 0) error stop "sort_mcp_coefficients: cannot allocate orbital_swap_counts"
+            end if
             ! Scratch records store (column, sparse position, packed label, coefficient).
             do coefficient_index = 1, coefficient_count
                 read (mcp_temporary_units(mcp_channel_index)) csf_column_indices(coefficient_index), &
@@ -312,11 +318,33 @@ contains
             write (angular_debug_unit, '("  Number of integrals is ",1i4)') distinct_integral_count
         end if
         if (coefficient_count > 0) then
-            call dalloc (angular_coefficients,"angular_coefficients", "sort_mcp_coefficients")
-            call dalloc (csf_column_indices, "csf_column_indices", "sort_mcp_coefficients")
-            call dalloc (matrix_element_positions, "matrix_element_positions", "sort_mcp_coefficients")
-            call dalloc (packed_orbital_labels, "packed_orbital_labels", "sort_mcp_coefficients")
-            if (mcp_channel_index == 33) call dalloc (orbital_swap_counts, "orbital_swap_counts", "sort_mcp_coefficients")
+            if (allocated(angular_coefficients)) then
+                deallocate(angular_coefficients)
+            else
+                write(*,'(a)') "sort_mcp_coefficients: angular_coefficients is not allocated"
+            end if
+            if (associated(csf_column_indices)) then
+                deallocate(csf_column_indices)
+            else
+                write(*,'(a)') "sort_mcp_coefficients: csf_column_indices is not allocated"
+            end if
+            if (associated(matrix_element_positions)) then
+                deallocate(matrix_element_positions)
+            else
+                write(*,'(a)') "sort_mcp_coefficients: matrix_element_positions is not allocated"
+            end if
+            if (associated(packed_orbital_labels)) then
+                deallocate(packed_orbital_labels)
+            else
+                write(*,'(a)') "sort_mcp_coefficients: packed_orbital_labels is not allocated"
+            end if
+            if (mcp_channel_index == 33) then
+                if (associated(orbital_swap_counts)) then
+                    deallocate(orbital_swap_counts)
+                else
+                    write(*,'(a)') "sort_mcp_coefficients: orbital_swap_counts is not allocated"
+                end if
+            end if
         end if
 
         return

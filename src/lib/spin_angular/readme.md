@@ -264,19 +264,6 @@ $$
 
 [jj_reduced_w.f90](jj_reduced_w.f90) 按 $(j,k_q,k)$ 选择 $\widetilde W^{(k_q,k)}$ 的表值，$k_q$ 为准自旋秩，$k$ 为角动量秩。表分为 [$j=\tfrac12$](jj_reduced_w_j_one_half.f90)、[$\tfrac32$](jj_reduced_w_j_three_halves.f90)、[$\tfrac52$](jj_reduced_w_j_five_halves.f90)、[$\tfrac72$ 低秩](jj_reduced_w_j_seven_halves.f90)和 [$\tfrac72$ 高秩](jj_reduced_w_j_seven_halves_higher_ranks.f90)。最后一组在调换项索引时乘 $\eta_4(2J_R-2J_L+2Q_R-2Q_L)$。
 
-[jj_reduced_w_from_cfp.f90](jj_reduced_w_from_cfp.f90) 给出同一类完全约化量的求和计算：
-
-$$
-\begin{aligned}
-\widetilde W_{LR}^{(k_q,k)}={}&
-\eta_4(2Q_L+2J_L+2Q_R+2J_R+2k_q+2k)\sqrt{[k_q][k]}\\
-&{}\times \sum_I
-\begin{Bmatrix}j&j&k\\J_R&J_L&J_I\end{Bmatrix}
-\begin{Bmatrix}\tfrac12&\tfrac12&k_q\\Q_R&Q_L&Q_I\end{Bmatrix}
-\widetilde A_{LI}\widetilde A_{IR}.
-\end{aligned}
-$$
-
 [jj_w_matrix_element.f90](jj_w_matrix_element.f90) 用两个 $A$ 的准自旋投影 $m_1,m_2$ 恢复占据依赖。令 $m=m_1+m_2$，通过对应的选择规则后，
 
 $$

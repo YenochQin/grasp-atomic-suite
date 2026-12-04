@@ -16,13 +16,13 @@ contains
         use rmcdhf_mcp_io, only: mcp_now, profile_stage, log_bits, verification_enabled
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use grasp_parameters,    only: orbital_index_radix
-        use array_memory_management, only: alloc, ralloc
         use orbital_csf_basis, only: csf_count, orbital_count, orbital_kappa, orbital_two_j
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
         use mcp_file_metadata, only: max_mcp_file_multipole_rank
         use mpi_state, only: mpi_process_count, mpi_rank
         use symmetry_block_offsets, only: csf_offsets_by_block
-        use scf_iteration_state, only: orbital_occupation_weights, direct_coefficient_count, exchange_coefficient_count, &
+        use scf_iteration_state, only: reserve_potential_coefficients, &
+            orbital_occupation_weights, direct_coefficient_count, exchange_coefficient_count, &
             y_potential_coefficient_count, direct_coefficient_capacity, exchange_coefficient_capacity, &
             y_potential_coefficient_capacity, direct_coefficients, exchange_coefficients, y_potential_coefficients, &
             direct_orbital_indices, exchange_coefficient_labels, y_potential_coefficient_labels
@@ -94,20 +94,9 @@ contains
 
                 ! Keep the locally accumulated contribution, which can differ across ranks.
                 y_potential_coefficient_count = y_potential_coefficient_count + 1
-                if (y_potential_coefficient_count > y_potential_coefficient_capacity ) then
-                    if (y_potential_coefficient_capacity > 0) then
-                        y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                        call ralloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                            "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                        call ralloc(y_potential_coefficients, y_potential_coefficient_capacity, "y_potential_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                    else
-                        y_potential_coefficient_capacity = 64
-                        call alloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                            "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                        call alloc(y_potential_coefficients, y_potential_coefficient_capacity, "y_potential_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                    end if
+                if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
+                    call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                        y_potential_coefficient_capacity, y_potential_coefficient_count)
                 end if
                 y_potential_coefficients(y_potential_coefficient_count) = direct_potential_coefficient
                 y_potential_coefficient_labels(y_potential_coefficient_count) = multipole_rank + packed_orbital_label_offset
@@ -148,19 +137,8 @@ contains
                 ! Keep the locally accumulated contribution, which can differ across ranks.
                 exchange_coefficient_count = exchange_coefficient_count + 1
                 if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                    if (exchange_coefficient_capacity > 0) then
-                        exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                        call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, "exchange_coefficient_labels", &
-                            "assemble_orbital_potential_coefficients")
-                    else
-                        exchange_coefficient_capacity = 64
-                        call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, "exchange_coefficient_labels", &
-                            "assemble_orbital_potential_coefficients")
-                    end if
+                    call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                        exchange_coefficient_capacity, exchange_coefficient_count)
                 end if
                 exchange_coefficients(exchange_coefficient_count) = exchange_potential_coefficient
                 exchange_coefficient_labels(exchange_coefficient_count) = multipole_rank + packed_orbital_label_offset
@@ -197,19 +175,8 @@ contains
 
                 direct_coefficient_count = direct_coefficient_count + 1
                 if (direct_coefficient_count > direct_coefficient_capacity) then
-                    if (direct_coefficient_capacity > 0) then
-                        direct_coefficient_capacity = 2*direct_coefficient_capacity
-                        call ralloc (direct_coefficients, direct_coefficient_capacity, "direct_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call ralloc (direct_orbital_indices, direct_coefficient_capacity, "direct_orbital_indices", &
-                            "assemble_orbital_potential_coefficients")
-                    else
-                        direct_coefficient_capacity = 64
-                        call alloc (direct_coefficients, direct_coefficient_capacity, "direct_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call alloc (direct_orbital_indices, direct_coefficient_capacity, "direct_orbital_indices", &
-                            "assemble_orbital_potential_coefficients")
-                    end if
+                    call reserve_potential_coefficients(direct_orbital_indices, direct_coefficients, &
+                        direct_coefficient_capacity, direct_coefficient_count)
                 end if
                 direct_coefficients(direct_coefficient_count) = contracted_coefficient
                 direct_orbital_indices(direct_coefficient_count) = one_electron_partner_orbital_index
@@ -268,19 +235,8 @@ contains
 
                         exchange_coefficient_count = exchange_coefficient_count + 1
                         if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                            if (exchange_coefficient_capacity > 0) then
-                                exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                                call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                            else
-                                exchange_coefficient_capacity = 64
-                                call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                            end if
+                            call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                                exchange_coefficient_capacity, exchange_coefficient_count)
                         end if
                         exchange_coefficients(exchange_coefficient_count) = contracted_coefficient
                         exchange_coefficient_labels(exchange_coefficient_count) = packed_potential_label
@@ -327,19 +283,8 @@ contains
 
                             y_potential_coefficient_count = y_potential_coefficient_count + 1
                             if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
-                                if (y_potential_coefficient_capacity > 0) then
-                                    y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                                    call ralloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    call ralloc(y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-                                else
-                                    y_potential_coefficient_capacity = 64
-                                    call alloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients 2b")
-                                    call alloc(y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-                                end if
+                                call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                                    y_potential_coefficient_capacity, y_potential_coefficient_count)
                             end if
                             y_potential_coefficients(y_potential_coefficient_count) = contracted_coefficient + &
                                 & contracted_coefficient
@@ -374,19 +319,8 @@ contains
 
                             exchange_coefficient_count = exchange_coefficient_count + 1
                             if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                                if (exchange_coefficient_capacity > 0) then
-                                    exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                                    call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                        "assemble_orbital_potential_coefficients")
-                                    call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                        "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                else
-                                    exchange_coefficient_capacity = 64
-                                    call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                        "assemble_orbital_potential_coefficients")
-                                    call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                        "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                end if
+                                call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                                    exchange_coefficient_capacity, exchange_coefficient_count)
                             end if
                             exchange_coefficients(exchange_coefficient_count) = contracted_coefficient + contracted_coefficient
                             exchange_coefficient_labels(exchange_coefficient_count) = packed_potential_label
@@ -432,19 +366,8 @@ contains
                         if (coefficient_index > y_potential_coefficient_count) then
                             y_potential_coefficient_count = y_potential_coefficient_count + 1
                             if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
-                                if (y_potential_coefficient_capacity > 0) then
-                                    y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                                    call ralloc (y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    call ralloc (y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-                                else
-                                    y_potential_coefficient_capacity = 64
-                                    call alloc (y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    call alloc (y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-                                end if
+                                call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                                    y_potential_coefficient_capacity, y_potential_coefficient_count)
                             end if
                             y_potential_coefficients(y_potential_coefficient_count) = contracted_coefficient + &
                                 & contracted_coefficient
@@ -465,19 +388,8 @@ contains
 
                         exchange_coefficient_count = exchange_coefficient_count + 1
                         if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                            if (exchange_coefficient_capacity > 0) then
-                                exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                                call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                            else
-                                exchange_coefficient_capacity = 64
-                                call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                            end if
+                            call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                                exchange_coefficient_capacity, exchange_coefficient_count)
                         end if
                         exchange_coefficients(exchange_coefficient_count) = contracted_coefficient
                         exchange_coefficient_labels(exchange_coefficient_count) = packed_exchange_label
@@ -504,19 +416,8 @@ contains
 
                         y_potential_coefficient_count = y_potential_coefficient_count + 1
                         if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
-                            if (y_potential_coefficient_capacity > 0) then
-                                y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                                call ralloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                    "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                call ralloc(y_potential_coefficients, y_potential_coefficient_capacity, &
-                                    "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-                            else
-                                y_potential_coefficient_capacity = 64
-                                call alloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                    "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients 4b")
-                                call alloc(y_potential_coefficients, y_potential_coefficient_capacity, "y_potential_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                            end if
+                            call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                                y_potential_coefficient_capacity, y_potential_coefficient_count)
                         end if
                         y_potential_coefficients(y_potential_coefficient_count) = 4.0_real64*contracted_coefficient
                         y_potential_coefficient_labels(y_potential_coefficient_count) = packed_potential_label

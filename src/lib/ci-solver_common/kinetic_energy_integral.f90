@@ -12,7 +12,7 @@ contains
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: orbital_index_radix
-        use array_memory_management, only: alloc, ralloc
+        use radial_integral_cache, only: grow_radial_integral_cache
         use kinetic_energy_integral_table, only: first_kinetic_integral_lookup, kinetic_integral_indices, &
             kinetic_integral_capacity, kinetic_integral_count, kinetic_integral_values
         use one_electron_radial_integral, only: integrate_one_electron_radial
@@ -23,6 +23,7 @@ contains
         real(real64), intent(out) :: radial_integral_value
 
         ! Local declarations
+        integer :: storage_status
         logical ::  found
         integer :: shifted_entry_index, packed_integral_index, table_position, search_upper_index, search_lower_index, &
             search_midpoint_index, &
@@ -75,9 +76,8 @@ contains
                 ! Grow the table by half its current capacity when another pair will not fit.
                 if (kinetic_integral_count > kinetic_integral_capacity) then
                     new_integral_capacity = kinetic_integral_capacity+kinetic_integral_capacity/2
-                    call ralloc (kinetic_integral_indices,new_integral_capacity,"kinetic_integral_indices", &
-                        "kinetic_energy_integral")
-                    call ralloc (kinetic_integral_values,new_integral_capacity,"kinetic_integral_values", "kinetic_energy_integral")
+                    call grow_radial_integral_cache(kinetic_integral_indices, kinetic_integral_values, &
+                        kinetic_integral_count-1, new_integral_capacity)
                     kinetic_integral_capacity = new_integral_capacity
                 end if
                 do shifted_entry_index = kinetic_integral_count,table_position+2,-1
@@ -90,8 +90,10 @@ contains
         else
             first_kinetic_integral_lookup = .false.
             kinetic_integral_capacity = 2
-            call alloc (kinetic_integral_indices,kinetic_integral_capacity,"kinetic_integral_indices","kinetic_energy_integral" )
-            call alloc (kinetic_integral_values,kinetic_integral_capacity,"kinetic_integral_values","kinetic_energy_integral")
+            allocate(kinetic_integral_indices(kinetic_integral_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "kinetic_energy_integral: cannot allocate kinetic_integral_indices"
+            allocate(kinetic_integral_values(kinetic_integral_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "kinetic_energy_integral: cannot allocate kinetic_integral_values"
             radial_integral_value = integrate_one_electron_radial (first_orbital,second_orbital,1)
             kinetic_integral_count = 1
             kinetic_integral_indices(1) = packed_integral_index

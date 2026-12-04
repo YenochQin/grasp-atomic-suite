@@ -18,13 +18,13 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use calculation_state_files, only: mixing_input_path
-        use array_memory_management, only: alloc
         use atomic_calculation_state, only: electron_count
         use eigenstate_expansions, only: hamiltonian_energy_shift, shifted_eigenvalues, csf_mixing_coefficients
         use orbital_csf_basis, only: csf_count, orbital_count
         use selected_level_indices, only: active_level_indices, active_level_count
         use level_symmetry_metadata, only: level_parity_signs, level_two_j_plus_one
         implicit none (type, external)
+        integer :: storage_status
 
         ! Arguments and local declarations
         integer, intent(in)           :: mixing_file_kind
@@ -57,9 +57,12 @@ contains
 
         allocate(shifted_eigenvalues(total_level_count))
         allocate(csf_mixing_coefficients(total_csf_count*total_level_count))
-        call alloc (active_level_indices, total_level_count, "active_level_indices", "read_mixing_blocks")
-        call alloc (level_two_j_plus_one, total_level_count, "level_two_j_plus_one", "read_mixing_blocks")
-        call alloc (level_parity_signs, total_level_count, "level_parity_signs", "read_mixing_blocks")
+        allocate(active_level_indices(total_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_mixing_blocks: cannot allocate active_level_indices"
+        allocate(level_two_j_plus_one(total_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_mixing_blocks: cannot allocate level_two_j_plus_one"
+        allocate(level_parity_signs(total_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_mixing_blocks: cannot allocate level_parity_signs"
 
         ! Initialize mixing coefficients to zero; others are fine
         csf_mixing_coefficients(:total_level_count*total_csf_count) = 0.0_real64

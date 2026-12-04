@@ -1,7 +1,6 @@
 ! Install the indexed MCP metadata shared by the MPI MCDHF solvers.
 module mpi_mcp_calculation_input
     use mpi_indexed_mcp, only: indexed_mcp, open_indexed_mcp_reader
-    use array_memory_management, only: alloc
     use atomic_calculation_state, only: electron_count
     use first_order_csf_cutoffs, only: first_order_csf_cutoff
     use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
@@ -9,6 +8,7 @@ module mpi_mcp_calculation_input
     use orbital_csf_basis, only: csf_count, orbital_count
     use rmcdhf_mcp_options, only: mcp_diagonal_only, mcp_first_order_perturbation
     implicit none (type, external)
+    integer :: storage_status
     private
     public :: indexed_input, open_calculation_mcp
 
@@ -32,7 +32,8 @@ contains
         mcp_diagonal_only = btest(indexed_input%interaction_flags,0)
         mcp_first_order_perturbation = btest(indexed_input%interaction_flags,1)
         first_order_csf_cutoff = int(indexed_input%cutoffs(1))
-        call alloc(csf_counts_by_block,0,symmetry_block_count,"csf_counts_by_block","open_calculation_mcp")
+        allocate(csf_counts_by_block(0:symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "open_calculation_mcp: cannot allocate csf_counts_by_block"
         csf_counts_by_block(0) = 0
         csf_counts_by_block(1:symmetry_block_count) = int(indexed_input%block_sizes)
         block_labels = ""

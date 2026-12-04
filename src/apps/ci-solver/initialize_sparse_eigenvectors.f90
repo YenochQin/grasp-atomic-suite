@@ -11,7 +11,6 @@ contains
         initial_vector_count, trial_basis, restart_matrix_unit, hamiltonian_energy_shift)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
-        use array_memory_management, only: alloc, dalloc
 
         ! Procedure interfaces
         use blas_lapack_interfaces, only: dcopy, dspevx
@@ -27,6 +26,7 @@ contains
         real(real64), intent(inout):: trial_basis(*)
 
         ! Local declarations
+        integer :: storage_status
         real(real64), pointer :: packed_submatrix(:), trial_eigenvalues(:), submatrix_eigenvectors(:), real_workspace(:), &
             & stored_row_values(:)
         integer, pointer :: integer_workspace(:), failed_eigenvector_indices(:), stored_partner_indices(:)
@@ -39,12 +39,14 @@ contains
         ! Limit the leading submatrix used to initialize the trial vectors.
         initial_submatrix_order = min (initial_submatrix_limit, csf_count)
 
-        call alloc (packed_submatrix, (initial_submatrix_order*(initial_submatrix_order+1))/2, "AP", &
-            & "initialize_sparse_eigenvectors")
+        allocate(packed_submatrix((initial_submatrix_order*(initial_submatrix_order+1))/2), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_sparse_eigenvectors: cannot allocate packed_submatrix"
         call initialize_real_vector ((initial_submatrix_order*(initial_submatrix_order+1))/2, 0.0_real64, packed_submatrix, 1)
 
-        call alloc (stored_row_values, csf_count, "HMX", "initialize_sparse_eigenvectors")
-        call alloc (stored_partner_indices, csf_count, "IROW", "initialize_sparse_eigenvectors")
+        allocate(stored_row_values(csf_count), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_sparse_eigenvectors: cannot allocate stored_row_values"
+        allocate(stored_partner_indices(csf_count), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_sparse_eigenvectors: cannot allocate stored_partner_indices"
         read (restart_matrix_unit) file_csf_count, file_first_order_cutoff, file_mpi_rank, file_mpi_process_count
         if (mpi_rank == 0) print *, "initialize_sparse_eigenvectors ..........."
         if (csf_count /= file_csf_count .or.  mpi_rank /= file_mpi_rank                       &
@@ -66,14 +68,27 @@ contains
             end do
         end do
 
-        call dalloc (stored_row_values,"HMX", "initialize_sparse_eigenvectors")
-        call dalloc (stored_partner_indices, "irow", "initialize_sparse_eigenvectors")
+        if (associated(stored_row_values)) then
+            deallocate(stored_row_values)
+        else
+            write(*,'(a)') "initialize_sparse_eigenvectors: stored_row_values is not allocated"
+        end if
+        if (associated(stored_partner_indices)) then
+            deallocate(stored_partner_indices)
+        else
+            write(*,'(a)') "initialize_sparse_eigenvectors: stored_partner_indices is not allocated"
+        end if
 
-        call alloc (trial_eigenvalues,initial_submatrix_order,"EIGVAL","initialize_sparse_eigenvectors")
-        call alloc (submatrix_eigenvectors,initial_submatrix_order*initial_vector_count,"VEC","initialize_sparse_eigenvectors")
-        call alloc (real_workspace,8*initial_submatrix_order,"real_workspace","initialize_sparse_eigenvectors")
-        call alloc (integer_workspace,5*initial_submatrix_order,"integer_workspace","initialize_sparse_eigenvectors" )
-        call alloc (failed_eigenvector_indices,initial_submatrix_order, "IFAIL","initialize_sparse_eigenvectors" )
+        allocate(trial_eigenvalues(initial_submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_sparse_eigenvectors: cannot allocate trial_eigenvalues"
+        allocate(submatrix_eigenvectors(initial_submatrix_order*initial_vector_count), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_sparse_eigenvectors: cannot allocate submatrix_eigenvectors"
+        allocate(real_workspace(8*initial_submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_sparse_eigenvectors: cannot allocate real_workspace"
+        allocate(integer_workspace(5*initial_submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_sparse_eigenvectors: cannot allocate integer_workspace"
+        allocate(failed_eigenvector_indices(initial_submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "initialize_sparse_eigenvectors: cannot allocate failed_eigenvector_indices"
 
         ! Diagonalize the leading submatrix for the initial trial vectors.
         call dspevx ("Vectors also","In a range","Upper triangular",     &
@@ -91,12 +106,36 @@ contains
         end do
         call dcopy (initial_vector_count, trial_eigenvalues,1,trial_basis(initial_vector_count*csf_count+1),1)
 
-        call dalloc (packed_submatrix, "AP", "initialize_sparse_eigenvectors")
-        call dalloc (trial_eigenvalues,"EIGVAL", "initialize_sparse_eigenvectors")
-        call dalloc (submatrix_eigenvectors, "VEC", "initialize_sparse_eigenvectors")
-        call dalloc (real_workspace, "real_workspace", "initialize_sparse_eigenvectors")
-        call dalloc (integer_workspace, "integer_workspace", "initialize_sparse_eigenvectors")
-        call dalloc (failed_eigenvector_indices, "IFAIL", "initialize_sparse_eigenvectors")
+        if (associated(packed_submatrix)) then
+            deallocate(packed_submatrix)
+        else
+            write(*,'(a)') "initialize_sparse_eigenvectors: packed_submatrix is not allocated"
+        end if
+        if (associated(trial_eigenvalues)) then
+            deallocate(trial_eigenvalues)
+        else
+            write(*,'(a)') "initialize_sparse_eigenvectors: trial_eigenvalues is not allocated"
+        end if
+        if (associated(submatrix_eigenvectors)) then
+            deallocate(submatrix_eigenvectors)
+        else
+            write(*,'(a)') "initialize_sparse_eigenvectors: submatrix_eigenvectors is not allocated"
+        end if
+        if (associated(real_workspace)) then
+            deallocate(real_workspace)
+        else
+            write(*,'(a)') "initialize_sparse_eigenvectors: real_workspace is not allocated"
+        end if
+        if (associated(integer_workspace)) then
+            deallocate(integer_workspace)
+        else
+            write(*,'(a)') "initialize_sparse_eigenvectors: integer_workspace is not allocated"
+        end if
+        if (associated(failed_eigenvector_indices)) then
+            deallocate(failed_eigenvector_indices)
+        else
+            write(*,'(a)') "initialize_sparse_eigenvectors: failed_eigenvector_indices is not allocated"
+        end if
 
         return
     end subroutine initialize_sparse_eigenvectors

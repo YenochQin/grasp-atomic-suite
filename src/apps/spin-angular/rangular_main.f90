@@ -25,9 +25,6 @@ program rangular_main
     ! Module dependencies
     use machine_constants, only: initialize_machine_constants
 
-    ! Procedure interfaces
-    use rangular_summary_file, only: open_summary_file
-
     use open_mcp_outputs_interface, only: open_mcp_outputs
     use rangular_input_summary, only: write_input_summary
 

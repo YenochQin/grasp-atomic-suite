@@ -44,6 +44,7 @@ contains
         angular_coefficient_labels(3,angular_coefficient_count) = ket_orbital_1
         angular_coefficient_labels(4,angular_coefficient_count) = ket_orbital_2
         angular_coefficient_labels(5,angular_coefficient_count) = tensor_rank
+        angular_coefficient_labels(6,angular_coefficient_count) = 0
         angular_coefficients(angular_coefficient_count) = coefficient
         return
         return

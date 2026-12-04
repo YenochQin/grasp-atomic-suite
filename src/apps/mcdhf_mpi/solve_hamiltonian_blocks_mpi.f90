@@ -16,7 +16,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         use calculation_file_units, only: mixing_output_unit
         use, intrinsic :: iso_fortran_env, only: real64, int64
-        use array_memory_management, only: alloc, dalloc
         use scf_damping_factors, only: mixing_damping_factors
         use ci_root_phase, only: orient_ci_root
         use atomic_calculation_state, only: requested_level_indices
@@ -45,6 +44,7 @@ contains
         logical, intent(in) ::  first_davidson_solve
 
         ! Local declarations
+        integer :: storage_status
         integer(int64) :: diagonal_element_index
         integer :: symmetry_block_index, mixing_component_index, &
             block_csf_offset, block_eigenvalue_offset, block_mixing_offset, csf_index, level_index, current_mixing_vector_offset, &
@@ -68,7 +68,8 @@ contains
         ! Save previous estimate of eigenvectors
 
         if (.not.first_hamiltonian_solve) then
-            call alloc (mixing_vector_workspace, mixing_coefficient_storage_size, "CMVL", "solve_hamiltonian_blocks_mpi")
+            allocate(mixing_vector_workspace(mixing_coefficient_storage_size), stat=storage_status)
+            if (storage_status /= 0) error stop "solve_hamiltonian_blocks_mpi: cannot allocate mixing_vector_workspace"
             call dcopy (mixing_coefficient_storage_size, csf_mixing_coefficients, 1, mixing_vector_workspace, 1)
         end if
 
@@ -215,7 +216,11 @@ contains
         end do
         ! Deallocate the temporary storage
         if (.not.first_hamiltonian_solve) then
-            call dalloc (mixing_vector_workspace, "CMVL", "solve_hamiltonian_blocks_mpi")
+            if (associated(mixing_vector_workspace)) then
+                deallocate(mixing_vector_workspace)
+            else
+                write(*,'(a)') "solve_hamiltonian_blocks_mpi: mixing_vector_workspace is not allocated"
+            end if
         else
             first_hamiltonian_solve = .false.
         end if

@@ -16,7 +16,6 @@ load_csf_basis_data.f90
 open_mixing_output.f90
 connect_ci_restart_file.f90
 open_summary_file.f90
-electron_screening_factor.f90
 write_input_summary.f90
 assemble_hamiltonian_block.f90
 assemble_ci_matrix.f90

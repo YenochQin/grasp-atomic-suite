@@ -1141,7 +1141,7 @@ Plan 0009 的 [core 批次](../plans/plan-0009-fortran-variable-naming.md#core-�
 | `lodstate` | `def_c::iccmin` | `iccmin` | `selected_level_indices` |
 | `lodstate` | `hblock_c::ncmaxblk` | `ncmaxblk` | `highest_selected_level_by_block` |
 
-## [subshell_parent_table.f90](../../src/lib/core/subshell_parent_table.f90)
+## subshell_parent_table.f90（已从应用库移除）
 
 ### `subshell_parent_table → ltab`
 
@@ -1235,7 +1235,7 @@ Plan 0009 的 [core 批次](../plans/plan-0009-fortran-variable-naming.md#core-�
 | --- | --- | --- | --- |
 | `orthsc` | `def_c::accy` | `accy` | `working_tolerance` |
 
-## [csf_byte_packing.f90](../../src/lib/core/csf_byte_packing.f90)
+## csf_byte_packing.f90（已从应用库移除）
 
 ### `csf_byte_packing → pack_csf_subshell_byte`
 
@@ -1417,7 +1417,7 @@ Plan 0009 的 [core 批次](../plans/plan-0009-fortran-variable-naming.md#core-�
 | `found` | `file_exists` | 变量 |
 | `str` | `file_header` | 变量 |
 
-## [angular_recoupling_tables.f90](../../src/lib/core/angular_recoupling_tables.f90)
+## angular_recoupling_tables.f90（已从应用库移除）
 
 ### `angular_recoupling_tables → setj`
 
@@ -1565,7 +1565,7 @@ Plan 0009 的 [core 批次](../plans/plan-0009-fortran-variable-naming.md#core-�
 | `ios` | `read_status` | 变量 |
 | `g92rwf` | `file_signature` | 变量 |
 
-## [coulomb_tensor_rank_range.f90](../../src/lib/core/coulomb_tensor_rank_range.f90)
+## coulomb_tensor_rank_range.f90（已从应用库移除）
 
 ### `coulomb_tensor_rank_range → skrc`
 

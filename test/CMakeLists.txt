@@ -270,18 +270,6 @@ add_subdirectory(standard_grasp)
 add_subdirectory(rwfnestimate)
 add_subdirectory(f2018)
 
-# Analytical EAL weights exercise the former absent-JCUPA dependency.
-foreach(variant mcdhf mcdhf_mpi)
-    if(TARGET ${variant})
-        get_target_property(app ${variant} SOURCE_DIR)
-        cmake_path(GET app FILENAME app_directory)
-        set(target test.descriptor_weights_${app_directory})
-        add_executable(${target} descriptor_weights.f90)
-        setup_fortran_modules(${target})
-        target_link_libraries_Fortran(${target} PRIVATE rmcdhf_common core grasp_shared)
-        add_test(NAME descriptor_weights_${app_directory} COMMAND ${target})
-    endif()
-endforeach()
 if(TARGET csf_descriptor_verify AND Python3_Interpreter_FOUND)
     add_test(NAME native_descriptor_integration COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/test_native_descriptors.py --bin $<TARGET_FILE_DIR:spin-angular>)
@@ -424,12 +412,10 @@ if(TARGET mpi_module)
             $<TARGET_FILE:test.descriptor_collectives> valid)
         set_tests_properties(descriptor_collectives_mpi_${ranks} PROPERTIES TIMEOUT 30 PROCESSORS ${ranks})
     endforeach()
-    foreach(scenario error shape)
-        add_test(NAME descriptor_collectives_mpi_${scenario}
-            COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 2
-            $<TARGET_FILE:test.descriptor_collectives> ${scenario})
-        set_tests_properties(descriptor_collectives_mpi_${scenario} PROPERTIES TIMEOUT 30 PROCESSORS 2 WILL_FAIL TRUE)
-    endforeach()
+    add_test(NAME descriptor_collectives_mpi_error
+        COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 2
+        $<TARGET_FILE:test.descriptor_collectives> error)
+    set_tests_properties(descriptor_collectives_mpi_error PROPERTIES TIMEOUT 30 PROCESSORS 2 WILL_FAIL TRUE)
 endif()
 
 foreach(variant transition transition_phase transition_mpi)

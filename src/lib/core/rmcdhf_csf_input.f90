@@ -17,28 +17,8 @@ module rmcdhf_csf_input
 
     ! Module interface
     private
-    public :: load_rmcdhf_descriptors, descriptor_path, rmcdhf_csf_symmetry
+    public :: load_rmcdhf_descriptors, descriptor_path
 contains
-    ! Resolve a global CSF index through cumulative block lengths.
-    integer function rmcdhf_csf_symmetry(csf_index) result(packed_symmetry)
-        ! Arguments
-        integer, intent(in) :: csf_index
-
-        ! Local declarations
-        integer :: block_index
-        integer(int64) :: cumulative_csf_count
-        if (csf_index < 1) error stop "Invalid CSF index"
-        cumulative_csf_count=0_int64
-        do block_index=1,symmetry_block_count
-            cumulative_csf_count=cumulative_csf_count+int(csf_counts_by_block(block_index),int64)
-            if (int(csf_index,int64) <= cumulative_csf_count) then
-                packed_symmetry=packed_block_symmetries(block_index)
-                if (packed_symmetry == 0) error stop "Missing CSF block symmetry"
-                return
-            end if
-        end do
-        error stop "CSF index exceeds basis"
-    end function rmcdhf_csf_symmetry
 
     subroutine load_rmcdhf_descriptors(state_name, core_subshell_count, block_labels, status, expected_basis_id, occupations)
         ! Arguments

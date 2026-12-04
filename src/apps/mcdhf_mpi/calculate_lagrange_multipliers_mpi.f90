@@ -14,7 +14,6 @@ contains
         use rmcdhf_mcp_io, only: mcp_now, profile_stage, log_bits, log_radial_grid, verification_enabled
         use iso_fortran_env, only: int64
         use grasp_parameters,    only: orbital_index_radix, max_radial_points
-        use array_memory_management, only: alloc
         use scf_orbital_order, only: orbital_update_order
         use closed_core_subshells, only: closed_core_subshell_count
         use atomic_calculation_state, only: working_tolerance, max_radial_points, speed_of_light_au
@@ -48,6 +47,7 @@ contains
         real(real64), parameter :: relative_occupation_difference_threshold = 1.0e-1_real64
 
         ! Local declarations
+        integer :: storage_status
         integer :: earlier_update_orbital_index
         integer :: pair_setup_pass, earlier_update_position, multiplier_index, later_orbital_kappa, &
             & later_update_position, later_update_orbital_index, packed_orbital_pair_label, &
@@ -103,10 +103,12 @@ contains
                 end do
 
                 if (pair_setup_pass==1 .and. lagrange_multiplier_count>0) then
-                    call alloc (lagrange_multiplier_values, lagrange_multiplier_count, "lagrange_multiplier_values", &
-                        "calculate_lagrange_multipliers_mpi")
-                    call alloc (lagrange_orbital_pair_labels, lagrange_multiplier_count, "lagrange_orbital_pair_labels", &
-                        "calculate_lagrange_multipliers_mpi")
+                    allocate(lagrange_multiplier_values(lagrange_multiplier_count), stat=storage_status)
+                    if (storage_status /= 0) &
+                        error stop "calculate_lagrange_multipliers_mpi: cannot allocate lagrange_multiplier_values"
+                    allocate(lagrange_orbital_pair_labels(lagrange_multiplier_count), stat=storage_status)
+                    if (storage_status /= 0) &
+                        error stop "calculate_lagrange_multipliers_mpi: cannot allocate lagrange_orbital_pair_labels"
                 else
                     exit
                 end if

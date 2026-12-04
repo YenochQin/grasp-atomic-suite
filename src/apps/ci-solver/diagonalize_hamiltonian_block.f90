@@ -15,7 +15,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         use calculation_file_units, only: summary_output_unit
         use, intrinsic :: iso_fortran_env, only: real64, int64
-        use array_memory_management, only: alloc, dalloc
         use eigenstate_expansions, only: hamiltonian_energy_shift, shifted_eigenvalues, csf_mixing_coefficients
         use rci_matrix_file_position, only: nposition
         use sparse_hamiltonian_storage, only: stored_matrix_element_count, hamiltonian_values, stored_segment_end_offsets, &
@@ -63,6 +62,7 @@ contains
         integer, intent(in) :: dense_initial_csf_limit, in_memory_matrix_element_limit
 
         ! Local declarations
+        integer :: storage_status
         integer(int64) :: matrix_offset, local_packed_element_count
         integer(int64) :: estimated_sparse_storage_words
         integer :: mpi_rank, mpi_process_count, local_row_count, matrix_row_index, packed_element_count, file_csf_count, &
@@ -126,7 +126,8 @@ contains
                 call initialize_real_vector (packed_element_count, 0.0_real64, hamiltonian_values, 1)
 
 
-                call alloc (real_workspace, csf_count,"real_workspace", "diagonalize_hamiltonian_block" )
+                allocate(real_workspace(csf_count), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate real_workspace"
                 allocate(matrix_partner_indices(csf_count))
                 read (restart_matrix_unit) file_csf_count, file_first_order_cutoff, file_mpi_rank, file_mpi_process_count
                 if (csf_count/=file_csf_count .or. mpi_rank/=file_mpi_rank .or. file_mpi_process_count/=mpi_process_count) stop &
@@ -148,7 +149,11 @@ contains
 
                 end do
 
-                call dalloc (real_workspace, "real_workspace", "diagonalize_hamiltonian_block")
+                if (associated(real_workspace)) then
+                    deallocate(real_workspace)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block: real_workspace is not allocated"
+                end if
                 deallocate(matrix_partner_indices)
 
                 ! Solve for the interval from the lowest to the highest requested eigenpair.
@@ -158,19 +163,36 @@ contains
                     first_requested_root_index = min(first_requested_root_index,active_level_indices(selected_level_index))
                 end do
                 computed_root_count = highest_active_level_index - first_requested_root_index + 1
-                call alloc (dense_eigenvalues, computed_root_count, "W", "diagonalize_hamiltonian_block")
-                call alloc (dense_eigenvectors, csf_count*computed_root_count,"Z", "diagonalize_hamiltonian_block" )
-                call alloc (real_workspace, csf_count*8,"real_workspace", "diagonalize_hamiltonian_block" )
-                call alloc (integer_workspace, csf_count*5,"integer_workspace", "diagonalize_hamiltonian_block" )
-                call alloc (failed_eigenvector_indices, csf_count, "IFAIL", "diagonalize_hamiltonian_block")
+                allocate(dense_eigenvalues(computed_root_count), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate dense_eigenvalues"
+                allocate(dense_eigenvectors(csf_count*computed_root_count), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate dense_eigenvectors"
+                allocate(real_workspace(csf_count*8), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate real_workspace"
+                allocate(integer_workspace(csf_count*5), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate integer_workspace"
+                allocate(failed_eigenvector_indices(csf_count), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate failed_eigenvector_indices"
                 call dspevx ("V", "I", "U", csf_count, hamiltonian_values, unused_real_value, unused_real_value, &
                     & first_requested_root_index, highest_active_level_index&
                     , absolute_eigenvalue_tolerance, lapack_eigenvalue_count, dense_eigenvalues, dense_eigenvectors, &
                         & csf_count, real_workspace, integer_workspace, failed_eigenvector_indices, lapack_status)
                 if (lapack_status /= 0) stop "diagonalize_hamiltonian_block: Failure in DSPEVX [LAPACK]"
-                call dalloc (real_workspace, "real_workspace", "diagonalize_hamiltonian_block")
-                call dalloc (integer_workspace, "integer_workspace", "diagonalize_hamiltonian_block")
-                call dalloc (failed_eigenvector_indices, "IFAIL", "diagonalize_hamiltonian_block")
+                if (associated(real_workspace)) then
+                    deallocate(real_workspace)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block: real_workspace is not allocated"
+                end if
+                if (associated(integer_workspace)) then
+                    deallocate(integer_workspace)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block: integer_workspace is not allocated"
+                end if
+                if (associated(failed_eigenvector_indices)) then
+                    deallocate(failed_eigenvector_indices)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block: failed_eigenvector_indices is not allocated"
+                end if
                 deallocate(hamiltonian_values)
 
                 ! Keep only the requested eigenpairs.
@@ -186,8 +208,16 @@ contains
                     call dcopy (csf_count, dense_eigenvectors(source_position + 1:source_position+(csf_count)), 1, &
                         & csf_mixing_coefficients(selected_position+1:selected_position+(csf_count)), 1)
                 end do
-                call dalloc (dense_eigenvalues, "W", "diagonalize_hamiltonian_block")
-                call dalloc (dense_eigenvectors, "Z", "diagonalize_hamiltonian_block")
+                if (associated(dense_eigenvalues)) then
+                    deallocate(dense_eigenvalues)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block: dense_eigenvalues is not allocated"
+                end if
+                if (associated(dense_eigenvectors)) then
+                    deallocate(dense_eigenvectors)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block: dense_eigenvectors is not allocated"
+                end if
 
             else
 
@@ -199,7 +229,8 @@ contains
                 estimated_sparse_storage_words = stored_matrix_element_count + (stored_matrix_element_count + 1)/2 + &
                     & int(csf_count,int64) + 1
 
-                call alloc (matrix_diagonal, csf_count, "matrix_diagonal", "diagonalize_hamiltonian_block")
+                allocate(matrix_diagonal(csf_count), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate matrix_diagonal"
 
                 if (estimated_sparse_storage_words > in_memory_matrix_element_limit) then
                     write (summary_output_unit, *) " matrix stored on disc;"
@@ -267,7 +298,8 @@ contains
 
                         allocate(hamiltonian_values(local_packed_element_count))
                         hamiltonian_values = 0.0_real64
-                        call alloc (real_workspace, csf_count, "real_workspace", "diagonalize_hamiltonian_block")
+                        allocate(real_workspace(csf_count), stat=storage_status)
+                        if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate real_workspace"
                         allocate(matrix_partner_indices(csf_count))
 
                         read (restart_matrix_unit) file_csf_count, file_first_order_cutoff, file_mpi_rank, file_mpi_process_count
@@ -288,7 +320,11 @@ contains
                             end do
                             matrix_offset = matrix_offset + matrix_row_index
                         end do
-                        call dalloc (real_workspace, "real_workspace", "diagonalize_hamiltonian_block")
+                        if (associated(real_workspace)) then
+                            deallocate(real_workspace)
+                        else
+                            write(*,'(a)') "diagonalize_hamiltonian_block: real_workspace is not allocated"
+                        end if
                         deallocate(matrix_partner_indices)
 
                     end if
@@ -297,15 +333,18 @@ contains
                 subspace_limit = min(csf_count,2*highest_active_level_index + 60)
                 real_workspace_size = 2*csf_count*subspace_limit + subspace_limit*subspace_limit*2 + 11*subspace_limit + &
                     highest_active_level_index
-                call alloc (real_workspace, real_workspace_size, "real_workspace", "diagonalize_hamiltonian_block")
+                allocate(real_workspace(real_workspace_size), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate real_workspace"
                 integer_workspace_size = 6*subspace_limit + highest_active_level_index
-                call alloc (integer_workspace, integer_workspace_size, "integer_workspace", "diagonalize_hamiltonian_block")
+                allocate(integer_workspace(integer_workspace_size), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate integer_workspace"
                 eigenvalue_tolerance = 1.0e-17_real64
                 coefficient_tolerance = 1.0e-9_real64
                 residual_tolerance = 1.0e-9_real64
 
                 iteration_limit = max(highest_active_level_index*200,csf_count/10)
-                call alloc (selected_pair_indices, subspace_limit,"selected_pair_indices", "diagonalize_hamiltonian_block" )
+                allocate(selected_pair_indices(subspace_limit), stat=storage_status)
+                if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate selected_pair_indices"
 
                 allocate(shifted_eigenvalues(highest_active_level_index))
                 allocate(csf_mixing_coefficients(int(csf_count,int64)*highest_active_level_index))
@@ -375,9 +414,21 @@ contains
                         & matrix_vector_product_count, davidson_status)
                     deallocate(hamiltonian_values)
                 end select
-                call dalloc (matrix_diagonal, "matrix_diagonal", "diagonalize_hamiltonian_block")
-                call dalloc (integer_workspace, "integer_workspace", "diagonalize_hamiltonian_block")
-                call dalloc (selected_pair_indices, "selected_pair_indices", "diagonalize_hamiltonian_block")
+                if (associated(matrix_diagonal)) then
+                    deallocate(matrix_diagonal)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block: matrix_diagonal is not allocated"
+                end if
+                if (associated(integer_workspace)) then
+                    deallocate(integer_workspace)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block: integer_workspace is not allocated"
+                end if
+                if (associated(selected_pair_indices)) then
+                    deallocate(selected_pair_indices)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block: selected_pair_indices is not allocated"
+                end if
 
                 write (summary_output_unit, *) " ", iteration_count, " iterations;"
                 write (summary_output_unit, *) " ", matrix_vector_product_count, " matrix-vector multiplies."
@@ -394,13 +445,18 @@ contains
                     & 1, shifted_eigenvalues, 1)
                 call dcopy (csf_count*computed_root_count, real_workspace(1:csf_count*computed_root_count), 1, &
                     & csf_mixing_coefficients, 1)
-                call dalloc (real_workspace, "real_workspace", "diagonalize_hamiltonian_block")
+                if (associated(real_workspace)) then
+                    deallocate(real_workspace)
+                else
+                    write(*,'(a)') "diagonalize_hamiltonian_block: real_workspace is not allocated"
+                end if
 
                 ! Rearrange and reallocate storage for the eigenpairs
                 ! as necessary
 
                 if (active_level_count < highest_active_level_index) then
-                    call alloc (integer_workspace, highest_active_level_index, "integer_workspace", "diagonalize_hamiltonian_block")
+                    allocate(integer_workspace(highest_active_level_index), stat=storage_status)
+                    if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate integer_workspace"
                     do selected_level_index = 1, highest_active_level_index
                         integer_workspace(selected_level_index) = selected_level_index
                     end do
@@ -417,7 +473,11 @@ contains
                         call dswap (csf_count, csf_mixing_coefficients(selected_position+1:selected_position+(csf_count)), 1, &
                             & csf_mixing_coefficients(source_position+1:source_position+(csf_count)), 1)
                     end do
-                    call dalloc (integer_workspace, "integer_workspace", "diagonalize_hamiltonian_block")
+                    if (associated(integer_workspace)) then
+                        deallocate(integer_workspace)
+                    else
+                        write(*,'(a)') "diagonalize_hamiltonian_block: integer_workspace is not allocated"
+                    end if
                     shifted_eigenvalues = shifted_eigenvalues(:active_level_count)
                     csf_mixing_coefficients = csf_mixing_coefficients(:int(csf_count,int64)*active_level_count)
 

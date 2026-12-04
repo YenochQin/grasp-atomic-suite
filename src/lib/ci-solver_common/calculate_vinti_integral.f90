@@ -12,7 +12,7 @@ contains
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: orbital_index_radix
-        use array_memory_management, only: alloc, ralloc
+        use radial_integral_cache, only: grow_radial_integral_cache
         use vinti_integral_table, only: first_vinti_lookup, vinti_integral_indices, vinti_integral_capacity, &
             vinti_integral_count, vinti_integral_values
 
@@ -27,6 +27,7 @@ contains
         ! Local constants
 
         ! Local declarations
+        integer :: storage_status
         logical :: found
         integer :: packed_integral_index, table_position, search_upper_index, search_lower_index, search_midpoint_index, &
             & new_integral_capacity, shifted_entry_index
@@ -72,8 +73,8 @@ contains
                 ! Grow the table by half its current capacity when another pair will not fit.
                 if (vinti_integral_count > vinti_integral_capacity) then
                     new_integral_capacity = vinti_integral_capacity+vinti_integral_capacity/2
-                    call ralloc (vinti_integral_indices,new_integral_capacity, "vinti_integral_indices", "calculate_vinti_integral")
-                    call ralloc (vinti_integral_values,new_integral_capacity, "vinti_integral_values", "calculate_vinti_integral")
+                    call grow_radial_integral_cache(vinti_integral_indices, vinti_integral_values, &
+                        vinti_integral_count-1, new_integral_capacity)
                     vinti_integral_capacity = new_integral_capacity
                 end if
                 do shifted_entry_index = vinti_integral_count,table_position+2,-1
@@ -86,8 +87,10 @@ contains
         else
             first_vinti_lookup = .false.
             vinti_integral_capacity = 2
-            call alloc (vinti_integral_indices,vinti_integral_capacity, "vinti_integral_indices", "calculate_vinti_integral")
-            call alloc (vinti_integral_values,vinti_integral_capacity, "vinti_integral_values", "calculate_vinti_integral")
+            allocate(vinti_integral_indices(vinti_integral_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "calculate_vinti_integral: cannot allocate vinti_integral_indices"
+            allocate(vinti_integral_values(vinti_integral_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "calculate_vinti_integral: cannot allocate vinti_integral_values"
             radial_integral_value = vinti_radial_integral (first_orbital,second_orbital)
             vinti_integral_count = 1
             vinti_integral_indices(1) = packed_integral_index

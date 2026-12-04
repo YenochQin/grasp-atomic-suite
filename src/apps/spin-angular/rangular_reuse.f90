@@ -216,7 +216,7 @@ contains
                     scalar_coefficient = cache_entries(cache_entry_index)%scalar_coefficient
                     angular_coefficient_count = cache_entries(cache_entry_index)%term_count
                     do while (angular_buffer_capacity < angular_coefficient_count)
-                        call manage_angular_coefficient_buffer(2)
+                        call manage_angular_coefficient_buffer(2, retained_terms=0)
                     end do
                     first_cached_term_index = cache_entries(cache_entry_index)%first_term_index
                     do coefficient_term_index = 1, angular_coefficient_count
@@ -227,6 +227,7 @@ contains
                         end do
                         angular_coefficient_labels(5,coefficient_term_index) = cached_term_labels(5, &
                             & first_cached_term_index+coefficient_term_index-1)
+                        angular_coefficient_labels(6,coefficient_term_index) = 0
                         angular_coefficients(coefficient_term_index) = &
                             & cached_term_coefficients(first_cached_term_index+coefficient_term_index-1)
                     end do

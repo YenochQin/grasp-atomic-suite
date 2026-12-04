@@ -7,66 +7,136 @@ module resize_transition_matrix_arrays_interface
 contains
 
     ! Resize the packed integral labels, coefficient offsets and the parallel matrix work arrays.
-    ! resize_mode 1 allocates, 2 doubles capacity while preserving values, and 3 deallocates.
+    ! Growth preserves the loaded labels and offsets, including space for the final offset sentinel.
     subroutine resize_transition_matrix_arrays(cached_first_orbital_indices, cached_second_orbital_indices, &
         cached_forward_babushkin_elements, cached_reverse_babushkin_elements, &
         cached_forward_coulomb_elements, cached_reverse_coulomb_elements, &
-        cached_forward_magnetic_elements, cached_reverse_magnetic_elements, lab, nptr, matrix_element_capacity, resize_mode)
+        cached_forward_magnetic_elements, cached_reverse_magnetic_elements, lab, nptr, &
+        matrix_element_capacity, resize_mode, populated)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
-        use array_memory_management, only: alloc, dalloc, ralloc
         use, intrinsic :: iso_fortran_env, only: real64
         implicit none (type, external)
 
         ! Arguments
         integer  :: matrix_element_capacity
         integer , intent(in) :: resize_mode
-        integer, pointer :: cached_first_orbital_indices(:), cached_second_orbital_indices(:), lab(:), nptr(:)
-        real(real64), pointer :: cached_forward_babushkin_elements(:), cached_reverse_babushkin_elements(:), &
+        integer, allocatable :: cached_first_orbital_indices(:), cached_second_orbital_indices(:), lab(:), nptr(:)
+        real(real64), allocatable :: cached_forward_babushkin_elements(:), cached_reverse_babushkin_elements(:), &
             cached_forward_coulomb_elements(:), cached_reverse_coulomb_elements(:), &
             cached_forward_magnetic_elements(:), cached_reverse_magnetic_elements(:)
 
+        integer, optional, intent(in) :: populated
+
         ! Local declarations
+        integer :: storage_status
         integer :: new_capacity
+        integer :: used
+        integer, allocatable :: resized_lab(:)
+        integer, allocatable :: resized_nptr(:)
 
         select case (resize_mode)
         case (1)
             matrix_element_capacity = 1
-            call alloc (cached_first_orbital_indices, matrix_element_capacity, "JJA", "resize_transition_matrix_arrays")
-            call alloc (cached_second_orbital_indices, matrix_element_capacity, "JJB", "resize_transition_matrix_arrays" )
-            call alloc (cached_forward_babushkin_elements, matrix_element_capacity, &
-                "HB1", "resize_transition_matrix_arrays")
-            call alloc (cached_reverse_babushkin_elements, matrix_element_capacity, "HB2", "resize_transition_matrix_arrays")
-            call alloc (cached_forward_coulomb_elements, matrix_element_capacity, "HC1", "resize_transition_matrix_arrays")
-            call alloc (cached_reverse_coulomb_elements, matrix_element_capacity, "HC2", "resize_transition_matrix_arrays")
-            call alloc (cached_forward_magnetic_elements, matrix_element_capacity, "HM1", "resize_transition_matrix_arrays")
-            call alloc (cached_reverse_magnetic_elements, matrix_element_capacity, "HM2", "resize_transition_matrix_arrays")
-            call alloc (lab, matrix_element_capacity, "LAB", "resize_transition_matrix_arrays" )
-            call alloc (nptr, matrix_element_capacity, "NPTR", "resize_transition_matrix_arrays" )
+            allocate(cached_first_orbital_indices(matrix_element_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_matrix_arrays: cannot allocate cached_first_orbital_indices"
+            allocate(cached_second_orbital_indices(matrix_element_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_matrix_arrays: cannot allocate cached_second_orbital_indices"
+            allocate(cached_forward_babushkin_elements(matrix_element_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_matrix_arrays: cannot allocate cached_forward_babushkin_elements"
+            allocate(cached_reverse_babushkin_elements(matrix_element_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_matrix_arrays: cannot allocate cached_reverse_babushkin_elements"
+            allocate(cached_forward_coulomb_elements(matrix_element_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_matrix_arrays: cannot allocate cached_forward_coulomb_elements"
+            allocate(cached_reverse_coulomb_elements(matrix_element_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_matrix_arrays: cannot allocate cached_reverse_coulomb_elements"
+            allocate(cached_forward_magnetic_elements(matrix_element_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_matrix_arrays: cannot allocate cached_forward_magnetic_elements"
+            allocate(cached_reverse_magnetic_elements(matrix_element_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_matrix_arrays: cannot allocate cached_reverse_magnetic_elements"
+            allocate(lab(matrix_element_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_matrix_arrays: cannot allocate lab"
+            allocate(nptr(matrix_element_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_matrix_arrays: cannot allocate nptr"
         case (2)
             new_capacity = 2*matrix_element_capacity
-            call ralloc (cached_first_orbital_indices, new_capacity, "JJA", "resize_transition_matrix_arrays")
-            call ralloc (cached_second_orbital_indices, new_capacity, "JJB", "resize_transition_matrix_arrays" )
-            call ralloc (cached_forward_babushkin_elements, new_capacity, "HB1", "resize_transition_matrix_arrays")
-            call ralloc (cached_reverse_babushkin_elements, new_capacity, "HB2", "resize_transition_matrix_arrays")
-            call ralloc (cached_forward_coulomb_elements, new_capacity, "HC1", "resize_transition_matrix_arrays")
-            call ralloc (cached_reverse_coulomb_elements, new_capacity, "HC2", "resize_transition_matrix_arrays")
-            call ralloc (cached_forward_magnetic_elements, new_capacity, "HM1", "resize_transition_matrix_arrays")
-            call ralloc (cached_reverse_magnetic_elements, new_capacity, "HM2", "resize_transition_matrix_arrays")
-            call ralloc (lab, new_capacity, "LAB", "resize_transition_matrix_arrays" )
-            call ralloc (nptr, new_capacity, "NPTR", "resize_transition_matrix_arrays" )
+            used = matrix_element_capacity
+            if (present(populated)) used = populated
+            allocate(resized_lab(new_capacity))
+            resized_lab(:used) = lab(:used)
+            call move_alloc(resized_lab, lab)
+            allocate(resized_nptr(new_capacity))
+            resized_nptr(:used) = nptr(:used)
+            call move_alloc(resized_nptr, nptr)
+            ! These work arrays are filled after storage for the incoming block is ready.
+            deallocate(cached_first_orbital_indices)
+            allocate(cached_first_orbital_indices(new_capacity))
+            deallocate(cached_second_orbital_indices)
+            allocate(cached_second_orbital_indices(new_capacity))
+            deallocate(cached_forward_babushkin_elements)
+            allocate(cached_forward_babushkin_elements(new_capacity))
+            deallocate(cached_reverse_babushkin_elements)
+            allocate(cached_reverse_babushkin_elements(new_capacity))
+            deallocate(cached_forward_coulomb_elements)
+            allocate(cached_forward_coulomb_elements(new_capacity))
+            deallocate(cached_reverse_coulomb_elements)
+            allocate(cached_reverse_coulomb_elements(new_capacity))
+            deallocate(cached_forward_magnetic_elements)
+            allocate(cached_forward_magnetic_elements(new_capacity))
+            deallocate(cached_reverse_magnetic_elements)
+            allocate(cached_reverse_magnetic_elements(new_capacity))
             matrix_element_capacity = new_capacity
         case (3)
-            call dalloc (cached_first_orbital_indices, "JJA", "resize_transition_matrix_arrays")
-            call dalloc (cached_second_orbital_indices, "JJB", "resize_transition_matrix_arrays" )
-            call dalloc (cached_forward_babushkin_elements, "HB1", "resize_transition_matrix_arrays")
-            call dalloc (cached_reverse_babushkin_elements, "HB2", "resize_transition_matrix_arrays")
-            call dalloc (cached_forward_coulomb_elements, "HC1", "resize_transition_matrix_arrays")
-            call dalloc (cached_reverse_coulomb_elements, "HC2", "resize_transition_matrix_arrays")
-            call dalloc (cached_forward_magnetic_elements, "HM1", "resize_transition_matrix_arrays")
-            call dalloc (cached_reverse_magnetic_elements, "HM2", "resize_transition_matrix_arrays")
-            call dalloc (lab, "LAB", "resize_transition_matrix_arrays" )
-            call dalloc (nptr, "NPTR", "resize_transition_matrix_arrays" )
+            if (allocated(cached_first_orbital_indices)) then
+                deallocate(cached_first_orbital_indices)
+            else
+                write(*,'(a)') "resize_transition_matrix_arrays: cached_first_orbital_indices is not allocated"
+            end if
+            if (allocated(cached_second_orbital_indices)) then
+                deallocate(cached_second_orbital_indices)
+            else
+                write(*,'(a)') "resize_transition_matrix_arrays: cached_second_orbital_indices is not allocated"
+            end if
+            if (allocated(cached_forward_babushkin_elements)) then
+                deallocate(cached_forward_babushkin_elements)
+            else
+                write(*,'(a)') "resize_transition_matrix_arrays: cached_forward_babushkin_elements is not allocated"
+            end if
+            if (allocated(cached_reverse_babushkin_elements)) then
+                deallocate(cached_reverse_babushkin_elements)
+            else
+                write(*,'(a)') "resize_transition_matrix_arrays: cached_reverse_babushkin_elements is not allocated"
+            end if
+            if (allocated(cached_forward_coulomb_elements)) then
+                deallocate(cached_forward_coulomb_elements)
+            else
+                write(*,'(a)') "resize_transition_matrix_arrays: cached_forward_coulomb_elements is not allocated"
+            end if
+            if (allocated(cached_reverse_coulomb_elements)) then
+                deallocate(cached_reverse_coulomb_elements)
+            else
+                write(*,'(a)') "resize_transition_matrix_arrays: cached_reverse_coulomb_elements is not allocated"
+            end if
+            if (allocated(cached_forward_magnetic_elements)) then
+                deallocate(cached_forward_magnetic_elements)
+            else
+                write(*,'(a)') "resize_transition_matrix_arrays: cached_forward_magnetic_elements is not allocated"
+            end if
+            if (allocated(cached_reverse_magnetic_elements)) then
+                deallocate(cached_reverse_magnetic_elements)
+            else
+                write(*,'(a)') "resize_transition_matrix_arrays: cached_reverse_magnetic_elements is not allocated"
+            end if
+            if (allocated(lab)) then
+                deallocate(lab)
+            else
+                write(*,'(a)') "resize_transition_matrix_arrays: lab is not allocated"
+            end if
+            if (allocated(nptr)) then
+                deallocate(nptr)
+            else
+                write(*,'(a)') "resize_transition_matrix_arrays: nptr is not allocated"
+            end if
         case default
             write (output_unit, *) "resize_transition_matrix_arrays: Invalid resize_mode = ", resize_mode
             stop

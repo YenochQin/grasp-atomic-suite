@@ -87,8 +87,10 @@ add_library(spin_angular STATIC
     one_electron_scalar_between_subshells.f90
     one_electron_scalar_coefficients.f90
     two_electron_angular_coefficients.f90
-    jj_reduced_w_from_cfp.f90
 )
 setup_fortran_modules(spin_angular)
 target_link_libraries_Fortran(spin_angular PRIVATE grasp_shared core breit_angular_support)
 install(TARGETS spin_angular DESTINATION lib/)
+retire_fortran_modules("spin_angular"
+    jj_reduced_w_from_cfp
+)

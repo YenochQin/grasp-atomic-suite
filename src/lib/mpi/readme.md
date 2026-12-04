@@ -113,27 +113,6 @@ $$
 
 `spin-angular_mpi` 和 `ci-solver_mpi` 按对称性块共享三类描述符。`mcdhf_mpi` 在 SCF 中共享全基组的占据数。`gj_mpi`、`hyperfine_mpi`、`isotope_mpi` 和 MPI 电子密度路径共享只读全基组。`transition_mpi` 分别读取初态和末态，rank 0 重排并发布合并后的基组，随后释放两个输入池。`biorthtransform_mpi` 逐侧复用一个池，每侧角系数就绪后释放该池。
 
-## CSF 私有数组分批广播
-
-`broadcast_descriptor_arrays` 先校验各 rank 的数组维度和可选数组。设每列包含 $n_o$ 个轨道槽位，$\ell$ 是可选的 `csf_batch_limit`。占据数每列有 $n_o$ 个元素。若携带子壳层量子数编码，每列有 $3n_o$ 个元素。若携带角编码，每列有 $n_a$ 个元素，对应 `csf_angular_code_count`。用已存在数组中最大的单列宽度 $w$ 限制每次 MPI 广播的元素数，其中 $I_{\max}$ 取 Fortran 默认整数和 C `int` 的上限中较小者。
-
-$$
-w=\max(n_o,w_q,w_a),
-\qquad
-b=\min\!\left(8192,\left\lfloor\frac{I_{\max}}{w}\right\rfloor,\ell\right).
-$$
-
-$w_q$ 和 $w_a$ 分别是可选子壳层量子数编码与角编码的列宽。相应数组缺省时取零。未指定 $\ell$ 时，最小值只取前两项。所有 rank 核对 $b$ 为同一个正整数。设总列数为 $n_{\mathrm{CSF}}$，从第 $a$ 列起，每批末列 $z$ 和调用采用的 MPI 元素数为
-
-$$
-\begin{aligned}
-z&=\min(n_{\mathrm{CSF}},a+b-1),&
-n_{\mathrm{batch}}&=z-a+1,\\
-c_{\mathrm{occ}}&=n_o n_{\mathrm{batch}},&
-c_{\mathrm{quantum}}&=3n_o n_{\mathrm{batch}},&
-c_{\mathrm{angular}}&=n_a n_{\mathrm{batch}}.
-\end{aligned}
-$$
 
 ## 径向波函数的近原点指数、插值与正交化
 

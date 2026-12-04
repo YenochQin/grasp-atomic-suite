@@ -2231,7 +2231,7 @@
 | `ne1a` | `second_exchange_lower_nu` | 局部量 |  |
 | `ne2a` | `second_exchange_upper_nu` | 局部量 |  |
 
-### [suwjj](../../src/lib/spin_angular/jj_reduced_w_from_cfp.f90)
+### suwjj（已从应用库移除）
 
 | 原名 | 迁移后 | 角色 | 备注 |
 | --- | --- | --- | --- |

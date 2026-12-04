@@ -43,7 +43,6 @@
         "f2018_linear_algebra_contracts",
         "f2018_blas_lapack_config",
         "f2018_breit_radial",
-        "f2018_storage_bytes",
         "f2018_array_memory",
         "f2018_sparse_offset_counts",
         "f2018_mixing_output",
@@ -59,8 +58,6 @@
         "f2018_interp_contracts",
         "f2018_rk_count",
         "f2018_ci-solver_breit_cutoff",
-        "f2018_weights_mcdhf",
-        "f2018_weights_mcdhf_mpi",
         "f2018_input_precision",
         "energy_levels_file_output",
         "isotope_line_shift_mixed_mass_shift_units"

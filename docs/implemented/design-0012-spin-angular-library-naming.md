@@ -63,7 +63,7 @@
 | `Rmew5jj.f90` | `rmew5jj_i` | [jj_reduced_w_j_five_halves.f90](../../src/lib/spin_angular/jj_reduced_w_j_five_halves.f90) | `jj_reduced_w_j_five_halves` | j = 5/2 的完全约化 W 表。 |
 | `Rmew7jj.f90` | `rmew7jj_i` | [jj_reduced_w_j_seven_halves.f90](../../src/lib/spin_angular/jj_reduced_w_j_seven_halves.f90) | `jj_reduced_w_j_seven_halves` | j = 7/2 的完全约化 W 表入口及低秩条目。 |
 | `Rmew7bjj.f90` | `rmew7bjj_i` | [jj_reduced_w_j_seven_halves_higher_ranks.f90](../../src/lib/spin_angular/jj_reduced_w_j_seven_halves_higher_ranks.f90) | `jj_reduced_w_j_seven_halves_higher_ranks` | j = 7/2 的高秩完全约化 W 表。 |
-| `suwjj.f90` | `suwjj_i` | [jj_reduced_w_from_cfp.f90](../../src/lib/spin_angular/jj_reduced_w_from_cfp.f90) | `jj_reduced_w_from_cfp` | 对中间项的两个完全约化 CFP 求和构造 W。 |
+| `suwjj.f90` | `suwjj_i` | jj_reduced_w_from_cfp.f90（已从应用库移除） | `jj_reduced_w_from_cfp` | 对中间项的两个完全约化 CFP 求和构造 W。 |
 | `a1jj.f90` | `a1jj_i` | [jj_a_matrix_element_few_electrons.f90](../../src/lib/spin_angular/jj_a_matrix_element_few_electrons.f90) | `jj_a_matrix_element_few_electrons` | 少电子高 j 路径中的单个 A 张量矩阵元。 |
 | `wj1.f90` | `wj1_i` | [jj_w_matrix_element.f90](../../src/lib/spin_angular/jj_w_matrix_element.f90) | `jj_w_matrix_element` | 带准自旋投影的 W 张量矩阵元。 |
 | `w1jjg.f90` | `w1jjg_i` | [jj_w_matrix_element_high_j.f90](../../src/lib/spin_angular/jj_w_matrix_element_high_j.f90) | `jj_w_matrix_element_high_j` | 高 j 的 W 矩阵元，由两个 A 张量求和。 |

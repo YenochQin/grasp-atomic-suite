@@ -13,7 +13,6 @@ contains
         use mixing_file_format, only: mixing_file, open_mixing_input, next_mixing_block, read_mixing_levels, read_mixing_vectors
         use calculation_state_files, only: mixing_input_path
         use, intrinsic :: iso_fortran_env, only: output_unit
-        use array_memory_management, only: alloc
         use atomic_calculation_state, only: electron_count
         use orbital_csf_basis, only: csf_count, orbital_count
         use eigenstate_expansions, only: hamiltonian_energy_shift, shifted_eigenvalues, csf_mixing_coefficients
@@ -31,6 +30,7 @@ contains
         type(mixing_file), intent(inout) :: input_file
 
         ! Local declarations
+        integer :: storage_status
         integer :: stored_block_index, block_two_j_plus_one, block_parity_sign
 
         if (expected_block_index == 1) then
@@ -46,9 +46,12 @@ contains
             & "Cannot biorthogonally transform an empty or unordered block"
         allocate(shifted_eigenvalues(active_level_count))
         allocate(csf_mixing_coefficients(csf_count*active_level_count))
-        call alloc (active_level_indices, active_level_count, "active_level_indices", "read_state_mixing_coefficients")
-        call alloc (level_two_j_plus_one, active_level_count, "level_two_j_plus_one", "read_state_mixing_coefficients")
-        call alloc (level_parity_signs, active_level_count, "level_parity_signs", "read_state_mixing_coefficients")
+        allocate(active_level_indices(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_state_mixing_coefficients: cannot allocate active_level_indices"
+        allocate(level_two_j_plus_one(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_state_mixing_coefficients: cannot allocate level_two_j_plus_one"
+        allocate(level_parity_signs(active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "read_state_mixing_coefficients: cannot allocate level_parity_signs"
         level_two_j_plus_one(:active_level_count) = block_two_j_plus_one
         level_parity_signs(:active_level_count) = block_parity_sign
         call read_mixing_levels(input_file, active_level_indices, hamiltonian_energy_shift, shifted_eigenvalues)

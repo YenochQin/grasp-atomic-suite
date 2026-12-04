@@ -1,39 +1,35 @@
 module try_allocate_sort_buffers_interface
+    use, intrinsic :: iso_fortran_env, only: real64
+    use angular_coefficient_channels, only: channel_coefficients, channel_csf_columns, &
+        channel_matrix_positions, channel_packed_orbital_labels
     implicit none (type, external)
-
-    ! Module interface
     private
     public :: try_allocate_sort_buffers
 contains
+    subroutine try_allocate_sort_buffers(new_capacity, buffered_counts, succeeded)
+        integer, intent(in) :: new_capacity, buffered_counts(:)
+        logical, intent(out) :: succeeded
+        integer :: status, channel, used, channels
+        real(real64), allocatable :: coefficients(:,:)
+        integer, allocatable :: columns(:,:), positions(:,:), labels(:,:)
 
-    subroutine try_allocate_sort_buffers(coefficient_capacity_to_probe, allocation_succeeded_flag)
-        ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: real64
-        use array_memory_management, only: dalloc
-        implicit none (type, external)
+        ! Keep all four old arrays available for the disk path if any allocation fails.
+        channels = size(buffered_counts)
+        allocate(coefficients(new_capacity,channels), columns(new_capacity,channels), &
+            positions(new_capacity,channels), labels(new_capacity,channels), stat=status)
+        succeeded = status == 0
+        if (.not. succeeded) return
 
-        ! Arguments
-        integer, intent(in)  :: coefficient_capacity_to_probe
-        integer, intent(out) :: allocation_succeeded_flag
-
-        ! Local declarations
-        real(real64), pointer :: coefficient_buffer_probe(:)
-        integer, pointer :: integer_buffer_probe(:)
-        integer :: allocation_status
-        allocation_succeeded_flag = 1
-        allocate(coefficient_buffer_probe(coefficient_capacity_to_probe),stat=allocation_status)
-        if (allocation_status /= 0) then
-            allocation_succeeded_flag = 0
-            return
-        end if
-        allocate(integer_buffer_probe(3*coefficient_capacity_to_probe),stat=allocation_status)
-        if (allocation_status /= 0) then
-            allocation_succeeded_flag = 0
-            call dalloc (coefficient_buffer_probe,"coefficient_buffer_probe","try_allocate_sort_buffers")
-            return
-        end if
-        call dalloc (coefficient_buffer_probe,"coefficient_buffer_probe","try_allocate_sort_buffers")
-        call dalloc (integer_buffer_probe,"integer_buffer_probe","try_allocate_sort_buffers")
-        return
+        do channel = 1, channels
+            used = buffered_counts(channel)
+            coefficients(:used,channel) = channel_coefficients(:used,channel)
+            columns(:used,channel) = channel_csf_columns(:used,channel)
+            positions(:used,channel) = channel_matrix_positions(:used,channel)
+            labels(:used,channel) = channel_packed_orbital_labels(:used,channel)
+        end do
+        call move_alloc(coefficients, channel_coefficients)
+        call move_alloc(columns, channel_csf_columns)
+        call move_alloc(positions, channel_matrix_positions)
+        call move_alloc(labels, channel_packed_orbital_labels)
     end subroutine try_allocate_sort_buffers
 end module try_allocate_sort_buffers_interface

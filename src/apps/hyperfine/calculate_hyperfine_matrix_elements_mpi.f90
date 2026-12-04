@@ -14,7 +14,6 @@ contains
         use calculation_file_units, only: hyperfine_output_unit, summary_output_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: max_orbitals
-        use array_memory_management, only: alloc, dalloc
         use hamiltonian_correction_flags, only: use_first_order_csf_perturbation
         use atomic_calculation_state, only: vacuum_speed_of_light_au
         use hyperfine_nuclear_factors, only: calculate_nuclear_factors
@@ -50,6 +49,7 @@ contains
         real(real64), parameter :: contribution_magnitude_cutoff = 1.0e-10_real64
 
         ! Local declarations
+        integer :: storage_status
         type(csf_progress_reporter) :: progress
         integer :: level_pair_count, hyperfine_reduction_count
         integer :: lowest_two_f, highest_two_f, two_f, table_bra_orbital_index, table_ket_orbital_index, tensor_rank, &
@@ -90,12 +90,12 @@ contains
         level_pair_count = checked_mpi_count(int(active_level_count,mpi_count_kind)*active_level_count, "HYPERFINE level pairs")
         hyperfine_reduction_count = checked_mpi_count(5_mpi_count_kind*level_pair_count, "HYPERFINE matrix reduction")
         ! Allocate storage for local arrays
-        call alloc (reduced_hyperfine_elements, 5, level_pair_count, "reduced_hyperfine_elements", &
-            "calculate_hyperfine_matrix_elements_mpi")
-        call alloc (reduced_magnetic_elements, level_pair_count, "reduced_lande_g_elements", &
-            "calculate_hyperfine_matrix_elements_mpi")
-        call alloc (reduced_anomalous_elements, level_pair_count, "reduced_lande_correction_elements", &
-            "calculate_hyperfine_matrix_elements_mpi")
+        allocate(reduced_hyperfine_elements(5, level_pair_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_hyperfine_matrix_elements_mpi: cannot allocate reduced_hyperfine_elements"
+        allocate(reduced_magnetic_elements(level_pair_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_hyperfine_matrix_elements_mpi: cannot allocate reduced_magnetic_elements"
+        allocate(reduced_anomalous_elements(level_pair_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_hyperfine_matrix_elements_mpi: cannot allocate reduced_anomalous_elements"
         ! Initialise
         reduced_hyperfine_elements(:,:level_pair_count) = 0.0_real64
         reduced_magnetic_elements(:level_pair_count) = 0.0_real64
@@ -528,9 +528,20 @@ contains
                 end do
             end do
         end if
-        call dalloc (reduced_hyperfine_elements, "reduced_hyperfine_elements", "calculate_hyperfine_matrix_elements_mpi")
-        call dalloc (reduced_magnetic_elements, "reduced_lande_g_elements", "calculate_hyperfine_matrix_elements_mpi")
-        call dalloc (reduced_anomalous_elements, "reduced_lande_correction_elements", &
-            "calculate_hyperfine_matrix_elements_mpi")
+        if (associated(reduced_hyperfine_elements)) then
+            deallocate(reduced_hyperfine_elements)
+        else
+            write(*,'(a)') "calculate_hyperfine_matrix_elements_mpi: reduced_hyperfine_elements is not allocated"
+        end if
+        if (associated(reduced_magnetic_elements)) then
+            deallocate(reduced_magnetic_elements)
+        else
+            write(*,'(a)') "calculate_hyperfine_matrix_elements_mpi: reduced_magnetic_elements is not allocated"
+        end if
+        if (associated(reduced_anomalous_elements)) then
+            deallocate(reduced_anomalous_elements)
+        else
+            write(*,'(a)') "calculate_hyperfine_matrix_elements_mpi: reduced_anomalous_elements is not allocated"
+        end if
     end subroutine calculate_hyperfine_matrix_elements_mpi
 end module calculate_hyperfine_matrix_elements_mpi_interface

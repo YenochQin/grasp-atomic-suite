@@ -28,7 +28,6 @@ contains
     subroutine read_transition_mixing_coefficients(input_file, basis_side_code)
         ! Module dependencies
         use mixing_file_format, only: mixing_file, next_mixing_block, read_mixing_levels, read_mixing_vectors
-        use array_memory_management, only: alloc
         use biorthogonal_orbital_sets, only: final_csf_count, initial_csf_count
         use eigenstate_expansions, only: final_hamiltonian_energy_shift, initial_hamiltonian_energy_shift, &
             final_shifted_eigenvalues, initial_shifted_eigenvalues, &
@@ -43,20 +42,23 @@ contains
         integer , intent(in) :: basis_side_code
 
         ! Local declarations
+        integer :: storage_status
         integer :: mixing_block_index, block_two_j_plus_one, block_parity_sign
 
         if (basis_side_code == 1) then
             call next_mixing_block(input_file, mixing_block_index, initial_csf_count, initial_level_count, &
                 block_two_j_plus_one, block_parity_sign)
-            call alloc (initial_shifted_eigenvalues, initial_level_count, "initial_shifted_eigenvalues", &
-                "read_transition_mixing_coefficients")
-            call alloc (initial_csf_mixing_coefficients, initial_csf_count*initial_level_count, "initial_csf_mixing_coefficients", &
-                "read_transition_mixing_coefficients")
-            call alloc (initial_level_indices, initial_level_count,"initial_level_indices", "read_transition_mixing_coefficients" )
-            call alloc (initial_level_two_j_plus_one, initial_level_count, "initial_level_two_j_plus_one", &
-                "read_transition_mixing_coefficients")
-            call alloc (initial_level_parity_signs, initial_level_count, "initial_level_parity_signs", &
-                "read_transition_mixing_coefficients")
+            allocate(initial_shifted_eigenvalues(initial_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_transition_mixing_coefficients: cannot allocate initial_shifted_eigenvalues"
+            allocate(initial_csf_mixing_coefficients(initial_csf_count*initial_level_count), stat=storage_status)
+            if (storage_status /= 0) &
+                error stop "read_transition_mixing_coefficients: cannot allocate initial_csf_mixing_coefficients"
+            allocate(initial_level_indices(initial_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_transition_mixing_coefficients: cannot allocate initial_level_indices"
+            allocate(initial_level_two_j_plus_one(initial_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_transition_mixing_coefficients: cannot allocate initial_level_two_j_plus_one"
+            allocate(initial_level_parity_signs(initial_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_transition_mixing_coefficients: cannot allocate initial_level_parity_signs"
             initial_level_two_j_plus_one(:initial_level_count) = block_two_j_plus_one
             initial_level_parity_signs(:initial_level_count) = block_parity_sign
             call read_mixing_levels(input_file, initial_level_indices, initial_hamiltonian_energy_shift, &
@@ -67,15 +69,16 @@ contains
 
             call next_mixing_block(input_file, mixing_block_index, final_csf_count, final_level_count, block_two_j_plus_one, &
                 block_parity_sign)
-            call alloc (final_shifted_eigenvalues, final_level_count, "final_shifted_eigenvalues", &
-                "read_transition_mixing_coefficients")
-            call alloc (final_csf_mixing_coefficients, final_csf_count*final_level_count, "final_csf_mixing_coefficients", &
-                "read_transition_mixing_coefficients")
-            call alloc (final_level_indices, final_level_count,"final_level_indices", "read_transition_mixing_coefficients" )
-            call alloc (final_level_two_j_plus_one, final_level_count, "final_level_two_j_plus_one", &
-                "read_transition_mixing_coefficients")
-            call alloc (final_level_parity_signs, final_level_count, "final_level_parity_signs", &
-                "read_transition_mixing_coefficients")
+            allocate(final_shifted_eigenvalues(final_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_transition_mixing_coefficients: cannot allocate final_shifted_eigenvalues"
+            allocate(final_csf_mixing_coefficients(final_csf_count*final_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_transition_mixing_coefficients: cannot allocate final_csf_mixing_coefficients"
+            allocate(final_level_indices(final_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_transition_mixing_coefficients: cannot allocate final_level_indices"
+            allocate(final_level_two_j_plus_one(final_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_transition_mixing_coefficients: cannot allocate final_level_two_j_plus_one"
+            allocate(final_level_parity_signs(final_level_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_transition_mixing_coefficients: cannot allocate final_level_parity_signs"
             final_level_two_j_plus_one(:final_level_count) = block_two_j_plus_one
             final_level_parity_signs(:final_level_count) = block_parity_sign
             call read_mixing_levels(input_file, final_level_indices, final_hamiltonian_energy_shift, &

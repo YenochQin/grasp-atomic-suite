@@ -29,7 +29,6 @@ program isotope_main
 
     ! Procedure interfaces
     use read_mixing_blocks_interface, only: read_mixing_blocks
-    use write_input_summary_interface, only: write_input_summary
 
     ! Module dependencies
     use log_factorial_table, only: initialize_log_factorial_table

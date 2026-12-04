@@ -8,7 +8,7 @@ module vacuum_polarization_integral_table
 
     ! Module state
     integer :: vacuum_polarization_integral_capacity, vacuum_polarization_integral_count
-    integer, pointer :: vacuum_polarization_integral_indices(:)
-    real(real64), pointer :: vacuum_polarization_integral_values(:)
+    integer, allocatable :: vacuum_polarization_integral_indices(:)
+    real(real64), allocatable :: vacuum_polarization_integral_values(:)
     logical :: first_vacuum_polarization_lookup
 end module vacuum_polarization_integral_table
