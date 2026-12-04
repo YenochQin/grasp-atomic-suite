@@ -3,9 +3,11 @@
 program rtransition_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
+    use run_timer, only: write_run_stage
     use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: input_mixing_file_kind, nondefault_options_flag, angular_output_dump_flag
     use yes_no_input, only: read_yes_no
+    use mpi_io_errors, only: terminal_abort => abort_input_mpi
     use machine_constants, only: initialize_machine_constants
     use physical_constants, only: initialize_physical_constants
 
@@ -26,12 +28,12 @@ program rtransition_mpi_main
     use mpi_state, only: mpi_barrier, mpi_bcast, mpi_comm_world, mpi_error_code, mpi_integer, mpi_process_count, mpi_rank, &
         processor_name, processor_name_length
 
-    use program_banners, only: transition_banner
+    use program_banners, only: transition_banner, transition_startup
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
     use mpi_nucleus_input, only: read_mpi_nucleus_data
     use mpi_shared_csf_descriptors, only: shared_csf_pool
-    use biorthogonal_state_files, only: biorthogonal_pair, files_for_biorthogonal_pair, &
+    use biorthogonal_state_files, only: report_pair_inputs, biorthogonal_pair, files_for_biorthogonal_pair, &
         validate_biorthogonal_input, release_biorthogonal_lock
     use transition_basis_blocks, only: transition_csf_basis_ids
     use mpi_io_errors, only: abort_input_mpi
@@ -50,34 +52,28 @@ program rtransition_mpi_main
     ! Initialize MPI and set up the I/O and scratch directories.
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count,           &
-        startup_directory, permanent_directory, scratch_directory, "RTRANSITION_MPI", banner=transition_banner)
+        startup_directory, permanent_directory, scratch_directory, "RTRANSITION_MPI", banner=transition_banner, &
+            startup=transition_startup)
     print*, scratch_directory , " = tmpdir"
 
 
     ntest = 1001
 
     if (mpi_rank == 0) then
-        write (output_unit, *)
-        write (output_unit, *) " Default settings?"
-        use_default_settings = read_yes_no()
-        write (output_unit, *)
+        use_default_settings = read_yes_no("Default settings? (y/n)", abort_handler=terminal_abort)
         if (use_default_settings) then
             nondefault_options_flag = 0
             angular_output_dump_flag = 1
         else
             nondefault_options_flag = 1
-            write (output_unit, *) " Dump angular data to file?"
-            dump_angular_data = read_yes_no()
+            dump_angular_data = read_yes_no("Dump angular data to file? (y/n)", abort_handler=terminal_abort)
             if (dump_angular_data) then
                 angular_output_dump_flag = 1
             else
                 angular_output_dump_flag = 0
             end if
         end if
-        write (output_unit, *)
-        write (output_unit, *) " Input from a CI calculation?"
-        read_ci_mixing = read_yes_no()
-        write (output_unit, *)
+        read_ci_mixing = read_yes_no("Input from a CI calculation? (y/n)", abort_handler=terminal_abort)
         if (read_ci_mixing) then
             input_mixing_file_kind = 0
         else
@@ -103,6 +99,7 @@ program rtransition_mpi_main
 
     call merge_transition_csf_bases (state_path_prefixes, merged_pool)
     state_pair = files_for_biorthogonal_pair(state_names, input_mixing_file_kind == 0, startup_directory)
+    if (mpi_rank == 0) call report_pair_inputs(state_pair, state_names, include_transformed=.true.)
     if (mpi_rank == 0) call validate_biorthogonal_input(state_pair, state_names, transition_csf_basis_ids, abort_input_mpi)
     call mpi_barrier(mpi_comm_world, mpi_error_code)
     ! Read the nuclear parameters from nucleus.nml.
@@ -113,6 +110,7 @@ program rtransition_mpi_main
     ! Initialize the log-factorial table for angular algebra.
     call initialize_log_factorial_table
     ! Sum the rank-local amplitudes before forming strengths and let rank zero write the CSV.
+    if (mpi_rank == 0) call write_run_stage("Transition")
     call calculate_oscillator_strengths(state_names, state_pair%sides, signed_elements=.false., &
         process_layout=[mpi_process_count, mpi_rank], reduce_amplitudes=sum_transition_amplitudes, &
         report_directory=startup_directory)

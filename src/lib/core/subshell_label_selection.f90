@@ -1,5 +1,6 @@
 ! Resolve a comma- or space-separated list of subshell labels and wildcards against the orbital basis.
 module subshell_label_selection
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -25,7 +26,9 @@ contains
             if (retry_input) write (stderr_unit, *) " redo ..."
             retry_input = .true.
             matched_subshell_count = 0
+            call flush_answer_prompt()
             read (*, "(A)") input_line
+            call separate_answer()
 
             call ensure_calculation_log()
             write(calculation_log_unit,"(a)") trim(input_line)

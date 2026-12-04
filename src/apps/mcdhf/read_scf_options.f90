@@ -1,5 +1,6 @@
 ! Read the radial, orbital, and level options for the SCF calculation.
 module read_scf_options_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -90,7 +91,9 @@ contains
                 setting_answer = read_yes_no()
                 if (setting_answer) then
                     write (stderr_unit, *) "Enter the revised value:"
+                    call flush_answer_prompt()
                     read (input_unit, *) speed_of_light_au
+                    call separate_answer()
                 end if
                 ! Choose the radial grid parameters.
                 write (stderr_unit, *) "The default radial grid parameters for ",&
@@ -99,17 +102,24 @@ contains
                 write (stderr_unit, *) " H = ", transformed_grid_step
                 write (stderr_unit, *) " HP = ", asymptotic_grid_step
                 write (stderr_unit, *) " N = ", radial_point_count
-                write (stderr_unit, *) " revise these values?"
-                setting_answer = read_yes_no()
+                setting_answer = read_yes_no("revise these values? (y/n)")
                 if (setting_answer) then
                     write (stderr_unit, *) "Enter RNT:"
+                    call flush_answer_prompt()
                     read (input_unit, *) radial_grid_scale
+                    call separate_answer()
                     write (stderr_unit, *) "Enter H:"
+                    call flush_answer_prompt()
                     read (input_unit, *) transformed_grid_step
+                    call separate_answer()
                     write (stderr_unit, *) "Enter HP:"
+                    call flush_answer_prompt()
                     read (input_unit, *) asymptotic_grid_step
+                    call separate_answer()
                     write (stderr_unit, *) "Enter N:"
+                    call flush_answer_prompt()
                     read (input_unit, *) radial_point_count
+                    call separate_answer()
                     write (stderr_unit,*) "Revised RNT = ", radial_grid_scale
                     write (stderr_unit,*) "Revised H   = ", transformed_grid_step
                     write (stderr_unit,*) "Revised HP  = ", asymptotic_grid_step
@@ -120,7 +130,9 @@ contains
             setting_answer = read_yes_no ()
             if (setting_answer) then
                 write (stderr_unit,*) "Enter ACCY:"
+                call flush_answer_prompt()
                 read *, working_tolerance
+                call separate_answer()
                 write (stderr_unit,*) "Revised ACCY = ", working_tolerance
             end if
         end if
@@ -153,7 +165,9 @@ contains
         call read_eol_average_options (block_labels)
 
         write (stderr_unit, *) "Enter the maximum number of read_scf_options cycles:"
+        call flush_answer_prompt()
         read (*, *) maximum_scf_iterations
+        call separate_answer()
 
         if (nondefault_options_flag==0) then
             write(calculation_log_unit,*) maximum_scf_iterations,"! Number of read_scf_options cycles"
@@ -174,12 +188,13 @@ contains
                 "radial wavefunction is diregarded"
             write (stderr_unit, *) "for the purposes of node counting if its ", &
                 "amplitude is less than 1/20 the"
-            write (stderr_unit, *) "maximum amplitude.   Revise this?"
-            setting_answer = read_yes_no()
+            setting_answer = read_yes_no("maximum amplitude.   Revise this? (y/n)")
             if (setting_answer) then
                 do
                     write (stderr_unit, *) "Enter the new threshold value:"
+                    call flush_answer_prompt()
                     read (*, *) relative_extremum_cutoff
+                    call separate_answer()
                     if (relative_extremum_cutoff <= 0.0_real64) then
                         write (stderr_unit, *) routine_name, ": This must exceed 0;"
                     else
@@ -314,7 +329,9 @@ contains
                             "reduced as convergence is approached;"
                         write (stderr_unit, *) " -1 < ODAMP < 0 implies |ODAMP| is ", &
                             "held constant):"
+                        call flush_answer_prompt()
                         read (*, *) requested_orbital_damping
+                        call separate_answer()
                         if (abs(requested_orbital_damping)==0.0_real64 .or. abs(requested_orbital_damping)>=1.0_real64) then
                             write (stderr_unit, *) routine_name, ": Value out of range ..."
                             cycle
@@ -334,7 +351,9 @@ contains
                             "reduced as convergence is approached;"
                         write (stderr_unit, *) " -1 < ODAMP < 0 implies |ODAMP| is ", &
                             "held constant):"
+                        call flush_answer_prompt()
                         read (*, *) requested_orbital_damping
+                        call separate_answer()
                         if (abs(requested_orbital_damping)==0.0_real64 .or. abs(requested_orbital_damping)>=1.0_real64) then
                             write (stderr_unit, *) routine_name, ": Value out of range ..."
                             cycle
@@ -358,10 +377,14 @@ contains
                     write (stderr_unit, *) "Enter an accelerating parameter for"
                     call format_integer (selected_level_count, orbital_label_line, text_length)
                     write (stderr_unit, *) " each of the "//orbital_label_line(1:text_length)//" levels :"
+                    call flush_answer_prompt()
                     read (*, *) (mixing_damping_factors(orbital_index),orbital_index=1,selected_level_count)
+                    call separate_answer()
                 else
                     write (stderr_unit, *) "Enter the accelerating parameter:"
+                    call flush_answer_prompt()
                     read (*, *) requested_mixing_damping
+                    call separate_answer()
                     mixing_damping_factors(:selected_level_count) = requested_mixing_damping
                 end if
             end if
@@ -375,7 +398,9 @@ contains
             setting_answer = read_yes_no()
             if (setting_answer) then
                 write (stderr_unit, *) "Enter the number of additional ", "improvements:"
+                call flush_answer_prompt()
                 read (*, *) orbital_updates_per_scf_iteration
+                call separate_answer()
             end if
             ! Set the minimum radial iteration count per unit of principal quantum number.
             write (stderr_unit, *) "The maximum number of cycles in attempting ", &
@@ -388,7 +413,9 @@ contains
             if (setting_answer) then
                 write (stderr_unit, *) "Enter the factor that multiplies the ", &
                     "principal quantum number:"
+                call flush_answer_prompt()
                 read (*, *) minimum_radial_solver_iterations
+                call separate_answer()
             end if
             ! Orthogonalisation
             if (enforce_orbital_orthogonality) then
@@ -396,14 +423,12 @@ contains
                     "Schmidt orthogonalised immediately"
                 write (stderr_unit, *) "following their estimation to all ", &
                     "functions with poorer self-consistency."
-                write (stderr_unit, *) " Revise this?"
-                setting_answer = read_yes_no()
+                setting_answer = read_yes_no("Revise this? (y/n)")
                 if (setting_answer) enforce_orbital_orthogonality = .false.
             else
                 write (stderr_unit, *) "Subshell radial wavefunctions will be ", &
                     "Schmidt orthogonalised at the end of"
-                write (stderr_unit, *) "each SCF cycle.   Revise this?"
-                setting_answer = read_yes_no()
+                setting_answer = read_yes_no("each SCF cycle.   Revise this? (y/n)")
                 if (setting_answer) enforce_orbital_orthogonality = .true.
             end if
         end if

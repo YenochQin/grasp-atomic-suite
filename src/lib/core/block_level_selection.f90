@@ -1,5 +1,6 @@
 ! Read the requested ASF indices for each symmetry block and record the largest index needed.
 module block_level_selection
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -52,7 +53,9 @@ contains
 
             previous_selection_count = selected_level_count
             parse_status = no_levels_selected
+            call flush_answer_prompt()
             read (stdin_unit, "(A)", iostat=input_status) selection_input
+            call separate_answer()
             if (input_status == 0) then
                 call ensure_calculation_log()
                 write (calculation_log_unit, "(A)") trim(selection_input)

@@ -1,4 +1,5 @@
 module read_eol_level_weights_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -37,7 +38,9 @@ contains
         ! Allow up to ten attempts to enter a supported weighting method.
 
         do level_index = 1, 10
+            call flush_answer_prompt()
             read (stdin_unit, *) weighting_mode
+            call separate_answer()
             if (weighting_mode==1 .or. weighting_mode==5 .or. weighting_mode==9) exit
             write (stderr_unit, *) "Input not correct, do it again. tried=", level_index
         end do
@@ -57,7 +60,9 @@ contains
             do
                 write (stderr_unit, *) "Enter the (relative) weights of the", selected_level_count, &
                     " levels :"
+                call flush_answer_prompt()
                 read (stdin_unit, *) (level_weights(level_index),level_index=1,selected_level_count)
+                call separate_answer()
 
                 weight_sum = 0.0_real64
                 do level_index = 1, selected_level_count

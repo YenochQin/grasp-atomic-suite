@@ -1,5 +1,6 @@
 ! Set default radial-grid parameters and apply the available input overrides.
 module configure_radial_grid_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -18,6 +19,7 @@ contains
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_integer, mpi_rank
         use yes_no_input, only: read_yes_no
+        use mpi_io_errors, only: terminal_abort => abort_input_mpi
         implicit none (type, external)
 
         ! Local declarations
@@ -42,17 +44,24 @@ contains
                 write (output_unit, *) " H = ", transformed_grid_step, ";"
                 write (output_unit, *) " HP = ", asymptotic_grid_step, ";"
                 write (output_unit, *) " N = ", radial_point_count, ";"
-                write (output_unit, *) " revise these values?"
-                revise_radial_grid = read_yes_no()
+                revise_radial_grid = read_yes_no("revise these values? (y/n)", abort_handler=terminal_abort)
                 if (revise_radial_grid) then
                     write (output_unit, *) "Enter RNT:"
+                    call flush_answer_prompt()
                     read (input_unit, *) radial_grid_scale
+                    call separate_answer()
                     write (output_unit, *) "Enter H:"
+                    call flush_answer_prompt()
                     read (input_unit, *) transformed_grid_step
+                    call separate_answer()
                     write (output_unit, *) "Enter HP:"
+                    call flush_answer_prompt()
                     read (input_unit, *) asymptotic_grid_step
+                    call separate_answer()
                     write (output_unit, *) "Enter N:"
+                    call flush_answer_prompt()
                     read (input_unit, *) radial_point_count
+                    call separate_answer()
                 end if
             end if
             call mpi_bcast(radial_grid_scale,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
@@ -67,11 +76,12 @@ contains
             if(mpi_rank == 0) then
                 write (output_unit, *) "The physical speed of light in"
                 write (output_unit, *) " atomic units is", vacuum_speed_of_light_au, ";"
-                write (output_unit, *) " revise this value?"
-                revise_speed_of_light = read_yes_no()
+                revise_speed_of_light = read_yes_no("revise this value? (y/n)", abort_handler=terminal_abort)
                 if (revise_speed_of_light) then
                     write (output_unit, *) "Enter the revised value:"
+                    call flush_answer_prompt()
                     read (input_unit, *) speed_of_light_au
+                    call separate_answer()
                 else
                     speed_of_light_au = vacuum_speed_of_light_au
                 end if

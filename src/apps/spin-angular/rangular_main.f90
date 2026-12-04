@@ -2,6 +2,7 @@
 program rangular_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
+    use csf_descriptor_reader, only: descriptor_header_path
     use calculation_file_units, only: angular_log_unit, summary_output_unit
     use debug_output_settings, only: angular_debug_unit
     use grasp_parameters,   only:  max_orbitals
@@ -15,8 +16,8 @@ program rangular_main
     use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes, csf_angular_code_count
     use calculation_state_files, only: state_files, state_name_length, files_for_state, read_state_name, read_state_settings
     use calculation_state_files, only: spin_angular_prefix
-    use program_banners, only: spin_angular_banner
-    use run_timer, only: begin_run_timer, finish_run_timer
+    use program_banners, only: spin_angular_banner, spin_angular_startup, angular_startup_files
+    use run_timer, only: begin_run_timer, finish_run_timer, write_run_stage
 
     ! Procedure interfaces
     use configure_debug_output_interface, only: configure_debug_output
@@ -53,15 +54,18 @@ program rangular_main
     character(len=16) :: input_format_name
 
     call parse_angular_options(input_options)
-    call begin_run_timer (start_clock_count, "RANGULAR", banner=spin_angular_banner)
+    call begin_run_timer (start_clock_count, "RANGULAR", banner=spin_angular_banner, startup=spin_angular_startup, &
+        input_files=angular_startup_files(input_options%input_filename, &
+            descriptor_header_path(input_options%input_filename, input_options%header_filename), input_options%lbl_directory))
     call read_state_name(state_name)
     call read_state_settings("Full interaction? (y/n)", use_full_interaction)
     calculation_files = files_for_state(state_name)
+    call write_run_stage("Input")
     if (input_options%input_filename == "") input_options%input_filename = calculation_files%descriptors
+    write (*, "(2x,a)") "CSF descriptor    "//input_options%input_filename, &
+        "CSF header        "//descriptor_header_path(input_options%input_filename, input_options%header_filename)
     input_format_name = "descriptors"
     program_start_count = stage_clock()
-    write(*,*) "This program performs angular integration "
-    write(*,*) "Input file: ", input_options%input_filename
     write(*,*) "Output files: ", spin_angular_prefix, ".30, ", spin_angular_prefix, ".31, ..."
     write(*,*) calculation_files%angular_log
     write(*,*)
@@ -88,6 +92,7 @@ program rangular_main
     ! Start a new generation. LBL input can supply verified columns within each block.
     is_restart = .false.
     stage_start_count = stage_clock()
+    call write_run_stage("MCP")
     call open_mcp_outputs (mpi_rank, mpi_process_count, core_subshell_count, block_labels, spin_angular_prefix)
     if (nondefault_options_flag/=0 .and. mpi_rank==0) call write_input_summary
     call initialize_log_factorial_table

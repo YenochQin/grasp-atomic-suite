@@ -1,5 +1,6 @@
 ! Reset property diagnostics and open formatted debug output when requested.
 module property_debug_output
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -39,7 +40,9 @@ contains
             write (prompt_unit, *) " "//application_name//" DeBuG Printout File; enter another"
             write (prompt_unit, *) " file name if this is not acceptable;"
             write (prompt_unit, *) " null otherwise:"
+            call flush_answer_prompt()
             read (*, "(A)") file_path
+            call separate_answer()
             if (len_trim(file_path) == 0) file_path = default_file_path
             do
                 call open_calculation_file (debug_unit, file_path, form, status, open_status)
@@ -47,7 +50,9 @@ contains
                 do
                     write (prompt_unit, *) "Enter a name for the "//application_name//" DeBuG Printout"
                     write (prompt_unit, *) " file that is to be created:"
+                    call flush_answer_prompt()
                     read (*, "(A)") file_path
+                    call separate_answer()
                     if (len_trim(file_path) /= 0) exit
                 end do
             end do

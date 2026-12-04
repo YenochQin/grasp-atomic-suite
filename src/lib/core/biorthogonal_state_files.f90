@@ -4,6 +4,7 @@ module biorthogonal_state_files
     use, intrinsic :: iso_fortran_env, only: iostat_end, output_unit
     use calculation_state_files, only: state_name_length, state_files, mixing_input_path, orbital_input_path
     use input_error_handling, only: abort_input, fail_input_io
+    use run_timer, only: write_run_stage
     use posix_services, only: make_directory
     use state_file_services, only: file_sha256, lock_state_files, unlock_state_files
     implicit none (type, external)
@@ -11,6 +12,7 @@ module biorthogonal_state_files
 
     public :: biorthogonal_pair, files_for_biorthogonal_pair, begin_biorthogonal_output
     public :: complete_biorthogonal_output, validate_biorthogonal_input, release_biorthogonal_lock
+    public :: report_pair_inputs
 
     character(*), parameter :: manifest_signature = "GRASP-BIORTH-1"
 
@@ -23,6 +25,27 @@ module biorthogonal_state_files
     end type
 
 contains
+    subroutine report_pair_inputs(pair, names, include_transformed)
+        type(biorthogonal_pair), intent(in) :: pair
+        character(*), intent(in) :: names(2)
+        logical, intent(in) :: include_transformed
+        character(7), parameter :: roles(2) = [character(7) :: "Initial", "Final"]
+        integer :: side
+
+        call write_run_stage("Input")
+        do side = 1, 2
+            if (side == 2 .and. names(1) == names(2)) exit
+            write (output_unit, "(2x,3a)") trim(roles(side)), " state: ", trim(names(side))
+            write (output_unit, "(4x,a)") pair%originals(side)%orbitals, pair%originals(side)%mixing
+        end do
+        if (include_transformed .and. allocated(pair%directory)) then
+            write (output_unit, "(2x,a)") "Biorthogonal manifest: "//pair%directory//"/manifest"
+            do side = 1, 2
+                write (output_unit, "(4x,a)") pair%sides(side)%orbitals, pair%sides(side)%mixing
+            end do
+        end if
+    end subroutine report_pair_inputs
+
     function files_for_biorthogonal_pair(names, from_ci, startup_directory) result(pair)
         character(*), intent(in) :: names(2), startup_directory
         logical, intent(in) :: from_ci
@@ -93,6 +116,7 @@ contains
         if (status /= 0) call fail_input_io(status, unit, "Cannot write "//manifest, abort_handler)
         close(unit, iostat=status)
         if (status /= 0) call fail_input_io(status, unit, "Cannot complete "//manifest, abort_handler)
+        call write_run_stage("Output")
         write(output_unit, "(a)") "Biorthogonal result directory: "//pair%directory
         call release_biorthogonal_lock(pair)
     end subroutine

@@ -1,5 +1,6 @@
 ! Combine two ISOTOPE state reports and nuclear data into a line isotope shift.
 program isotope_shift_transition_main
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     ! Module dependencies
     use calculation_state_files, only: state_name_length, state_pair_output_path, read_state_pair, &
         isotope_shift_input_path, lsj_label_input_path
@@ -7,7 +8,8 @@ program isotope_shift_transition_main
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     use nucleus_data_format, only: nucleus_data, nucleus_data_filename
     use nucleus_data_input, only: load_nucleus_data
-    use run_timer, only: begin_run_timer, finish_run_timer
+    use run_timer, only: begin_run_timer, finish_run_timer, write_run_stage
+    use program_banners, only: isotope_line_shift_startup
     implicit none (type, external)
     integer :: isotope_shift_output_unit
     integer(int64) :: start_clock_count
@@ -52,7 +54,7 @@ program isotope_shift_transition_main
 
     logical :: exist1,exist2
 
-    call begin_run_timer (start_clock_count, "FICAL")
+    call begin_run_timer (start_clock_count, "FICAL", startup=isotope_line_shift_startup)
     headermpghz = '(1X,"Upper level",5X,"Lower level",5X,"Energy (cm-1)",3X,"NMS-S (GHz u)" &
         &,6X,"NMS (GHz u)",6X,"SMS (GHz u)",8X,"MS (GHz u)")'
     headermpghzlsj = '(1X,a,5X,a,5X,"Energy (cm-1)",3X,"NMS-S (GHz u)" &
@@ -118,13 +120,14 @@ program isotope_shift_transition_main
     write(*,*) "Computes line frequency isotope shift parameters and/or energies using"
     write(*,*) "output files from isotope"
     write(*,*)
-    write(*,*) "Input files: both states' .mcdhf.isotope-shift or .ci.isotope-shift reports, nucleus.nml"
     write(*,*) "Output file: <state1>.<state2>.(ci)fi"
 
     ! Read the requested units and options.
     write(*,*)
     write(*,*) "Default settings (y/n)?: "
+    call flush_answer_prompt()
     read(*,*) def
+    call separate_answer()
     if(def/="y".and.def/="n") then
         write(*,*) 'Your input must be "y" or "n" (case sensitive). Try again!'
         stop
@@ -133,14 +136,18 @@ program isotope_shift_transition_main
     call read_state_pair(state1, state2, roles=[character(11) :: "Upper state", "Lower state"])
 
     write(*,*) "Resulting isotope shifts from CI calculations (y/n)?: "
+    call flush_answer_prompt()
     read(*,*) ci
+    call separate_answer()
     if(ci/="y".and.ci/="n") then
         write(*,*) 'Your input must be "y" or "n" (case sensitive). Try again!'
         stop
     end if
 
     write(*,*) "Have electronic factors been calculated (y/n)?: "
+    call flush_answer_prompt()
     read(*,*) efac
+    call separate_answer()
     if(efac/="y".and.efac/="n") then
         write(*,*) 'Your input must be "y" or "n" (case sensitive). Try again!'
         stop
@@ -153,21 +160,27 @@ program isotope_shift_transition_main
         soph = "n"
     else if(def=="n") then
         write(*,*) "Compute IS parameters (para), IS energies (ener) or both (both)?: "
+        call flush_answer_prompt()
         read(*,*) typeflag
+        call separate_answer()
         if(typeflag/="para".and.typeflag/="ener".and.typeflag/="both") then
             write(*,*) 'Your input must be "para", "ener" or "both" (case sensitive). Try again!'
             stop
         end if
 
         write(*,*) "Units (GHz, MHz or meV)?: "
+        call flush_answer_prompt()
         read(*,*) unit
+        call separate_answer()
         if(unit/="GHz".and.unit/="MHz".and.unit/="meV") then
             write(*,*) 'Your input must be "GHz", "MHz", or "meV" (case sensitive). Try again!'
             stop
         end if
 
         write(*,*) "Use relativistically corrected mass shift parameters (y/n)?: "
+        call flush_answer_prompt()
         read(*,*) rel
+        call separate_answer()
         if(rel/="y".and.rel/="n") then
             write(*,*) 'Your input must be "y" or "n" (case sensitive). Try again!'
             stop
@@ -175,7 +188,9 @@ program isotope_shift_transition_main
 
         if(typeflag=="ener".or.typeflag=="both") then
             write(*,*) "Use sophisticated model for radial moments (y/n)?: "
+            call flush_answer_prompt()
             read(*,*) soph
+            call separate_answer()
             if(soph/="y".and.soph/="n") then
                 write(*,*) 'Your input must be "y" or "n" (case sensitive). Try again!'
                 stop
@@ -189,17 +204,27 @@ program isotope_shift_transition_main
         if(soph=="y") then
             write(*,*) "Data for isotope 1"
             write(*,*) "Enter mass(amu),rms radius, t, omega, b20, b40: "
+            call flush_answer_prompt()
             read(*,*) m1,trms_1,t_1,w_1,b20_1,b40_1
+            call separate_answer()
             write(*,*) "Data for isotope 2"
             write(*,*) "Enter mass(amu),rms radius, t, omega, b20, b40: "
+            call flush_answer_prompt()
             read(*,*) m2,trms_2,t_2,w_2,b20_2,b40_2
+            call separate_answer()
         else if(soph=="n") then
             write(*,*) "Mass of isotope 1 (in amu)?: "
+            call flush_answer_prompt()
             read(*,*) m1
+            call separate_answer()
             write(*,*) "Mass of isotope 2 (in amu)?: "
+            call flush_answer_prompt()
             read(*,*) m2
+            call separate_answer()
             write(*,*) "d<r^2> (isotope 1 - isotope 2) (in fm^2)?: "
+            call flush_answer_prompt()
             read(*,*) dr2
+            call separate_answer()
             radius_difference = dr2
             if (m1 < m2) radius_difference = -dr2
         end if
@@ -213,6 +238,8 @@ program isotope_shift_transition_main
     file6 = lsj_label_input_path(state2, ci == "y")
     file1 = isotope_shift_input_path(state1, ci == "y")
     file2 = isotope_shift_input_path(state2, ci == "y")
+    call write_run_stage("Input")
+    write (*, "(2x,a)") "Lower report      "//trim(file1), "Upper report      "//trim(file2)
     if(ci=="y") then
         file3 = state_pair_output_path(state1, state2, ".cifi")
     else
@@ -751,6 +778,7 @@ program isotope_shift_transition_main
     write(*,*) "program FICAL finished ..."
     write(*,*)
     write(*,*) "Isotope shift parameters/energies written to file ", file3
+    call write_run_stage("Output")
     call finish_run_timer (start_clock_count, "FICAL")
 contains
 

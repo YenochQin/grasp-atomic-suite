@@ -26,6 +26,7 @@ def main() -> None:
     driver = """program output_probe
 use startup_probe
 use mpi_f08
+use program_banners, only: nucleus_startup
 use, intrinsic :: iso_fortran_env, only: int64, output_unit
 implicit none
 integer::rank,ranks,length,status
@@ -34,7 +35,7 @@ character(MPI_MAX_PROCESSOR_NAME)::host
 character(16)::mode
 call get_command_argument(1,mode)
 call get_command_argument(2,output_path)
-call start_mpi_application(rank,ranks,host,length,count,'probe','probe','none','none',mode/='visible')
+call start_mpi_application(rank,ranks,host,length,count,'probe','probe','none','none',mode/='visible',startup=nucleus_startup)
 write(output_unit,'(a,i0)') 'visible rank ',rank
 call mpi_barrier(MPI_COMM_WORLD,status)
 call mpi_finalize(status)
@@ -45,6 +46,7 @@ end program
         work = Path(temporary)
         (work / "probe.f90").write_text(source + driver)
         subprocess.run([mpifort, "-std=f2018", "-fcheck=all",
+                        "-ffree-line-length-none", str(root / "src/lib/core/program_banners.f90"),
                         str(root / "src/lib/core/run_timer.f90"),
                         str(root / "src/lib/mpi/mpi_runtime.f90"),
                         str(root / "src/lib/mpi/mpi_run_logging.f90"), "probe.f90", "-o", "probe"],
@@ -54,7 +56,10 @@ end program
                                     cwd=work, env=env, capture_output=True, text=True, timeout=20)
             assert result.returncode == 0, (mode, result.stdout, result.stderr)
             assert "visible rank 0" in result.stdout
-            assert result.stdout.count("Date and Time:") == 1, result.stdout
+            assert result.stdout.count("Start Calculation :") == 1, result.stdout
+            input_title = result.stdout.index("\nInput files\n")
+            input_source = result.stdout.index("  Input source      stdin (nuclear parameters)")
+            assert input_title < input_source < result.stdout.index("Start Calculation :"), (mode, result.stdout, result.stderr)
             assert result.stdout.count("Participating nodes:") == 1, result.stdout
             if mode == "failure":
                 assert "MPI worker output warning: rank=1; iostat=" in result.stderr, result.stderr

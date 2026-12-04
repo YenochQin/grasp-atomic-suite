@@ -14,7 +14,6 @@ contains
         use ci_restart_units, only: restart_matrix_unit
         use hamiltonian_symmetry_blocks, only: symmetry_block_count
         use csf_block_cutoffs, only: csf_cutoff_by_block
-        use standard_io_units, only: stderr_unit
         use yes_no_input, only: read_yes_no
         use rci_restart_records, only: open_rci_restart_file
         use calculation_state_files, only: rci_restart_path
@@ -34,8 +33,7 @@ contains
 
         ! Ask if this is a restart
         if (nondefault_options_flag /= 0) then
-            write (stderr_unit, *) "Restarting RCI90 ?"
-            is_restart = read_yes_no()
+            is_restart = read_yes_no("Restarting RCI90? (y/n)")
         else
             is_restart = .false.
         end if

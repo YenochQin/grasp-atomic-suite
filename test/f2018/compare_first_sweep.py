@@ -47,7 +47,8 @@ METADATA = (
     r"\s*Time \(Hr/Min/Sec\): \d{2}/\d{2}/\d{2}\.\d+\s*",
     r"\s*Zone: [+-]\d{4}\s*",
 )
-RUN_TIMESTAMP = re.compile(r"(Date and Time:|Finish Date and Time:) \d{4}-\d{2}-\d{2} "
+RUN_TIMESTAMP = re.compile(r"(Date and Time:|Finish Date and Time:|Start Calculation :|Calculation Completed :) "
+                           r"\d{4}-\d{2}-\d{2} "
                            r"\d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{4}")
 
 
@@ -73,7 +74,9 @@ def normalize(text: str) -> str:
         elif wall_time and re.fullmatch(r"\s*\d+ seconds\s*", line):
             result.append("<wall seconds>\n")
         elif timestamp:
-            result.append(f"{timestamp[1]} <date/time metadata>\n")
+            label = {"Start Calculation :": "Date and Time:",
+                     "Calculation Completed :": "Finish Date and Time:"}.get(timestamp[1], timestamp[1])
+            result.append(f"{label} <date/time metadata>\n")
         elif any(re.fullmatch(pattern, line) for pattern in METADATA):
             result.append("<date/time metadata>\n")
         elif line.strip() in ("Output files: sweep.mcp.30, sweep.mcp.31, ...",

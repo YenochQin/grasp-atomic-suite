@@ -1,20 +1,32 @@
 ! Read a case-insensitive yes/no response, prompting again for other characters.
 module yes_no_input
+    use input_error_handling, only: abort_input, fail_input_answer
+    use standard_io_units, only: stdin_unit, stdout_unit, stderr_unit
     implicit none (type, external)
 
     ! Module interface
     private
     public :: read_yes_no
 contains
-    logical function read_yes_no ()
-        ! Module dependencies
-        use standard_io_units,     only: stdin_unit, stderr_unit
-        implicit none (type, external)
+    logical function read_yes_no (question, abort_handler)
+        character(*), optional, intent(in) :: question
+        procedure(abort_input), optional :: abort_handler
 
         ! Local declarations
         character (len = 1) :: response_character
+        integer :: read_status
+
+        ! Some callers print a multi-line prompt before entering the shared reader.
+        flush (stdout_unit)
         do
-            read (stdin_unit, "(A)") response_character
+            if (present(question)) write (stderr_unit, "(a)") question
+            flush (stderr_unit)
+            read (stdin_unit, "(a)", iostat=read_status) response_character
+            if (read_status /= 0) then
+                if (present(question)) call fail_input_answer(read_status, question, abort_handler)
+                call fail_input_answer(read_status, "a yes/no answer", abort_handler)
+            end if
+            write (stderr_unit, "(a)") ""
             select case (response_character)
             case ("y", "Y")
                 read_yes_no = .true.
@@ -23,7 +35,7 @@ contains
                 read_yes_no = .false.
                 return
             case default
-                write (stderr_unit, *) "Expecting <y><cr> or <n><cr> ..."
+                write (stderr_unit, "(2x,a)") "Enter y or n."
             end select
         end do
     end function read_yes_no

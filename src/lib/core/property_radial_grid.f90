@@ -1,5 +1,6 @@
 ! Physical options and radial-grid initialization used by atomic property calculations.
 module property_radial_grid
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
     private
     public :: initialize_property_radial_grid
@@ -24,11 +25,12 @@ contains
         if (nondefault_options_flag /= 0) then
             write (output_unit, *) "The physical speed of light in"
             write (output_unit, *) " atomic units is", vacuum_speed_of_light_au, ";"
-            write (output_unit, *) " revise this value?"
-            yes = read_yes_no()
+            yes = read_yes_no("revise this value? (y/n)")
             if (yes) then
                 write (output_unit, *) "Enter the revised value:"
+                call flush_answer_prompt()
                 read (input_unit, *) speed_of_light_au
+                call separate_answer()
             else
                 speed_of_light_au = vacuum_speed_of_light_au
             end if
@@ -37,15 +39,16 @@ contains
         end if
         if (nondefault_options_flag /= 0) then
             write (output_unit, *) "Treat contributions of some CSFs"
-            write (output_unit, *) " as first-order perturbations?"
-            yes = read_yes_no()
+            yes = read_yes_no("as first-order perturbations? (y/n)")
             if (yes) then
                 use_first_order_csf_perturbation = .true.
                 write (output_unit, *) "The contribution of CSFs"
                 write (output_unit, *) " 1 -- ICCUT will be treated"
                 write (output_unit, *) " variationally; the remainder"
                 write (output_unit, *) " perturbatively; enter ICCUT:"
+                call flush_answer_prompt()
                 read (input_unit, *) first_order_csf_cutoff
+                call separate_answer()
             else
                 use_first_order_csf_perturbation = .false.
                 first_order_csf_cutoff = 0
@@ -72,17 +75,24 @@ contains
             write (output_unit, *) " H = ", transformed_grid_step, ";"
             write (output_unit, *) " HP = ", asymptotic_grid_step, ";"
             write (output_unit, *) " N = ", radial_point_count, ";"
-            write (output_unit, *) " revise these values?"
-            yes = read_yes_no()
+            yes = read_yes_no("revise these values? (y/n)")
             if (yes) then
                 write (output_unit, *) "Enter RNT:"
+                call flush_answer_prompt()
                 read (input_unit, *) radial_grid_scale
+                call separate_answer()
                 write (output_unit, *) "Enter H:"
+                call flush_answer_prompt()
                 read (input_unit, *) transformed_grid_step
+                call separate_answer()
                 write (output_unit, *) "Enter HP:"
+                call flush_answer_prompt()
                 read (input_unit, *) asymptotic_grid_step
+                call separate_answer()
                 write (output_unit, *) "Enter N:"
+                call flush_answer_prompt()
                 read (input_unit, *) radial_point_count
+                call separate_answer()
             end if
         end if
         ! Derive the working tolerance from the final transformed-grid step.

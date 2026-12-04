@@ -43,7 +43,7 @@ contains
 
         ! Local declarations
         integer :: status
-        if (mpi_rank == 0) call read_state_settings(question, answer)
+        if (mpi_rank == 0) call read_state_settings(question, answer, abort_input_mpi)
         call mpi_bcast(answer, 1, mpi_logical, 0, mpi_comm_world, status)
     end subroutine
 end module mpi_calculation_state

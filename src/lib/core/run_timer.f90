@@ -1,16 +1,28 @@
 ! Report the elapsed wall-clock time for a serial, OpenMP, or MPI application.
 module run_timer
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
+    use program_banners, only: startup_description
     implicit none (type, external)
 
     private
-    public :: begin_run_timer, finish_run_timer, write_program_banner
+    public :: begin_run_timer, finish_run_timer, write_program_banner, write_run_stage
 contains
-    subroutine begin_run_timer (start_clock_count, program_name, log_unit, banner)
+    subroutine write_run_stage(name, log_unit)
+        character(*), intent(in) :: name
+        integer, optional, intent(in) :: log_unit
+        integer :: stage_output_unit
+
+        stage_output_unit = output_unit
+        if (present(log_unit)) stage_output_unit = log_unit
+        write (stage_output_unit, "(/,3a)") "[", trim(name), "]"
+    end subroutine write_run_stage
+    subroutine begin_run_timer (start_clock_count, program_name, log_unit, banner, startup, input_files)
         integer(int64), intent(out) :: start_clock_count
         character(len=*), intent(in) :: program_name
         integer, optional, intent(in) :: log_unit
         character(len=*), optional, intent(in) :: banner(:)
+        type(startup_description), optional, intent(in) :: startup
+        character(len=*), optional, intent(in) :: input_files(:)
 
         integer :: unit
 
@@ -22,9 +34,30 @@ contains
             call write_program_banner (unit, banner)
         else
             write (unit, "(a)") trim(program_name)
+            if (present(startup)) write (unit, "(a)") ""
         end if
-        call write_timestamp (unit, "Date and Time:")
+        if (present(startup)) then
+            write (unit, "(4x,a,/,a)") trim(startup%title), ""
+            write (unit, "(a)") "Input files"
+            if (present(input_files)) then
+                call write_input_paths (unit, input_files)
+            else
+                call write_input_paths (unit, startup%inputs)
+            end if
+            write (unit, "(a)") ""
+        end if
+        call write_timestamp (unit, "Start Calculation :")
     end subroutine begin_run_timer
+
+    subroutine write_input_paths (unit, paths)
+        integer, intent(in) :: unit
+        character(len=*), intent(in) :: paths(:)
+        integer :: path_index
+
+        do path_index = 1, size(paths)
+            if (len_trim(paths(path_index)) > 0) write (unit, "(2x,a)") trim(paths(path_index))
+        end do
+    end subroutine write_input_paths
 
     subroutine write_program_banner (unit, banner)
         integer, intent(in) :: unit
@@ -49,7 +82,7 @@ contains
         unit = output_unit
         if (present(log_unit)) unit = log_unit
         write (unit, *)
-        call write_timestamp (unit, "Finish Date and Time:")
+        call write_timestamp (unit, "Calculation Completed :")
         if (ticks_per_second > 0 .and. start_clock_count >= 0 .and. finish_clock_count >= 0) then
             if (finish_clock_count >= start_clock_count) then
                 elapsed_ticks = finish_clock_count - start_clock_count

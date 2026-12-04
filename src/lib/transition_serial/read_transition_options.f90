@@ -1,5 +1,6 @@
 ! Read the multipole, radial-grid, and output options for the transition calculation.
 module read_transition_options_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -7,10 +8,6 @@ module read_transition_options_interface
     public :: read_transition_options
 contains
 
-    ! Interactively determines the data governing the transition prob-
-    ! lem.
-    !
-    ! Written by Per Jonsson. Last revision: June 1996
     subroutine read_transition_options(nucleus_file_path, paths)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: input_unit, output_unit
@@ -49,15 +46,16 @@ contains
         logical :: yes
         ! Read the nuclear parameters from nucleus.nml.
         call read_nucleus_data (nucleus_file_path)
-        ! Determine the physical effects specifications
+        ! The vacuum speed of light is the default. Custom settings can override the working value.
         if (nondefault_options_flag /= 0) then
             write (output_unit, *) "The physical speed of light in"
             write (output_unit, *) " atomic units is", vacuum_speed_of_light_au, ";"
-            write (output_unit, *) " revise this value?"
-            yes = read_yes_no()
+            yes = read_yes_no("revise this value? (y/n)")
             if (yes) then
                 write (output_unit, *) "Enter the revised value:"
+                call flush_answer_prompt()
                 read (input_unit, *) speed_of_light_au
+                call separate_answer()
             else
                 speed_of_light_au = vacuum_speed_of_light_au
             end if
@@ -66,16 +64,14 @@ contains
         end if
         use_first_order_csf_perturbation = .false.
         first_order_csf_cutoff = 0
-        ! Determine the multipolarity and parity of the transitions
         call read_multipole_options
         transition_option_flags = .false.
-        ! Choose the radial grid parameters.
+        ! The point nucleus defaults to at most 220 grid points. A finite nucleus uses the configured capacity.
         if (nuclear_model_parameter_count == 0) then
             radial_grid_scale = exp((-65.0_real64/16.0_real64))/nuclear_charge
             transformed_grid_step = 0.5_real64**4
             radial_point_count = min(220,max_radial_points)
         else
-            ! The screening estimate could be refined to depend on nuclear charge Z.
             radial_grid_scale = 2.0e-6_real64/nuclear_charge
             transformed_grid_step = 5.0e-2_real64
             radial_point_count = max_radial_points
@@ -88,31 +84,35 @@ contains
             write (output_unit, *) " H = ", transformed_grid_step, ";"
             write (output_unit, *) " HP = ", asymptotic_grid_step, ";"
             write (output_unit, *) " N = ", radial_point_count, ";"
-            write (output_unit, *) " revise these values?"
-            yes = read_yes_no()
+            yes = read_yes_no("revise these values? (y/n)")
             if (yes) then
                 write (output_unit, *) "Enter RNT:"
+                call flush_answer_prompt()
                 read (input_unit, *) radial_grid_scale
+                call separate_answer()
                 write (output_unit, *) "Enter H:"
+                call flush_answer_prompt()
                 read (input_unit, *) transformed_grid_step
+                call separate_answer()
                 write (output_unit, *) "Enter HP:"
+                call flush_answer_prompt()
                 read (input_unit, *) asymptotic_grid_step
+                call separate_answer()
                 write (output_unit, *) "Enter N:"
+                call flush_answer_prompt()
                 read (input_unit, *) radial_point_count
+                call separate_answer()
             end if
         end if
-        ! ACCY is an estimate of the accuracy of the numerical procedures
+        ! Derive the working tolerance from the accepted transformed-coordinate step.
         working_tolerance = transformed_grid_step**6
-        ! Set up the coefficients for the numerical proceduRes
+        ! Initialize quadrature weights and the common radial grid before loading the spinors.
         call initialize_radial_stencil_weights
-        ! Build the radial grid and its derivative arrays.
         call initialize_radial_grid
-        ! Load the initial state radial wavefunctions.
         call read_initial_radial_wavefunctions (paths(1)%orbitals, report_progress=.true.)
-        ! Load the final state radial wavefunctions.
         call read_final_radial_wavefunctions (paths(2)%orbitals, report_progress=.true.)
 
-        ! Construct the radial overlap matrix.
+        ! Print the same-kappa overlaps as diagnostics.
         call calculate_biorthogonal_overlap
 
         return

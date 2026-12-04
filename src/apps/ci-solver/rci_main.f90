@@ -6,7 +6,6 @@ program rci_main
     use calculation_file_units, only: calculation_log_unit
     use calculation_input_defaults, only: nondefault_options_flag
     use rci_prerun_settings, only: prerun_stage
-    use standard_io_units, only: stderr_unit
     use hamiltonian_correction_flags, only: include_transverse_interaction
     use calculation_state_files, only: state_name_length, read_state_name, orbital_input_path, descriptor_input_path
     use yes_no_input, only: read_yes_no
@@ -39,8 +38,8 @@ program rci_main
     use tabulate_slater_integrals_interface, only: tabulate_slater_integrals
 
     ! Module dependencies
-    use program_banners, only: ci_solver_banner
-    use run_timer, only: begin_run_timer, finish_run_timer
+    use program_banners, only: ci_solver_banner, ci_solver_startup
+    use run_timer, only: begin_run_timer, finish_run_timer, write_run_stage
     implicit none (type, external)
     integer, parameter :: maximum_input_symmetry_blocks = 50
     integer, parameter :: nblk=50
@@ -55,20 +54,16 @@ program rci_main
     character(len=8) :: block_labels(maximum_input_symmetry_blocks)
 
     call parse_matrix_reuse_options()
-    call begin_run_timer (start_clock_count, "RCI", banner=ci_solver_banner)
+    call begin_run_timer (start_clock_count, "RCI", banner=ci_solver_banner, startup=ci_solver_startup)
     prerun_stage = 0
     mpi_rank = 0
     mpi_process_count = 1
 
-    write(*,*) "This is the configuration interaction program "
-    write(*,*) "Input file:  nucleus.nml, name_desc.parquet, name_header.toml, name.wfn"
     write(*,*) "Outputfiles: name.cimix, name.cisum, name"//ci_solver_log_suffix
-    write(*,*) "             name.rci.restart (can be used for restart)"
     write(*,*)
 
     ! Read the default settings and restart choices.
-    write (stderr_unit, "(A)") "Default settings? "
-    use_default_settings = read_yes_no()
+    use_default_settings = read_yes_no("Default settings? (y/n)")
     if (use_default_settings) then
         nondefault_options_flag = 0
     else
@@ -102,13 +97,17 @@ program rci_main
         ! Open summary file
         call open_summary_file (state_name)
 
+        call write_run_stage("Input")
+        write (*, "(2x,a)") "CSF descriptor    "//descriptor_input_path(state_name)
         call load_csf_basis_data (descriptor_input_path(state_name), core_subshell_count, maximum_input_symmetry_blocks, &
             & block_labels)
         ! Set up the state-specific restart file; determine if this is a restart.
         call connect_ci_restart_file (state_name, nucleus_file_path, orbital_input_path(state_name), block_labels, is_restart)
         ! Validate the requested eigenpairs before writing mixing and restart records.
+        if (is_restart) write (*, "(2x,a)") "Restart state     "//restart_file_path
         call open_mixing_output (state_name, block_labels)
         if (.not. is_restart) call write_ci_restart_header()
+        call write_run_stage("CI")
         call bind_matrix_run(restart_file_path, is_restart)
         ! Record the input settings in the calculation report.
         write (output_unit, *) "Calling write_input_summary..."
@@ -130,6 +129,7 @@ program rci_main
         write (output_unit, *) "Calling solve_hamiltonian_blocks..."
 
         call solve_hamiltonian_blocks (core_subshell_count, max_orbital_two_j)
+        call write_run_stage("Output")
         call seal_matrix_source(restart_file_path, trim(state_name)//ci_mixing_suffix, mpi_rank, mpi_process_count, &
             & matrix_generation)
 

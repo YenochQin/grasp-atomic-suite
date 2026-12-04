@@ -1,5 +1,6 @@
 ! Parse the requested electric and magnetic multipoles and the level selection restrictions.
 module read_multipole_options_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -7,10 +8,7 @@ module read_multipole_options_interface
     public :: read_multipole_options
 contains
 
-    ! Interactively  determines the  list of radiation multipolarities
-    ! and parities. This is loadad into COMMON/OSC6/.
-    !
-    ! Written by Farid A. Parpia. Last revision: 28 Dec 1992
+    ! A code's magnitude is the multipole rank. Its sign is (-1)**L for electric and (-1)**(L+1) for magnetic.
     subroutine read_multipole_options
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
@@ -33,9 +31,11 @@ contains
             write (output_unit, *) "Enter the list of transition specifications"
             write (output_unit, *) " e.g.,  E1,M2  or  E1 M2  or  E1;M2 :"
             do
+                call flush_answer_prompt()
                 read (*, "(A)") record
+                call separate_answer()
                 requested_multipole_count = 0
-                ! Scan multipole tokens from left to right.
+                ! Scan space-, comma- or semicolon-delimited tokens with an E or M prefix and a one-digit rank.
                 istart = 0
                 do i = 1, len(record)
                     reci = record(i:i)
@@ -85,19 +85,17 @@ contains
                         end if
                     end if
                 end do
-                ! An invalid token stops the scan and retries the input.
+                ! Retry the record if parsing stopped before reaching its end.
                 if (i > len(record)) exit
             end do
             if (requested_multipole_count /= 0) exit
         end do
-        ! Trim the multipole array to the number of accepted requests.
         if (ndkp /= requested_multipole_count) call ralloc (requested_multipole_codes, requested_multipole_count, &
             "requested_multipole_codes", "read_multipole_options")
-        ! For M1 and E2, ask whether the two levels must have different J.
+        ! The optional unequal-J selections apply to the M1 and E2 codes only.
         do i = 1, requested_multipole_count
             if (requested_multipole_codes(i) == 1) then
-                write (*, *) "M1 transitions only between levels with different J?"
-                yes = read_yes_no()
+                yes = read_yes_no("M1 transitions only between levels with different J? (y/n)")
                 if (yes) then
                     m1_different_j_only_flag = 1
                 else
@@ -105,8 +103,7 @@ contains
                 end if
             end if
             if (requested_multipole_codes(i) /= 2) cycle
-            write (*, *) "E2 transitions only between levels with different J?"
-            yes = read_yes_no()
+            yes = read_yes_no("E2 transitions only between levels with different J? (y/n)")
             if (yes) then
                 e2_different_j_only_flag = 1
             else

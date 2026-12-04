@@ -31,7 +31,7 @@ def run(work: Path, roots: list[Path], *, use_disks: bool) -> list[str]:
     assert len(host_counts) == int(node_header[1]) and sum(map(int, host_counts)) == len(roots), result.stdout
 
     timestamp_pattern = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} [+-]\d{4}"
-    for label in ("Date and Time:", "Finish Date and Time:"):
+    for label in ("Start Calculation :", "Calculation Completed :"):
         timestamps = [line for line in lines if line.startswith(label)]
         assert len(timestamps) == 1, result.stdout
         assert re.fullmatch(f"{label} {timestamp_pattern}", timestamps[0]), result.stdout

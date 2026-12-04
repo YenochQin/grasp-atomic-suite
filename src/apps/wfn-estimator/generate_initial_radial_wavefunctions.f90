@@ -1,5 +1,6 @@
 ! Dispatch the selected methods for constructing the initial orbitals.
 module generate_initial_radial_wavefunctions_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -94,7 +95,9 @@ contains
                         "  3  Screened hydrogenic", &
                         "  4  Screened hydrogenic with a custom Z shift"
 
+                    call flush_answer_prompt()
                     read (stdin_unit, *) estimation_method
+                    call separate_answer()
                     if (estimation_method<1 .or. estimation_method>4) then
                         write (stderr_unit, "(A)") "Enter a method from 1 to 4."
                     else
@@ -105,7 +108,9 @@ contains
                 if (estimation_method == 1) then
                     do
                         write (stderr_unit, "(3A)") "Saved wavefunction file [", default_orbital_path, "]:"
+                        call flush_answer_prompt()
                         read (stdin_unit, "(A)") input_orbital_path
+                        call separate_answer()
                         if (len_trim(input_orbital_path) == 0) input_orbital_path = default_orbital_path
 
                         if (len_trim(input_orbital_path) >= 2) then
@@ -148,8 +153,7 @@ contains
             else
                 write (stderr_unit, "(/,A)") "Orbital estimates before orthogonalization"
                 call write_initial_wavefunction_summary(stderr_unit)
-                write (stderr_unit, "(A)") "Revise any of these estimates?"
-                revise_estimates = read_yes_no()
+                revise_estimates = read_yes_no("Revise any of these estimates? (y/n)")
             end if
 
             if (.not.revise_estimates) exit

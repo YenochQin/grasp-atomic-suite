@@ -59,11 +59,17 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
             assert "Execution complete." not in output, output
         else:
             assert result.returncode == 0 and "Execution complete." in output, output
+            assert output.count("Calculation Completed :") == 1, output
+        assert result.stdout.splitlines().count("Input files") == 1, output
+        assert result.stdout.count("Start Calculation :") == 1, output
+        assert result.stdout.index("\nInput files\n") < result.stdout.index("Start Calculation :"), output
         assert output.count("Name of state:") == 1, output
 
     suffix = "_mpi" if launcher else ""
     previous_files: dict[Path, bytes] = {}
     solver = "mcdhf" + suffix
+    if not launcher:
+        run(solver, "N\n", failure="Unexpected end of input while reading Default settings?")
     long_state = "N_3s".ljust(127, "_")
     for name in ("N", "N_3s", long_state):
         text = permanent / f"{name}.c"

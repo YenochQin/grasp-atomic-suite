@@ -1,5 +1,6 @@
 ! Parse the requested electric and magnetic multipoles and the level selection restrictions.
 module read_multipole_options_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -16,6 +17,7 @@ contains
         use transition_matrix_workspace, only: requested_multipole_count, requested_multipole_codes
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_error_code, mpi_integer, mpi_rank
         use yes_no_input, only: read_yes_no
+        use mpi_io_errors, only: terminal_abort => abort_input_mpi
         use, intrinsic :: iso_fortran_env, only: real32
         implicit none (type, external)
 
@@ -37,7 +39,9 @@ contains
                 write (output_unit, *) "Enter the list of transition specifications"
                 write (output_unit, *) " e.g.,  E1,M2  or  E1 M2  or  E1;M2 :"
                 do
+                    call flush_answer_prompt()
                     read (*, "(A)") multipole_line
+                    call separate_answer()
                     requested_multipole_count = 0
                     ! Scan multipole tokens from left to right.
                     token_start_column = 0
@@ -108,7 +112,7 @@ contains
                 if (requested_multipole_codes(multipole_index) == 1) then
                     write (*, *)                                         &
                         "M1 transitions only between levels with different J?"
-                    restrict_m1_to_different_j = read_yes_no()
+                    restrict_m1_to_different_j = read_yes_no(abort_handler=terminal_abort)
                     if (restrict_m1_to_different_j) then
                         m1_different_j_only_flag = 1
                     else
@@ -118,7 +122,7 @@ contains
                 if (requested_multipole_codes(multipole_index) /= 2) cycle
                 write (*, *)                                            &
                     "E2 transitions only between levels with different J?"
-                restrict_e2_to_different_j = read_yes_no()
+                restrict_e2_to_different_j = read_yes_no(abort_handler=terminal_abort)
                 if (restrict_e2_to_different_j) then
                     e2_different_j_only_flag = 1
                 else

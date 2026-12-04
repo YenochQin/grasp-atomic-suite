@@ -9,6 +9,7 @@ module density_parallel
     use mpi_nucleus_input, only: read_nucleus_data => read_mpi_nucleus_data
     use mpi_io_errors, only: density_abort => abort_input_mpi
     use mpi_shared_csf_descriptors, only: release_shared_csf
+    use program_banners, only: rdensity_startup
     use mpi_utilities, only: start_mpi_application, finish_mpi_application
     use mpi_state, only: mpi_rank, mpi_process_count, processor_name, processor_name_length
     implicit none (type, external)
@@ -37,7 +38,7 @@ contains
         call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_count, &
             "RDENSITY_MPI", "MPI density and natural orbitals", &
             "nucleus.nml, descriptor Parquet/header, name.wfn, name.mix/name.cimix", &
-            "name.{mcdhf,ci}.natural-orbitals, name.(ci)density", .true.)
+            "name.{mcdhf,ci}.natural-orbitals, name.(ci)density", .true., startup=rdensity_startup)
     end subroutine parallel_start
 
     subroutine parallel_finish

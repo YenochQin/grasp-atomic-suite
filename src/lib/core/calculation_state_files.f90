@@ -1,7 +1,9 @@
 ! Shared state-name input and paths for Suite calculations.
 module calculation_state_files
     ! Module dependencies
-    use iso_fortran_env, only: input_unit, error_unit, iostat_eor, iostat_end
+    use iso_fortran_env, only: input_unit, error_unit, output_unit, iostat_eor, iostat_end
+    use input_error_handling, only: abort_input
+    use run_timer, only: write_run_stage
     use yes_no_input, only: read_yes_no
     implicit none (type, external)
 
@@ -17,6 +19,7 @@ module calculation_state_files
     public :: descriptor_input_path, descriptor_path
     public :: rci_restart_path
     public :: check_orbital_output
+    public :: report_state_inputs
 
     ! Module constants
     ! Maximum input length, excluding the trailing blank used by legacy filename consumers.
@@ -35,6 +38,25 @@ module calculation_state_files
         character(:), allocatable :: estimate_summary, estimate_debug, scf_log, scf_summary, scf_debug
     end type
 contains
+    subroutine report_state_inputs(name, use_ci, log_unit, include_orbitals)
+        character(*), intent(in) :: name
+        logical, intent(in) :: use_ci
+        integer, optional, intent(in) :: log_unit
+        logical, optional, intent(in) :: include_orbitals
+        integer :: unit
+        logical :: report_orbitals
+        type(state_files) :: files
+
+        unit = output_unit
+        if (present(log_unit)) unit = log_unit
+        report_orbitals = .true.
+        if (present(include_orbitals)) report_orbitals = include_orbitals
+        files = files_for_state(name)
+        call write_run_stage("Input", unit)
+        write (unit, "(2x,a)") "State             "//trim(name), "CSF descriptor    "//files%descriptors, &
+            "CSF header        "//files%header, "Mixing            "//mixing_input_path(name, use_ci)
+        if (report_orbitals) write (unit, "(2x,a)") "Radial orbitals   "//files%orbitals
+    end subroutine report_state_inputs
     function files_for_state(name) result(files)
         ! Arguments
         character(*), intent(in) :: name
@@ -366,12 +388,14 @@ contains
         integer :: count
         if (present(role)) write(error_unit,"(A)",advance="no") trim(role)//" - "
         write(error_unit,"(A)") "Name of state:"
+        flush(error_unit)
         record = ""
         do
             read(input_unit,"(A)",advance="no",size=count,iostat=status,iomsg=io_message) chunk
             if (count > 0) record = record//chunk(:count)
             if (status /= 0) exit
         end do
+        if (status == iostat_eor .or. (status == iostat_end .and. len(record) > 0)) write(error_unit,"(A)") ""
         if (status == iostat_eor) status = 0
         if (present(message) .and. status /= 0) message = io_message
     end subroutine
@@ -472,12 +496,12 @@ contains
         end if
     end subroutine
 
-    subroutine read_state_settings(question, answer)
+    subroutine read_state_settings(question, answer, abort_handler)
         ! Arguments
         character(*), intent(in) :: question
         logical, intent(out) :: answer
-        write(error_unit,"(A)") question
-        answer = read_yes_no()
+        procedure(abort_input), optional :: abort_handler
+        answer = read_yes_no(question, abort_handler)
     end subroutine
 
     ! Positional state and CI selection shared by property programs with a CLI.

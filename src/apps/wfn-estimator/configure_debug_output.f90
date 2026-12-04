@@ -1,5 +1,6 @@
 ! Set diagnostic output options for the calculation.
 module configure_debug_output_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -29,40 +30,37 @@ contains
         rmcdhf_debug_flags = .false.
         if (nondefault_options_flag == 0) return
 
-        write (stderr_unit, "(A)") "Write a debug file?"
-        enable_debug_option = read_yes_no()
+        enable_debug_option = read_yes_no("Write a debug file? (y/n)")
         if (enable_debug_option) then
             file_form = "FORMATTED"
             file_status = "NEW"
             write (stderr_unit, "(3A)") "Debug file [", default_debug_path, "]:"
+            call flush_answer_prompt()
             read (*, "(A)") debug_file_path
+            call separate_answer()
             if (len_trim(debug_file_path) == 0) debug_file_path = default_debug_path
             do
                 call open_calculation_file (angular_debug_unit, debug_file_path, file_form, file_status, open_status)
                 if (open_status == 0) exit
                 do
                     write (stderr_unit, "(A)") "Enter a new debug file name:"
+                    call flush_answer_prompt()
                     read (*, "(A)") debug_file_path
+                    call separate_answer()
                     if (len_trim(debug_file_path) > 0) exit
                 end do
             end do
-            write (stderr_unit, *) " Print out the machine constants used?"
-            enable_debug_option = read_yes_no()
+            enable_debug_option = read_yes_no("Print out the machine constants used? (y/n)")
             if (enable_debug_option) ldbpg(1) = .true.
-            write (stderr_unit, *) " Print out the physical constants used?"
-            enable_debug_option = read_yes_no()
+            enable_debug_option = read_yes_no("Print out the physical constants used? (y/n)")
             if (enable_debug_option) ldbpg(2) = .true.
-            write (stderr_unit, *) " Printout from RADGRD?"
-            enable_debug_option = read_yes_no()
+            enable_debug_option = read_yes_no("Printout from RADGRD? (y/n)")
             if (enable_debug_option) rmcdhf_debug_flags(1) = .true.
-            write (stderr_unit, *) " Printout from NUCPOT?"
-            enable_debug_option = read_yes_no()
+            enable_debug_option = read_yes_no("Printout from NUCPOT? (y/n)")
             if (enable_debug_option) rmcdhf_debug_flags(2) = .true.
-            write (stderr_unit, *) " Printout from TFPOT?"
-            enable_debug_option = read_yes_no()
+            enable_debug_option = read_yes_no("Printout from TFPOT? (y/n)")
             if (enable_debug_option) rmcdhf_debug_flags(26) = .true.
-            write (stderr_unit, *) " Printout from LODCSL?"
-            enable_debug_option = read_yes_no()
+            enable_debug_option = read_yes_no("Printout from LODCSL? (y/n)")
             if (enable_debug_option) ldbpa(1) = .true.
         end if
         return

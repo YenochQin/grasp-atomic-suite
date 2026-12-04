@@ -33,9 +33,9 @@ contains
         use transition_strengths, only: calculate_oscillator_strengths
 
         ! Module dependencies
-        use program_banners, only: transition_banner
-        use run_timer, only: begin_run_timer, finish_run_timer
-        use biorthogonal_state_files, only: biorthogonal_pair, files_for_biorthogonal_pair, &
+        use program_banners, only: transition_banner, transition_startup, transition_phase_startup
+        use run_timer, only: begin_run_timer, finish_run_timer, write_run_stage
+        use biorthogonal_state_files, only: report_pair_inputs, biorthogonal_pair, files_for_biorthogonal_pair, &
             validate_biorthogonal_input, release_biorthogonal_lock
         use transition_basis_blocks, only: transition_csf_basis_ids
         implicit none (type, external)
@@ -47,14 +47,9 @@ contains
 
         type(biorthogonal_pair) :: pair
 
-        call begin_run_timer (start_clock_count, "RTRANSITION", banner=transition_banner)
+        call begin_run_timer (start_clock_count, "RTRANSITION", banner=transition_banner, &
+            startup=merge(transition_phase_startup, transition_startup, signed_elements))
         nucleus_file_path = nucleus_data_filename
-        write(*,*) "This program computes transition parameters from"
-        write(*,*) "transformed wave functions"
-        write(*,*) "Inputs: nucleus.nml, both descriptors, and biorth/<initial>/<final>/<mcdhf|ci>/."
-        write(*,*) "Same-state transitions read the original .wfn and .mix or .cimix."
-        write(*,*) "              optional, matching *.lsj.labels reports"
-        write(*,*) "              <length>.name1.name2.rtransition.<multipole>.angular.cache (optional angular files)"
         if (signed_elements) then
             write(*,*) "Output file: name1.name2.{mcdhf,ci}.transition.phase.csv"
         else
@@ -62,27 +57,20 @@ contains
         end if
         write(*,*) "              <length>.name1.name2.rtransition.<multipole>.angular.cache (angular files)         "
 
-        write (output_unit, *)
-        write (output_unit, *) " Default settings?"
-        yes = read_yes_no()
-        write (output_unit, *)
+        yes = read_yes_no("Default settings? (y/n)")
         if (yes) then
             nondefault_options_flag = 0
             angular_output_dump_flag = 1
         else
             nondefault_options_flag = 1
-            write (output_unit, *) " Dump angular data to file?"
-            yes = read_yes_no()
+            yes = read_yes_no("Dump angular data to file? (y/n)")
             if (yes) then
                 angular_output_dump_flag = 1
             else
                 angular_output_dump_flag = 0
             end if
         end if
-        write (output_unit, *)
-        write (output_unit, *) " Input from a CI calculation?"
-        yes = read_yes_no()
-        write (output_unit, *)
+        yes = read_yes_no("Input from a CI calculation? (y/n)")
         if (yes) then
             input_mixing_file_kind = 0
         else
@@ -101,12 +89,14 @@ contains
         ! Load and align the initial and final CSF bases in memory.
         call merge_transition_csf_bases (name)
         pair = files_for_biorthogonal_pair(name, input_mixing_file_kind == 0, ".")
+        call report_pair_inputs(pair, name, include_transformed=.true.)
         call validate_biorthogonal_input(pair, name, transition_csf_basis_ids)
         !   Get the remaining information
         call read_transition_options (nucleus_file_path, pair%sides)
         ! Initialize the log-factorial table for angular algebra.
         call initialize_log_factorial_table
         ! Proceed with the transition calculation
+        call write_run_stage("Transition")
         call calculate_oscillator_strengths(name, pair%sides, signed_elements)
 
         call release_biorthogonal_lock(pair)

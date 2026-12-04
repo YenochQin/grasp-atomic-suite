@@ -1,5 +1,6 @@
 ! Construct initial radial orbitals in a screened hydrogenic potential.
 module estimate_hydrogenic_orbitals_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -35,7 +36,9 @@ contains
         effective_nuclear_charge_shift = 0.0_real64
         if (estimation_method == 4)  then
             write (stderr_unit, "(A)") "Enter the shift to the screened nuclear charge:"
+            call flush_answer_prompt()
             read  (input_unit, *) effective_nuclear_charge_shift
+            call separate_answer()
         end if
         write (stderr_unit, "(A)") "Screened hydrogenic estimates (effective nuclear charge)"
         do matched_subshell_index = 1, matched_subshell_count
@@ -44,7 +47,9 @@ contains
             if (revise_screening_constants) then
                 write (stderr_unit, "(A,I0,A,A)") "Enter the screening constant for ", &
                     orbital_principal_n(orbital_index), trim(orbital_symmetry_labels(orbital_index)), ":"
+                call flush_answer_prompt()
                 read (input_unit, *) orbital_screening_constants(orbital_index)
+                call separate_answer()
             end if
             effective_nuclear_charge = nuclear_charge - orbital_screening_constants(orbital_index) + effective_nuclear_charge_shift
             write (stderr_unit, "(2X,I0,A,A,F0.6)") orbital_principal_n(orbital_index), &

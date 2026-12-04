@@ -1,4 +1,5 @@
 module rangular_summary_file
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -29,7 +30,9 @@ contains
             " rangular summary file;"
         write (stderr_unit, *) "enter another file name if this is not ", &
             "acceptable; null otherwise:"
+        call flush_answer_prompt()
         read (*, "(A)") output_file_path
+        call separate_answer()
         if (len_trim(output_file_path) == 0) output_file_path = file_path
         do
             call open_calculation_file (summary_output_unit, output_file_path, form, status, open_status)
@@ -37,7 +40,9 @@ contains
             do
                 write (stderr_unit, *) "Enter a name for the rangular summary", &
                     " File that is to be created:"
+                call flush_answer_prompt()
                 read (*, "(A)") output_file_path
+                call separate_answer()
                 if (len_trim(output_file_path) /= 0) exit
             end do
         end do

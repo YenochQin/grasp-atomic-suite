@@ -20,6 +20,7 @@ contains
         use scf_iteration_state, only: orbital_occupation_weights
         use standard_io_units, only: stderr_unit
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_rank
+        use mpi_io_errors, only: abort_input_mpi
 
         ! Procedure interfaces
         use read_al_level_weights_interface, only: read_al_level_weights
@@ -41,7 +42,7 @@ contains
 
         call alloc (level_average_weights, csf_count, "level_average_weights", "read_al_average_options_mpi")
 
-        if (mpi_rank == 0) call read_al_level_weights (csf_count, level_average_weights)
+        if (mpi_rank == 0) call read_al_level_weights (csf_count, level_average_weights, abort_input_mpi)
 
         call mpi_bcast (level_average_weights(:csf_count), csf_count, mpi_double_precision, 0,        &
             mpi_comm_world, mpi_error_code)

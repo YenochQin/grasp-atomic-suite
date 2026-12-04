@@ -3,6 +3,8 @@ program hyperfine_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: output_unit
     use, intrinsic :: iso_fortran_env, only: int64, real64
+    use calculation_state_files, only: report_state_inputs
+    use run_timer, only: write_run_stage
     use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
@@ -10,6 +12,7 @@ program hyperfine_mpi_main
         mpi_process_count, mpi_rank, processor_name, processor_name_length
     use calculation_state_files, only: state_name_length, read_state_name, property_state_arguments
     use yes_no_input, only: read_yes_no
+    use mpi_io_errors, only: terminal_abort => abort_input_mpi
 
     ! Procedure interfaces
     use configure_debug_output_interface, only: configure_debug_output
@@ -40,7 +43,7 @@ program hyperfine_mpi_main
     use mpi_utilities, only: reduce_mpi_real_max_to_root
     use mpi_shared_csf_descriptors, only: release_shared_csf
     use mpi_utilities, only: finish_mpi_application
-    use program_banners, only: hyperfine_banner
+    use program_banners, only: hyperfine_banner, hyperfine_startup
     use mpi_utilities, only: start_mpi_application
     implicit none (type, external)
     integer :: command_line_status, mixing_file_kind, unused_core_subshell_count
@@ -56,7 +59,8 @@ program hyperfine_mpi_main
     call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
         "HYPERFINE_MPI", "This is the MPI hyperfine structure program", &
         "nucleus.nml, descriptor Parquet/header, name.mix/name.cimix, name.wfn", &
-        "name.(ci)hyperfine, name.(ci)hyperfine.off-diagonal", .true., banner=hyperfine_banner)
+        "name.(ci)hyperfine, name.(ci)hyperfine.off-diagonal", .true., banner=hyperfine_banner, &
+            startup=hyperfine_startup)
     state_name = " "
     mixing_file_kind = 1
     nondefault_options_flag = 0
@@ -68,10 +72,7 @@ program hyperfine_mpi_main
             if (command_line_status /= 0) nondefault_options_flag = -command_line_status
         end if
         if (.not.use_command_line_arguments .and. nondefault_options_flag == 0) then
-            write (stderr_unit, *)
-            write (stderr_unit, *) "Default settings?"
-            use_default_settings = read_yes_no()
-            write (stderr_unit, *)
+            use_default_settings = read_yes_no("Default settings? (y/n)", abort_handler=terminal_abort)
             if (use_default_settings) then
                 nondefault_options_flag = 0
             else
@@ -84,9 +85,7 @@ program hyperfine_mpi_main
             if (state_name_read_status /= 0) then
                 nondefault_options_flag = -state_name_read_status
             else
-                write (stderr_unit, *)
-                write (stderr_unit, *) "Mixing coefficients from a CI calc.?"
-                read_ci_mixing = read_yes_no()
+                read_ci_mixing = read_yes_no("Mixing coefficients from a CI calc.? (y/n)", abort_handler=terminal_abort)
                 if (read_ci_mixing) then
                     mixing_file_kind = 0
                 else
@@ -108,6 +107,7 @@ program hyperfine_mpi_main
     call initialize_physical_constants
     if (mpi_rank == 0) call open_summary_file(state_name, mixing_file_kind)
     call system_clock(stage_start_clock_count, clock_tick_rate, maximum_clock_count)
+    if (mpi_rank == 0) call report_state_inputs(state_name, mixing_file_kind == 0)
     call load_csf_basis_mpi(state_name, unused_core_subshell_count)
     call system_clock(stage_finish_clock_count, clock_tick_rate, maximum_clock_count)
     basis_loading_seconds = dble(stage_finish_clock_count - stage_start_clock_count) / dble(clock_tick_rate)
@@ -132,6 +132,7 @@ program hyperfine_mpi_main
     if (mpi_rank == 0) call write_input_summary
     call initialize_log_factorial_table
     call system_clock(stage_start_clock_count, clock_tick_rate, maximum_clock_count)
+    if (mpi_rank == 0) call write_run_stage("Hyperfine structure")
     call calculate_hyperfine_matrix_elements_mpi
     call system_clock(stage_finish_clock_count, clock_tick_rate, maximum_clock_count)
     hyperfine_matrix_element_seconds = dble(stage_finish_clock_count - stage_start_clock_count) / dble(clock_tick_rate)

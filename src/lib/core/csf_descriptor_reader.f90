@@ -15,6 +15,7 @@ module csf_descriptor_reader
     public :: descriptor_source, open_descriptor_source, close_descriptor_source
     public :: read_descriptor_block, install_descriptor_header, descriptor_block_label
     public :: read_descriptor_zero_order_counts
+    public :: descriptor_header_path
 
     ! Derived types
     ! Owns an indexed Rust descriptor reader. Close the source explicitly and avoid copying a live handle.
@@ -82,6 +83,29 @@ contains
         end if
     end subroutine open_descriptor_source
 
+    function descriptor_header_path(filename, header_filename) result(path)
+        character(*), intent(in) :: filename
+        character(*), optional, intent(in) :: header_filename
+        character(:), allocatable :: path
+        integer :: path_length, stem_end
+
+        if (present(header_filename)) then
+            if (len_trim(header_filename) > 0) then
+                path = header_filename
+                return
+            end if
+        end if
+        path = ""
+        path_length = len_trim(filename)
+        if (path_length <= len(".parquet")) return
+        if (filename(path_length-len(".parquet")+1:path_length) /= ".parquet") return
+        stem_end = path_length - len(".parquet")
+        if (stem_end >= len("_desc")) then
+            if (filename(stem_end-len("_desc")+1:stem_end) == "_desc") stem_end = stem_end - len("_desc")
+        end if
+        path = filename(:stem_end)//"_header.toml"
+    end function descriptor_header_path
+
     subroutine open_descriptor_source_impl(source, filename, maximum_blocks, header_filename, status)
         ! Arguments
         type(descriptor_source), intent(inout) :: source
@@ -111,15 +135,8 @@ contains
             if (.not. require_descriptor(descriptor_stem(path_length-len("_descriptors")+1:) /= "_descriptors", &
                 "use a *_desc.parquet descriptor filename: "//trim(filename), status)) return
         end if
-        if (path_length >= len("_desc")) then
-            if (descriptor_stem(path_length-len("_desc")+1:) == "_desc") &
-                descriptor_stem = descriptor_stem(:path_length-len("_desc"))
-        end if
         ! Derive the paired header path unless the caller supplied one.
-        header_path = descriptor_stem//"_header.toml"
-        if (present(header_filename)) then
-            if (len_trim(header_filename) > 0) header_path = header_filename
-        end if
+        header_path = descriptor_header_path(filename, header_filename)
         read_status = rust_descriptor_open(trim(filename)//c_null_char, header_path//c_null_char, &
             source%handle, reader_message, 1024_c_size_t)
         if (.not. require_descriptor(read_status == 0, trim(filename)//": "// &

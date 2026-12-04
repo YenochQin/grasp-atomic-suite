@@ -1,5 +1,6 @@
 ! Read the settings that select CSF interactions for angular-coefficient generation.
 module read_calculation_options_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -42,7 +43,9 @@ contains
                 write (stderr_unit,*) "the remainder perturbatively; enter ICCUT:"
                 do symmetry_block_index = 1,symmetry_block_count
                     write(stderr_unit,*) "Give ICCUT for block",symmetry_block_index
+                    call flush_answer_prompt()
                     read *, active_csf_cutoffs(symmetry_block_index)
+                    call separate_answer()
                     write(angular_log_unit,*) active_csf_cutoffs(symmetry_block_index), "! ICCUT FOR BLOCK",symmetry_block_index
 
                 end do

@@ -1,5 +1,6 @@
 ! Transform jj-coupled CSF expansions into LSJ expansions and write spectroscopic labels.
 module jj2lsj_conversion
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: real64
     use jj2lsj_profile, only: profile_emit, profile_file_size, profile_time
@@ -1276,7 +1277,8 @@ contains
         use transition_basis_blocks,           only: transition_level_counts_by_block, transition_csf_counts_by_block, &
             transition_block_count, transition_two_j_by_block
         use csf_pair_angular_state,             only: core_orbital_count
-        use calculation_state_files, only: state_name_length, read_state_name, lsj_label_path, lsj_output_stem
+        use calculation_state_files, only: state_name_length, read_state_name, lsj_label_path, lsj_output_stem, &
+            report_state_inputs
         use jj2lsj_profile, only: profile_open
         use atomic_calculation_state,           only: nuclear_charge, electron_count
 
@@ -1315,15 +1317,14 @@ contains
         allocate(intermediate_two_j(1:orbital_count,1:csf_count))
         call select_ls_transition_labels
         jcoup_elapsed = profile_time() - jcoup_start
-        write (stderr_unit,*)
-        write (stderr_unit,*) "Mixing coefficients from a CI calc.?"
-        yes = read_yes_no ()
+        yes = read_yes_no("Mixing coefficients from a CI calc.? (y/n)")
         if (yes) then
             nci = 0
         else
             nci = 1
         end if
         report_stem = lsj_output_stem(name, nci == 0)
+        call report_state_inputs(name, nci == 0, include_orbitals=.false.)
         ! The profile filename is known once the source has been selected.
         call profile_open(report_stem//".profile.csv")
         call profile_emit("csf_read_parse",csf_read_start,items=csf_count,elapsed=csf_read_elapsed)
@@ -1334,8 +1335,7 @@ contains
         unique_file = report_stem//".unique-labels"
         unique_summary_file = unique_file//".summary"
         ! 2017
-        write (stderr_unit,*) "Do you need a unique labeling? (y/n)"
-        yes = read_yes_no ()
+        yes = read_yes_no("Do you need a unique labeling? (y/n)")
         if (yes) then
             unique = 1
         else
@@ -1347,8 +1347,7 @@ contains
         phase_start=profile_time()
         call read_mixing_blocks (name, nci)
         call profile_emit("mix_read",phase_start,items=active_level_count)
-        write (stderr_unit,*) "Default settings?  (y/n) "
-        yes = read_yes_no ()
+        yes = read_yes_no("Default settings?  (y/n)")
         if (yes) then
             coefficient_threshold = 0.005_real64
             isum = 0
@@ -1395,10 +1394,14 @@ contains
                 write (stderr_unit,*) "Enter the level numbers of the ASF which are to be transformed,"
                 do
                     write (stderr_unit,*) "Enter the block number"
+                    call flush_answer_prompt()
                     read (*, "(I2)") iblock
+                    call separate_answer()
                     write (stderr_unit,*) "The block number is:",iblock
                     write (stderr_unit,*) " e.g. 1 3 4  7 - 20  48  69 - 85 :"
+                    call flush_answer_prompt()
                     read (*, "(a)") record
+                    call separate_answer()
                     call parse_level_selection(record,levels_tmp,number_of_levels_tmp,fail)
                     if (fail) then
                         write (stderr_unit,*) "Unable to interprete the serial level numbers; redo ..."
@@ -1413,8 +1416,7 @@ contains
                         levels(iblock,i) = posi(iblock) + levels_tmp(i)
                     end do
                     write (stderr_unit,*) ""
-                    write (stderr_unit,*) "Do you need to include more levels?  (y/n)"
-                    yes = read_yes_no ()
+                    yes = read_yes_no("Do you need to include more levels?  (y/n)")
                     if (.not. yes) exit
                 end do
             end if
@@ -1423,7 +1425,9 @@ contains
                 ! 2024
                 write (stderr_unit,*) "(default setting: 1.000)"
                 ! 2024 end
+                call flush_answer_prompt()
                 read *, max_omitted_percent
+                call separate_answer()
                 if(max_omitted_percent == zero) then
                     limit_omitted_weight = 0
                     coefficient_threshold = angular_tolerance*angular_tolerance
@@ -1437,7 +1441,9 @@ contains
                     ! 2024
                     write (stderr_unit,*) "(default setting: 0.005)"
                     ! 2024 end
+                    call flush_answer_prompt()
                     read *, coefficient_threshold
+                    call separate_answer()
                 else
                     write (stderr_unit,*) " The maximum of omitted composition can be 100%"
                     cycle
@@ -1449,7 +1455,9 @@ contains
             ! 2024
             write (stderr_unit,*) "(default setting: 0.001)"
             ! 2024 end
+            call flush_answer_prompt()
             read *, thresh
+            call separate_answer()
             if( max_omitted_percent > zero) then
                 write (stderr_unit,"(A)") "Do you need the output file "//csf_list_file//"?  (y/n)"
                 yes = read_yes_no ()
@@ -1490,7 +1498,9 @@ contains
                 "Which convention should be used for d shell identification?"
             write (stderr_unit,*)                                               &
                 "Seniority notation / Nielson-Koster indexes (0/1)"
+            call flush_answer_prompt()
             read *, ls_convention
+            call separate_answer()
             ! 2024 end
         end if
         write (stderr_unit,*)

@@ -58,6 +58,7 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
+| [plan-0011-terminal-output-formatting.md](plans/plan-0011-terminal-output-formatting.md) | 已实施 24 个应用的启动块、起止时间、问答留白和计算进度。构建、输出对照和待复验项见实施记录。 |
 | [plan-0010-application-comment-cleanup.md](plans/plan-0010-application-comment-cleanup.md) | 应用注释清理的分批流程、源码等价校验、诊断基线更新和已验证批次。 |
 | [plan-0009-fortran-variable-naming.md](plans/plan-0009-fortran-variable-naming.md) | 普通 Fortran 变量语义重命名仍在进行。原计划状态、已完成批次及当前待核实项见正文。 |
 | [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 复用同服务器作业 47，作业 54 候选版完整收敛耗时减少 32.63%，最终文件哈希相同。作业 53 的 48 个 rank 仍均采到 D，矩阵组装与收缩扫描是后续目标。 |

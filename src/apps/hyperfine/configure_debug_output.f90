@@ -1,5 +1,6 @@
 ! Set diagnostic output options for the calculation.
 module configure_debug_output_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -33,8 +34,7 @@ contains
         rmcdhf_debug_flags = .false.
         if (nondefault_options_flag == 0) return
 
-        write (output_unit, *) "Generate debug printout?"
-        enable_debug_output = read_yes_no()
+        enable_debug_output = read_yes_no("Generate debug printout? (y/n)")
         if (enable_debug_output) then
             ! Open the formatted diagnostic file.
             debug_file_form = "FORMATTED"
@@ -43,7 +43,9 @@ contains
             write (output_unit, *) " debug printout file; enter another"
             write (output_unit, *) " file name if this is not acceptable;"
             write (output_unit, *) " null otherwise:"
+            call flush_answer_prompt()
             read (*, "(A)") debug_file_path
+            call separate_answer()
             if (len_trim(debug_file_path) == 0) debug_file_path = default_debug_path
             do
                 call open_calculation_file (angular_debug_unit, debug_file_path, debug_file_form, debug_file_status, open_status)
@@ -51,40 +53,33 @@ contains
                 do
                     write (output_unit, *) "Enter a name for the debug printout"
                     write (output_unit, *) " file that is to be created:"
+                    call flush_answer_prompt()
                     read (*, "(A)") debug_file_path
+                    call separate_answer()
                     if (len_trim(debug_file_path) /= 0) exit
                 end do
             end do
             ! Read the general output options.
-            write (output_unit, *) " Print out the machine constants used?"
-            prompt_answer = read_yes_no()
+            prompt_answer = read_yes_no("Print out the machine constants used? (y/n)")
             if (prompt_answer) ldbpg(1) = .true.
-            write (output_unit, *) " Print out the physical constants used?"
-            prompt_answer = read_yes_no()
+            prompt_answer = read_yes_no("Print out the physical constants used? (y/n)")
             if (prompt_answer) ldbpg(2) = .true.
             ! Set options for radial modules
-            write (output_unit, *) " Printout from radial modules?"
-            enable_radial_output = read_yes_no()
+            enable_radial_output = read_yes_no("Printout from radial modules? (y/n)")
             if (enable_radial_output) then
-                write (output_unit, *) " Printout from RADGRD?"
-                prompt_answer = read_yes_no()
+                prompt_answer = read_yes_no("Printout from RADGRD? (y/n)")
                 if (prompt_answer) rmcdhf_debug_flags(1) = .true.
-                write (output_unit, *) " Printout from NUCPOT?"
-                prompt_answer = read_yes_no()
+                prompt_answer = read_yes_no("Printout from NUCPOT? (y/n)")
                 if (prompt_answer) rmcdhf_debug_flags(2) = .true.
-                write (output_unit, *) " Printout from LODRWF?"
-                prompt_answer = read_yes_no()
+                prompt_answer = read_yes_no("Printout from LODRWF? (y/n)")
                 if (prompt_answer) rmcdhf_debug_flags(3) = .true.
             end if
             ! Set options for angular modules
-            write (output_unit, *) " Printout from angular modules?"
-            enable_angular_output = read_yes_no()
+            enable_angular_output = read_yes_no("Printout from angular modules? (y/n)")
             if (enable_angular_output) then
-                write (output_unit, *) " Printout from LODCSL?"
-                prompt_answer = read_yes_no()
+                prompt_answer = read_yes_no("Printout from LODCSL? (y/n)")
                 if (prompt_answer) ldbpa(1) = .true.
-                write (output_unit, *) " Print out T coefficients?"
-                prompt_answer = read_yes_no()
+                prompt_answer = read_yes_no("Print out T coefficients? (y/n)")
                 if (prompt_answer) ldbpa(2) = .true.
             end if
         end if

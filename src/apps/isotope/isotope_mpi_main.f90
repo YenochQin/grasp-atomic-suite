@@ -2,6 +2,8 @@
 program isotope_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, real64
+    use calculation_state_files, only: report_state_inputs
+    use run_timer, only: write_run_stage
     use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
@@ -10,6 +12,7 @@ program isotope_mpi_main
         mpi_process_count, mpi_rank, processor_name, processor_name_length
     use calculation_state_files, only: state_name_length, read_state_name, property_state_arguments
     use yes_no_input, only: read_yes_no
+    use mpi_io_errors, only: terminal_abort => abort_input_mpi
 
     ! Procedure interfaces
     use configure_debug_output_interface, only: configure_debug_output
@@ -38,7 +41,7 @@ program isotope_mpi_main
     ! Module dependencies
     use mpi_shared_csf_descriptors, only: release_shared_csf
     use mpi_utilities, only: finish_mpi_application
-    use program_banners, only: isotope_shift_banner
+    use program_banners, only: isotope_shift_banner, isotope_startup
     use mpi_utilities, only: start_mpi_application
     use mpi_io_errors, only: abort_input_mpi
     implicit none (type, external)
@@ -52,7 +55,8 @@ program isotope_mpi_main
     call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
         "ISOTOPE_MPI", "This is the MPI RIS program", &
         "nucleus.nml, descriptor Parquet/header, name.mix/name.cimix, name.wfn", &
-        "name.mcdhf.isotope-shift or name.ci.isotope-shift", .true., banner=isotope_shift_banner)
+        "name.mcdhf.isotope-shift or name.ci.isotope-shift", .true., banner=isotope_shift_banner, &
+            startup=isotope_startup)
 
     state_name = " "
     mixing_file_kind = 1
@@ -67,10 +71,7 @@ program isotope_mpi_main
             if (command_line_status /= 0) nondefault_options_flag = -command_line_status
         end if
         if (.not.use_command_line_arguments .and. nondefault_options_flag == 0) then
-            write (stderr_unit, *)
-            write (stderr_unit, *) "Default settings?"
-            use_default_settings = read_yes_no()
-            write (stderr_unit, *)
+            use_default_settings = read_yes_no("Default settings? (y/n)", abort_handler=terminal_abort)
             if (use_default_settings) then
                 nondefault_options_flag = 0
             else
@@ -84,9 +85,7 @@ program isotope_mpi_main
             if (state_name_read_status /= 0) then
                 nondefault_options_flag = -state_name_read_status
             else
-                write (stderr_unit, *)
-                write (stderr_unit, *) "Mixing coefficients from a CI calc.?"
-                read_ci_mixing = read_yes_no ()
+                read_ci_mixing = read_yes_no("Mixing coefficients from a CI calc.? (y/n)", abort_handler=terminal_abort)
                 if (read_ci_mixing) then
                     mixing_file_kind = 0
                 else
@@ -109,12 +108,14 @@ program isotope_mpi_main
     call configure_debug_output
     call initialize_machine_constants
     call initialize_physical_constants
+    if (mpi_rank == 0) call report_state_inputs(state_name, mixing_file_kind == 0)
     call load_csf_basis_mpi(state_name,unused_core_subshell_count)
     call read_mpi_nucleus_data(nucleus_data_filename)
     call prepare_isotope_calculation(state_name)
     call read_mixing_blocks(state_name,mixing_file_kind,abort_input_mpi)
     if (mpi_rank == 0) call open_summary_file(state_name,mixing_file_kind)
     call initialize_log_factorial_table
+    if (mpi_rank == 0) call write_run_stage("Isotope shifts")
     call calculate_isotope_shifts_mpi(state_name)
 
     call release_shared_csf()

@@ -1,4 +1,5 @@
 module read_al_level_weights_interface
+    use input_error_handling, only: abort_input, fail_input_answer
     implicit none (type, external)
 
     ! Module interface
@@ -6,10 +7,9 @@ module read_al_level_weights_interface
     public :: read_al_level_weights
 contains
 
-    !   Interactively determines the weights.
-    !
-    ! Written by Xinghong He. Last revision: 19 Mar 1999
-    subroutine read_al_level_weights(csf_count, level_weights)
+    ! Normalize equal, 2J+1 or positive user-supplied CSF weights to unit sum.
+    ! The MPI caller reads on rank zero and broadcasts the normalized vector.
+    subroutine read_al_level_weights(csf_count, level_weights, abort_handler)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use standard_io_units, only: stderr_unit, stdin_unit
@@ -21,28 +21,28 @@ contains
         ! Arguments
         integer , intent(in) :: csf_count
         real(real64), intent(inout) :: level_weights(csf_count)
+        procedure(abort_input), optional :: abort_handler
 
         ! Local declarations
-        integer :: i, weighting_mode
+        integer :: i, weighting_mode, read_status
+        character(*), parameter :: weighting_question = "Level weights (1 equal, 5 statistical, 9 user-defined)?"
         real(real64) :: weight_sum, statistical_weight
 
-        ! Select a method to assign level weights for NCF > 1 case
-
-        write (stderr_unit, *) "level weights (1 equal;  5 standard;  9 user)"
-
-        ! Let user try 10 times to get the correct input. 10 is BIG
-        ! enough since the idea here is to allow user mistakes and
-        ! at the same time to avoid an infinity loop.
+        ! Retry invalid weighting modes up to ten attempts.
 
         do i = 1, 10
-            read (stdin_unit, *) weighting_mode
+            write (stderr_unit, "(a)") weighting_question
+            flush (stderr_unit)
+            read (stdin_unit, *, iostat=read_status) weighting_mode
+            if (read_status /= 0) call fail_input_answer(read_status, weighting_question, abort_handler)
+            write (stderr_unit, "(a)") ""
             if (weighting_mode==1 .or. weighting_mode==5 .or. weighting_mode==9) exit
-            write (stderr_unit, *) "Input not correct, do it again. tried=", i
+            write (stderr_unit, "(2x,a)") "Enter 1, 5 or 9."
         end do
 
-        if (i > 10) error stop "Must be running un-attended"
+        if (i > 10) call fail_input_answer(0, weighting_question, abort_handler)
 
-        select case (weighting_mode)                         ! Equal weight
+        select case (weighting_mode)
         case (1)
             level_weights = 1.0_real64
             weight_sum = dble(csf_count)
@@ -55,9 +55,11 @@ contains
             end do
         case (9)                                   ! User-input weight
             do
-                write (stderr_unit, *) "Enter the (relative) weights of the", csf_count, &
-                    " levels :"
-                read (stdin_unit, *) (level_weights(i),i=1,csf_count)
+                write (stderr_unit, "(a,i0,a)") "Enter the relative weights of the ", csf_count, " levels."
+                flush (stderr_unit)
+                read (stdin_unit, *, iostat=read_status) (level_weights(i),i=1,csf_count)
+                if (read_status /= 0) call fail_input_answer(read_status, "relative level weights", abort_handler)
+                write (stderr_unit, "(a)") ""
 
                 weight_sum = 0.0_real64
                 do i = 1, csf_count

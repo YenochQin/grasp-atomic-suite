@@ -12,17 +12,15 @@ program jj2lsj_main
     use jj2lsj_conversion, only: run_ls_coupling_conversion
     use log_factorial_table, only: initialize_log_factorial_table
     use nucleus_data_input, only: read_nucleus_data
-    use program_banners, only: jj2lsj_banner
+    use program_banners, only: jj2lsj_banner, jj2lsj_startup
     use run_timer, only: begin_run_timer, finish_run_timer
     use physical_constants, only: initialize_physical_constants
     implicit none (type, external)
     integer(int64) :: start_clock_count
-    call begin_run_timer (start_clock_count, "jj2lsj_omp", banner=jj2lsj_banner)
+    call begin_run_timer (start_clock_count, "jj2lsj_omp", banner=jj2lsj_banner, startup=jj2lsj_startup)
     call profile_start()
     write (*, "(A)") &
         "", &
-        "jj2lsj_omp converts MCDHF and CI states from jj coupling to LSJ coupling.", &
-        "  Inputs: nucleus.nml, name_desc.parquet, name_header.toml, and name.mix or name.cimix", &
         "  Labels: name.mcdhf.lsj.labels or name.ci.lsj.labels", &
         "  Optional reports use the same name.mcdhf.lsj or name.ci.lsj stem:", &
         "    .csf-list, .expansion, .unique-labels, .unique-labels.summary, .profile.csv", &

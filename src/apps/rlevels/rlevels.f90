@@ -6,6 +6,7 @@ program rlevels
     use mixing_file_format, only: mixing_file, open_mixing_input, next_mixing_block, read_mixing_levels
     use calculation_state_files, only: read_state_entry, resolve_mixing_file, lsj_label_input_path
     use run_timer, only: begin_run_timer, finish_run_timer
+    use program_banners, only: energy_levels_startup
     implicit none (type, external)
 
     real(real64), parameter :: rydberg_wavenumber_cm = 109737.31568508_real64
@@ -35,7 +36,12 @@ program rlevels
     integer(int64) :: start_clock_count
     logical :: show_configuration
 
-    call begin_run_timer (start_clock_count, "RLEVELS", log_unit=error_unit)
+    if (command_argument_count() == 0) then
+        call begin_run_timer (start_clock_count, "RLEVELS", log_unit=error_unit, startup=energy_levels_startup)
+    else
+        call begin_run_timer (start_clock_count, "RLEVELS", log_unit=error_unit, startup=energy_levels_startup, &
+            input_files=command_inputs())
+    end if
     level_count = 0
     show_configuration = .false.
     allocate(levels(0))
@@ -69,6 +75,23 @@ program rlevels
 
 contains
 
+    function command_inputs() result(input_files)
+        character(len=:), allocatable :: input_files(:)
+        integer :: item, argument_size, longest
+
+        longest = len(energy_levels_startup%inputs)
+        do item = 1, command_argument_count()
+            call get_command_argument(item, length=argument_size)
+            longest = max(longest, 18+argument_size)
+        end do
+        allocate(character(longest) :: input_files(command_argument_count()+1))
+        do item = 1, command_argument_count()
+            input_files(item) = "Mixing            "
+            call get_command_argument(item, value=input_files(item)(19:))
+        end do
+        input_files(size(input_files)) = energy_levels_startup%inputs(2)
+    end function command_inputs
+
     subroutine read_mixing_file(name, entries, used, with_labels)
         ! Arguments
         character(len=*), intent(in) :: name
@@ -89,6 +112,7 @@ contains
 
         suffix = index(name, '.', back=.true.)
         call open_mixing_input(input_file, name)
+        write (error_unit, '(a)') '  Mixing file       '//name
         file_level_count = input_file%level_count
         symmetry_block_count = input_file%block_count
         if (file_level_count < 0 .or. symmetry_block_count < 0 .or. file_level_count > huge(used) - used) &
@@ -170,6 +194,7 @@ contains
         if (.not. exists) return
         open (newunit=unit, file=name, form='formatted', status='old', action='read', iostat=status)
         if (status /= 0) call fail(name, 'cannot open LSJ labels')
+        write (error_unit, '(a)') '  Level labels      '//name
         read (unit, '(A)', iostat=status) line
         if (status /= 0) call fail(name, 'cannot read LSJ label header')
         if (index(line, 'Energy Total') == 0) call fail(name, 'invalid LSJ label header')

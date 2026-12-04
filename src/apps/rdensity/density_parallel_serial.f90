@@ -3,6 +3,7 @@ module density_parallel
     use, intrinsic :: iso_fortran_env, only: int64
     use nucleus_data_input, only: read_nucleus_data
     use run_timer, only: begin_run_timer, finish_run_timer
+    use program_banners, only: rdensity_startup
     implicit none (type, external)
 
     ! Module state
@@ -21,8 +22,7 @@ contains
     end subroutine load_density_basis
 
     subroutine parallel_start
-        call begin_run_timer (start_clock_count, "RDENSITY")
-        write(*,*) "RDENSITY: serial density and natural orbitals"
+        call begin_run_timer (start_clock_count, "RDENSITY", startup=rdensity_startup)
     end subroutine parallel_start
 
     subroutine parallel_finish

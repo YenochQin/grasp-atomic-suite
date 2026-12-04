@@ -91,8 +91,7 @@ contains
         write(*,*) "calculate_isotope_shifts: Execution Begins ..."
         write(*,*) "-------------------------------"
 
-        write(*,*) " Compute higher order field shift electronic factors?"
-        compute_higher_order_field_shift = read_yes_no ()
+        compute_higher_order_field_shift = read_yes_no("Compute higher order field shift electronic factors? (y/n)")
 
         nuclear_density_grid_point_count = 0
         if (compute_higher_order_field_shift) nuclear_density_grid_point_count = &

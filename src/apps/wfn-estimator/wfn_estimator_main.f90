@@ -5,8 +5,8 @@ program wfn_estimator_main
     use calculation_input_defaults, only: nondefault_options_flag
     use calculation_file_units, only: summary_output_unit
     use standard_io_units, only: stdout_unit
-    use program_banners, only: wfn_estimator_banner
-    use run_timer, only: begin_run_timer, finish_run_timer
+    use program_banners, only: wfn_estimator_banner, wfn_estimator_startup, estimator_startup_files
+    use run_timer, only: begin_run_timer, finish_run_timer, write_run_stage
     use wfn_estimator_input, only: radial_input_options, parse_radial_options, load_radial_header
     use calculation_state_files, only: check_orbital_output
     use calculation_state_files, only: state_files, state_name_length, read_state_name, read_state_settings, files_for_state
@@ -40,10 +40,11 @@ program wfn_estimator_main
     type(radial_input_options) :: input_options
 
     call parse_radial_options(input_options)
-    call begin_run_timer(start_clock_count, "wfn-estimator", banner=wfn_estimator_banner)
+    call begin_run_timer(start_clock_count, "wfn-estimator", banner=wfn_estimator_banner, startup=wfn_estimator_startup, &
+        input_files=estimator_startup_files(input_options%header_path))
     flush(stdout_unit)
     call read_state_name(state_name)
-    call read_state_settings("Use default settings?", use_default_settings)
+    call read_state_settings("Use default settings? (y/n)", use_default_settings)
     calculation_files = files_for_state(state_name)
     call check_orbital_output(calculation_files%initial_orbitals, writing_initial=.true.)
     if (input_options%header_path == "") input_options%header_path = calculation_files%header
@@ -64,6 +65,8 @@ program wfn_estimator_main
     call initialize_machine_constants
     call initialize_physical_constants
     if (nondefault_options_flag /= 0) call open_summary_file(calculation_files%estimate_summary)
+    call write_run_stage("Input")
+    write (*, "(2x,a)") "State             "//trim(state_name), "CSF header        "//input_options%header_path
     call load_radial_header(input_options, core_subshell_count)
     call set_hydrogenic_screening (core_subshell_count)
     call read_calculation_options
@@ -90,5 +93,7 @@ program wfn_estimator_main
         close(summary_output_unit)
     end if
 
+    call write_run_stage("Output")
+    write (*, "(2x,a)") "Initial orbitals  "//calculation_files%initial_orbitals
     call finish_run_timer(start_clock_count, "wfn-estimator")
 end program wfn_estimator_main

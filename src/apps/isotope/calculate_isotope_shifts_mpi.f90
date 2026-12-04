@@ -52,6 +52,7 @@ contains
         ! Module dependencies
         use mpi_io_errors, only: fail_input_io_mpi
         use yes_no_input, only: read_yes_no
+        use mpi_io_errors, only: terminal_abort => abort_input_mpi
 
         ! Procedure interfaces
         use read_field_shift_factors_interface, only: read_field_shift_factors
@@ -108,8 +109,8 @@ contains
         write_cache_on_root_flag = 0
 
         if (mpi_rank == 0) then
-            write(*,*) " Compute higher order field shift electronic factors?"
-            compute_higher_order_field_shift = read_yes_no ()
+            compute_higher_order_field_shift = read_yes_no( &
+                "Compute higher order field shift electronic factors? (y/n)", abort_handler=terminal_abort)
             if (compute_higher_order_field_shift) then
                 higher_order_field_shift_flag = 1
             else
@@ -233,7 +234,7 @@ contains
             two_body_cache_available_flag = merge(1, 0, two_body_cache_available)
             if ((.not. one_body_cache_available) .and. (.not. two_body_cache_available)) then
                 print *," Save ang. coefficients of one- and two-body op.?"
-                save_angular_cache = read_yes_no ()
+                save_angular_cache = read_yes_no(abort_handler=terminal_abort)
                 print *
                 if(save_angular_cache) then
                     one_body_cache_mode = 1
@@ -241,12 +242,12 @@ contains
                 end if
             else if (.not. one_body_cache_available) then
                 print *," Save ang. coefficients of one-body op. ?"
-                save_angular_cache = read_yes_no ()
+                save_angular_cache = read_yes_no(abort_handler=terminal_abort)
                 print *
                 if(save_angular_cache) one_body_cache_mode = 1
             else if (.not. two_body_cache_available) then
                 print *," Save ang. coefficients of two-body op. ?"
-                save_angular_cache = read_yes_no ()
+                save_angular_cache = read_yes_no(abort_handler=terminal_abort)
                 print *
                 if(save_angular_cache) two_body_cache_mode = 1
             end if

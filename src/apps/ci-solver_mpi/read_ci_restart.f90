@@ -12,8 +12,8 @@ contains
         use hamiltonian_correction_flags, only: estimate_self_energy
         use ci_restart_units, only: restart_matrix_unit
         use qed_orbital_cutoffs, only: self_energy_max_principal_n
-        use standard_io_units, only: stderr_unit
         use yes_no_input, only: read_yes_no
+        use mpi_io_errors, only: terminal_abort => abort_input_mpi
         use rci_restart_records, only: read_rci_restart_header
         use input_error_handling, only: fail_input_io
         use, intrinsic :: iso_fortran_env, only: int64
@@ -40,8 +40,8 @@ contains
         if (shard_mismatch) call fail_input_io(0, restart_matrix_unit, "RCI restart self-energy cutoff differs across shards", &
             abort_input_mpi)
         if (mpi_rank == 0) then
-            write (stderr_unit, *) "Estimate contributions from the self-energy? (must match the saved matrix)"
-            requested_self_energy_setting = read_yes_no()
+            requested_self_energy_setting = read_yes_no( &
+                "Estimate contributions from the self-energy? (must match the saved matrix) (y/n)", abort_handler=terminal_abort)
         end if
         call mpi_bcast(requested_self_energy_setting, 1, mpi_logical, 0, mpi_comm_world, mpi_error_code)
         if (requested_self_energy_setting .neqv. estimate_self_energy) call fail_input_io(0, restart_matrix_unit, &

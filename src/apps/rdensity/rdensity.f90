@@ -1,12 +1,16 @@
 ! Read the calculation state and compute radial densities and natural orbitals in serial or MPI mode.
 program rdensity
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     ! Module dependencies
     use nucleus_data_format, only: nucleus_data_filename
+    use run_timer, only: write_run_stage
+    use calculation_state_files, only: report_state_inputs
     use calculation_state_files, only: state_name_length, orbital_input_path, mixing_input_path, &
         read_state_name, property_state_arguments
     use calculation_input_defaults, only: nondefault_options_flag
     use debug_output_settings, only: matrix_element_screening_cutoff
-    use density_parallel, only: broadcast_options, density_fail, parallel_finish, parallel_start, mpi_rank, mpi_process_count
+    use density_parallel, only: broadcast_options, density_abort, density_fail, parallel_finish, parallel_start, &
+        mpi_rank, mpi_process_count
     use density_calculation, only: calculate_density
     use yes_no_input, only: read_yes_no
 
@@ -41,8 +45,7 @@ program rdensity
     interactive = command_argument_count() == 0
     if (mpi_rank == 0) then
         if (interactive) then
-            write(*,*) "Default settings?"
-            yes = read_yes_no()
+            yes = read_yes_no("Default settings? (y/n)", abort_handler=density_abort)
             if (.not.yes) nondefault_options_flag = 1
             if (mpi_process_count > 1 .and. nondefault_options_flag /= 0) then
                 write(*,*) "MPI runs support default settings only, as in RHFS/RIS."
@@ -50,8 +53,7 @@ program rdensity
             else
                 call read_state_name(name, status=status)
                 if (status == 0) then
-                    write(*,*) "Mixing coefficients from a CI calc.?"
-                    yes = read_yes_no()
+                    yes = read_yes_no("Mixing coefficients from a CI calc.? (y/n)", abort_handler=density_abort)
                     if (yes) mixing_file_kind = 0
                 end if
             end if
@@ -81,6 +83,7 @@ program rdensity
     call initialize_machine_constants
     call initialize_physical_constants
     ! Load the common basis and initialize each rank's radial and angular state.
+    if (mpi_rank == 0) call report_state_inputs(name, mixing_file_kind == 0)
     call load_density_basis(name, core_subshell_count)
     call read_nucleus_data(nucleus_data_filename)
     call read_radial_density_input(name)
@@ -89,7 +92,9 @@ program rdensity
     if (mpi_rank == 0 .and. interactive) then
         write(*,*) "How do you want to order your eigenvectors?"
         write(*,*) "1) Dominant component; 2) Decreasing occupation (preserving pure orbitals)"
+        call flush_answer_prompt()
         read(*,*,iostat=io_status,iomsg=io_message) ordering
+        call separate_answer()
         if (io_status /= 0) then
             write(*,*) "Cannot read orbital ordering: ", trim(io_message)
             status = 2
@@ -99,6 +104,7 @@ program rdensity
     end if
     call broadcast_options(name, mixing_file_kind, nondefault_options_flag, ordering, status)
     if (status /= 0) call density_fail("Orbital ordering must be 1 or 2")
+    if (mpi_rank == 0) call write_run_stage("Radial density")
     call calculate_density(name, mixing_file_kind, ordering)
     call parallel_finish
 contains

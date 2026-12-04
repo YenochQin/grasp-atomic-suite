@@ -1,5 +1,6 @@
 ! Open the optional text summary without overwriting an existing file.
 module open_summary_file_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -23,14 +24,18 @@ contains
         file_form = "FORMATTED"
         file_status = "NEW"
         write (stderr_unit, "(3A)") "Summary file [", default_summary_path, "]:"
+        call flush_answer_prompt()
         read (*, "(A)") summary_file_path
+        call separate_answer()
         if (len_trim(summary_file_path) == 0) summary_file_path = default_summary_path
         do
             call open_calculation_file (summary_output_unit, summary_file_path, file_form, file_status, open_status)
             if (open_status == 0) exit
             do
                 write (stderr_unit, "(A)") "Enter a new summary file name:"
+                call flush_answer_prompt()
                 read (*, "(A)") summary_file_path
+                call separate_answer()
                 if (len_trim(summary_file_path) > 0) exit
             end do
         end do

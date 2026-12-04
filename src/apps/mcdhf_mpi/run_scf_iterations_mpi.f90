@@ -1,5 +1,6 @@
 ! Coordinate the distributed Hamiltonian solve and successive orbital updates.
 module run_scf_iterations_mpi_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -81,7 +82,9 @@ contains
                     write (stderr_unit, *) "Orthonomalization order? "
                     write (stderr_unit, *) "     1 -- Update order"
                     write (stderr_unit, *) "     2 -- Self consistency connected"
+                    call flush_answer_prompt()
                     read (stdin_unit, *) orbital_index
+                    call separate_answer()
                     if (orbital_index == 1) then
                         sort_by_self_consistency = .false.
                     else if (orbital_index == 2) then
@@ -235,6 +238,8 @@ contains
         call release_contractions()
         if (scf_iteration > maximum_scf_iterations) then
             if (mpi_rank==0) write (stderr_unit,*)" Maximum iterations in SCF Exceeded."
+        else if (mpi_rank == 0) then
+            write (*, "(2x,a,i0,a)") "Status           Converged after ", scf_iteration, " iterations"
         end if
 
         if (mpi_rank == 0) then

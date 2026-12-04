@@ -2,10 +2,12 @@
 program isotope_main
     !  Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, real64
+    use calculation_state_files, only: report_state_inputs
+    use run_timer, only: write_run_stage
     use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
     use standard_io_units, only: stderr_unit
-    use program_banners, only: isotope_shift_banner
+    use program_banners, only: isotope_shift_banner, isotope_startup
     use run_timer, only: begin_run_timer, finish_run_timer
     use debug_output_settings,         only: matrix_element_screening_cutoff
     use calculation_state_files, only: state_name_length, read_state_name
@@ -42,13 +44,11 @@ program isotope_main
     integer :: mixing_file_kind, unused_core_subshell_count
     integer(int64) :: start_clock_count
 
-    call begin_run_timer (start_clock_count, "isotope_main", log_unit=stderr_unit, banner=isotope_shift_banner)
+    call begin_run_timer (start_clock_count, "isotope_main", log_unit=stderr_unit, banner=isotope_shift_banner, &
+        startup=isotope_startup)
     ! Matrix elements smaller than CUTOFF are not accumulated
     matrix_element_screening_cutoff = 1.0e-10_real64
-    write (stderr_unit, *)
-    write (stderr_unit, *) "Default settings?"
-    use_default_settings = read_yes_no ()
-    write (stderr_unit, *)
+    use_default_settings = read_yes_no("Default settings? (y/n)")
     if (use_default_settings) then
         nondefault_options_flag = 0
     else
@@ -58,8 +58,7 @@ program isotope_main
     call read_state_name(state_name)
     print *
 
-    write (stderr_unit, *) "Mixing coefficients from a CI calc.?"
-    read_ci_mixing = read_yes_no ()
+    read_ci_mixing = read_yes_no("Mixing coefficients from a CI calc.? (y/n)")
     if (read_ci_mixing) then
         mixing_file_kind = 0
     else
@@ -73,6 +72,7 @@ program isotope_main
     ! Initialize physical constants.
     call initialize_physical_constants
     ! Load the configuration state functions from the descriptor pair.
+    call report_state_inputs(state_name, mixing_file_kind == 0, stderr_unit)
     call load_angular_csf_basis(state_name,unused_core_subshell_count)
     ! Prepare the radial grid and load the orbitals.
     call read_nucleus_data(nucleus_data_filename)
@@ -86,6 +86,7 @@ program isotope_main
     ! Initialize the log-factorial table for angular algebra.
     call initialize_log_factorial_table
     ! Proceed with the RIS calculation
+    call write_run_stage("Isotope shifts", stderr_unit)
     call calculate_isotope_shifts(state_name)
 
     call finish_run_timer (start_clock_count, "isotope_main", log_unit=stderr_unit)

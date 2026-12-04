@@ -3,14 +3,16 @@ program rmcdhf_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64
     use nucleus_data_format, only: nucleus_data_filename
+    use hamiltonian_symmetry_blocks, only: symmetry_block_count
+    use orbital_csf_basis, only: csf_count
     use calculation_file_units, only: calculation_log_unit
     use calculation_input_defaults, only: nondefault_options_flag
     use closed_core_subshells, only: closed_core_subshell_count
     use serial_mpi_context, only: mpi_process_count, mpi_rank
     use calculation_state_files, only: check_orbital_output, spin_angular_input_prefix
     use calculation_state_files, only: state_files, state_name_length, files_for_state, read_state_name, read_state_settings
-    use program_banners, only: mcdhf_banner
-    use run_timer, only: begin_run_timer, finish_run_timer
+    use program_banners, only: mcdhf_banner, mcdhf_startup
+    use run_timer, only: begin_run_timer, finish_run_timer, write_run_stage
 
     ! Procedure interfaces
     use configure_debug_output_interface, only: configure_debug_output
@@ -42,23 +44,19 @@ program rmcdhf_main
     character(state_name_length+1) :: state_name
     logical :: extended_optimal_level, use_default_settings
     character :: block_labels(maximum_input_symmetry_blocks)*8
-    call begin_run_timer (start_clock_count, "RMCDHF", banner=mcdhf_banner)
+    call begin_run_timer (start_clock_count, "RMCDHF", banner=mcdhf_banner, startup=mcdhf_startup)
     ! Use a single-process context for the serial kernels.
     mpi_rank = 0
     mpi_process_count = 1
 
-    write(*,*) "This program determines the radial orbitals   "
-    write(*,*) "and the expansion coefficients of the CSFs         "
-    write(*,*) "in a self-onsistent field proceedure               "
     call read_state_name(state_name)
     call read_state_settings("Default settings? (y/n)", use_default_settings)
     calculation_files = files_for_state(state_name)
     call check_orbital_output(calculation_files%orbitals, writing_initial=.false.)
-    write(*,*) "Input files: nucleus.nml, ", calculation_files%descriptors, ", ", calculation_files%header, ", ", &
-        & calculation_files%initial_orbitals
-    write(*,*) "Output files: ", calculation_files%orbitals, ", ", calculation_files%mixing, ", ", &
-        & calculation_files%scf_summary, ", ", calculation_files%scf_log
-
+    call write_run_stage("Input")
+    write (*, "(2x,a)") "State             "//trim(state_name), &
+        "CSF descriptor    "//calculation_files%descriptors, "CSF header        "//calculation_files%header, &
+        "Initial orbitals  "//calculation_files%initial_orbitals
 
     open(newunit=calculation_log_unit,file=calculation_files%scf_log,status="UNKNOWN")
     write(calculation_log_unit,"(A)") trim(state_name)
@@ -83,10 +81,17 @@ program rmcdhf_main
 
     call open_summary_file (calculation_files%scf_summary)
 
+    call write_run_stage("MCP")
+    write (*, "(2x,a)") "Angular data      "//spin_angular_input_prefix(state_name)//".NN"
     call connect_mcp_files (closed_core_subshell_count, maximum_input_symmetry_blocks, block_labels, &
         spin_angular_input_prefix(state_name))
     call load_csf_basis_data (calculation_files%descriptors, core_subshell_count, block_labels)
     if (closed_core_subshell_count /= core_subshell_count) error stop "RMCDHF: closed-core subshell count mismatch"
+
+    if (mpi_rank == 0) then
+        write (*, "(2x,a,i0)") "CSFs              ", csf_count
+        write (*, "(2x,a,i0)") "Symmetry blocks   ", symmetry_block_count
+    end if
 
     ! Read the SCF controls and prepare the radial orbitals.
 
@@ -101,8 +106,12 @@ program rmcdhf_main
 
     ! Iterate the SCF solution and save the optimized orbitals.
 
+    call write_run_stage("SCF")
     call run_scf_iterations (extended_optimal_level, calculation_files%orbitals)
     close (calculation_log_unit)
+    call write_run_stage("Output")
+    write (*, "(2x,a)") "Orbitals          "//calculation_files%orbitals
+    if (extended_optimal_level) write (*, "(2x,a)") "Mixing            "//calculation_files%mixing
 
     ! Report elapsed time.
 

@@ -1,5 +1,6 @@
 ! Iterate the Hamiltonian solve and radial orbital updates until the SCF stopping criteria are met.
 module run_scf_iterations_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -73,7 +74,9 @@ contains
                 write (stderr_unit, *) "Orthonomalization order? "
                 write (stderr_unit, *) "     1 -- Update order"
                 write (stderr_unit, *) "     2 -- Self consistency connected"
+                call flush_answer_prompt()
                 read (stdin_unit, *) orbital_index
+                call separate_answer()
                 if (orbital_index == 1) then
                     sort_by_self_consistency = .false.
                 else if (orbital_index == 2) then
@@ -206,6 +209,8 @@ contains
 
         if (scf_iteration > maximum_scf_iterations) then
             if (mpi_rank == 0) write (stderr_unit, *) " Maximum iterations in SCF Exceeded."
+        else if (mpi_rank == 0) then
+            write (*, "(2x,a,i0,a)") "Status           Converged after ", scf_iteration, " iterations"
         end if
 
         do mcp_unit = 31, 32 + max_mcp_file_multipole_rank

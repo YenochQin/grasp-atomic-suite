@@ -1,5 +1,6 @@
 ! Set diagnostic output options for the calculation.
 module configure_debug_output_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -49,7 +50,9 @@ contains
         write (stderr_unit, *) "enter another file name if this is not", &
             " acceptable; null otherwise:"
         do
+            call flush_answer_prompt()
             read (*, "(A)") file_path
+            call separate_answer()
 
             file_path = adjustl(file_path)
             specified_path_length = len_trim(file_path)
@@ -68,28 +71,18 @@ contains
             end if
         end do
         ! Read the general output options.
-        write (stderr_unit, *) "Print out the machine constants used?"
-        ldbpg(1) = read_yes_no()
-        write (stderr_unit, *) "Print out the physical constants used?"
-        ldbpg(2) = read_yes_no()
-        write (stderr_unit, *) "Printout from FNDBLK?"
-        ldbpg(3) = read_yes_no()
-        write (stderr_unit, *) "Print out the Hamiltonian matrix?"
-        ldbpg(4) = read_yes_no()
-        write (stderr_unit, *) "Print out the eigenvectors?"
-        ldbpg(5) = read_yes_no()
+        ldbpg(1) = read_yes_no("Print out the machine constants used? (y/n)")
+        ldbpg(2) = read_yes_no("Print out the physical constants used? (y/n)")
+        ldbpg(3) = read_yes_no("Printout from FNDBLK? (y/n)")
+        ldbpg(4) = read_yes_no("Print out the Hamiltonian matrix? (y/n)")
+        ldbpg(5) = read_yes_no("Print out the eigenvectors? (y/n)")
         ldbpg(1:5) = .true.
         ! Set options for printout from radial modules
-        write (stderr_unit, *) "Printout from RADGRD?"
-        rmcdhf_debug_flags(1) = read_yes_no()
-        write (stderr_unit, *) "Printout from NUCPOT?"
-        rmcdhf_debug_flags(2) = read_yes_no()
-        write (stderr_unit, *) "Printout from LODRWF?"
-        rmcdhf_debug_flags(3) = read_yes_no()
-        write (stderr_unit, *) "Print out I(ab) integrals?"
-        rmcdhf_debug_flags(4) = read_yes_no()
-        write (stderr_unit, *) "Print out Slater integrals?"
-        rmcdhf_debug_flags(10) = read_yes_no()
+        rmcdhf_debug_flags(1) = read_yes_no("Printout from RADGRD? (y/n)")
+        rmcdhf_debug_flags(2) = read_yes_no("Printout from NUCPOT? (y/n)")
+        rmcdhf_debug_flags(3) = read_yes_no("Printout from LODRWF? (y/n)")
+        rmcdhf_debug_flags(4) = read_yes_no("Print out I(ab) integrals? (y/n)")
+        rmcdhf_debug_flags(10) = read_yes_no("Print out Slater integrals? (y/n)")
         write (stderr_unit, *) "Make summary printout on progress", &
             " of each iteration in SOLVE?"
         rmcdhf_debug_flags(22) = read_yes_no()
@@ -114,12 +107,9 @@ contains
         rmcdhf_debug_flags(30) = read_yes_no()
         rmcdhf_debug_flags(1:30) = .true.
         ! Set options for printout of angular coefficients
-        write (stderr_unit, *) " Printout from LODCSL?"
-        ldbpa(1) = read_yes_no()
-        write (stderr_unit, *) " Print out T coefficients?"
-        ldbpa(2) = read_yes_no()
-        write (stderr_unit, *) " Print out V coefficients?"
-        ldbpa(3) = read_yes_no()
+        ldbpa(1) = read_yes_no("Printout from LODCSL? (y/n)")
+        ldbpa(2) = read_yes_no("Print out T coefficients? (y/n)")
+        ldbpa(3) = read_yes_no("Print out V coefficients? (y/n)")
         ldbpa(1:3) = .true.
 
         return

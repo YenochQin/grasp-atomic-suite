@@ -1,5 +1,6 @@
 ! Read nuclear and grid settings and initialize the radial grid and nuclear potential.
 module read_calculation_options_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -48,11 +49,12 @@ contains
             if (revise_setting) then
                 write (stderr_unit, *) "The physical speed of light in ", &
                     "atomic units is", vacuum_speed_of_light_au, ";"
-                write (stderr_unit, *) "revise this value?"
-                revise_setting = read_yes_no()
+                revise_setting = read_yes_no("revise this value? (y/n)")
                 if (revise_setting) then
                     write (stderr_unit, *) "Enter the revised value:"
+                    call flush_answer_prompt()
                     read (input_unit, *) speed_of_light_au
+                    call separate_answer()
                 end if
                 write (stderr_unit, *) "The default radial grid parameters ", &
                     "for this case are:"
@@ -60,17 +62,24 @@ contains
                 write (stderr_unit, *) " H = ", transformed_grid_step, ";"
                 write (stderr_unit, *) " HP = ", asymptotic_grid_step, ";"
                 write (stderr_unit, *) " N = ", radial_point_count, ";"
-                write (stderr_unit, *) "revise these values?"
-                revise_setting = read_yes_no()
+                revise_setting = read_yes_no("revise these values? (y/n)")
                 if (revise_setting) then
                     write (stderr_unit, *) "Enter RNT:"
+                    call flush_answer_prompt()
                     read (input_unit, *) radial_grid_scale
+                    call separate_answer()
                     write (stderr_unit, *) "Enter H:"
+                    call flush_answer_prompt()
                     read (input_unit, *) transformed_grid_step
+                    call separate_answer()
                     write (stderr_unit, *) "Enter HP:"
+                    call flush_answer_prompt()
                     read (input_unit, *) asymptotic_grid_step
+                    call separate_answer()
                     write (stderr_unit, *) "Enter N:"
+                    call flush_answer_prompt()
                     read (input_unit, *) radial_point_count
+                    call separate_answer()
                 end if
             end if
         end if

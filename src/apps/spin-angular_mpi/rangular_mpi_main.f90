@@ -2,6 +2,8 @@
 program rangular_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: output_unit
+    use csf_descriptor_reader, only: descriptor_header_path
+    use run_timer, only: write_run_stage
     use calculation_file_units, only: angular_log_unit, summary_output_unit
     use debug_output_settings, only: angular_debug_unit
     use mpi_reuse_checksum, only: verify_mpi_block_rows
@@ -38,7 +40,7 @@ program rangular_mpi_main
     use open_temporary_mcp_channels_interface, only: open_temporary_mcp_channels
 
     ! Module dependencies
-    use program_banners, only: spin_angular_banner
+    use program_banners, only: spin_angular_banner, spin_angular_startup, angular_startup_files
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
 
@@ -68,7 +70,10 @@ program rangular_mpi_main
     ! Initialize MPI and set up the I/O and scratch directories.
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count, &
-        startup_directory, permanent_directory, scratch_directory, "RANGULAR_MPI", banner=spin_angular_banner)
+        startup_directory, permanent_directory, scratch_directory, "RANGULAR_MPI", banner=spin_angular_banner, &
+            startup=spin_angular_startup, &
+        input_files=angular_startup_files(input_options%input_filename, &
+            descriptor_header_path(input_options%input_filename, input_options%header_filename), input_options%lbl_directory))
     write (rank_suffix, "(I3.3)") mpi_rank
     if (len(input_options%lbl_directory) > 0) then
         if (input_options%lbl_directory(1:1) /= "/") &
@@ -77,7 +82,10 @@ program rangular_mpi_main
     call read_mpi_state_name(state_name)
     call read_mpi_state_settings("Use zero-first partition from descriptor header? (y/n)", use_zero_first_partition)
     calculation_files = files_for_state(state_name)
+    if (mpi_rank == 0) call write_run_stage("Input")
     if (input_options%input_filename == "") input_options%input_filename = calculation_files%descriptors
+    if (mpi_rank == 0) write (*, "(2x,a)") "CSF descriptor    "//input_options%input_filename, &
+        "CSF header        "//descriptor_header_path(input_options%input_filename, input_options%header_filename)
     if (mpi_rank == 0) then
         open(newunit=angular_log_unit,file=trim(startup_directory)//"/"//calculation_files%angular_log,status="UNKNOWN")
         write(angular_log_unit,"(A)") trim(state_name)
@@ -101,6 +109,7 @@ program rangular_mpi_main
     ! Start a new generation. LBL input can supply verified columns within each block.
     is_restart = .false.
 
+    if (mpi_rank == 0) call write_run_stage("MCP")
     call open_mcp_outputs_mpi (core_subshell_count, block_labels, &
         mpi_spin_angular_prefix(startup_directory, scratch_directory), &
         input_options%descriptors, indexed_output)

@@ -13,7 +13,7 @@ program biorthtransform_main
     use radial_wavefunctions,          only: initial_radial_large_components, initial_radial_small_components, &
         final_radial_large_components, final_radial_small_components
     use biorthogonal_orbital_rotations,         only: initial_orbital_rotation_values, final_orbital_rotation_values
-    use biorthogonal_state_files, only: biorthogonal_pair, files_for_biorthogonal_pair, &
+    use biorthogonal_state_files, only: report_pair_inputs, biorthogonal_pair, files_for_biorthogonal_pair, &
         begin_biorthogonal_output, complete_biorthogonal_output
     use csf_descriptor_reader, only: loaded_csf_basis_id
     use yes_no_input, only: read_yes_no
@@ -43,8 +43,8 @@ program biorthtransform_main
     use prepare_biorthogonal_mcp_interface, only: prepare_biorthogonal_mcp
 
     ! Module dependencies
-    use program_banners, only: biorthtransform_banner
-    use run_timer, only: begin_run_timer, finish_run_timer
+    use program_banners, only: biorthtransform_banner, biorthtransform_startup
+    use run_timer, only: begin_run_timer, finish_run_timer, write_run_stage
     implicit none (type, external)
     integer, parameter :: orbital_transformation_workspace_size = 10000000
     integer :: unused_initial_inactive_counts(max_biorthogonal_kappa_groups), &
@@ -65,7 +65,8 @@ program biorthtransform_main
     type(biorthogonal_pair) :: state_pair
     character(64) :: csf_basis_ids(2)
 
-    call begin_run_timer (start_clock_count, "BIORTHTRANSFORM", banner=biorthtransform_banner)
+    call begin_run_timer (start_clock_count, "BIORTHTRANSFORM", banner=biorthtransform_banner, &
+        startup=biorthtransform_startup)
     nucleus_file_path = nucleus_data_filename
     ! Debug flags
     global_trace_level = 0
@@ -74,33 +75,26 @@ program biorthtransform_main
     write(*,*) "This program transforms the initial and final wave"
     write(*,*) "functions so that standard tensor albegra can be"
     write(*,*) "used in evaluation of the transition parameters"
-    write(*,*) "Input files:  nucleus.nml, name1_desc.parquet, name1.wfn, name1.mix/name1.cimix"
     write(*,*) "              name2_desc.parquet, name2.wfn, name2.mix/name2.cimix         "
     print*,"              name1.biorth.angular.cache, name2.biorth.angular.cache (optional angular files)"
     write(*,*) "Output: biorth/<initial>/<final>/<mcdhf|ci>/ (two orbitals, two mixing files, manifest)"
     write(*,*) "              name1.biorth.angular.cache, name2.biorth.angular.cache (angular files)"
     write(*,*)
 
-    write (output_unit, *) "Default settings?"
-    use_default_settings = read_yes_no()
-    write (output_unit, *)
+    use_default_settings = read_yes_no("Default settings? (y/n)")
     if (use_default_settings) then
         nondefault_options_flag = 0
         angular_output_dump_flag = 1
     else
         nondefault_options_flag = 1
-        write (output_unit, *) "Dump angular data on file?"
-        dump_angular_data = read_yes_no()
-        write (output_unit, *)
+        dump_angular_data = read_yes_no("Dump angular data on file? (y/n)")
         if (dump_angular_data) then
             angular_output_dump_flag = 1
         else
             angular_output_dump_flag = 0
         end if
     end if
-    write (output_unit, *) "Input from a CI calculation?"
-    read_ci_mixing = read_yes_no()
-    write (output_unit, *)
+    read_ci_mixing = read_yes_no("Input from a CI calculation? (y/n)")
     if (read_ci_mixing) then
         mixing_file_kind = 0
     else
@@ -126,6 +120,7 @@ program biorthtransform_main
         stop
     end if
     state_pair = files_for_biorthogonal_pair(state_names, mixing_file_kind == 0, ".")
+    call report_pair_inputs(state_pair, state_names, include_transformed=.false.)
     call select_biorthogonal_symmetries()
     ! Load the initial-state CSF descriptors.
     call load_merged_csf_basis (state_names(1), initial_core_subshell_count,1)
@@ -175,6 +170,7 @@ program biorthtransform_main
     ! Write the transformed radial functions to file
     call write_transformed_radial_wavefunctions (state_pair%sides)
     ! Use each state's angular coefficients to counter-transform its mixing coefficients.
+    call write_run_stage("Biorthogonal transformation")
     call prepare_biorthogonal_mcp (state_names(1), 1, global_trace_level, mixing_file_kind, state_pair%sides(1)%mixing)
     call prepare_biorthogonal_mcp (state_names(2), 2, global_trace_level, mixing_file_kind, state_pair%sides(2)%mixing)
 

@@ -4,6 +4,7 @@ program biorthtransform_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: output_unit
     use, intrinsic :: iso_fortran_env, only: int64, real64
+    use run_timer, only: write_run_stage
     use nucleus_data_format, only: nucleus_data_filename
     use grasp_parameters,   only: max_orbitals, max_radial_points
     use calculation_input_defaults,       only: nondefault_options_flag, angular_output_dump_flag
@@ -15,10 +16,11 @@ program biorthtransform_mpi_main
     use biorthogonal_orbital_rotations,         only: initial_orbital_rotation_values, final_orbital_rotation_values
     use mpi_state, only: mpi_barrier, mpi_bcast, mpi_comm_world, mpi_error_code, mpi_integer, mpi_process_count, mpi_rank, &
         processor_name, processor_name_length
-    use biorthogonal_state_files, only: biorthogonal_pair, files_for_biorthogonal_pair, &
+    use biorthogonal_state_files, only: report_pair_inputs, biorthogonal_pair, files_for_biorthogonal_pair, &
         begin_biorthogonal_output, complete_biorthogonal_output
     use mpi_io_errors, only: abort_input_mpi
     use yes_no_input, only: read_yes_no
+    use mpi_io_errors, only: terminal_abort => abort_input_mpi
     use machine_constants, only: initialize_machine_constants
     use physical_constants, only: initialize_physical_constants
     use mpi_nucleus_input, only: read_mpi_nucleus_data
@@ -53,7 +55,7 @@ program biorthtransform_mpi_main
     use read_biorthogonal_mcp_interface, only: read_biorthogonal_mcp
 
     ! Module dependencies
-    use program_banners, only: biorthtransform_banner
+    use program_banners, only: biorthtransform_banner, biorthtransform_startup
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
 
@@ -92,7 +94,8 @@ program biorthtransform_mpi_main
 
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count,            &
-        startup_directory, permanent_directory, rank_scratch_root, "BIORTHTRANSFORM_MPI", banner=biorthtransform_banner)
+        startup_directory, permanent_directory, rank_scratch_root, "BIORTHTRANSFORM_MPI", banner=biorthtransform_banner, &
+            startup=biorthtransform_startup)
     write (rank_directory_name, "(I3.3)") mpi_rank
     print*, rank_scratch_root , " = tmpdir"
 
@@ -108,26 +111,20 @@ program biorthtransform_mpi_main
         print *
         print *
 
-        write (output_unit, *) "Default settings?"
-        use_default_settings = read_yes_no()
-        write (output_unit, *)
+        use_default_settings = read_yes_no("Default settings? (y/n)", abort_handler=terminal_abort)
         if (use_default_settings) then
             nondefault_options_flag = 0
             angular_output_dump_flag = 1
         else
             nondefault_options_flag = 1
-            write (output_unit, *) "Dump angular data on file?"
-            dump_angular_data = read_yes_no()
-            write (output_unit, *)
+            dump_angular_data = read_yes_no("Dump angular data on file? (y/n)", abort_handler=terminal_abort)
             if (dump_angular_data) then
                 angular_output_dump_flag = 1
             else
                 angular_output_dump_flag = 0
             end if
         end if
-        write (output_unit, *) "Input from a CI calculation?"
-        read_ci_mixing = read_yes_no()
-        write (output_unit, *)
+        read_ci_mixing = read_yes_no("Input from a CI calculation? (y/n)", abort_handler=terminal_abort)
         if (read_ci_mixing) then
             mixing_file_kind = 0
         else
@@ -157,6 +154,7 @@ program biorthtransform_mpi_main
         stop
     end if
     state_pair = files_for_biorthogonal_pair(state_names, mixing_file_kind == 0, trim(startup_directory))
+    if (mpi_rank == 0) call report_pair_inputs(state_pair, state_names, include_transformed=.false.)
     if (mpi_rank == 0) call select_biorthogonal_symmetries()
     call mpi_bcast(ntrans, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
     if (ntrans == 1) then
@@ -234,6 +232,7 @@ program biorthtransform_mpi_main
     rank_scratch_root_length = len_trim(rank_scratch_root)
     call change_mpi_directory(trim(rank_scratch_root)//"/"//rank_directory_name,rank_scratch_root_length+4,mpi_error_code)
     call initialize_log_factorial_table
+    if (mpi_rank == 0) call write_run_stage("Biorthogonal transformation")
     call write_biorthogonal_mcp(state_names(1),startup_directory,1,global_trace_level,mixing_file_kind)
     call basis_pool%release()
     call read_biorthogonal_mcp(state_names(1),startup_directory,1,global_trace_level,mixing_file_kind,state_pair%sides(1)%mixing)

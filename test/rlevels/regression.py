@@ -45,10 +45,14 @@ def check_real_fixture(binary: Path, data: Path, work: Path) -> None:
     result = run(binary, mixing)
     real = rows(result)
     timestamps = r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{4}"
-    for label in ("Date and Time:", "Finish Date and Time:"):
+    for label in ("Start Calculation :", "Calculation Completed :"):
         assert len(re.findall(rf"^{label} {timestamps}$", result.stderr, re.MULTILINE)) == 1, result.stderr
     assert len(re.findall(r"^Wall time: \d+ seconds$", result.stderr, re.MULTILINE)) == 1, result.stderr
     assert result.stderr.splitlines().count("RLEVELS: Execution complete.") == 1, result.stderr
+    startup = ("RLEVELS\n\n    Atomic energy levels and level intervals\n\nInput files\n"
+               f"  Mixing            {mixing}\n  Level labels      Matching .lsj.labels files (optional)\n\n"
+               "Start Calculation : ")
+    assert startup in result.stderr, result.stderr
     assert len(real) == 9
     expected = [line.split() for line in (data / "test.level").read_text().splitlines()
                 if line.lstrip()[:1].isdigit()]

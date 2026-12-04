@@ -1,19 +1,19 @@
 ! Validate nuclear parameters and create nucleus.nml in the calculation directory.
 program nucleus_main
-    use, intrinsic :: iso_fortran_env, only: input_unit, output_unit, real64
+    use, intrinsic :: iso_fortran_env, only: error_unit, input_unit, output_unit, int64, real64
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_quiet_nan, ieee_value
     use nucleus_data_format, only: nucleus_data, nucleus_data_filename, transfer_nucleus_namelist, nucleus_data_error
-    use program_banners, only: nucleus_banner
-    use run_timer, only: write_program_banner
+    use program_banners, only: nucleus_banner, nucleus_startup
+    use run_timer, only: begin_run_timer, finish_run_timer
     implicit none (type, external)
 
     type(nucleus_data) :: nucleus
+    integer(int64) :: start_clock_count
     integer :: file_unit, io_status
     character(512) :: io_message
     character(:), allocatable :: validation_error
 
-    call write_program_banner (output_unit, nucleus_banner)
-    write (output_unit, "(a)") "Generate "//nucleus_data_filename//" in the current directory."
+    call begin_run_timer (start_clock_count, "nucleus", banner=nucleus_banner, startup=nucleus_startup)
     nucleus%nuclear_charge = ask_for_number("nuclear_charge (Z)")
     nucleus%nuclear_mass_number = ask_for_number("nuclear_mass_number (A, 0 for a point nucleus)")
     ! Point nuclei write zero for both Fermi parameters and skip their prompts.
@@ -31,7 +31,8 @@ program nucleus_main
     validation_error = nucleus_data_error(nucleus)
     if (len(validation_error) > 0) error stop validation_error
 
-    open (newunit=file_unit, file=nucleus_data_filename, status="new", action="write", iostat=io_status, iomsg=io_message)
+    open (newunit=file_unit, file=nucleus_data_filename, status="new", action="write", &
+        iostat=io_status, iomsg=io_message)
     if (io_status /= 0) error stop "Opening "//nucleus_data_filename//": "//trim(io_message)
     call transfer_nucleus_namelist(file_unit, nucleus, .true., io_status, io_message)
     if (io_status /= 0) then
@@ -41,7 +42,8 @@ program nucleus_main
     end if
     close (file_unit, iostat=io_status, iomsg=io_message)
     if (io_status /= 0) error stop "Closing "//nucleus_data_filename//": "//trim(io_message)
-    write (output_unit, "(a)") "Wrote "//nucleus_data_filename//"."
+    write (output_unit, "(/,a,/,2x,a)") "[Output]", "Wrote "//nucleus_data_filename//"."
+    call finish_run_timer (start_clock_count, "nucleus")
 
 contains
 
@@ -51,10 +53,11 @@ contains
         integer :: read_status
         character(512) :: line
 
-        write (output_unit, "(a)") prompt
-        flush (output_unit)
+        write (error_unit, "(a)") prompt
+        flush (error_unit)
         read (input_unit, "(a)", iostat=read_status) line
         if (read_status /= 0) error stop "Missing input for "//prompt
+        write (error_unit, "(a)") ""
         ! A null list-directed value leaves the NaN sentinel in place.
         value = ieee_value(0.0_real64, ieee_quiet_nan)
         read (line, *, iostat=read_status) value

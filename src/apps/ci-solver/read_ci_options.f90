@@ -1,5 +1,6 @@
 ! Set up the nuclear and radial data and choose the interactions included in the CI Hamiltonian.
 module read_ci_options_interface
+    use input_error_handling, only: flush_answer_prompt, separate_answer
     implicit none (type, external)
 
     ! Module interface
@@ -50,7 +51,9 @@ contains
             revise_speed_of_light = read_yes_no ()
             if (revise_speed_of_light) then
                 write (stderr_unit,*) "Enter the revised value:"
+                call flush_answer_prompt()
                 read *,speed_of_light_au
+                call separate_answer()
             else
                 speed_of_light_au = vacuum_speed_of_light_au
             end if
@@ -90,7 +93,9 @@ contains
                     csf_counts_by_block(cutoff_block_index) &
                     , " id = ", trim(block_labels(cutoff_block_index))
                 do
+                    call flush_answer_prompt()
                     read (stdin_unit,*) requested_csf_cutoff
+                    call separate_answer()
                     if (requested_csf_cutoff >= 0 .and. requested_csf_cutoff <= csf_counts_by_block(cutoff_block_index)) exit
                     write (stderr_unit,*) "ICCUT out of range, re-enter:"
                 end do
@@ -100,33 +105,31 @@ contains
         end if
 
         ! Select the Breit interaction and optional frequency scaling.
-        write (stderr_unit,*) "Include contribution of H (Transverse)?"
-        include_transverse_interaction = read_yes_no ()
-        write (stderr_unit,*) "Modify all transverse photon frequencies?"
-        scale_transverse_frequencies = read_yes_no ()
+        include_transverse_interaction = read_yes_no("Include contribution of H (Transverse)? (y/n)")
+        scale_transverse_frequencies = read_yes_no("Modify all transverse photon frequencies? (y/n)")
         if (scale_transverse_frequencies) then
             write (stderr_unit,*) "Enter the scale factor:"
+            call flush_answer_prompt()
             read *, transverse_photon_frequency_scale
+            call separate_answer()
         else
             transverse_photon_frequency_scale = 1.0_real64
         end if
         ! Select the remaining mass-shift and QED corrections.
-        write (stderr_unit,*) "Include H (Vacuum Polarisation)?"
-        include_vacuum_polarization = read_yes_no ()
+        include_vacuum_polarization = read_yes_no("Include H (Vacuum Polarisation)? (y/n)")
 
-        write (stderr_unit,*) "Include H (Normal Mass Shift)?"
-        include_normal_mass_shift = read_yes_no ()
+        include_normal_mass_shift = read_yes_no("Include H (Normal Mass Shift)? (y/n)")
 
-        write (stderr_unit,*) "Include H (Specific Mass Shift)?"
-        include_specific_mass_shift = read_yes_no ()
+        include_specific_mass_shift = read_yes_no("Include H (Specific Mass Shift)? (y/n)")
 
-        write (stderr_unit,*) "Estimate self-energy?"
-        estimate_self_energy = read_yes_no ()
+        estimate_self_energy = read_yes_no("Estimate self-energy? (y/n)")
         if (estimate_self_energy.eqv..true.) then
             write (stderr_unit,*)                                             &
                 "Largest n quantum number for including self-energy for orbital"
             write (stderr_unit,*) "n should be less or equal 8"
+            call flush_answer_prompt()
             read (*, *, iostat=input_status) self_energy_max_principal_n
+            call separate_answer()
             if (input_status /= 0) call fail_input_io(input_status, -1, "RCI self-energy cutoff")
             if (self_energy_max_principal_n < 0 .or. self_energy_max_principal_n > 8) &
                 call fail_input_io(0, -1, "RCI self-energy cutoff must be between 0 and 8")
