@@ -1,11 +1,47 @@
-! Summarize MPI host and directory values on rank 0.
+! Summarize MPI rank information and report block-local progress.
 module mpi_run_logging
-    use, intrinsic :: iso_fortran_env, only: output_unit
+    use, intrinsic :: iso_fortran_env, only: output_unit, real64
     implicit none (type, external)
 
     private
-    public :: report_mpi_rank_values
+    public :: report_mpi_rank_values, csf_progress_reporter
+
+    type :: csf_progress_reporter
+        private
+        real(real64) :: next_report_time = -huge(0.0_real64)
+    contains
+        procedure :: report => report_csf_progress
+    end type csf_progress_reporter
 contains
+    ! Use a fresh reporter for each block and call it on rank 0 at the top of the local CSF loop.
+    subroutine report_csf_progress(progress, phase, block_index, csf_index, csf_count)
+        use mpi_f08, only: mpi_wtime
+
+        class(csf_progress_reporter), intent(inout) :: progress
+        character(len=*), intent(in) :: phase
+        integer, intent(in) :: block_index, csf_index, csf_count
+        real(real64) :: current_time, interval_seconds
+
+        current_time = mpi_wtime()
+        if (current_time < progress%next_report_time) return
+
+        select case (csf_count)
+        case (:999)
+            interval_seconds = 1.0_real64
+        case (1000:9999)
+            interval_seconds = 5.0_real64
+        case (10000:99999)
+            interval_seconds = 10.0_real64
+        case default
+            interval_seconds = 20.0_real64
+        end select
+
+        write (output_unit, "(a,a,i0,a,i0,a,i0,a)") phase, " block ", block_index, &
+            ": CSF ", csf_index, "/", csf_count, " (rank 0)"
+        flush (output_unit)
+        progress%next_report_time = mpi_wtime() + interval_seconds
+    end subroutine report_csf_progress
+
     ! All ranks supply a string of the same declared length. Rank 0 groups equal values in first-rank order.
     subroutine report_mpi_rank_values (rank, process_count, label, local_value, as_hosts)
         use mpi_f08, only: mpi_character, mpi_comm_world, mpi_gather

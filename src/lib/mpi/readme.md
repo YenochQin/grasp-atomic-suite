@@ -6,7 +6,7 @@
 | --- | --- |
 | 初始化、进程状态、消息和归约 | [mpi_runtime.f90](mpi_runtime.f90)、[mpi_state.f90](mpi_state.f90)、[mpi_utilities.f90](mpi_utilities.f90) |
 | 应用计时 | [run_timer.f90](../core/run_timer.f90) |
-| MPI 主机和目录汇总 | [mpi_run_logging.f90](mpi_run_logging.f90) |
+| MPI 主机、目录与 CSF 进度 | [mpi_run_logging.f90](mpi_run_logging.f90) |
 | 工作目录与输入错误 | [mpi_work_paths.f90](mpi_work_paths.f90)、[mpi_change_directory.f90](mpi_change_directory.f90)、[mpi_current_directory.f90](mpi_current_directory.f90)、[mpi_make_directory.f90](mpi_make_directory.f90)、[mpi_io_errors.f90](mpi_io_errors.f90) |
 | 组态状态函数（CSF）完整基组、RCI 分块读取和 RMCDHF 输入 | [mpi_csf_basis_input.f90](mpi_csf_basis_input.f90)、[mpi_csf_block_input.f90](mpi_csf_block_input.f90)、[mpi_rmcdhf_csf_input.f90](mpi_rmcdhf_csf_input.f90)、[mpi_csf_collectives.f90](mpi_csf_collectives.f90) |
 | 同位素与径向波函数输入 | [mpi_nucleus_input.f90](mpi_nucleus_input.f90)、[mpi_radial_wavefunction_file.f90](mpi_radial_wavefunction_file.f90)、[mpi_radial_wavefunction_reader.f90](mpi_radial_wavefunction_reader.f90) |
@@ -22,6 +22,17 @@
 `Participating nodes:` 汇总主机数、MPI rank 总数和每台主机上的 rank 数。配置 rank 本地工作目录的程序还会报告
 启动目录、rank 0 的串行 I/O 目录和并行 I/O 根目录。所有 rank 的路径值相同时显示一行，多个路径按相同值归并并标注
 适用的 rank，例如 `0-2,4`。各 rank 的并行 I/O 文件位于对应根目录下的编号子目录中。
+
+`csf_progress_reporter` 供 `spin-angular_mpi`、`ci-solver_mpi` 和其他按 CSF 顺序处理对称性块的 MPI 应用复用。
+每个块创建一个新的报告器，由 rank 0 在进入本地 CSF 行或列时调用
+`report(phase, block_index, csf_index, csf_count)`。首次调用立即打印，后续调用按该块的 CSF 总数和本地墙钟时间节流。
+
+| 块内 CSF 总数 | 两次进度输出的最短间隔 |
+| --- | --- |
+| 1–999 | 1 秒 |
+| 1,000–9,999 | 5 秒 |
+| 10,000–99,999 | 10 秒 |
+| 100,000 及以上 | 20 秒 |
 
 ## 对称稀疏哈密顿量乘法
 

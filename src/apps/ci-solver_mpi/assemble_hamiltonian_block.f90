@@ -13,7 +13,7 @@ contains
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use grasp_parameters, only: orbital_index_radix
-        use, intrinsic :: iso_fortran_env, only: error_unit, output_unit
+        use mpi_run_logging, only: csf_progress_reporter
         use breit_integral_tables, only: breit_integral_counts
         use angular_coefficient_buffer_state, only: angular_coefficient_count, angular_coefficient_labels, angular_coefficients
         use coulomb_integral_table, only: coulomb_integral_count
@@ -89,6 +89,7 @@ contains
         logical :: reuse_row
         real(real64) :: matrix_element, prerun_weight_product, one_body_angular_coefficient, coulomb_angular_coefficient, &
             & breit_contribution
+        type(csf_progress_reporter) :: progress
         stored_matrix_element_count = initial_stored_element_count
         matrix_element_screening_cutoff = rci_element_cutoff
 
@@ -126,7 +127,7 @@ contains
         ! Process the lower-triangular rows assigned to this rank.
 
         do bra_csf_index = first_local_csf_column, csf_count, mpi_process_count
-
+            if (mpi_rank == 0) call progress%report("Hamiltonian", symmetry_block_index, bra_csf_index, csf_count)
             stored_row_element_count = 0    ! counter - Number of non-zeros of this row
 
             ! Check whether the angular data for this row can be reused.
@@ -340,40 +341,6 @@ contains
                 (matrix_partner_indices(stored_entry_index), stored_entry_index = 1, stored_row_element_count)
             ! Accumulate the diagonal before adding the closed-shell Breit shift.
             hamiltonian_energy_shift = hamiltonian_energy_shift + hamiltonian_values(stored_row_element_count)
-            ! Report the start of each rank's assigned rows.
-            if (bra_csf_index <= mpi_process_count) then
-                print "(A6,I10,A9,I10,A9,I5,A8,I5)", "Start ", bra_csf_index, &
-                    " nnonz = ", stored_row_element_count, &
-                    " block = ", symmetry_block_index," myid = ", mpi_rank
-                flush output_unit
-                flush error_unit
-            end if
-            ! Report progress every 100 rows per rank.
-            if (bra_csf_index > mpi_process_count .and. bra_csf_index < csf_count-mpi_process_count .and. &
-                mod (bra_csf_index-1,100*mpi_process_count) == mpi_rank) then
-                if (mpi_rank == 0) then
-                    print "(A5,I10,A9,I10,A9,I5,A8,I5)", "Done ", bra_csf_index, &
-                        " nnonz = ", stored_row_element_count, &
-                        " block = ", symmetry_block_index," myid = ", mpi_rank
-                    flush output_unit
-                    flush error_unit
-                else
-                    print "(A5,I10,A9,I10,A9,I5,A8,I5)", "Row  ", bra_csf_index, &
-                        " nnonz = ", stored_row_element_count, &
-                        " block = ", symmetry_block_index," myid = ", mpi_rank
-                    flush output_unit
-                    flush error_unit
-                end if
-            end if
-            ! Report the last assigned row on each rank.
-            if (bra_csf_index > csf_count-mpi_process_count) then
-
-                print "(A7,I10,A9,I10,A9,I5,A8,I5)", "Finish ", bra_csf_index, &
-                    " nnonz = ", stored_row_element_count, &
-                    " block = ", symmetry_block_index," myid = ", mpi_rank
-                flush output_unit
-                flush error_unit
-            end if
             stored_matrix_element_count = stored_matrix_element_count + stored_row_element_count
         end do
         ! Release the angular coefficient buffer.

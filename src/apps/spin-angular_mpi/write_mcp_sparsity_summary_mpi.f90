@@ -28,9 +28,11 @@ contains
         triangle_count = int(csf_count,int64)*(int(csf_count,int64)+1)/2
         call mpi_reduce (rank_nonzero_count, global_nonzero_count, 1, mpi_integer8, mpi_sum, 0,  &
             mpi_comm_world, mpi_error_code)
-        if (mpi_rank == 0) &
+        if (mpi_rank == 0) then
             write(output_unit, *)" ... complete; density of non-zero elements of H(DC):", &
             global_nonzero_count, "/", triangle_count
+            flush (output_unit)
+        end if
 
         if (print_details) then
             if (mpi_rank == 0) then

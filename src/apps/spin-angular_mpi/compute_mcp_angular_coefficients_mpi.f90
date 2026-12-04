@@ -13,16 +13,17 @@ contains
         ! Module dependencies
         use mpi_indexed_mcp, only: indexed_mcp
         use mpi_io_errors, only: fail_input_io_mpi
+        use mpi_run_logging, only: csf_progress_reporter
         use lbl_angular_reuse, only: prefix_record, lbl_prefix_block, read_lbl_column
         use mcp_generation_options, only: mcp_temporary_units, angular_coefficient_cutoff
         use calculation_file_units, only: summary_output_unit
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
-        use, intrinsic :: iso_fortran_env, only: real64
-        use iso_fortran_env, only: int64
+        use, intrinsic :: iso_fortran_env, only: int64, output_unit, real64
         use rangular_profile, only: stage_clock, record_stage
         use grasp_parameters,   only:  max_orbitals, orbital_index_radix
         use array_memory_management, only: alloc, dalloc
         use mpi_state,           only:  mpi_rank, mpi_process_count
+        use mpi_f08, only: mpi_comm_world, mpi_integer8, mpi_reduce, mpi_success, mpi_sum
 
         ! Procedure interfaces
         use write_mcp_sparsity_summary_mpi_interface, only: write_mcp_sparsity_summary_mpi
@@ -73,6 +74,9 @@ contains
         real(real64) :: two_electron_angular_coefficient
         logical :: is_direct_monopole_integral, increment_matrix_position
         integer(int64) :: stage_start_count, packed_orbital_label_wide
+        integer(int64) :: local_sorted_counts(2), block_sorted_counts(2)
+        integer :: reduction_status
+        type(csf_progress_reporter) :: progress
         ! Track this rank's contribution count separately for each V channel.
         stage_start_count = stage_clock()
         call alloc(two_electron_counts_by_rank, 0, max_coulomb_multipole_rank, "two_electron_counts_by_rank", &
@@ -102,6 +106,8 @@ contains
             call fail_input_io_mpi(0,mcp_temporary_units(30),"spin-angular CSF column loop exceeds integer range")
         ! This rank owns columns mpi_rank+1, mpi_rank+1+mpi_process_count, and so on.
         do bra_csf_column_index = first_bra_csf_column_index, csf_count, mpi_process_count
+            if (mpi_rank == 0) call progress%report("Angular coefficients", symmetry_block_index, &
+                bra_csf_column_index, csf_count)
             ! Replay verified LBL columns with fresh sparse positions for this output.
             if (allocated(lbl_prefix%offsets)) then
                 if (read_lbl_column(lbl_prefix, bra_csf_column_index, retained_column_records)) then
@@ -201,8 +207,6 @@ contains
                 if ((ket_csf_row_index == bra_csf_column_index) .or. (.not. increment_matrix_position))   &
                     write (mcp_temporary_units(30)) bra_csf_column_index, ket_csf_row_index, matrix_element_position
             end do
-            if (mod(bra_csf_column_index-1,100) == 0) print "(A4,I7,A9,I10,A9,I3,A8,I3)",  &
-                "Row ",bra_csf_column_index," nnonz = ",matrix_element_position," block = ",symmetry_block_index," myid = ",mpi_rank
         end do
         call record_stage("pair_generation_and_buffering",symmetry_block_index,stage_start_count, &
             int(one_electron_coefficient_count,int64)+sum(int(two_electron_counts_by_rank,int64)),storage="disk")
@@ -254,6 +258,18 @@ contains
             call record_stage("sort_and_output",symmetry_block_index,stage_start_count, &
                 & int(two_electron_counts_by_rank(multipole_rank),int64),multipole_rank+32,"disk")
         end do
+
+        ! Reduce the T and V counts only after all local channels have been sorted and written.
+        local_sorted_counts = [int(one_electron_coefficient_count,int64), sum(int(two_electron_counts_by_rank,int64))]
+        call mpi_reduce(local_sorted_counts, block_sorted_counts, size(local_sorted_counts), mpi_integer8, mpi_sum, &
+            0, mpi_comm_world, reduction_status)
+        if (reduction_status /= mpi_success) call fail_input_io_mpi(reduction_status, indexed_output%unit, &
+            "spin-angular sort summary reduction")
+        if (mpi_rank == 0) then
+            write (output_unit, "(a,i0,a,i0,a,i0)") "Angular coefficients block ", symmetry_block_index, &
+                " sorted: T=", block_sorted_counts(1), ", V=", block_sorted_counts(2)
+            flush (output_unit)
+        end if
         call dalloc(two_electron_counts_by_rank, "two_electron_counts_by_rank", "compute_spin_angular_coefficients_mpi")
     contains
 

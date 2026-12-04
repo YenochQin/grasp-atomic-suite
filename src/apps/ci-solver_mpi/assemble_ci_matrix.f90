@@ -11,7 +11,7 @@ contains
         & closed_shell_breit_shift, restart_header_status, csf_self_energies)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, output_unit
         use eigenstate_expansions, only: hamiltonian_energy_shift
         use csf_block_cutoffs, only: active_csf_cutoffs
         use orbital_csf_basis, only: csf_count, orbital_count
@@ -114,6 +114,11 @@ contains
         call mpi_allreduce(rank_has_saved_header, any_rank_has_saved_header, 1, mpi_logical, mpi_lor, mpi_comm_world, &
             & mpi_return_code)
         restart_header_status = merge(0, io_status, any_rank_has_saved_header)
+        if (mpi_rank == 0) then
+            write (output_unit, "(a,i0,a,i0,a)") "Hamiltonian block ", symmetry_block_index, &
+                " assembly complete (", csf_count, " CSFs)"
+            flush (output_unit)
+        end if
 
         return
     end subroutine assemble_ci_matrix
