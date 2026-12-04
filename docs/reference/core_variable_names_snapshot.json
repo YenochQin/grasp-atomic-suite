@@ -1,5 +1,7 @@
 {
   "schema_version": 1,
+  "current_scope_index": "plan_0009_compiled_scopes.tsv",
+  "batch_record": "Counts, scopes and retained/renamed lists below describe the batch revision. The compiled index and plan_0009_reconciliation.json record the final decisions.",
   "source_revision": "c147c19437a2cb70b618da2d490ddc4d47c73387",
   "source_state": "Baseline Suite revision plus the existing working tree; per-file digests pin the compared sources.",
   "purpose": "Audit scoped variables in the 77 core sources and record the direct changes in their consumers.",
@@ -1204,7 +1206,8 @@
             "angular_codes"
           ]
         }
-      }
+      },
+      "closeout_definitions": "plan_0009_reconciliation.json#/supplemental_definitions/src~1lib~1core~1csf_basis_merging.f90"
     },
     "src/lib/core/csf_byte_packing.f90": {
       "target": "core",

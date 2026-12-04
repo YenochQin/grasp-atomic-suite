@@ -1,11 +1,54 @@
 # 普通 Fortran 变量语义重命名
 
-**24 个应用目标及所列 Fortran 共享库的逐作用域核定已完成。** 2026-12-05 更新。
-角矩阵元工作区已退役。`inumb_int1`、`inumb_int2` 的历史语义待考，核查与迁移记录已随 [Plan 0012 归档](../archive/plan-0012-grasp-shared-legacy-fields.md)。
+**2026-12-05 命名核定与修复已结项。** 以 Suite `fe0e2f3a` 加本次评审修复为结项版本。macOS arm64 使用 Netlib 后端，Check 和 Release 各通过 152/152 项。该版本在 Linux 生产环境的回归待执行。[Linux 复验范围](#linux-生产环境复验) · [现行逐作用域清单](../reference/plan_0009_compiled_scopes.tsv) · [名称、语义及退役记录](../reference/plan_0009_reconciliation.json)
 
-现行应用范围以 Suite `c147c194` 以及 `isotope-line-shift`、`energy-levels` 的改名为基线。
-本次核对依据顶层与各应用的 CMake 清单，以及开启串行、MPI 和 jj2lsj OpenMP 的新配置所生成的 `f2018-targets.txt`。
-[Suite 构建入口](../../CMakeLists.txt)
+## 结项核定
+
+核定范围取自两份构建各自的 `compile_commands.json`。启用串行应用、MPI 和 jj2lsj OpenMP，关闭 CSFG。24 个应用目标和它们的库共编译 654 份不同的生产 Fortran 源码。同一份源码可由多个目标编译，共有 713 个源码与目标组合。[Suite 构建入口](../../CMakeLists.txt)
+
+| 核定项 | 结项记录 |
+| --- | --- |
+| 1,618 个作用域 | 629 个模块、23 个主程序、739 个子程序、162 个函数、39 个派生类型、12 个接口块、7 个 `BLOCK` 和 7 个 `ASSOCIATE`。保留无局部声明的作用域，并按完整宿主路径区分同名内部过程。 |
+| 11,970 个作用域内实体 | 3,395 项有改名、拆分或引入记录，8,575 项核定保留。独立 Fortran 解析器复核了 11,919 项声明的位置，清单另列 51 个 `USE` 局部别名。 |
+| 与 19 份批次快照核对 | 补登 `csf_progress.f90`、`radial_integral_cache.f90`，逐一记录 58 个历史文件的退役提交，以及 3 个内部过程迁移后的宿主。在 232 个作用域补写 735 项定义，并补录 58 个过程或类型的源码引用。 |
+
+TSV 每行给出源码、编译目标、作用域全名、类型、导入该模块的生产源码、改名等核定结果，以及每个标识符的声明行与本作用域或宿主关联下的词法引用行。模块导入关系按该目标的模块搜索路径解析，区分不同可执行文件中的同名模块。派生类型成员在其类型定义下登记。查某个实体时，先按源码和作用域定位，再读对应批次的定义与本次补充说明。文中各历史批次的文件数和哈希保留其核定时点的值。[清单校验程序](../../test/f2018/plan_0009_inventory.py) · [语义补充与迁移记录](../reference/plan_0009_reconciliation.json)
+
+### 六项评审修复
+
+| 项目 | 已核定的行为 |
+| --- | --- |
+| MPI 进度报告器迁移 | 外部调用方使用安装后的模块重新编译，按 `-lmpi_module -lcore` 的顺序链接。rank 0 传入 `distributed=.true.` 后输出保留 `(rank 0)`。独立调用方的编译、链接和输出已纳入 CTest。[迁移示例](../implemented/design-0010-mpi-library-naming.md) |
+| 逐作用域清单 | 两份构建均从真实编译命令生成同一份清单。校验器遇到新增且未经核定的声明时会报告源码、作用域和名称。文件退出构建时也必须与退役清单一致。[编译清单](../reference/plan_0009_compiled_scopes.tsv) |
+| Breit 径向乘积 | `ac_radial_product` 和 `bd_radial_product` 随各自的轨道对传入 Coulomb 型和横向积分。两者起始分别为 `P_a Q_c` 和 `P_b Q_d`，第三类积分按分支加上交换项。`ac_last_grid_index` 和 `bd_last_grid_index` 标明两对轨道的网格终点。[积分构造](../../src/lib/ci-solver_common/breit_radial_integral.f90) |
+| Breit 核与波数 | 缓存 `breit_phi_minus_one` 和 `breit_psi_minus_one` 保存归一化无量纲核 Φₖ(kr)−1 和 Ψₖ(kr)−1。`breit_photon_wave_numbers` 保存经频率比例缩放的轨道能量差绝对值除以光速，单位为 bohr⁻¹。[核生成与公式](../../src/lib/ci-solver_common/build_breit_bessel_kernels.f90) |
+| 闭壳层 Breit 权重 | 将 9 个缩写改为其实际物理量，涵盖占据数乘积、Wigner 3-j 符号值、简并度平方、ν(ν+1)、直接项权重和带相位的交换项系数。过程内的 40 项声明均有单独定义。[闭壳层系数](../../src/lib/ci-solver_common/accumulate_closed_shell_breit.f90) |
+| CI 内存阈值 | 串行关键字 `in_memory_storage_word_limit` 比较估算存储字数 N + ⌈N/2⌉ + CSF 数 + 1，N 为已存矩阵元数。MPI 关键字 `per_rank_matrix_element_limit` 比较各 rank 已存矩阵元数的最大值。两个调用方均已迁移。[串行判断](../../src/apps/ci-solver/diagonalize_hamiltonian_block.f90) · [MPI 判断](../../src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90) |
+
+将 10 份修改过的 Fortran 源码按名称映射与基线逐条比对，1,890 条逻辑语句的运算顺序、常量和字符字面量一致。本次 GNU 16 警告基线只更新这 10 份源码的摘要。Check 实测的 514 条诊断均在既有预算内。[警告预算](../reference/f2018/gfortran16-warning-baseline.json)
+
+### Check 和 Release 验收
+
+在同一台 macOS arm64 主机使用 GNU Fortran 16.2.0、Open MPI 5.0.11 和 FlexiBLAS 的 Netlib 后端，Check **152/152**、Release **152/152**。验收包含现行清单和安装后 MPI 进度报告器这两项新回归。首次 Check 使用本机默认后端（FlexiBLAS 配置为 `APPLE`）时，稀疏 MPI CI 的 1、2、4 rank 用例触发 `SIGILL`。相同的 Check 二进制保留浮点陷阱，切换 Netlib 后三项用例、中断重试及全套回归均通过。Release 在默认后端的首轮全套也通过。首次失败的回溯只有地址，具体触发例程和原因仍待定位。[CTest 注册](../../test/CMakeLists.txt) · [F2018 验收范围](../../test/f2018/required.json)
+
+在 Suite 根目录，针对按上述选项配置并已编译的两个构建目录，可分别复核清单并重跑验收。本机 Open MPI 的回环接口为 `lo0`。
+
+```fish
+for build_dir in ../temp/tests/p9fix/check ../temp/tests/p9fix/release
+    ../graspkit-tools/.venv/bin/python test/f2018/plan_0009_inventory.py "$build_dir"; or break
+    env FLEXIBLAS=NETLIB OMPI_MCA_btl_tcp_if_include=lo0 ctest --test-dir "$build_dir" --output-on-failure; or break
+end
+```
+
+### Linux 生产环境复验
+
+**待执行。** 仓库记录的 Linux 构建矩阵对应较早的 Suite `2224205d`。本次需要验证的是上文结项版本在目标服务器实际使用的 MPI 和 BLAS/LAPACK 后端下能否通过回归。[历史 Linux 记录](../reviews/evidence-0038-candidate-matrix.md#2224205d-linux-复采)
+
+1. 在目标服务器用 GNU Fortran 16 和生产用的 MPI、BLAS/LAPACK 分别构建 Check 和 Release，沿用本次的串行、MPI 和 jj2lsj OpenMP 配置。Check 保留浮点陷阱。
+2. 先在 Check 下运行 `f2018_ci-solver_sparse_mpi_1`、`f2018_ci-solver_sparse_mpi_2`、`f2018_ci-solver_sparse_mpi_4`，再用生产后端跑完 Check 和 Release 的全部 152 项 CTest。若复现 `SIGILL`，保留失败日志与回溯。服务器使用 FlexiBLAS 时，可用同一批二进制切换到 `NETLIB` 重跑失败用例作对照。
+3. 将被测源码版本、GNU Fortran 和 MPI 版本、实际 BLAS/LAPACK 后端、两套回归的通过数及日志位置补入本节。两套在生产后端各通过 152/152 后，将 Linux 状态更新为已验证。[F2018 验收流程](../../test/f2018/README.md#acceptance-profiles-and-mandatory-runner)
+
+以下保留各批次在其源码版本上的核定与回归记录。两个随角矩阵元工作区退役的字段 `inumb_int1` 和 `inumb_int2` 的历史语义仍待考。[旧字段核查](../archive/plan-0012-grasp-shared-legacy-fields.md)
 
 ## 原计划及已完成范围
 
@@ -14,9 +57,9 @@
 同一历史版本中的 `docs/plans/non_csfg_variable_inventory_2026-11-16.md` 保留逐作用域清单。
 
 首批处理了 529 项明确候选，其中 528 项重命名，`pi` 核定保留。原始清单另有 19,579 个作用域实体待核实。
-这是第一批结束时的历史数量。后续的重命名、源码退役、合并和新增都需要与当前源码对齐，才能得出现存待核实数量。
+这是第一批结束时的历史数量。后续的重命名、退役、合并和新增已在本次[结项核定](#结项核定)中对齐。
 `a2ce6c6` 的提交标题写了 “finish naming audit”，该批的说明和差异记录了应用入口、部分共享符号和构建引用的修改，
-全库逐项核定仍无完成记录。[第一批映射](../reference/non_csfg_variable_renames_2026-11-16.json) · [已实施的命名批次](../implemented/design-0005-program-naming.md)
+该提交尚未记录全库逐项核定结果。[第一批映射](../reference/non_csfg_variable_renames_2026-11-16.json) · [已实施的命名批次](../implemented/design-0005-program-naming.md)
 
 ## 现行应用与历史名称
 

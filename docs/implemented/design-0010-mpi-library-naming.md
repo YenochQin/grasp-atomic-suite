@@ -4,8 +4,17 @@
 
 2026-12-04 将 CMake 目标改为 `mpi_module`。该目标的构建产物是 `lib/libmpi_module.a` 和
 `modules/mpi_module/` 中的模块文件。安装目录分别为 `lib/` 和 `lib/mpi_module/`。
-CMake 调用方链接 `mpi_module`，直接链接静态库的调用方使用 `-lmpi_module` 并给编译器提供
-`lib/mpi_module/` 的模块搜索路径。Fortran 源码继续从 `mpi_state`、`mpi_runtime` 等模块导入所需过程。
+CMake 调用方链接 `mpi_module`。外部程序应使用与 Suite 匹配的 MPI Fortran 编译器和新安装的模块重新编译。
+`mpi_run_logging` 导出的 `csf_progress_reporter` 由 `core` 实现，旧目标文件引用的类型和过程符号已经改变。
+直接链接进度报告器时，先列调用方目标文件，再列 `-lmpi_module -lcore`。以下示例中，fish 变量 `prefix` 为 Suite 的安装前缀，`progress.f90` 为调用方源文件。
+
+```fish
+mpifort -I"$prefix/lib/mpi_module" -I"$prefix/lib/core" -c progress.f90 -o progress.o
+mpifort progress.o -L"$prefix/lib" -lmpi_module -lcore -o progress
+```
+
+仅在 rank 0 调用 `progress%report("Hamiltonian", 1, 1, 1, distributed=.true.)` 即可保留日志后缀 `(rank 0)`。
+省略该关键字时使用通用串行格式。使用其他 MPI 服务时，还需按所调用过程链接其静态库依赖。
 稀疏矩阵回归测试现名为 `mpi_module_local_sparse`。[现行名称清单](../reference/breit_spin_mpi_variable_names_snapshot.json)
 
 ## 初次迁移

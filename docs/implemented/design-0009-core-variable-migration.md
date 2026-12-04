@@ -2,8 +2,8 @@
 
 ## 现行 core 作为调用依赖
 
-Plan 0009 的 [core 批次](../plans/plan-0009-fortran-variable-naming.md#core-批次) 核对了现行 77 份源码。
-外部 Fortran 调用方使用[现行命名清单](../reference/core_variable_names_snapshot.json)中的类型成员名和形参。
+Plan 0009 的 [core 批次](../archive/plan-0009-fortran-variable-naming.md#core-批次) 核对了当时编译的 77 份源码。
+外部 Fortran 调用方可从[现行逐作用域清单](../reference/plan_0009_compiled_scopes.tsv)查找类型成员名和形参。批次改名见[历史映射](../reference/core_variable_names_snapshot.json)。
 例如 `mixing_file` 通过 `block_directory` 和 `current_block_index` 表达块目录与读写位置，
 `biorthogonal_pair` 通过 `original_files` 和 `transition_files` 暴露原始文件及跃迁读取文件。
 

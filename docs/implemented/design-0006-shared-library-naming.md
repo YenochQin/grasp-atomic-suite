@@ -2,7 +2,7 @@
 
 ## grasp_shared 变量命名
 
-`grasp_shared` 的变量核定及调用方迁移记录在 [Plan 0009](../plans/plan-0009-fortran-variable-naming.md#grasp_shared-批次)。
+`grasp_shared` 的变量核定及调用方迁移记录在 [Plan 0009](../archive/plan-0009-fortran-variable-naming.md#grasp_shared-批次)。
 编译 Suite 外的 Fortran 调用方时，按[命名清单](../reference/grasp_shared_variable_names_snapshot.json)更新以下接口的引用，并使用现行模块文件。
 计算标题、旧调试选项、SMS 核参量、库编译参数和跃迁缓存的 19 处旧字段在同一清单的
 `legacy_fields_followup` 中列出。按关键字调用 `resize_transition_matrix_arrays` 时使用现行的缓存形参名。

@@ -1,5 +1,7 @@
 {
   "schema_version": 1,
+  "current_scope_index": "plan_0009_compiled_scopes.tsv",
+  "batch_record": "Counts, scopes and retained/renamed lists below describe the batch revision. The compiled index and plan_0009_reconciliation.json record the final decisions.",
   "source_revision": "c147c19437a2cb70b618da2d490ddc4d47c73387",
   "source_state": "Baseline Suite revision plus the existing working tree; per-file hashes pin the exact before and after sources.",
   "purpose": "Record the variable decisions for the compiled grasp_shared library and its affected importers.",
@@ -56,7 +58,7 @@
     "source_revision": "4f5dc15b3f563cbcec463e82e18c21b56caeb740",
     "source_state": "Suite at source_revision with the existing working tree. The original batch inventory above records the earlier baseline.",
     "description": "Rename fields with verified historical roles using their current Fortran types and shapes.",
-    "review": "docs/plans/plan-0009-fortran-variable-naming.md#旧字段复核",
+    "review": "docs/archive/plan-0009-fortran-variable-naming.md#旧字段复核",
     "renamed_fields": {
       "calculation_header": {
         "ihed": "legacy_calculation_title_field",
@@ -1472,7 +1474,13 @@
             "same_component_product_sum"
           ]
         }
-      }
+      },
+      "closeout_renames": {
+        "breit_bessel_frequencies": "breit_photon_wave_numbers",
+        "breit_spherical_bessel_values": "breit_phi_minus_one",
+        "breit_spherical_neumann_values": "breit_psi_minus_one"
+      },
+      "closeout_definitions": "plan_0009_reconciliation.json#/supplemental_definitions/src~1lib~1grasp_shared~1bessel_function_workspace.f90"
     },
     "src/lib/grasp_shared/biorthogonal_orbital_sets.f90": {
       "target": "grasp_shared",

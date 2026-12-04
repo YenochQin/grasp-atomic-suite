@@ -38,7 +38,7 @@ contains
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: orbital_index_radix
-        use bessel_function_workspace, only: breit_spherical_bessel_values, breit_spherical_neumann_values, breit_bessel_frequencies
+        use bessel_function_workspace, only: breit_phi_minus_one, breit_psi_minus_one, breit_photon_wave_numbers
         use debug_output_settings, only: rmcdhf_debug_flags
         use atomic_calculation_state, only: working_tolerance, speed_of_light_au
         use radial_grid_state, only: radial_point_count, radial_grid
@@ -72,7 +72,7 @@ contains
         if (packed_kernel_key == breit_bessel_kernel_keys(rank_cache_slot,frequency_cache_slot)) return
         photon_wave_number = transverse_photon_frequency_scale* &
             abs(orbital_energy_parameters(orbital_a)-orbital_energy_parameters(orbital_b))/speed_of_light_au
-        breit_bessel_frequencies(frequency_cache_slot) = photon_wave_number
+        breit_photon_wave_numbers(frequency_cache_slot) = photon_wave_number
         do cached_frequency_slot = 1, 2
             do cached_rank_slot = 1, 2
                 if (breit_bessel_kernel_keys(cached_rank_slot,cached_frequency_slot) /= packed_kernel_key) cycle
@@ -84,11 +84,11 @@ contains
                         & , orbital_symmetry_labels(orbital_b), multipole_rank, &
                         cached_rank_slot, cached_frequency_slot, rank_cache_slot, frequency_cache_slot
                 end if
-                breit_spherical_bessel_values(rank_cache_slot,frequency_cache_slot,:radial_point_count) = &
-                    breit_spherical_bessel_values(cached_rank_slot,cached_frequency_slot, &
+                breit_phi_minus_one(rank_cache_slot,frequency_cache_slot,:radial_point_count) = &
+                    breit_phi_minus_one(cached_rank_slot,cached_frequency_slot, &
                     :radial_point_count)
-                breit_spherical_neumann_values(rank_cache_slot,frequency_cache_slot,:radial_point_count) = &
-                    breit_spherical_neumann_values(cached_rank_slot,cached_frequency_slot, &
+                breit_psi_minus_one(rank_cache_slot,frequency_cache_slot,:radial_point_count) = &
+                    breit_psi_minus_one(cached_rank_slot,cached_frequency_slot, &
                     :radial_point_count)
                 return
             end do
@@ -102,13 +102,13 @@ contains
         breit_bessel_kernel_keys(rank_cache_slot,frequency_cache_slot) = packed_kernel_key
         if (photon_wave_number < epsi**2) then
             ! Normalized kernels minus one vanish in the zero-frequency limit.
-            breit_spherical_bessel_values(rank_cache_slot,frequency_cache_slot,:radial_point_count) = 0.0_real64
-            breit_spherical_neumann_values(rank_cache_slot,frequency_cache_slot,:radial_point_count) = 0.0_real64
+            breit_phi_minus_one(rank_cache_slot,frequency_cache_slot,:radial_point_count) = 0.0_real64
+            breit_psi_minus_one(rank_cache_slot,frequency_cache_slot,:radial_point_count) = 0.0_real64
             return
         end if
         bessel_order = multipole_rank
-        breit_spherical_bessel_values(rank_cache_slot,frequency_cache_slot,1) = 0.0_real64
-        breit_spherical_neumann_values(rank_cache_slot,frequency_cache_slot,1) = 0.0_real64
+        breit_phi_minus_one(rank_cache_slot,frequency_cache_slot,1) = 0.0_real64
+        breit_psi_minus_one(rank_cache_slot,frequency_cache_slot,1) = 0.0_real64
         ! Use a four-term power series for low w*r
         do radial_index = 2, radial_point_count
             series_factor = -0.5_real64*(radial_grid(radial_index)*photon_wave_number)**2
@@ -129,8 +129,8 @@ contains
                 exit
             end do
             if (series_term_index > 4) exit
-            breit_spherical_bessel_values(rank_cache_slot,frequency_cache_slot,radial_index) = bessel_kernel_sum
-            breit_spherical_neumann_values(rank_cache_slot,frequency_cache_slot,radial_index) = neumann_kernel_sum
+            breit_phi_minus_one(rank_cache_slot,frequency_cache_slot,radial_index) = bessel_kernel_sum
+            breit_psi_minus_one(rank_cache_slot,frequency_cache_slot,radial_index) = neumann_kernel_sum
         end do
         if (radial_index > radial_point_count) return
         asymptotic_start_index = radial_index
@@ -194,8 +194,8 @@ contains
             end do
             bessel_kernel_sum = bessel_kernel_sum*dfn/radial_argument**bessel_order - 1.0_real64
             neumann_kernel_sum = neumann_kernel_sum*radial_argument**(bessel_order + 1)*dfnm - 1.0_real64
-            breit_spherical_bessel_values(rank_cache_slot,frequency_cache_slot,radial_index) = bessel_kernel_sum
-            breit_spherical_neumann_values(rank_cache_slot,frequency_cache_slot,radial_index) = neumann_kernel_sum
+            breit_phi_minus_one(rank_cache_slot,frequency_cache_slot,radial_index) = bessel_kernel_sum
+            breit_psi_minus_one(rank_cache_slot,frequency_cache_slot,radial_index) = neumann_kernel_sum
         end do
         return
         return

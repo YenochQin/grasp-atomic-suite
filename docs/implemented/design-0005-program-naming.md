@@ -1,6 +1,6 @@
 # 普通程序命名与目录迁移
 
-本文记录已实施的命名批次。普通 Fortran 变量的全库语义核定仍在进行，剩余工作和结项条件见[变量命名计划](../plans/plan-0009-fortran-variable-naming.md)。
+本文记录已实施的命名批次。普通 Fortran 变量已按实际编译的源码和作用域核定，覆盖范围与双配置回归见[Plan 0009 结项记录](../archive/plan-0009-fortran-variable-naming.md)。
 
 ## 2026-11-21 语义命名审查整改
 

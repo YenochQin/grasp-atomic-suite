@@ -42,7 +42,7 @@
 
 ## 变量和形参
 
-2026-12-04 的 [Plan 0009 批次](../plans/plan-0009-fortran-variable-naming.md#davidson_eigensolver-批次)
+2026-12-04 的 [Plan 0009 批次](../archive/plan-0009-fortran-variable-naming.md#davidson_eigensolver-批次)
 继续按现行源码核定变量。`solve_davidson_eigenpairs` 和矩阵–向量回调沿用原有关键字。
 直接以关键字调用库辅助过程时，以[现行逐作用域清单](../reference/davidson_eigensolver_variable_names_snapshot.json)核对形参。
 以下表格保留 2026-11-20 迁移时的命名。

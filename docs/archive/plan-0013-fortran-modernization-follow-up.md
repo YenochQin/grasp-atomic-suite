@@ -39,7 +39,7 @@
 
 - 在 `e7c6d5c` 的工作树中补齐 21 处声明。对照 Git 差异，五个 Fortran 文件均只新增计划中的声明。新检查器对该提交的源码准确报告 21 处，在候选工作树覆盖 38 个接口体，应用和共享库的全部 654 个源码均通过。[作用域回归](../../test/f2018/test_fortran_source_style.py)
 - GNU Fortran 16.2.1、Open MPI 5.0.11 的 `f2018-check` 构建通过，启用了串行、MPI 和 `jj2lsj` OpenMP。计划中的三项源码 CTest 和六项应用 CTest 通过。另通过双基组描述符的串行与 MPI 流程、CI 重启的串行与 1、2、4 ranks 用例，以及两项来源校验。
-- 补充的 `cross_basis_interrupted_retry` 在默认 Open MPI 共享内存设置下未生成预期的 808 字节截断分片。设置 `OMPI_MCA_shmem=sysv` 后，串行和 MPI 的角系数、CI 中断及重试均通过。[此前的同类记录](../plans/plan-0009-fortran-variable-naming.md)
+- 补充的 `cross_basis_interrupted_retry` 在默认 Open MPI 共享内存设置下未生成预期的 808 字节截断分片。设置 `OMPI_MCA_shmem=sysv` 后，串行和 MPI 的角系数、CI 中断及重试均通过。[此前的同类记录](plan-0009-fortran-variable-naming.md)
 
 ## 第二步 · 让径向插值从三个输入数组取得长度
 

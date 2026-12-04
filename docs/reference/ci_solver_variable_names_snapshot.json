@@ -1,5 +1,7 @@
 {
   "schema_version": 1,
+  "current_scope_index": "plan_0009_compiled_scopes.tsv",
+  "batch_record": "Counts, scopes and retained/renamed lists below describe the batch revision. The compiled index and plan_0009_reconciliation.json record the final decisions.",
   "source_revision": "00661c0b1b83a1e31064b41192629abccc8229a5",
   "purpose": "Record the variable naming decisions for the Fortran sources compiled directly into ci-solver and ci-solver_mpi.",
   "out_of_build": [],
@@ -378,6 +380,9 @@
             ]
           }
         }
+      },
+      "closeout_renames": {
+        "in_memory_matrix_element_limit": "in_memory_storage_word_limit"
       }
     },
     "src/apps/ci-solver/tabulate_self_energy_integrals.f90": {
@@ -1276,6 +1281,9 @@
             ]
           }
         }
+      },
+      "closeout_renames": {
+        "in_memory_matrix_element_limit": "per_rank_matrix_element_limit"
       }
     },
     "src/apps/ci-solver_mpi/tabulate_self_energy_integrals.f90": {

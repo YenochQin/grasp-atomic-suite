@@ -10,7 +10,7 @@ contains
     ! Use the stored energy shift directly for a one-CSF block. Use LAPACK for small blocks.
     ! Larger blocks use Davidson with a storage mode chosen from the matrix size.
     subroutine diagonalize_hamiltonian_block(block_two_j_plus_one, block_parity_sign, max_rank_stored_element_count, &
-        & dense_initial_csf_limit, in_memory_matrix_element_limit)
+        & dense_initial_csf_limit, per_rank_matrix_element_limit)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
         use calculation_file_units, only: summary_output_unit
@@ -69,7 +69,7 @@ contains
         integer, intent(out) :: block_parity_sign
         integer(int64), intent(in) :: max_rank_stored_element_count
 
-        integer, intent(in) :: dense_initial_csf_limit, in_memory_matrix_element_limit
+        integer, intent(in) :: dense_initial_csf_limit, per_rank_matrix_element_limit
 
         !  Local declarations
         integer(int64) :: sparse_element_count, estimated_dense_elements_per_rank, matrix_offset, local_packed_element_count
@@ -242,9 +242,9 @@ contains
                 estimated_dense_elements_per_rank = (int(csf_count,int64)+mpi_process_count-1)/mpi_process_count
                 estimated_dense_elements_per_rank = estimated_dense_elements_per_rank*((int(csf_count,int64)+1)/2)
                 if (mpi_rank == 0) write(*,*) "nstore_s=", sparse_element_count, &
-                    "nstore_d=", estimated_dense_elements_per_rank, "nincor=", in_memory_matrix_element_limit
+                    "nstore_d=", estimated_dense_elements_per_rank, "nincor=", per_rank_matrix_element_limit
                 use_restart_storage = .false.
-                if ( sparse_element_count > in_memory_matrix_element_limit) then
+                if ( sparse_element_count > per_rank_matrix_element_limit) then
                     use_restart_storage =.true.
                     use_sparse_storage=.true.
                 else

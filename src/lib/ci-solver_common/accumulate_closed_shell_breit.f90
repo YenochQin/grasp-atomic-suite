@@ -39,11 +39,12 @@ contains
         integer :: bra_orbital_index, ket_orbital_index, integral_type_sign, bra_orbital_occupation, ket_orbital_occupation, &
             orbital_slot, first_direct_nu, &
             & direct_nu_count, first_exchange_nu, exchange_nu_count, direct_integral_type, exchange_integral_type, &
-            radial_order_index, radial_integral_order, tensor_rank, kap1, signed_integral_type, coefficient_slot, &
-                phase_exponent, next_phase_exponent, two_rank_plus_one, nup1
+            radial_order_index, radial_integral_order, tensor_rank, orbital_kappa_value, signed_integral_type, coefficient_slot, &
+                phase_exponent, next_phase_exponent, two_rank_plus_one, next_radial_order
         real(real64) :: exchange_coefficients(7, 20)
         real(real64) :: radial_integral_coefficients(12)
-        real(real64) :: const, gam, dksks, dnunu1, coef, proc, prod
+        real(real64) :: occupation_product, three_j_value, degeneracy_squared, order_times_next_order, direct_weight, &
+            & exchange_prefactor, signed_exchange_prefactor
         if (bra_list_code == 2) then
             bra_orbital_index = core_orbital_indices(bra_list_position)
         else
@@ -68,7 +69,7 @@ contains
             twice_orbital_kappa(orbital_slot) = 2*orbital_kappa(orbital_indices(orbital_slot))
             two_j_plus_one(orbital_slot) = iabs(twice_orbital_kappa(orbital_slot))
         end do
-        const = bra_orbital_occupation*ket_orbital_occupation
+        occupation_product = bra_orbital_occupation*ket_orbital_occupation
         if (closed_shell_breit_debug_flag /= 0) then
             call ensure_debug_output()
             write (angular_debug_unit, '("accumulate_closed_shell_breit: orbitals ",2i3)') bra_orbital_index, ket_orbital_index
@@ -88,20 +89,20 @@ contains
                 radial_integral_order = first_direct_nu + 2*(radial_order_index - 1)
                 tensor_rank = radial_integral_order
                 if (mod(tensor_rank,2) /= 1) return
-                kap1 = twice_orbital_kappa(1)/2
-                gam = relativistic_three_j_value(kap1,radial_integral_order,kap1)
-                dksks = two_j_plus_one(1)*two_j_plus_one(1)
-                dnunu1 = radial_integral_order*(radial_integral_order + 1)
-                coef = const*two*dksks*gam*gam/dnunu1
+                orbital_kappa_value = twice_orbital_kappa(1)/2
+                three_j_value = relativistic_three_j_value(orbital_kappa_value,radial_integral_order,orbital_kappa_value)
+                degeneracy_squared = two_j_plus_one(1)*two_j_plus_one(1)
+                order_times_next_order = radial_integral_order*(radial_integral_order + 1)
+                direct_weight = occupation_product*two*degeneracy_squared*three_j_value*three_j_value/order_times_next_order
                 if (closed_shell_breit_debug_flag /= 0) then
                     call ensure_debug_output()
                     write (angular_debug_unit, '(2x,"aaaa contribution: NU,GAM,COEF",i5,2(3x,1p,d15.8))') radial_integral_order, &
-                        & gam, coef
+                        & three_j_value, direct_weight
                 end if
                 signed_integral_type = integral_type_sign*4
                 call collect_breit_angular_coefficient (bra_csf_index, ket_csf_index, radial_integral_order, &
                     & bra_orbital_index, bra_orbital_index, &
-                    & bra_orbital_index, bra_orbital_index, signed_integral_type, coef)
+                    & bra_orbital_index, bra_orbital_index, signed_integral_type, direct_weight)
             end do
             return
         end if
@@ -112,7 +113,7 @@ contains
             stop
         end if
         exchange_coefficients(:,:exchange_nu_count) = zero
-        proc = -const/dble(two_j_plus_one(1)*two_j_plus_one(2))
+        exchange_prefactor = -occupation_product/dble(two_j_plus_one(1)*two_j_plus_one(2))
         ! Negative sign arises from Pauli phase factor
         do radial_order_index = 1, exchange_nu_count
             radial_integral_order = first_exchange_nu + 2*(radial_order_index - 1)
@@ -122,49 +123,51 @@ contains
             if (radial_integral_order /= 0) then
                 two_rank_plus_one = tensor_rank + tensor_rank + 1
                 if (satisfies_angular_triangle(two_j_plus_one(1),two_j_plus_one(2),two_rank_plus_one) /= 0) then
-                    prod = proc
-                    if (mod(phase_exponent,2) /= 0) prod = -prod
+                    signed_exchange_prefactor = exchange_prefactor
+                    if (mod(phase_exponent,2) /= 0) signed_exchange_prefactor = -signed_exchange_prefactor
                     call calculate_breit_radial_integral_coefficients(radial_integral_coefficients, orbital_indices, &
                         twice_orbital_kappa, radial_integral_order, tensor_rank, exchange_integral_type, 2)
                     if (closed_shell_breit_debug_flag /= 0) then
                         call ensure_debug_output()
-                        write (angular_debug_unit, '(2x,"PROD = ",1p,d15.8,/," S",7d15.8)') prod, ( &
+                        write (angular_debug_unit, '(2x,"PROD = ",1p,d15.8,/," S",7d15.8)') signed_exchange_prefactor, ( &
                             & radial_integral_coefficients(coefficient_slot), &
                             & coefficient_slot=1,3)
                     end if
-                    exchange_coefficients(:3,radial_order_index) = exchange_coefficients(:3,radial_order_index) + prod* &
+                    exchange_coefficients(:3,radial_order_index) = exchange_coefficients(:3, &
+                        & radial_order_index) + signed_exchange_prefactor* &
                         radial_integral_coefficients(:3)
                 end if
                 tensor_rank = radial_integral_order - 1
                 two_rank_plus_one = tensor_rank + tensor_rank + 1
                 if (satisfies_angular_triangle(two_j_plus_one(1),two_j_plus_one(2),two_rank_plus_one) /= 0) then
-                    prod = proc
-                    if (mod(next_phase_exponent,2) /= 0) prod = -prod
+                    signed_exchange_prefactor = exchange_prefactor
+                    if (mod(next_phase_exponent,2) /= 0) signed_exchange_prefactor = -signed_exchange_prefactor
                     call calculate_breit_radial_integral_coefficients(radial_integral_coefficients, orbital_indices, &
                         twice_orbital_kappa, radial_integral_order, tensor_rank, exchange_integral_type, 2)
                     if (closed_shell_breit_debug_flag /= 0) then
                         call ensure_debug_output()
-                        write (angular_debug_unit, '(2x,"PROD = ",1p,d15.8,/," S",7d15.8)') prod, ( &
+                        write (angular_debug_unit, '(2x,"PROD = ",1p,d15.8,/," S",7d15.8)') signed_exchange_prefactor, ( &
                             & radial_integral_coefficients(coefficient_slot), &
                             & coefficient_slot=1,3)
                     end if
-                    exchange_coefficients(:3,radial_order_index) = exchange_coefficients(:3,radial_order_index) + prod* &
+                    exchange_coefficients(:3,radial_order_index) = exchange_coefficients(:3, &
+                        & radial_order_index) + signed_exchange_prefactor* &
                         radial_integral_coefficients(:3)
                 end if
             end if
             if (radial_order_index == exchange_nu_count) exit
             tensor_rank = radial_integral_order + 1
             two_rank_plus_one = tensor_rank + tensor_rank + 1
-            prod = proc
-            if (mod(next_phase_exponent,2) /= 0) prod = -prod
+            signed_exchange_prefactor = exchange_prefactor
+            if (mod(next_phase_exponent,2) /= 0) signed_exchange_prefactor = -signed_exchange_prefactor
             call calculate_breit_radial_integral_coefficients(radial_integral_coefficients, orbital_indices, &
                 twice_orbital_kappa, radial_integral_order, tensor_rank, exchange_integral_type, 2)
             if (closed_shell_breit_debug_flag /= 0) then
                 call ensure_debug_output()
-                write (angular_debug_unit, '(2x,"PROD = ",1p,d15.8,/," S",7d15.8)') prod, &
+                write (angular_debug_unit, '(2x,"PROD = ",1p,d15.8,/," S",7d15.8)') signed_exchange_prefactor, &
                     (radial_integral_coefficients(coefficient_slot),coefficient_slot=1,7)
             end if
-            exchange_coefficients(:,radial_order_index) = exchange_coefficients(:,radial_order_index) + prod* &
+            exchange_coefficients(:,radial_order_index) = exchange_coefficients(:,radial_order_index) + signed_exchange_prefactor* &
                 radial_integral_coefficients(:7)
         end do
         do radial_order_index = 1, exchange_nu_count
@@ -180,18 +183,22 @@ contains
                 & ket_orbital_index, &
                 & bra_orbital_index, ket_orbital_index, signed_integral_type, exchange_coefficients(3,radial_order_index))
             if (radial_order_index == exchange_nu_count) cycle
-            nup1 = radial_integral_order + 1
+            next_radial_order = radial_integral_order + 1
             signed_integral_type = integral_type_sign*6
-            call collect_breit_angular_coefficient (bra_csf_index, ket_csf_index, nup1, bra_orbital_index, ket_orbital_index, &
+            call collect_breit_angular_coefficient (bra_csf_index, ket_csf_index, next_radial_order, bra_orbital_index, &
+                & ket_orbital_index, &
                 & bra_orbital_index, &
                 & ket_orbital_index, signed_integral_type, exchange_coefficients(4,radial_order_index))
-            call collect_breit_angular_coefficient (bra_csf_index, ket_csf_index, nup1, ket_orbital_index, bra_orbital_index, &
+            call collect_breit_angular_coefficient (bra_csf_index, ket_csf_index, next_radial_order, ket_orbital_index, &
+                & bra_orbital_index, &
                 & ket_orbital_index, &
                 & bra_orbital_index, signed_integral_type, exchange_coefficients(5,radial_order_index))
-            call collect_breit_angular_coefficient (bra_csf_index, ket_csf_index, nup1, bra_orbital_index, ket_orbital_index, &
+            call collect_breit_angular_coefficient (bra_csf_index, ket_csf_index, next_radial_order, bra_orbital_index, &
+                & ket_orbital_index, &
                 & ket_orbital_index, &
                 & bra_orbital_index, signed_integral_type, exchange_coefficients(6,radial_order_index))
-            call collect_breit_angular_coefficient (bra_csf_index, ket_csf_index, nup1, ket_orbital_index, bra_orbital_index, &
+            call collect_breit_angular_coefficient (bra_csf_index, ket_csf_index, next_radial_order, ket_orbital_index, &
+                & bra_orbital_index, &
                 & bra_orbital_index, &
                 & ket_orbital_index, signed_integral_type, exchange_coefficients(7,radial_order_index))
         end do

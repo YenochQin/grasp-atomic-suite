@@ -10,7 +10,7 @@ contains
     ! Use the stored energy shift directly for a one-CSF block. Use LAPACK for small blocks.
     ! Larger blocks use Davidson with a storage mode chosen from the matrix size.
     subroutine diagonalize_hamiltonian_block(block_two_j_plus_one, block_parity_sign, dense_initial_csf_limit, &
-        & in_memory_matrix_element_limit)
+        & in_memory_storage_word_limit)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
         use calculation_file_units, only: summary_output_unit
@@ -58,7 +58,7 @@ contains
         integer, intent(out) :: block_two_j_plus_one
         integer, intent(out) :: block_parity_sign
 
-        integer, intent(in) :: dense_initial_csf_limit, in_memory_matrix_element_limit
+        integer, intent(in) :: dense_initial_csf_limit, in_memory_storage_word_limit
 
         ! Local declarations
         integer :: storage_status
@@ -231,7 +231,7 @@ contains
                 allocate(matrix_diagonal(csf_count), stat=storage_status)
                 if (storage_status /= 0) error stop "diagonalize_hamiltonian_block: cannot allocate matrix_diagonal"
 
-                if (estimated_sparse_storage_words > in_memory_matrix_element_limit) then
+                if (estimated_sparse_storage_words > in_memory_storage_word_limit) then
                     write (summary_output_unit, *) " matrix stored on disc;"
 
                     ! In disk mode retain the diagonal and stream sparse rows from the restart file.

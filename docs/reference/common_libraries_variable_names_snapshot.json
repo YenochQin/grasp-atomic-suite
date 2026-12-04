@@ -1,5 +1,7 @@
 {
   "schema_version": 1,
+  "current_scope_index": "plan_0009_compiled_scopes.tsv",
+  "batch_record": "Counts, scopes and retained/renamed lists below describe the batch revision. The compiled index and plan_0009_reconciliation.json record the final decisions.",
   "source_revision": "2ad32dffa26d458f88ef0842ad8c0c8443c4387d",
   "source_state": "Suite revision with the existing Plan 0009 working tree. File digests identify the compared inputs.",
   "purpose": "Record scoped naming decisions for six application shared-library directories and for MPI sources changed since the earlier mpi_module inventory.",
@@ -1161,7 +1163,19 @@
       "importing_sources": [
         "src/apps/ci-solver/assemble_hamiltonian_block.f90",
         "src/apps/ci-solver_mpi/assemble_hamiltonian_block.f90"
-      ]
+      ],
+      "closeout_renames": {
+        "kap1": "orbital_kappa_value",
+        "nup1": "next_radial_order",
+        "const": "occupation_product",
+        "gam": "three_j_value",
+        "dksks": "degeneracy_squared",
+        "dnunu1": "order_times_next_order",
+        "coef": "direct_weight",
+        "proc": "exchange_prefactor",
+        "prod": "signed_exchange_prefactor"
+      },
+      "closeout_definitions": "plan_0009_reconciliation.json#/supplemental_definitions/src~1lib~1ci-solver_common~1accumulate_closed_shell_breit.f90"
     },
     "src/lib/ci-solver_common/breit_bessel_cache_keys.f90": {
       "before_sha256": "1382ea9f1795ec29da74a173ff1c2060f1bf02a6b623c2d7ba393ff242b0181e",
@@ -1284,7 +1298,11 @@
       ],
       "importing_sources": [
         "src/lib/ci-solver_common/lookup_breit_radial_integral.f90"
-      ]
+      ],
+      "closeout_renames": {
+        "rac": "ac_radial_product",
+        "rbd": "bd_radial_product"
+      }
     },
     "src/lib/ci-solver_common/breit_radial_integral_1.f90": {
       "before_sha256": "00a6621c6dc2b57909ac1e829dff842a49d63b6ea733e30038d9fed103589e2b",
@@ -1953,6 +1971,12 @@
       ],
       "conventions": {
         "kernel_frequency_slot": "0 for the static kernel, 1 for the (a,c) pair and 2 for the (b,d) pair."
+      },
+      "closeout_renames": {
+        "recoupling_coefficient": "ac_radial_product",
+        "rbd": "bd_radial_product",
+        "mxrac": "ac_last_grid_index",
+        "mxrbd": "bd_last_grid_index"
       }
     },
     "src/lib/ci-solver_common/coulomb_rank_offsets.f90": {
@@ -3296,7 +3320,13 @@
       ],
       "importing_sources": [
         "src/lib/ci-solver_common/breit_radial_integral.f90"
-      ]
+      ],
+      "closeout_renames": {
+        "recoupling_coefficient": "ac_radial_product",
+        "rbd": "bd_radial_product",
+        "mxrac": "ac_last_grid_index",
+        "mxrbd": "bd_last_grid_index"
+      }
     },
     "src/lib/ci-solver_common/vacuum_polarization_integral.f90": {
       "before_sha256": "1cb5624d0dc036dcd9872b5d769e81aeb5d15dd6ed2ca997f462d55063fe0f41",

@@ -38,65 +38,78 @@ contains
         ! Local declarations
         integer :: ac_last_grid_index, radial_index, bd_last_grid_index
         logical :: paired_orbitals, exchanged_orbitals
-        real(real64) :: rac(max_radial_points), rbd(max_radial_points)
+        real(real64) :: ac_radial_product(max_radial_points), bd_radial_product(max_radial_points)
 
         ac_last_grid_index = min(orbitals%last_grid_index(orbital_a),orbitals%last_grid_index(orbital_c))
         do radial_index = 1, ac_last_grid_index
-            rac(radial_index) = orbitals%large_components(radial_index,orbital_a)*orbitals%small_components(radial_index,orbital_c)
+            ac_radial_product(radial_index) = orbitals%large_components(radial_index, &
+                & orbital_a)*orbitals%small_components(radial_index,orbital_c)
         end do
         bd_last_grid_index = min(orbitals%last_grid_index(orbital_b),orbitals%last_grid_index(orbital_d))
         do radial_index = 1, bd_last_grid_index
-            rbd(radial_index) = orbitals%large_components(radial_index,orbital_b)*orbitals%small_components(radial_index,orbital_d)
+            bd_radial_product(radial_index) = orbitals%large_components(radial_index, &
+                & orbital_b)*orbitals%small_components(radial_index,orbital_d)
         end do
         paired_orbitals = orbital_a == orbital_b .and. orbital_c == orbital_d
         exchanged_orbitals = orbital_a == orbital_d .and. orbital_c == orbital_b
         select case (integral_type)
         case (2)
             if (paired_orbitals .or. exchanged_orbitals) then
-                breit_radial_integral = transverse_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d, &
+                breit_radial_integral = transverse_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product, &
+                    & orbital_b,orbital_d, &
                     radial_integral_rank,1)
             else
-                breit_radial_integral = (transverse_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d, &
+                breit_radial_integral = (transverse_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product, &
+                    & orbital_b,orbital_d, &
                     radial_integral_rank, &
-                    & 1) + transverse_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b, &
+                    & 1) + transverse_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product,orbital_b, &
                     & orbital_d,radial_integral_rank,2))*&
                     half
             end if
         case (3)
             if (orbital_a == orbital_c) then
                 do radial_index = 1, bd_last_grid_index
-                    rbd(radial_index) = rbd(radial_index) + orbitals%large_components(radial_index,orbital_d)* &
+                    bd_radial_product(radial_index) = bd_radial_product(radial_index) + &
+                        & orbitals%large_components(radial_index,orbital_d)* &
                         orbitals%small_components(radial_index,orbital_b)
                 end do
-                breit_radial_integral = (coulomb_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d, &
+                breit_radial_integral = (coulomb_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product, &
+                    & orbital_b,orbital_d, &
                     radial_integral_rank, &
-                    & 0) + coulomb_radial_integral(rbd,orbital_b,orbital_d,rac,orbital_a, &
+                    & 0) + coulomb_radial_integral(bd_radial_product,orbital_b,orbital_d,ac_radial_product,orbital_a, &
                     & orbital_c,radial_integral_rank,0&
-                    ) + coulomb_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d,radial_integral_rank,2) + &
-                    & coulomb_radial_integral(rbd, &
-                    & orbital_b,orbital_d,rac,orbital_a, &
+                    ) + coulomb_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product,orbital_b,orbital_d, &
+                        & radial_integral_rank,2) + &
+                    & coulomb_radial_integral(bd_radial_product, &
+                    & orbital_b,orbital_d,ac_radial_product,orbital_a, &
                     & orbital_c,radial_integral_rank,2)&
                     )*half
                 return
             end if
             do radial_index = 1, ac_last_grid_index
-                rac(radial_index) = rac(radial_index) + orbitals%large_components(radial_index,orbital_c)* &
+                ac_radial_product(radial_index) = ac_radial_product(radial_index) + orbitals%large_components(radial_index, &
+                    & orbital_c)* &
                     orbitals%small_components(radial_index,orbital_a)
             end do
-            breit_radial_integral = (coulomb_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d,radial_integral_rank, &
-                & 1) + coulomb_radial_integral(rbd,orbital_b,orbital_d,rac,orbital_a, &
+            breit_radial_integral = (coulomb_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product, &
+                & orbital_b,orbital_d,radial_integral_rank, &
+                & 1) + coulomb_radial_integral(bd_radial_product,orbital_b,orbital_d,ac_radial_product,orbital_a, &
                 & orbital_c,radial_integral_rank,1)&
-                + coulomb_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d,radial_integral_rank, &
-                    0) + coulomb_radial_integral(rbd, &
-                & orbital_b,orbital_d,rac,orbital_a,orbital_c, &
+                + coulomb_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product,orbital_b,orbital_d, &
+                    & radial_integral_rank, &
+                    0) + coulomb_radial_integral(bd_radial_product, &
+                & orbital_b,orbital_d,ac_radial_product,orbital_a,orbital_c, &
                 & radial_integral_rank,0))*&
                 half
 
         case (4)
-            breit_radial_integral = coulomb_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d,radial_integral_rank, &
-                & 0) + coulomb_radial_integral(rbd,orbital_b,orbital_d,rac,orbital_a,orbital_c,radial_integral_rank,0)
+            breit_radial_integral = coulomb_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product, &
+                & orbital_b,orbital_d,radial_integral_rank, &
+                & 0) + coulomb_radial_integral(bd_radial_product,orbital_b,orbital_d,ac_radial_product,orbital_a,orbital_c, &
+                    & radial_integral_rank,0)
         case (6)
-            breit_radial_integral = transverse_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d, &
+            breit_radial_integral = transverse_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product, &
+                & orbital_b,orbital_d, &
                 radial_integral_rank,1)
         case default
             ! Type 1, type 5 and the legacy fallthrough for other values.
@@ -104,20 +117,25 @@ contains
                 paired_orbitals = .not. exchanged_orbitals
             end if
             if (paired_orbitals) then
-                breit_radial_integral = two*coulomb_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d, &
+                breit_radial_integral = two*coulomb_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product, &
+                    & orbital_b,orbital_d, &
                     radial_integral_rank,1)
             else if (exchanged_orbitals) then
-                breit_radial_integral = coulomb_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d, &
+                breit_radial_integral = coulomb_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product, &
+                    & orbital_b,orbital_d, &
                     radial_integral_rank, &
-                    & 1) + coulomb_radial_integral(rbd,orbital_b,orbital_d,rac,orbital_a,orbital_c,radial_integral_rank,1)
+                    & 1) + coulomb_radial_integral(bd_radial_product,orbital_b,orbital_d,ac_radial_product,orbital_a, &
+                        & orbital_c,radial_integral_rank,1)
             else
-                breit_radial_integral = (coulomb_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d, &
+                breit_radial_integral = (coulomb_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product, &
+                    & orbital_b,orbital_d, &
                     radial_integral_rank, &
-                    & 1) + coulomb_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b, &
+                    & 1) + coulomb_radial_integral(ac_radial_product,orbital_a,orbital_c,bd_radial_product,orbital_b, &
                     & orbital_d,radial_integral_rank,2)&
-                    + coulomb_radial_integral(rbd,orbital_b,orbital_d,rac,orbital_a,orbital_c,radial_integral_rank, &
-                        1) + coulomb_radial_integral(rbd, &
-                    & orbital_b,orbital_d,rac,orbital_a,orbital_c, &
+                    + coulomb_radial_integral(bd_radial_product,orbital_b,orbital_d,ac_radial_product,orbital_a,orbital_c, &
+                        & radial_integral_rank, &
+                        1) + coulomb_radial_integral(bd_radial_product, &
+                    & orbital_b,orbital_d,ac_radial_product,orbital_a,orbital_c, &
                     & radial_integral_rank,2))*&
                     half
             end if

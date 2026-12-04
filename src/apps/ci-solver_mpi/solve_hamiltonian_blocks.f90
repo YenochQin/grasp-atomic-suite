@@ -175,7 +175,7 @@ contains
                 if (prerun_stage == 2) deallocate(previous_csf_mixing_coefficients)
 
                 call diagonalize_hamiltonian_block (block_two_j_plus_one, block_parity_sign, max_rank_stored_element_count, &
-                    dense_initial_csf_limit=2000, in_memory_matrix_element_limit=268435456)
+                    dense_initial_csf_limit=2000, per_rank_matrix_element_limit=268435456)
                 if (mpi_rank == 0) then
                     ! Restore the closed-shell Breit shift for multi-CSF blocks. The one-CSF energy uses the block shift directly.
                     if (csf_count > 1) then
