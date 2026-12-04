@@ -39,7 +39,7 @@ contains
 
         ! Module dependencies
         use angular_coefficient_buffer_state,  only: angular_coefficient_count, angular_coefficient_labels, angular_coefficients
-        use debug_output_settings,   only: ldbpa
+        use debug_output_settings,   only: angular_debug_flags
         use calculation_input_defaults, only: nondefault_options_flag
         use csf_block_cutoffs,    only: active_csf_cutoffs
         use mcp_generation_options,     only: max_coulomb_multipole_rank, diagonal_only, use_first_order_restriction
@@ -118,7 +118,7 @@ contains
         if (reuse_requested) call begin_reuse_block()
         call record_stage("coefficient_buffer_allocation", symmetry_block_index, stage_start_count)
         stage_start_count = stage_clock()
-        if (ldbpa(2) .or. ldbpa(3)) then
+        if (angular_debug_flags(2) .or. angular_debug_flags(3)) then
             call ensure_debug_output()
             write (angular_debug_unit,'(/"From compute_spin_angular_coefficients:")')
         end if
@@ -251,7 +251,8 @@ contains
         ! Convert scratch channel 30 to the column ends and row indices in the .30 file.
         stage_start_count = stage_clock()
         rewind (mcp_temporary_units(30))
-        call write_mcp_sparsity (write_mcp_sparsity_summary, matrix_element_position, ldbpa(4), symmetry_block_index, mpi_rank, &
+        call write_mcp_sparsity (write_mcp_sparsity_summary, matrix_element_position, angular_debug_flags(4), &
+            symmetry_block_index, mpi_rank, &
             & mpi_process_count, output_file_prefix)
         close (mcp_temporary_units(30), status = "DELETE")
         call record_stage("sparse_structure_and_output", symmetry_block_index, stage_start_count, &
@@ -260,13 +261,14 @@ contains
         stage_start_count = stage_clock()
         if (.not. channel_spilled_to_disk(31)) then
             call sort_mcp_coefficients_in_memory(31,sort_capacity_per_channel,(one_electron_coefficient_count), &
-                & distinct_radial_integral_count, ldbpa(2), &
+                & distinct_radial_integral_count, angular_debug_flags(2), &
                 & symmetry_block_index, output_file_prefix)
             call record_stage("sort_and_output", symmetry_block_index, stage_start_count, &
                 & int(one_electron_coefficient_count,int64), 31, "memory")
         else
             rewind (mcp_temporary_units(31))
-            call sort_mcp_coefficients (31, (one_electron_coefficient_count), distinct_radial_integral_count, ldbpa(2), &
+            call sort_mcp_coefficients (31, (one_electron_coefficient_count), distinct_radial_integral_count, &
+                angular_debug_flags(2), &
                 & symmetry_block_index, &
                 & output_file_prefix)
             close (mcp_temporary_units(31), status = "DELETE")
@@ -281,13 +283,13 @@ contains
             if (.not. channel_spilled_to_disk(32+multipole_rank)) then
                 call sort_mcp_coefficients_in_memory(multipole_rank+32,sort_capacity_per_channel, &
                     & (two_electron_counts_by_rank(multipole_rank)),distinct_radial_integral_count, &
-                    & ldbpa(3),symmetry_block_index,output_file_prefix)
+                    & angular_debug_flags(3),symmetry_block_index,output_file_prefix)
                 call record_stage("sort_and_output", symmetry_block_index, stage_start_count, &
                     & int(two_electron_counts_by_rank(multipole_rank),int64), multipole_rank+32, "memory")
             else
                 rewind (mcp_temporary_units(multipole_rank+32))
                 call sort_mcp_coefficients (multipole_rank+32, (two_electron_counts_by_rank(multipole_rank)), &
-                    & distinct_radial_integral_count, ldbpa(3), &
+                    & distinct_radial_integral_count, angular_debug_flags(3), &
                     & symmetry_block_index, output_file_prefix)
                 close (mcp_temporary_units(multipole_rank+32), status = "DELETE")
                 call record_stage("sort_and_output", symmetry_block_index, stage_start_count, &

@@ -54,12 +54,12 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 | `nucleus` | `src/apps/nucleus` | `nucleus` | Generates the calculation's [`nucleus.nml`](src/apps/nucleus/README.md). |
 | Ordinary GRASP calculation chain | `src/apps/spin-angular*`, `wfn-estimator`, `ci-solver*`, `biorthtransform*`, `transition*` | `spin-angular{,_mpi}`, `wfn-estimator`, `ci-solver{,_mpi}`, `biorthtransform{,_mpi}`, `transition{,_phase,_mpi}` | Ten targets reuse the suite libraries and central capacities. See the [import record](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md). |
 | `jj2lsj_omp` | `src/apps/jj2lsj` | `jj2lsj_omp` | Ordinary-CSF jj–LS conversion with OpenMP LS rows and ordered truncation; [build, runtime controls and validation](docs/implemented/design-0028-jj2lsj-openmp.md). |
-| `rlevels` | `src/apps/rlevels` | Energy tables from RMCDHF `.mix` and RCI `.cimix` files with optional `jj2lsj` labels. [Usage and output format](docs/implemented/design-0025-rlevels.md). |
+| `energy-levels` | `src/apps/energy-levels` | Energy tables from RMCDHF `.mix` and RCI `.cimix` files with optional `jj2lsj` labels. [Usage and output format](docs/implemented/design-0025-rlevels.md). |
 | `gj` | `src/apps/gj` | `gj`, `gj_mpi` | Standalone Landé `g_J` calculator extracted from the RHFS path. It reads `nucleus.nml`, the state's CSF descriptor pair, `name.mix/name.cimix`, and `name.wfn`, then writes `name.gj/name.cigj`. |
 | `hyperfine` | `src/apps/hyperfine` | `hyperfine`, `hyperfine_mpi` | Relativistic hyperfine-structure program. It computes hyperfine constants and related matrix elements, writing `name.hyperfine/name.cihyperfine` and `name.hyperfine.off-diagonal/name.cihyperfine.off-diagonal`. |
 | `rdensity` | `src/apps/rdensity` | `rdensity`, `rdensity_mpi` | Radial electron densities and statistically averaged natural orbitals; see [implementation and validation](docs/implemented/design-0026-rdensity-mpi.md). |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | Relativistic isotope-shift program. It computes normal mass shift, specific mass shift, and field-shift electronic factors, writing source-specific isotope-shift reports and angular intermediate data. |
-| `fical` | `src/apps/isotope` | `fical` | Standalone [line isotope-shift postprocessor](src/apps/isotope/README.md#fical) for pairs of RIS4 reports. |
+| `isotope-line-shift` | `src/apps/isotope` | `isotope-line-shift` | Standalone [line isotope-shift postprocessor](src/apps/isotope/README.md#isotope-line-shift) for pairs of isotope reports. |
 | GRASP RMCDHF | `src/apps/mcdhf`, `src/apps/mcdhf_mpi` | `mcdhf`, `mcdhf_mpi` | Serial and MPI solvers covered by Suite development and acceptance tests. See the [solver flow and source references](docs/implemented/design-0019-rmcdhf-flow-and-state.md). |
 
 The rejected strict/diagnostic RMCDHF variants have been [removed](docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md), together with their dedicated tests and runtime entry points.
@@ -165,7 +165,7 @@ Historical test counts do not certify the current source or physical accuracy.
 ## Inputs And Outputs
 
 All interactive applications use the shared `Name of state:` prompt. Programs
-that need two states label them as initial/final or, for FICAL, upper/lower.
+that need two states label them as initial/final or, for `isotope-line-shift`, upper/lower.
 MPI reads the answer on rank 0. Supported command-line forms continue to
 accept a state directly. [Shared state input](src/lib/core/calculation_state_files.f90)
 
@@ -190,7 +190,7 @@ angular and SCF logs live in the launch directory. `nucleus.nml` supplies the nu
 and isotope data for the calculation directory. See [MPI spin-angular file formats and validation](docs/implemented/design-0020-rmcdhf-mcp-io.md).
 RCI keeps its settings-first prompt order. All programs accept state names of up to 127 characters. When a two-state report or
 angular cache filename would exceed 255 bytes, the Suite writes it under
-`state-pairs/<initial>/<final><suffix>` (upper/lower for FICAL).
+`state-pairs/<initial>/<final><suffix>` (upper/lower for `isotope-line-shift`).
 
 Run `nucleus` in the calculation directory to generate the `&isodata` NAMELIST
 used by both serial and MPI programs. The [input guide](src/apps/nucleus/README.md)

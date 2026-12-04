@@ -24,10 +24,8 @@ contains
         end if
     end subroutine open_transition_mixing_pair
 
-    ! Read the next block for one side of the transition.
-    !
-    ! Written by Per Jonsson
-    subroutine read_transition_mixing_coefficients(input_file, init)
+    ! Advance one stream cursor and fill the chosen side's level arrays and level-major CI vectors.
+    subroutine read_transition_mixing_coefficients(input_file, basis_side_code)
         ! Module dependencies
         use mixing_file_format, only: mixing_file, next_mixing_block, read_mixing_levels, read_mixing_vectors
         use array_memory_management, only: alloc
@@ -42,14 +40,14 @@ contains
 
         ! Arguments
         type(mixing_file), intent(inout) :: input_file
-        integer , intent(in) :: init
+        integer , intent(in) :: basis_side_code
 
         ! Local declarations
-        integer :: ib, iatjp, iaspa
+        integer :: mixing_block_index, block_two_j_plus_one, block_parity_sign
 
-        if (init == 1) then
-            ! Read the initial state mixing file
-            call next_mixing_block(input_file, ib, initial_csf_count, initial_level_count, iatjp, iaspa)
+        if (basis_side_code == 1) then
+            call next_mixing_block(input_file, mixing_block_index, initial_csf_count, initial_level_count, &
+                block_two_j_plus_one, block_parity_sign)
             call alloc (initial_shifted_eigenvalues, initial_level_count, "initial_shifted_eigenvalues", &
                 "read_transition_mixing_coefficients")
             call alloc (initial_csf_mixing_coefficients, initial_csf_count*initial_level_count, "initial_csf_mixing_coefficients", &
@@ -59,16 +57,16 @@ contains
                 "read_transition_mixing_coefficients")
             call alloc (initial_level_parity_signs, initial_level_count, "initial_level_parity_signs", &
                 "read_transition_mixing_coefficients")
-            initial_level_two_j_plus_one(:initial_level_count) = iatjp
-            initial_level_parity_signs(:initial_level_count) = iaspa
+            initial_level_two_j_plus_one(:initial_level_count) = block_two_j_plus_one
+            initial_level_parity_signs(:initial_level_count) = block_parity_sign
             call read_mixing_levels(input_file, initial_level_indices, initial_hamiltonian_energy_shift, &
                 initial_shifted_eigenvalues)
             call read_mixing_vectors(input_file, initial_csf_mixing_coefficients, initial_csf_count)
 
         else
-            ! Read the final state mixing file
 
-            call next_mixing_block(input_file, ib, final_csf_count, final_level_count, iatjp, iaspa)
+            call next_mixing_block(input_file, mixing_block_index, final_csf_count, final_level_count, block_two_j_plus_one, &
+                block_parity_sign)
             call alloc (final_shifted_eigenvalues, final_level_count, "final_shifted_eigenvalues", &
                 "read_transition_mixing_coefficients")
             call alloc (final_csf_mixing_coefficients, final_csf_count*final_level_count, "final_csf_mixing_coefficients", &
@@ -78,12 +76,11 @@ contains
                 "read_transition_mixing_coefficients")
             call alloc (final_level_parity_signs, final_level_count, "final_level_parity_signs", &
                 "read_transition_mixing_coefficients")
-            final_level_two_j_plus_one(:final_level_count) = iatjp
-            final_level_parity_signs(:final_level_count) = iaspa
+            final_level_two_j_plus_one(:final_level_count) = block_two_j_plus_one
+            final_level_parity_signs(:final_level_count) = block_parity_sign
             call read_mixing_levels(input_file, final_level_indices, final_hamiltonian_energy_shift, &
                 final_shifted_eigenvalues)
             call read_mixing_vectors(input_file, final_csf_mixing_coefficients, final_csf_count)
-            ! Close the initial state mixing  file
         end if
 
         return

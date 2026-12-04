@@ -1,0 +1,344 @@
+! Merge MCDHF or CI levels into an energy table with optional LSJ labels.
+program energy_levels_main
+    ! Module dependencies
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+    use, intrinsic :: iso_fortran_env, only: error_unit, int64, iostat_end, output_unit, real64
+    use mixing_file_format, only: mixing_file, open_mixing_input, next_mixing_block, read_mixing_levels
+    use calculation_state_files, only: read_state_entry, resolve_mixing_file, lsj_label_input_path
+    use run_timer, only: begin_run_timer, finish_run_timer
+    use program_banners, only: energy_levels_startup
+    implicit none (type, external)
+
+    real(real64), parameter :: rydberg_wavenumber_cm = 109737.31568508_real64
+    real(real64), parameter :: hartree_to_wavenumber_cm = 2.0_real64*rydberg_wavenumber_cm
+    real(real64), parameter :: label_energy_tolerance_hartree = 1.0e-8_real64
+    integer, parameter :: lsj_label_start_column = 37, lsj_label_width = 164 ! jj2lsj_omp LSJ label layout
+
+    ! Derived types
+    type :: level
+        ! Components
+        integer :: root_position_in_symmetry_block
+        real(real64) :: energy_hartree
+        character(len=12) :: total_j_text
+        character :: parity_symbol
+        character(len=lsj_label_width) :: leading_lsj_label = ''
+    end type level
+
+    ! Derived types
+    type :: symmetry_block
+        ! Components
+        integer :: first_level_index = 0, block_level_count = 0
+    end type symmetry_block
+
+    type(level), allocatable :: merged_levels(:)
+    character(len=:), allocatable :: mixing_path_input
+    integer :: argument_index, argument_length, input_read_status, merged_level_count
+    integer(int64) :: start_clock_count
+    logical :: include_configuration_column
+
+    if (command_argument_count() == 0) then
+        call begin_run_timer (start_clock_count, "energy-levels", log_unit=error_unit, startup=energy_levels_startup)
+    else
+        call begin_run_timer (start_clock_count, "energy-levels", log_unit=error_unit, startup=energy_levels_startup, &
+            input_files=command_inputs())
+    end if
+    merged_level_count = 0
+    include_configuration_column = .false.
+    allocate(merged_levels(0))
+    select case (command_argument_count())
+    case (0)
+        write (error_unit, '(A)') 'Usage: energy-levels file1.mix file2.cimix ...', &
+            'Enter one state name or mixing file per line (blank line or EOF to finish).'
+        do
+            call read_state_entry(mixing_path_input, input_read_status)
+            if (input_read_status == iostat_end .and. len(mixing_path_input) == 0) exit
+            if (input_read_status /= 0 .and. input_read_status /= iostat_end) call fail('standard input', &
+                'cannot read state name or mixing file')
+            mixing_path_input = trim(adjustl(mixing_path_input))
+            if (len(mixing_path_input) == 0) exit
+            call read_mixing_file(resolve_mixing_file(mixing_path_input, interactive=.true.), merged_levels, &
+                merged_level_count, include_configuration_column)
+            if (input_read_status == iostat_end) exit
+        end do
+    case default
+        do argument_index = 1, command_argument_count()
+            call get_command_argument(argument_index, length=argument_length, status=input_read_status)
+            if (input_read_status /= 0 .or. argument_length == 0) call fail('command line', 'expected a mixing file name')
+            allocate(character(len=argument_length) :: mixing_path_input)
+            call get_command_argument(argument_index, value=mixing_path_input, status=input_read_status)
+            if (input_read_status /= 0) call fail('command line', 'cannot read mixing file name')
+            call read_mixing_file(resolve_mixing_file(mixing_path_input, interactive=.false.), merged_levels, &
+                merged_level_count, include_configuration_column)
+            deallocate(mixing_path_input)
+        end do
+    end select
+    if (merged_level_count == 0) call fail('input', 'no energy levels found')
+    call print_levels(merged_levels(:merged_level_count), include_configuration_column)
+    call finish_run_timer (start_clock_count, "energy-levels", log_unit=error_unit)
+
+contains
+
+    function command_inputs() result(input_files)
+        character(len=:), allocatable :: input_files(:)
+        integer :: item, argument_size, longest
+
+        longest = len(energy_levels_startup%inputs)
+        do item = 1, command_argument_count()
+            call get_command_argument(item, length=argument_size)
+            longest = max(longest, 18+argument_size)
+        end do
+        allocate(character(longest) :: input_files(command_argument_count()+1))
+        do item = 1, command_argument_count()
+            input_files(item) = "Mixing            "
+            call get_command_argument(item, value=input_files(item)(19:))
+        end do
+        input_files(size(input_files)) = energy_levels_startup%inputs(2)
+    end function command_inputs
+
+    subroutine read_mixing_file(mixing_file_path, level_table, populated_level_count, include_configuration_column)
+        ! Arguments
+        character(len=*), intent(in) :: mixing_file_path
+        type(level), allocatable, intent(inout) :: level_table(:)
+        integer, intent(inout) :: populated_level_count
+        logical, intent(inout) :: include_configuration_column
+
+        ! Local declarations
+        type(level), allocatable :: expanded_level_table(:)
+        type(symmetry_block), allocatable :: file_symmetry_blocks(:)
+        character(len=12) :: block_total_j_text
+        character :: block_parity_symbol
+        integer :: allocation_status, file_level_count, symmetry_block_count
+        integer :: symmetry_block_index, block_csf_count, block_level_count, two_j_plus_one, parity_code, first_block_level_index, &
+            & last_block_level_index, expected_last_file_level_index, suffix_start
+        real(real64) :: hamiltonian_energy_shift
+        type(mixing_file) :: input_file
+        integer :: block_read_status
+
+        suffix_start = index(mixing_file_path, '.', back=.true.)
+        call open_mixing_input(input_file, mixing_file_path)
+        write (error_unit, '(a)') '  Mixing file       '//mixing_file_path
+        file_level_count = input_file%level_count
+        symmetry_block_count = input_file%block_count
+        if (file_level_count < 0 .or. symmetry_block_count < 0 .or. file_level_count > huge(populated_level_count) - &
+            populated_level_count) &
+            call fail(mixing_file_path, 'invalid mixing header counts')
+
+        expected_last_file_level_index = populated_level_count + file_level_count
+        if (expected_last_file_level_index > size(level_table)) then
+            allocate(expanded_level_table(max(expected_last_file_level_index, size(level_table) + min(size(level_table), &
+                huge(populated_level_count) - size(level_table)))), stat=allocation_status)
+            if (allocation_status /= 0) call fail(mixing_file_path, 'cannot allocate energy levels')
+            expanded_level_table(:populated_level_count) = level_table(:populated_level_count)
+            call move_alloc(expanded_level_table, level_table)
+        end if
+        allocate(file_symmetry_blocks(symmetry_block_count), stat=allocation_status)
+        if (allocation_status /= 0) call fail(mixing_file_path, 'cannot allocate symmetry blocks')
+        last_block_level_index = populated_level_count
+        do
+            call next_mixing_block(input_file, symmetry_block_index, block_csf_count, block_level_count, &
+                two_j_plus_one, parity_code, block_read_status)
+            if (block_read_status == iostat_end) exit
+            if (block_read_status /= 0) call fail(mixing_file_path, 'cannot read symmetry block header')
+            if (block_level_count > expected_last_file_level_index - last_block_level_index) call fail(mixing_file_path, &
+                'invalid root count in symmetry block')
+            block_total_j_text = format_j(two_j_plus_one - 1)
+            block_parity_symbol = merge('+', '-', parity_code == 1)
+            first_block_level_index = last_block_level_index + 1
+            last_block_level_index = last_block_level_index + block_level_count
+            file_symmetry_blocks(symmetry_block_index) = symmetry_block(first_block_level_index, block_level_count)
+            call read_mixing_levels(input_file, level_table(first_block_level_index:last_block_level_index)% &
+                root_position_in_symmetry_block, &
+                hamiltonian_energy_shift, level_table(first_block_level_index:last_block_level_index)%energy_hartree)
+            if (any(level_table(first_block_level_index:last_block_level_index)%root_position_in_symmetry_block < 1)) call fail &
+                (mixing_file_path, 'invalid root position')
+            ! Restore each block's energy origin before comparing levels across files.
+            level_table(first_block_level_index:last_block_level_index)%energy_hartree = level_table(first_block_level_index: &
+                last_block_level_index)%energy_hartree + hamiltonian_energy_shift
+            level_table(first_block_level_index:last_block_level_index)%total_j_text = block_total_j_text
+            level_table(first_block_level_index:last_block_level_index)%parity_symbol = block_parity_symbol
+        end do
+        close (input_file%unit)
+        if (last_block_level_index /= expected_last_file_level_index) call fail(mixing_file_path, &
+            'mixing records disagree with header counts')
+
+        if (suffix_start > 0 .and. file_level_count > 0) then
+            select case (mixing_file_path(suffix_start:))
+            case ('.mix', '.cimix')
+                call read_labels(lsj_label_input_path(mixing_file_path(:suffix_start-1), &
+                    mixing_file_path(suffix_start:) == '.cimix'), level_table, file_symmetry_blocks, include_configuration_column)
+            end select
+        end if
+        populated_level_count = expected_last_file_level_index
+        write (output_unit, *) 'nblock = ', symmetry_block_count, '  ncftot = ', input_file%csf_count, &
+            & '  nw = ', input_file%orbital_count, &
+            & '  nelec = ', input_file%electron_count
+    end subroutine read_mixing_file
+
+    function format_j(two_j) result(total_j_text)
+        ! Arguments
+        integer, intent(in) :: two_j
+        character(len=12) :: total_j_text
+
+        if (mod(two_j, 2) == 0) then
+            write (total_j_text, '(I0)') two_j/2
+        else
+            write (total_j_text, '(I0,A)') two_j, '/2'
+        end if
+    end function format_j
+
+    subroutine read_labels(label_file_path, level_table, file_symmetry_blocks, include_configuration_column)
+        ! Arguments
+        character(len=*), intent(in) :: label_file_path
+        type(level), intent(inout) :: level_table(:)
+        type(symmetry_block), intent(in) :: file_symmetry_blocks(:)
+        logical, intent(inout) :: include_configuration_column
+
+        ! Local declarations
+        character(len=lsj_label_start_column+lsj_label_width-1) :: label_record
+        character(len=4) :: label_total_j_text
+        character :: label_parity_symbol
+        real(real64) :: label_energy_hartree
+        integer :: label_input_unit, label_io_status, label_level_position, block_index, matched_level_index
+        logical :: label_file_exists
+
+        inquire (file=label_file_path, exist=label_file_exists, iostat=label_io_status)
+        if (label_io_status /= 0) call fail(label_file_path, 'cannot check for LSJ labels')
+        if (.not. label_file_exists) return
+        open (newunit=label_input_unit, file=label_file_path, form='formatted', status='old', action='read', iostat=label_io_status)
+        if (label_io_status /= 0) call fail(label_file_path, 'cannot open LSJ labels')
+        write (error_unit, '(a)') '  Level labels      '//label_file_path
+        read (label_input_unit, '(A)', iostat=label_io_status) label_record
+        if (label_io_status /= 0) call fail(label_file_path, 'cannot read LSJ label header')
+        if (index(label_record, 'Energy Total') == 0) call fail(label_file_path, 'invalid LSJ label header')
+        include_configuration_column = .true.
+        do
+            read (label_input_unit, '(A)', iostat=label_io_status) label_record
+            if (label_io_status == iostat_end) exit
+            if (label_io_status /= 0) call fail(label_file_path, 'cannot read LSJ label record')
+            ! An I3 position can overflow in the producer. That row has no usable ordinal.
+            if (label_record(:3) == '' .or. label_record(:3) == '***') cycle
+            read (label_record, '(I3,1X,A4,5X,A1,8X,F16.9)', iostat=label_io_status) label_level_position, label_total_j_text, &
+                label_parity_symbol, label_energy_hartree
+            if (label_io_status /= 0) call fail(label_file_path, 'invalid LSJ level fields')
+            if (label_level_position < 1 .or. .not. ieee_is_finite(label_energy_hartree)) call fail(label_file_path, &
+                'invalid LSJ position or energy')
+            read (label_input_unit, '(A)', iostat=label_io_status) label_record
+            if (label_io_status /= 0) call fail(label_file_path, 'cannot read leading LSJ component')
+            if (label_record(:7) /= '' .or. len_trim(label_record) < lsj_label_start_column) call fail(label_file_path, &
+                'missing leading LSJ configuration')
+
+            ! Match the printed LSJ ordinal within each block, then check J, parity and total energy.
+            do block_index = 1, size(file_symmetry_blocks)
+                if (label_level_position > file_symmetry_blocks(block_index)%block_level_count) cycle
+                matched_level_index = file_symmetry_blocks(block_index)%first_level_index + label_level_position - 1
+                associate (matched_level => level_table(matched_level_index))
+                    if (matched_level%total_j_text /= adjustl(label_total_j_text) .or. matched_level%parity_symbol /= &
+                        label_parity_symbol) cycle
+                    if (abs(matched_level%energy_hartree - label_energy_hartree) >= label_energy_tolerance_hartree) cycle
+                    matched_level%leading_lsj_label = label_record(lsj_label_start_column:)
+                end associate
+                exit
+            end do
+        end do
+        close (label_input_unit)
+    end subroutine read_labels
+
+    recursive subroutine sort_by_energy(level_table, level_order, merge_workspace)
+        ! Arguments
+        type(level), intent(in) :: level_table(:)
+        integer, intent(inout) :: level_order(:), merge_workspace(:)
+
+        ! Local declarations
+        integer :: left_half_count, left_cursor, right_cursor, merged_index
+
+        left_half_count = size(level_order)/2
+        if (left_half_count == 0) return
+        call sort_by_energy(level_table, level_order(:left_half_count), merge_workspace(:left_half_count))
+        call sort_by_energy(level_table, level_order(left_half_count+1:), merge_workspace(left_half_count+1:))
+        left_cursor = 1
+        right_cursor = left_half_count + 1
+        do merged_index = 1, size(level_order)
+            if (left_cursor > left_half_count .or. right_cursor > size(level_order)) exit
+            if (level_table(level_order(left_cursor))%energy_hartree <= level_table(level_order(right_cursor))%energy_hartree) then
+                merge_workspace(merged_index) = level_order(left_cursor)
+                left_cursor = left_cursor + 1
+            else
+                merge_workspace(merged_index) = level_order(right_cursor)
+                right_cursor = right_cursor + 1
+            end if
+        end do
+        if (left_cursor <= left_half_count) then
+            merge_workspace(merged_index:) = level_order(left_cursor:left_half_count)
+        else
+            merge_workspace(merged_index:) = level_order(right_cursor:)
+        end if
+        level_order = merge_workspace
+    end subroutine sort_by_energy
+
+    subroutine print_levels(level_table, include_configuration_column)
+        ! Arguments
+        type(level), intent(in) :: level_table(:)
+        logical, intent(in) :: include_configuration_column
+
+        ! Local declarations
+        character(len=:), allocatable :: table_rule, table_heading
+        character(len=4) :: fixed_width_j_text
+        integer, allocatable :: level_order(:), merge_workspace(:)
+        integer :: table_row_index, max_fixed_j_width
+        real(real64) :: ground_energy_hartree, previous_level_energy_hartree, excitation_wavenumber_cm, neighbor_interval_cm
+
+        allocate(level_order(size(level_table)), merge_workspace(size(level_table)))
+        level_order = [(table_row_index, table_row_index=1,size(level_table))]
+        call sort_by_energy(level_table, level_order, merge_workspace)
+
+        write (output_unit, '(A)') '', ' Energy levels for ...'
+        write (output_unit, '(A,F14.5)') ' Rydberg constant is ', rydberg_wavenumber_cm
+        table_heading = ' No Pos  J Parity Energy Total    Levels     Splitting'
+        if (include_configuration_column) then
+            table_heading = table_heading//'     Configuration'
+            table_rule = repeat('-', 90)
+            write (output_unit, '(A)') ' Splitting is the energy difference with the lower neighbor'
+        else
+            table_rule = repeat('-', 73)
+            write (output_unit, '(A)') ' No - Serial number of the state; Pos - Position of the state within the ', &
+                ' J/P block; Splitting is the energy difference with the lower neighbor'
+        end if
+        write (output_unit, '(A)') table_rule, table_heading, '                      (a.u.)      (cm^-1)     (cm^-1)', table_rule
+        ground_energy_hartree = level_table(level_order(1))%energy_hartree
+        previous_level_energy_hartree = ground_energy_hartree
+        do table_row_index = 1, size(level_order)
+            associate (current_level => level_table(level_order(table_row_index)))
+                excitation_wavenumber_cm = (current_level%energy_hartree - ground_energy_hartree)*hartree_to_wavenumber_cm
+                neighbor_interval_cm = (current_level%energy_hartree - previous_level_energy_hartree)*hartree_to_wavenumber_cm
+                max_fixed_j_width = merge(4, 3, index(current_level%total_j_text, '/') > 0)
+                if (table_row_index <= 999 .and. current_level%root_position_in_symmetry_block <= 99 .and. &
+                    & len_trim(current_level%total_j_text) <= max_fixed_j_width .and. abs(current_level%energy_hartree) <= &
+                        99999.0_real64 .and. &
+                    & excitation_wavenumber_cm < 1.0e7_real64) then
+                    fixed_width_j_text = adjustr(current_level%total_j_text(:4))
+                    if (scan(fixed_width_j_text, '/') == 0) fixed_width_j_text = fixed_width_j_text(2:)//' '
+                    write (output_unit, '(2I3,1X,A4,1X,A1,2X,F14.7,2F12.2,2X,A)') &
+                        table_row_index, current_level%root_position_in_symmetry_block, fixed_width_j_text, &
+                            current_level%parity_symbol, current_level%energy_hartree, excitation_wavenumber_cm, &
+                                neighbor_interval_cm, &
+                            & trim(current_level%leading_lsj_label)
+                else
+                    write (output_unit, '(I0,1X,I0,1X,A,1X,A1,1X,F0.7,1X,F0.2,1X,F0.2,2X,A)') &
+                        table_row_index, current_level%root_position_in_symmetry_block, trim(current_level%total_j_text), &
+                            current_level%parity_symbol, current_level%energy_hartree, &
+                        excitation_wavenumber_cm, neighbor_interval_cm, trim(current_level%leading_lsj_label)
+                end if
+                previous_level_energy_hartree = current_level%energy_hartree
+            end associate
+        end do
+        write (output_unit, '(A)') table_rule
+    end subroutine print_levels
+
+    subroutine fail(input_context, message)
+        ! Arguments
+        character(len=*), intent(in) :: input_context, message
+
+        write (error_unit, '(A)') 'energy-levels: '//input_context//': '//message
+        error stop 1, quiet=.true.
+    end subroutine fail
+end program energy_levels_main

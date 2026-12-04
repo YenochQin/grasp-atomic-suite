@@ -25,8 +25,10 @@ from check_upstream import (
     VARIATION_STEP_SNAPSHOT,
     COULOMB_INITIALIZATION_SNAPSHOT,
     DIAGNOSTIC_LABELS_SNAPSHOT,
+    COMMON_VARIABLE_NAMES_SNAPSHOT,
     MCP_COLUMN_BOUNDS_SNAPSHOT,
     MPI_MCP_IO_SNAPSHOT,
+    MPI_MODULE_TARGET_SNAPSHOT,
     MPI_RUN_LOGGING_SNAPSHOT,
     MIXING_STREAM_SNAPSHOT,
     NAMED_MCP_SNAPSHOT,
@@ -34,7 +36,9 @@ from check_upstream import (
     REQUIRED_ASF_ROOTS_SNAPSHOT,
     RUN_TIMER_SNAPSHOT,
     SERIAL_MCP_IDENTITY_SNAPSHOT,
+    SHARED_COMMENT_CLEANUP_SNAPSHOT,
     SHARED_PROCEDURES_SNAPSHOT,
+    SHARED_VARIABLE_IMPORTS_SNAPSHOT,
     STATE_INPUT_SNAPSHOT,
     SPARSE_STORAGE_SNAPSHOT,
     V3_J_LABELS_SNAPSHOT,
@@ -83,6 +87,7 @@ def main() -> None:
                          "src/apps/mcdhf/connect_mcp_files.f90",
                          "src/apps/mcdhf/rmcdhf_main.f90",
                          "src/apps/mcdhf/diagonalize_hamiltonian_block.f90",
+                         "src/apps/mcdhf/configure_debug_output.f90",
                          "src/apps/mcdhf/CMakeLists.txt",
                          "src/apps/mcdhf_mpi/Makefile",
                          "src/apps/mcdhf_mpi/read_al_average_options_mpi.f90",
@@ -99,6 +104,10 @@ def main() -> None:
                          "docs/reference/rmcdhf_semantic_names_snapshot.json",
                          AUDITED_NAMES_SNAPSHOT,
                          APP_LOCAL_NAMES_SNAPSHOT,
+                         SHARED_COMMENT_CLEANUP_SNAPSHOT,
+                         SHARED_VARIABLE_IMPORTS_SNAPSHOT,
+                         MPI_MODULE_TARGET_SNAPSHOT,
+                         COMMON_VARIABLE_NAMES_SNAPSHOT,
                          DIAGNOSTIC_LABELS_SNAPSHOT,
                          V3_J_LABELS_SNAPSHOT,
                          APP_COMMENTS_SNAPSHOT,
@@ -157,7 +166,8 @@ def main() -> None:
                             MCP_COLUMN_BOUNDS_SNAPSHOT, CI_ROOT_PHASE_SNAPSHOT, VARIATION_STEP_SNAPSHOT, READ_BATCH_SNAPSHOT,
                             SPIN_ANGULAR_NAMES_SNAPSHOT, "docs/reference/rmcdhf_source_directory_snapshot.json",
                             FROZEN_MULTIPLIER_SNAPSHOT, NUCLEUS_DATA_SNAPSHOT, APP_COMMENT_CLEANUP_SNAPSHOT,
-                            APP_LOCAL_NAMES_SNAPSHOT):
+                            APP_LOCAL_NAMES_SNAPSHOT, SHARED_COMMENT_CLEANUP_SNAPSHOT, SHARED_VARIABLE_IMPORTS_SNAPSHOT,
+                            MPI_MODULE_TARGET_SNAPSHOT, COMMON_VARIABLE_NAMES_SNAPSHOT):
                 snapshot = json.loads(original)
                 name = next(iter(read_snapshot(target)["files"]))
                 snapshot["files"][name]["after_suite_sha256"] = "0" * 64

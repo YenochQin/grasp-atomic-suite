@@ -42,6 +42,11 @@
 
 ## 变量和形参
 
+2026-12-04 的 [Plan 0009 批次](../plans/plan-0009-fortran-variable-naming.md#davidson_eigensolver-批次)
+继续按现行源码核定变量。`solve_davidson_eigenpairs` 和矩阵–向量回调沿用原有关键字。
+直接以关键字调用库辅助过程时，以[现行逐作用域清单](../reference/davidson_eigensolver_variable_names_snapshot.json)核对形参。
+以下表格保留 2026-11-20 迁移时的命名。
+
 变量迁移以 2026-11-20 的 `2d4c721` 为基准，当时源码目录为 `src/lib/libdvd90`。下表按过程作用域列出
 形参、局部变量及函数结果，每行对应一个作用域实体。表中的「原名」按 Fortran 不区分大小写的规则记录。
 

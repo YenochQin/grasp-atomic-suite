@@ -7,14 +7,15 @@ module calculate_specific_mass_shift_interface
     public :: calculate_specific_mass_shift
 contains
 
-    subroutine calculate_specific_mass_shift(angular_cache_write_mode,vinti_integrals,recoil_corrected_vinti_integrals)
+    subroutine calculate_specific_mass_shift(angular_cache_write_mode,vinti_integrals,recoil_corrected_vinti_integrals, distributed)
         ! Module dependencies
+        use csf_progress, only: csf_progress_reporter
         use open_isotope_shift_angular_cache_interface, only: finish_angular_cache
         use calculation_file_units, only: two_body_cache_unit
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: orbital_index_radix, max_orbitals
-        use debug_output_settings, only: matrix_element_screening_cutoff, ldbpa
+        use debug_output_settings, only: matrix_element_screening_cutoff, angular_debug_flags
         use selected_level_indices, only: active_level_count
         use orbital_csf_basis, only: csf_count, max_orbitals, orbital_principal_n, orbital_symmetry_labels
         use angular_coefficient_buffer_state, only: angular_coefficient_count, angular_coefficient_labels, angular_coefficients
@@ -24,12 +25,12 @@ contains
             & leading_sms_by_level, total_sms_by_level
         use angular_coefficient_buffer, only: manage_angular_coefficient_buffer
         use csf_quantum_queries, only: csf_total_j_code
-        use integer_format, only: format_integer
         use two_electron_angular_coefficients, only: calculate_two_electron_angular_coefficients
         use closed_shell_mcp, only: calculate_closed_shell_mcp
         implicit none (type, external)
 
         ! Arguments
+        logical, intent(in), optional :: distributed
         real(real64), intent(in) :: vinti_integrals(max_orbitals, max_orbitals), &
             & recoil_corrected_vinti_integrals(max_orbitals, max_orbitals)
         integer, intent(in) :: angular_cache_write_mode
@@ -37,22 +38,19 @@ contains
         ! Local constants
 
         ! Local declarations
-        character(len=11) :: column_number_text
+        type(csf_progress_reporter) :: progress
         real(real64) :: total_sms_contribution, leading_sms_contribution, angular_coefficient
         integer      :: coefficient_index,level_index,tensor_rank,packed_orbital_label,level_coefficient_offset, &
             & column_csf_index,row_csf_index,column_two_j_plus_one, &
             & orbital_a,orbital_b,orbital_c,orbital_d,include_closed_shell_terms
-        integer      :: column_number_length
 
         include_closed_shell_terms = 1
         ! Allocate the angular coefficient buffer.
         call manage_angular_coefficient_buffer (1)
         ! Contract the two-electron mass-shift operator over the CSF pairs.
         do column_csf_index = 1,csf_count
-            call format_integer (column_csf_index,column_number_text,column_number_length)
-            if (mod(column_csf_index,100)==0) then
-                print *, "Column "//column_number_text(1:column_number_length)//" complete;"
-            end if
+            call progress%report("Isotope specific mass shift", csf_index=column_csf_index, &
+                csf_count=csf_count, distributed=distributed)
             column_two_j_plus_one = csf_total_j_code (column_csf_index)
             do row_csf_index = column_csf_index,csf_count
                 ! The scalar mass-shift operator couples CSFs of the same J.
@@ -70,7 +68,7 @@ contains
                             tensor_rank   = angular_coefficient_labels(5,coefficient_index)
                             ! Retain rank-1 terms in the two-electron tensor coupling.
                             if (angular_coefficient_labels(5,coefficient_index) == 1) then
-                                if (ldbpa(2)) then
+                                if (angular_debug_flags(2)) then
                                     call ensure_debug_output()
                                     write (angular_debug_unit, &
                                         & '(" V^[(",1i2,")]_[",1i3,",",1i3,"]"," (",1i2,1a2,",",1i2,1a2,";",1i2,1a2,",",1i2,&

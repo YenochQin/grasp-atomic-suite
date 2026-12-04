@@ -20,9 +20,9 @@ if(Python3_Interpreter_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/check_nucleus_data_input.py ${PROJECT_SOURCE_DIR}/data/nucleus.nml
         serial $<TARGET_FILE:test.f2018_nucleus_data_input> $<TARGET_FILE:nucleus>)
     set_tests_properties(f2018_nucleus_data_input PROPERTIES TIMEOUT 30)
-    if(TARGET grasp_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET mpi_module AND MPIEXEC_EXECUTABLE)
         add_executable(test.f2018_nucleus_data_input_mpi nucleus_data_mpi_probe.f90)
-        target_link_libraries_Fortran(test.f2018_nucleus_data_input_mpi PRIVATE grasp_mpi core grasp_shared)
+        target_link_libraries_Fortran(test.f2018_nucleus_data_input_mpi PRIVATE mpi_module core grasp_shared)
         add_test(NAME f2018_nucleus_data_input_mpi COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/check_nucleus_data_input.py ${PROJECT_SOURCE_DIR}/data/nucleus.nml
             mpi ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 2 ${MPIEXEC_PREFLAGS}
@@ -34,10 +34,10 @@ if(Python3_Interpreter_FOUND)
     target_link_libraries_Fortran(test.f2018_breit_radial PRIVATE breit_angular_support core grasp_shared)
     add_test(NAME f2018_breit_radial COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/check_breit_radial.py $<TARGET_FILE:test.f2018_breit_radial>)
-    if(TARGET grasp_mpi)
+    if(TARGET mpi_module)
         add_executable(test.f2018_breit_radial_mpi breit_radial_contracts.F90)
         target_compile_definitions(test.f2018_breit_radial_mpi PRIVATE CHECK_MPI)
-        target_link_libraries_Fortran(test.f2018_breit_radial_mpi PRIVATE breit_angular_support core grasp_shared grasp_mpi)
+        target_link_libraries_Fortran(test.f2018_breit_radial_mpi PRIVATE breit_angular_support core grasp_shared mpi_module)
         add_test(NAME f2018_breit_radial_mpi COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/check_breit_radial.py ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 2
             ${MPIEXEC_PREFLAGS} $<TARGET_FILE:test.f2018_breit_radial_mpi> ${MPIEXEC_POSTFLAGS})
@@ -68,7 +68,7 @@ foreach(variant ci-solver ci-solver_mpi)
     target_link_libraries_Fortran(${target} PRIVATE rci_common core davidson_eigensolver grasp_shared)
     if(variant STREQUAL "ci-solver_mpi")
         target_compile_definitions(${target} PRIVATE CHECK_MPI)
-        target_link_libraries_Fortran(${target} PRIVATE grasp_mpi)
+        target_link_libraries_Fortran(${target} PRIVATE mpi_module)
         foreach(ranks 1 2 4)
             foreach(storage sparse dense disk)
                 set(name f2018_ci-solver_${storage}_mpi_${ranks})
@@ -141,10 +141,10 @@ if(Python3_Interpreter_FOUND)
     target_compile_options(test.f2018_mixing_output PRIVATE -fno-backtrace)
     add_test(NAME f2018_mixing_output COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/check_mixing_output.py $<TARGET_FILE:test.f2018_mixing_output>)
-    if(TARGET grasp_mpi)
+    if(TARGET mpi_module)
         add_executable(test.f2018_mixing_output_mpi mixing_output_contracts.F90)
         target_compile_definitions(test.f2018_mixing_output_mpi PRIVATE CHECK_MPI)
-        target_link_libraries_Fortran(test.f2018_mixing_output_mpi PRIVATE core grasp_shared grasp_mpi)
+        target_link_libraries_Fortran(test.f2018_mixing_output_mpi PRIVATE core grasp_shared mpi_module)
         add_test(NAME f2018_mixing_output_mpi COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/check_mixing_output.py ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 2
             ${MPIEXEC_PREFLAGS} $<TARGET_FILE:test.f2018_mixing_output_mpi> ${MPIEXEC_POSTFLAGS})
@@ -189,7 +189,7 @@ endif()
 # Exercise the actual MATRIX entry points with controlled assembly/eigensolver
 # seams. Each executable has its own production modules and saved FIRST state.
 foreach(variant mcdhf mcdhf_mpi)
-    if(variant MATCHES "_mpi$" AND NOT TARGET grasp_mpi)
+    if(variant MATCHES "_mpi$" AND NOT TARGET mpi_module)
         continue()
     endif()
     set(app "${PROJECT_SOURCE_DIR}/src/apps/${variant}")
@@ -208,7 +208,7 @@ foreach(variant mcdhf mcdhf_mpi)
     endif()
     if(variant MATCHES "_mpi$")
         target_compile_definitions(${target} PRIVATE CI_MPI)
-        target_link_libraries_Fortran(${target} PRIVATE grasp_mpi)
+        target_link_libraries_Fortran(${target} PRIVATE mpi_module)
         foreach(ranks 1 2 4)
             add_test(NAME f2018_ci_damping_${variant}_${ranks}
                 COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} ${ranks}
@@ -237,7 +237,7 @@ foreach(variant mcdhf mcdhf_mpi)
     set_tests_properties(f2018_ci_zero_norm_${variant} PROPERTIES TIMEOUT 60 PROCESSORS ${negative_ranks})
 endforeach()
 
-if(TARGET grasp_mpi AND Python3_Interpreter_FOUND)
+if(TARGET mpi_module AND Python3_Interpreter_FOUND)
     add_test(NAME f2018_worker_output COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/check_worker_output.py ${CMAKE_Fortran_COMPILER}
         ${MPI_Fortran_COMPILER} ${MPIEXEC_EXECUTABLE})
@@ -247,7 +247,7 @@ if(TARGET grasp_mpi AND Python3_Interpreter_FOUND)
         "${angular_app}/write_mcp_sparsity.f90" "${angular_app}/write_mcp_sparsity_summary_mpi.f90")
     set_property(TARGET test.f2018_sparse_empty_rank PROPERTY Fortran_MODULE_DIRECTORY
         "${Fortran_MODULE_DIRECTORY_root}/test.f2018_sparse_empty_rank")
-    target_link_libraries_Fortran(test.f2018_sparse_empty_rank PRIVATE rangular_support core grasp_shared grasp_mpi)
+    target_link_libraries_Fortran(test.f2018_sparse_empty_rank PRIVATE rangular_support core grasp_shared mpi_module)
     # Poison uninitialized local integers only in this diagnostic fixture.
     # A zero default would hide SETSDA's former empty-rank IC access.
     target_compile_options(test.f2018_sparse_empty_rank PRIVATE -finit-integer=-999999 -fcheck=all)
@@ -262,7 +262,7 @@ if(TARGET grasp_mpi AND Python3_Interpreter_FOUND)
     set_tests_properties(f2018_sparse_empty_rank_4 PROPERTIES TIMEOUT 30 PROCESSORS 4
         WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/sparse-empty-rank-4")
     add_executable(test.f2018_mpi_contracts mpi_contracts.f90)
-    target_link_libraries_Fortran(test.f2018_mpi_contracts PRIVATE grasp_mpi grasp_shared)
+    target_link_libraries_Fortran(test.f2018_mpi_contracts PRIVATE mpi_module grasp_shared)
     foreach(ranks 1 2 4)
         add_test(NAME f2018_mpi_contracts_${ranks}
             COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} ${ranks}
@@ -283,9 +283,9 @@ if(TARGET grasp_mpi AND Python3_Interpreter_FOUND)
     add_test(NAME f2018_interface_rejections
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_interface_rejections.py
         ${CMAKE_Fortran_COMPILER} "${Fortran_MODULE_DIRECTORY_root}/grasp_shared"
-        "${Fortran_MODULE_DIRECTORY_root}/grasp_mpi" ${interface_includes})
+        "${Fortran_MODULE_DIRECTORY_root}/mpi_module" ${interface_includes})
     add_executable(test.f2018_system_paths system_paths.f90)
-    target_link_libraries_Fortran(test.f2018_system_paths PRIVATE grasp_mpi core grasp_shared)
+    target_link_libraries_Fortran(test.f2018_system_paths PRIVATE mpi_module core grasp_shared)
     add_test(NAME f2018_system_paths
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_system_paths.py
         $<TARGET_FILE:test.f2018_system_paths>)
@@ -326,7 +326,7 @@ if(Python3_Interpreter_FOUND)
         set(mpi_arguments)
         if(variant MATCHES "_mpi$")
             target_compile_definitions(${target} PRIVATE MCP_MPI)
-            target_link_libraries_Fortran(${target} PRIVATE grasp_mpi)
+            target_link_libraries_Fortran(${target} PRIVATE mpi_module)
             set(mpi_arguments --mpiexec "${MPIEXEC_EXECUTABLE}")
         endif()
         add_test(NAME f2018_csf_record_${variant}
@@ -337,9 +337,9 @@ if(Python3_Interpreter_FOUND)
             set_tests_properties(f2018_csf_record_${variant} PROPERTIES PROCESSORS 2)
         endif()
     endforeach()
-    if(TARGET grasp_mpi)
+    if(TARGET mpi_module)
         add_executable(test.cpath_io cpath_io.f90)
-        target_link_libraries_Fortran(test.cpath_io PRIVATE grasp_mpi grasp_shared)
+        target_link_libraries_Fortran(test.cpath_io PRIVATE mpi_module grasp_shared)
         add_test(NAME f2018_cpath_io_mpi
             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_cpath_io.py
             "${MPIEXEC_EXECUTABLE}" $<TARGET_FILE:test.cpath_io>)

@@ -6,10 +6,7 @@ module right_csf_two_j_plus_one_interface
     public :: right_csf_two_j_plus_one
 contains
 
-    ! ITJPOR is the value of 2J+1 for CSF number ICSF.
-    !
-    ! Written by Farid A. Parpia. Last revision: 23 Dec 1992
-    ! Modified by G. Gaigalas. May 2011
+    ! Return the total 2J+1 code from the paired left-basis angular record.
     integer function right_csf_two_j_plus_one (csf_index)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit

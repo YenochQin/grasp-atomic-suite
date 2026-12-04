@@ -18,16 +18,18 @@ module nucleus_data_format
 
 contains
 
-    subroutine transfer_nucleus_namelist(file_unit, nucleus, writing, io_status, io_message)
+    subroutine transfer_nucleus_namelist(file_unit, nuclear_parameters, writing, io_status, io_message)
         integer, intent(in) :: file_unit
-        type(nucleus_data), intent(inout) :: nucleus
+        type(nucleus_data), intent(inout) :: nuclear_parameters
         logical, intent(in) :: writing
         integer, intent(out) :: io_status
         character(*), intent(out) :: io_message
 
-        call transfer_fields(nucleus%nuclear_charge, nucleus%nuclear_mass_number, &
-            nucleus%fermi_diffuseness_fm, nucleus%fermi_half_density_radius_fm, nucleus%nuclear_mass_u, &
-            nucleus%nuclear_spin, nucleus%nuclear_magnetic_dipole_moment, nucleus%nuclear_electric_quadrupole_moment)
+        call transfer_fields(nuclear_parameters%nuclear_charge, nuclear_parameters%nuclear_mass_number, &
+            nuclear_parameters%fermi_diffuseness_fm, nuclear_parameters%fermi_half_density_radius_fm, &
+                nuclear_parameters%nuclear_mass_u, &
+            nuclear_parameters%nuclear_spin, nuclear_parameters%nuclear_magnetic_dipole_moment, &
+                nuclear_parameters%nuclear_electric_quadrupole_moment)
     contains
         subroutine transfer_fields(nuclear_charge, nuclear_mass_number, fermi_diffuseness_fm, &
                 fermi_half_density_radius_fm, nuclear_mass_u, nuclear_spin, nuclear_magnetic_dipole_moment, &
@@ -46,27 +48,29 @@ contains
         end subroutine transfer_fields
     end subroutine transfer_nucleus_namelist
 
-    function nucleus_data_error(nucleus) result(message)
-        type(nucleus_data), intent(in) :: nucleus
+    function nucleus_data_error(nuclear_parameters) result(message)
+        type(nucleus_data), intent(in) :: nuclear_parameters
         character(:), allocatable :: message
 
         message = ""
-        if (.not. all(ieee_is_finite([nucleus%nuclear_charge, nucleus%nuclear_mass_number, &
-            nucleus%fermi_diffuseness_fm, nucleus%fermi_half_density_radius_fm, nucleus%nuclear_mass_u, &
-            nucleus%nuclear_spin, nucleus%nuclear_magnetic_dipole_moment, nucleus%nuclear_electric_quadrupole_moment]))) then
+        if (.not. all(ieee_is_finite([nuclear_parameters%nuclear_charge, nuclear_parameters%nuclear_mass_number, &
+            nuclear_parameters%fermi_diffuseness_fm, nuclear_parameters%fermi_half_density_radius_fm, &
+                nuclear_parameters%nuclear_mass_u, &
+            nuclear_parameters%nuclear_spin, nuclear_parameters%nuclear_magnetic_dipole_moment, &
+                nuclear_parameters%nuclear_electric_quadrupole_moment]))) then
             message = "Specify finite nuclear_charge, nuclear_mass_number, nuclear_mass_u, nuclear_spin, "// &
                 "nuclear_magnetic_dipole_moment and nuclear_electric_quadrupole_moment, and finite Fermi parameters."
-        else if (nucleus%nuclear_charge <= 0.0_real64) then
+        else if (nuclear_parameters%nuclear_charge <= 0.0_real64) then
             message = "nuclear_charge must be positive."
-        else if (nucleus%nuclear_mass_number < 0.0_real64 .or. &
-                nucleus%nuclear_mass_number > aint(nucleus%nuclear_mass_number)) then
+        else if (nuclear_parameters%nuclear_mass_number < 0.0_real64 .or. &
+                nuclear_parameters%nuclear_mass_number > aint(nuclear_parameters%nuclear_mass_number)) then
             message = "nuclear_mass_number must be a nonnegative integer."
-        else if (nucleus%nuclear_mass_number > 0.0_real64 .and. &
-                min(nucleus%fermi_diffuseness_fm, nucleus%fermi_half_density_radius_fm) <= 0.0_real64) then
+        else if (nuclear_parameters%nuclear_mass_number > 0.0_real64 .and. &
+                min(nuclear_parameters%fermi_diffuseness_fm, nuclear_parameters%fermi_half_density_radius_fm) <= 0.0_real64) then
             message = "A finite nucleus requires positive fermi_diffuseness_fm and fermi_half_density_radius_fm."
-        else if (nucleus%nuclear_mass_u < 0.0_real64) then
+        else if (nuclear_parameters%nuclear_mass_u < 0.0_real64) then
             message = "nuclear_mass_u must be nonnegative."
-        else if (nucleus%nuclear_spin < 0.0_real64) then
+        else if (nuclear_parameters%nuclear_spin < 0.0_real64) then
             message = "Specify a nonnegative nuclear spin (nuclear_spin)."
         end if
     end function nucleus_data_error

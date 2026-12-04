@@ -12,9 +12,9 @@
         "breit_angular_support",
         "spin_angular",
         "jj2lsj_omp",
-        "rlevels",
+        "energy-levels",
         "nucleus",
-        "fical"
+        "isotope-line-shift"
       ],
       "tests": [
         "core_quadrature",
@@ -62,8 +62,8 @@
         "f2018_weights_mcdhf",
         "f2018_weights_mcdhf_mpi",
         "f2018_input_precision",
-        "rlevels_file_output",
-        "fical_mixed_mass_shift_units"
+        "energy_levels_file_output",
+        "isotope_line_shift_mixed_mass_shift_units"
       ]
     },
     {
@@ -113,7 +113,7 @@
         "mpi"
       ],
       "targets": [
-        "grasp_mpi",
+        "mpi_module",
         "gj_mpi",
         "hyperfine_mpi",
         "rdensity_mpi",
@@ -131,7 +131,7 @@
         "lande_factors_mpi",
         "radiative_transitions_mpi",
         "spin-angular_mpi_descriptors",
-        "grasp_mpi_local_sparse",
+        "mpi_module_local_sparse",
         "f2018_mixing_output_mpi",
         "f2018_ci-solver_sparse_mpi_1",
         "f2018_ci-solver_dense_mpi_1",

@@ -20,7 +20,7 @@
 
 设 $N$ 为 `matrix_order`，$L$ 为 `subspace_limit`，$k$ 为当前子空间列数。原矩阵的本征值按升序编号。设 $a$ 和 $b$ 分别为请求序号的最小值和最大值。若范围起点有效，`control_davidson_solver` 用闭区间 $[a,b]$ 生成目标序号。否则读取 `selected_pair_indices`，遇到首个非正项时停止。
 
-为使投影求解始终从低端取值，设 $\sigma$ 为谱端符号，$j$ 为原本征对序号，$j'$ 为内部序号，$m$ 为 `extreme_pair_count`。数值 $m$ 计算从所选谱端到最远目标的跨度。
+为使投影求解始终从低端取值，设 $\sigma$ 为谱端符号，$j$ 为原本征对序号，$j'$ 为内部序号，$m$ 为 `spectrum_end_pair_count`。数值 $m$ 计算从所选谱端到最远目标的跨度，`selected_pair_count` 则记录实际选择的本征对数。
 
 $$
 (\sigma,j',m)=
@@ -103,7 +103,7 @@ $$
 g_i=\max_{\ell=k-\max(1,s)+1,\ldots,k}|(c_i)_\ell| .
 $$
 
-系数筛选后，主迭代先按 $g_i$ 降序处理 $g_i\ge\varepsilon_C$ 的目标态，再补上其余目标态。若全部通过系数筛选，则按选择次序检查全部残差。子空间尚未达到全空间阶数时，只有全部目标态的全空间残差范数都低于阈值才接受当前解。 [优先级筛选](davidson_convergence.f90) · [主迭代](davidson_iteration.f90)
+系数筛选后，主迭代先按 $g_i$ 降序处理 $g_i\ge\varepsilon_C$ 的目标态，再补上其余目标态。若全部通过系数筛选，则按选择次序检查全部残差。`screening_passed` 记录 Ritz 值或系数筛选的结果，`residuals_converged` 记录实际残差检查的结果。子空间尚未达到全空间阶数时，只有全部目标态的全空间残差范数都低于阈值才接受当前解。 [优先级筛选](davidson_convergence.f90) · [主迭代](davidson_iteration.f90)
 
 ## 残差修正与对角预条件
 

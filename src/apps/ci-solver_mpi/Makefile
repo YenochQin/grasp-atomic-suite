@@ -1,6 +1,6 @@
 APP_NAME = ci-solver_mpi
 EXE = $(GRASP)/bin/$(APP_NAME)
-APP_LIBRARIES = rci_common grasp_mpi spin_angular breit_angular_support davidson_eigensolver core grasp_shared
+APP_LIBRARIES = rci_common mpi_module spin_angular breit_angular_support davidson_eigensolver core grasp_shared
 APP_FC = $(FC_MPI)
 APP_FFLAGS = $(FC_MPIFLAGS)
 APP_LDFLAGS = $(FC_MPILD)

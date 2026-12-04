@@ -1,6 +1,7 @@
-# libgrasp_mpi 变量与常量命名迁移
+# MPI 支持库变量与常量命名迁移
 
 下列清单沿用迁移当时的过程名。2026-11-21 更新的 MPI 过程名见[共享库过程对照](design-0007-shared-library-procedure-names.md)。
+现行构建目标为 `mpi_module`。[2026-12-04 逐作用域清单](../reference/breit_spin_mpi_variable_names_snapshot.json)
 
 核对日期为 2026-11-20。声明盘点基准为 `2d4c721` 的 `src/lib/mpi90`。实施时纳入工作区已进行的
 `double` 导入清理。

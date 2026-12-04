@@ -8,8 +8,9 @@ contains
 
     ! Read cached one-electron angular coefficients and combine them with the orbital matrix elements.
     subroutine read_field_shift_factors(contact_density_integrals,total_nms_integrals,radius_integrals, &
-        & radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals)
+        & radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals, distributed)
         ! Module dependencies
+        use csf_progress, only: csf_progress_reporter
         use calculation_file_units, only: one_body_cache_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters, only: orbital_index_radix, max_orbitals
@@ -22,6 +23,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
+        logical, intent(in), optional :: distributed
         real(real64), intent(in) :: contact_density_integrals(max_orbitals, max_orbitals), &
             & total_nms_integrals(max_orbitals, max_orbitals),  &
             radius_integrals(max_orbitals, max_orbitals), radius_squared_integrals(max_orbitals, max_orbitals), &
@@ -31,6 +33,8 @@ contains
         ! Local constants
 
         ! Local declarations
+        type(csf_progress_reporter) :: progress
+        integer :: previous_reported_column
         real(real64) :: cached_shell_coefficients(max_orbitals)
         real(real64) :: contact_density_element, total_nms_element, radius_element, radius_squared_element, inverse_radius_element
         real(real64) :: inverse_radius_squared_element, leading_nms_element
@@ -45,10 +49,16 @@ contains
         previous_column_csf_index = 0
         previous_row_csf_index = 0
 
+        previous_reported_column = 0
         rewind (one_body_cache_unit)
         do
             read (one_body_cache_unit,iostat = io_status) column_csf_index,row_csf_index,coefficient_count
             if (io_status /= 0) exit
+            if (column_csf_index > previous_reported_column) then
+                previous_reported_column = column_csf_index
+                call progress%report("Isotope one-body factors from cache", csf_index=column_csf_index, &
+                    csf_count=csf_count, distributed=distributed)
+            end if
             !
             ! Reset the accumulators when the cache advances to another CSF pair.
             if ((column_csf_index/=previous_column_csf_index).or.(row_csf_index/=previous_row_csf_index)) then

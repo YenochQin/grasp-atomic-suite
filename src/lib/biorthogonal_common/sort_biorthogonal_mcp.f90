@@ -6,23 +6,8 @@ module sort_biorthogonal_mcp_interface
     public :: sort_biorthogonal_mcp
 contains
 
-    ! The list of unique integrals (j,i) is formed in the order of
-    ! increasing symmetry, i.e. with j .le. i.
-    ! With each integral (INTGRL) there is a pointer (INTPTR)
-    ! that points to the last element in the array of coefficients
-    ! for that integral.
-    !
-    ! On Exit
-    !
-    ! INTGRL -- array of integrals (packed form of j,i)
-    ! NINTG  -- number of integrals
-    ! INTPTR -- array of pointers to last element in list of coeff.
-    ! CNN    -- array of coefficients
-    ! NCOEFF -- number of coefficients
-    ! JANN   -- row of matrix
-    ! JBNN   -- column of matrix
-    !
-    ! Written by Per Jonsson
+    ! Sort one kappa group's contributions by packed orbital pair.
+    ! Write each unique pair with its inclusive end offset, then each coefficient with its bra and ket CSF indices.
     subroutine sort_biorthogonal_mcp(nfile, number, kstart, name, kamax, process_layout)
         ! Module dependencies
         use biorthogonal_subshell_layout, only: kappa_coefficient_units
@@ -36,6 +21,7 @@ contains
         implicit none (type, external)
 
         ! Arguments
+        integer :: heap_slot, integral_index
         integer, intent(in) :: nfile
         integer, intent(in) :: number
         integer  :: kstart
@@ -43,34 +29,26 @@ contains
         integer, optional, intent(in) :: process_layout(2)  ! MPI process count and rank
         character(*), intent(in) :: name
 
-        ! Local constants
-
         ! Local declarations
-        integer :: i, heap_root, heap_end, held_bra_csf_index, held_ket_csf_index, held_packed_orbital_pair, heap_child, &
+        integer :: mcp_record_index, heap_root, heap_end, held_bra_csf_index, held_ket_csf_index, held_packed_orbital_pair, &
+            heap_child, &
             & current_packed_orbital_pair
         real(real64) :: held_coefficient
 
         rewind (kappa_coefficient_units(nfile))
 
         mcp_coefficient_count = number
-        ! Sort the list
-        !
-        ! Allocate storage for all required arrays these arrays are then deallocated
-        ! in mcp
         call alloc (mcp_bra_csf_indices,   mcp_coefficient_count, "mcp_bra_csf_indices",   "sort_biorthogonal_mcp")
         call alloc (mcp_ket_csf_indices,   mcp_coefficient_count, "mcp_ket_csf_indices",   "sort_biorthogonal_mcp")
         call alloc (mcp_packed_orbital_pairs, mcp_coefficient_count, "mcp_packed_orbital_pairs", "sort_biorthogonal_mcp")
         call alloc (mcp_coefficient_values,    mcp_coefficient_count, "mcp_coefficient_values",    "sort_biorthogonal_mcp")
         call alloc (mcp_coefficient_end_offsets, mcp_coefficient_count, "mcp_coefficient_end_offsets", "sort_biorthogonal_mcp")
-        ! Read arrays into memory from NFILE
-        do i = 1, mcp_coefficient_count
-            read (kappa_coefficient_units(nfile)) mcp_bra_csf_indices(i), mcp_ket_csf_indices(i), &
-                mcp_packed_orbital_pairs(i), mcp_coefficient_values(i)
+        ! Read the unsorted records from this kappa group's scratch unit.
+        do mcp_record_index = 1, mcp_coefficient_count
+            read (kappa_coefficient_units(nfile)) mcp_bra_csf_indices(mcp_record_index), mcp_ket_csf_indices(mcp_record_index), &
+                mcp_packed_orbital_pairs(mcp_record_index), mcp_coefficient_values(mcp_record_index)
         end do
-        ! Sort INTGRL into ascending order using the heapsort algorithm;
-        ! (Numerical recepies page 231.) move the associated members of
-        ! of JANN and JBNN in the same
-        ! manner;
+        ! Heapsort the packed pair labels, carrying the coefficient and both CSF indices with each label.
         if (mcp_coefficient_count > 1) then
             heap_root = mcp_coefficient_count/2 + 1
             heap_end = mcp_coefficient_count
@@ -99,7 +77,7 @@ contains
                         exit
                     end if
                 end if
-                i = heap_root
+                heap_slot = heap_root
                 heap_child = heap_root + heap_root
                 do while (heap_child <= heap_end)
                     if (heap_child < heap_end) then
@@ -107,37 +85,37 @@ contains
                             & heap_child + 1
                     end if
                     if (held_packed_orbital_pair < mcp_packed_orbital_pairs(heap_child)) then
-                        mcp_bra_csf_indices(i) = mcp_bra_csf_indices(heap_child)
-                        mcp_ket_csf_indices(i) = mcp_ket_csf_indices(heap_child)
-                        mcp_packed_orbital_pairs(i) = mcp_packed_orbital_pairs(heap_child)
-                        mcp_coefficient_values(i) = mcp_coefficient_values(heap_child)
-                        i = heap_child
+                        mcp_bra_csf_indices(heap_slot) = mcp_bra_csf_indices(heap_child)
+                        mcp_ket_csf_indices(heap_slot) = mcp_ket_csf_indices(heap_child)
+                        mcp_packed_orbital_pairs(heap_slot) = mcp_packed_orbital_pairs(heap_child)
+                        mcp_coefficient_values(heap_slot) = mcp_coefficient_values(heap_child)
+                        heap_slot = heap_child
                         heap_child = heap_child + heap_child
                     else
                         heap_child = heap_end + 1
                     end if
                 end do
-                mcp_bra_csf_indices(i) = held_bra_csf_index
-                mcp_ket_csf_indices(i) = held_ket_csf_index
-                mcp_packed_orbital_pairs(i) = held_packed_orbital_pair
-                mcp_coefficient_values(i) = held_coefficient
+                mcp_bra_csf_indices(heap_slot) = held_bra_csf_index
+                mcp_ket_csf_indices(heap_slot) = held_ket_csf_index
+                mcp_packed_orbital_pairs(heap_slot) = held_packed_orbital_pair
+                mcp_coefficient_values(heap_slot) = held_coefficient
             end do
         end if
-        ! Sorting complete
+        ! Find the last coefficient index for each run of equal pair labels.
         mcp_integral_count = 1
         current_packed_orbital_pair = mcp_packed_orbital_pairs(1)
-        do i = 1, mcp_coefficient_count
-            if (mcp_packed_orbital_pairs(i) == current_packed_orbital_pair) cycle
-            mcp_coefficient_end_offsets(mcp_integral_count) = i - 1
+        do mcp_record_index = 1, mcp_coefficient_count
+            if (mcp_packed_orbital_pairs(mcp_record_index) == current_packed_orbital_pair) cycle
+            mcp_coefficient_end_offsets(mcp_integral_count) = mcp_record_index - 1
             mcp_integral_count = mcp_integral_count + 1
-            current_packed_orbital_pair = mcp_packed_orbital_pairs(i)
+            current_packed_orbital_pair = mcp_packed_orbital_pairs(mcp_record_index)
         end do
 
         mcp_coefficient_end_offsets(mcp_integral_count) = mcp_coefficient_count
-        do i = 1, mcp_integral_count
-            mcp_packed_orbital_pairs(i) = mcp_packed_orbital_pairs(mcp_coefficient_end_offsets(i))
+        do integral_index = 1, mcp_integral_count
+            mcp_packed_orbital_pairs(integral_index) = mcp_packed_orbital_pairs(mcp_coefficient_end_offsets(integral_index))
         end do
-        ! The same records feed both the scratch and reusable caches.
+        ! The first kappa group starts the block record sequence. MPI also records the process count and rank.
         if (nfile == 1) then
             if (present(process_layout)) then
                 write (biorthogonal_angular_unit) csf_count, orbital_count, kamax, process_layout
@@ -145,29 +123,20 @@ contains
                 write (biorthogonal_angular_unit) csf_count, orbital_count, kamax
             end if
         end if
-        ! Print out angular data for this kappa
+        ! Write this group's counts, pair index and coefficient records.
         write (biorthogonal_angular_unit) mcp_integral_count, mcp_coefficient_count
-        do i = 1, mcp_integral_count
-            write (biorthogonal_angular_unit) mcp_packed_orbital_pairs(i), mcp_coefficient_end_offsets(i)
+        do integral_index = 1, mcp_integral_count
+            write (biorthogonal_angular_unit) mcp_packed_orbital_pairs(integral_index), mcp_coefficient_end_offsets(integral_index)
         end do
-        do i = 1, mcp_coefficient_count
-            write (biorthogonal_angular_unit) mcp_coefficient_values(i), mcp_bra_csf_indices(i), mcp_ket_csf_indices(i)
+        do mcp_record_index = 1, mcp_coefficient_count
+            write (biorthogonal_angular_unit) mcp_coefficient_values(mcp_record_index), mcp_bra_csf_indices(mcp_record_index), &
+                mcp_ket_csf_indices(mcp_record_index)
         end do
         call dalloc (mcp_bra_csf_indices,   "mcp_bra_csf_indices",   "sort_biorthogonal_mcp")
         call dalloc (mcp_ket_csf_indices,   "mcp_ket_csf_indices",   "sort_biorthogonal_mcp")
         call dalloc (mcp_packed_orbital_pairs, "mcp_packed_orbital_pairs", "sort_biorthogonal_mcp")
         call dalloc (mcp_coefficient_values,    "mcp_coefficient_values",    "sort_biorthogonal_mcp")
         call dalloc (mcp_coefficient_end_offsets, "mcp_coefficient_end_offsets", "sort_biorthogonal_mcp")
-        ! Has all data been processed? If so close
-        ! the file
-
-        ! Debug output
-        !
-        !       NNNN = 120
-        !       NNNN = 140
-        !       IA = INTGRL(I)/KEY
-        !       IB = MOD(INTGRL(I),KEY)
-        !    :     (CNN(I),JANN(I),JBNN(I),I=1,NCOEFF)
         return
         return
     end subroutine sort_biorthogonal_mcp

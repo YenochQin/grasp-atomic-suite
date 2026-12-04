@@ -1,6 +1,4 @@
-! Routine for printing eigenvectors.
-!
-! Written by Farid A Parpia. Last revision: 06 Oct 1992
+! Print selected CI eigenvectors in groups of up to eight columns.
 subroutine write_ci_eigenvectors
     ! Module dependencies
     use calculation_file_units, only: summary_output_unit
@@ -11,41 +9,43 @@ subroutine write_ci_eigenvectors
     implicit none (type, external)
 
     ! Local declarations
-    integer :: i, j1, j2, nvex, jp, l, csf_index
-    integer, pointer :: iloc(:)
+    integer :: active_level_position, first_printed_level_position, last_printed_level_position, printed_level_count, &
+        levels_per_print_block, printed_level_position, csf_index
+    integer, pointer :: printed_level_indices(:)
     ! Header
     write (summary_output_unit,'(//" Eigenvectors:"/)')
     ! Determine which eigenvectors are to be printed out
-    nvex = active_level_count
-    call alloc (iloc,active_level_count,"ILOC", "write_ci_eigenvectors")
-    do i = 1,active_level_count
-        iloc(i) = active_level_indices(i)
+    printed_level_count = active_level_count
+    call alloc (printed_level_indices,active_level_count,"ILOC", "write_ci_eigenvectors")
+    do active_level_position = 1,active_level_count
+        printed_level_indices(active_level_position) = active_level_indices(active_level_position)
     end do
     ! There are eight columns across the width of a page
-    jp = 8
+    levels_per_print_block = 8
     ! Set up for the first set of columns
-    j1 = 1
-    j2 = jp
+    first_printed_level_position = 1
+    last_printed_level_position = levels_per_print_block
     ! Loop over sets of columns
     do
-        if (j2 > nvex) j2 = nvex
+        if (last_printed_level_position > printed_level_count) last_printed_level_position = printed_level_count
         ! Write out the column numbers; skip a line
-        write (summary_output_unit,'(1x,8(i8,7x))') (iloc(l),l = j1,j2)
+        write (summary_output_unit,'(1x,8(i8,7x))') (printed_level_indices(printed_level_position),printed_level_position = &
+            first_printed_level_position,last_printed_level_position)
         write (summary_output_unit,'(1x)')
         ! Write out the rows
         do csf_index = 1,csf_count
-            write (summary_output_unit,'(1x,1p,8d15.7)') (csf_mixing_coefficients(csf_index+(l-1)*csf_count),l = j1,j2)
+            write (summary_output_unit,'(1x,1p,8d15.7)') (csf_mixing_coefficients(csf_index+(printed_level_position-1)* &
+                csf_count),printed_level_position = first_printed_level_position,last_printed_level_position)
             ! Skip a line after every tenth row
             if (mod(csf_index,10) == 0) write (summary_output_unit,'(1x)')
         end do
         ! Set up for the next set of columns
         write (summary_output_unit,'(1x,1p,8d15.7)')
-        if (j2 >= nvex) exit
-        j1 = j1+jp
-        j2 = j2+jp
+        if (last_printed_level_position >= printed_level_count) exit
+        first_printed_level_position = first_printed_level_position+levels_per_print_block
+        last_printed_level_position = last_printed_level_position+levels_per_print_block
     end do
-    ! Deallocate storage for ILOC
-    call dalloc (iloc, "ILOC", "write_ci_eigenvectors")
+    call dalloc (printed_level_indices, "ILOC", "write_ci_eigenvectors")
     return
 
 end subroutine write_ci_eigenvectors

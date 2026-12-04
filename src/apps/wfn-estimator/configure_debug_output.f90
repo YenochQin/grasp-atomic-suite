@@ -11,7 +11,7 @@ contains
     subroutine configure_debug_output(default_debug_path)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit
-        use debug_output_settings, only: ldbpa, ldbpg, rmcdhf_debug_flags
+        use debug_output_settings, only: angular_debug_flags, general_debug_flags, rmcdhf_debug_flags
         use calculation_input_defaults, only: nondefault_options_flag
         use standard_io_units, only: stderr_unit
         use yes_no_input, only: read_yes_no
@@ -25,8 +25,8 @@ contains
         integer :: open_status
         logical :: enable_debug_option
         character :: debug_file_path*256, file_form*11, file_status*3
-        ldbpa = .false.
-        ldbpg = .false.
+        angular_debug_flags = .false.
+        general_debug_flags = .false.
         rmcdhf_debug_flags = .false.
         if (nondefault_options_flag == 0) return
 
@@ -51,9 +51,9 @@ contains
                 end do
             end do
             enable_debug_option = read_yes_no("Print out the machine constants used? (y/n)")
-            if (enable_debug_option) ldbpg(1) = .true.
+            if (enable_debug_option) general_debug_flags(1) = .true.
             enable_debug_option = read_yes_no("Print out the physical constants used? (y/n)")
-            if (enable_debug_option) ldbpg(2) = .true.
+            if (enable_debug_option) general_debug_flags(2) = .true.
             enable_debug_option = read_yes_no("Printout from RADGRD? (y/n)")
             if (enable_debug_option) rmcdhf_debug_flags(1) = .true.
             enable_debug_option = read_yes_no("Printout from NUCPOT? (y/n)")
@@ -61,7 +61,7 @@ contains
             enable_debug_option = read_yes_no("Printout from TFPOT? (y/n)")
             if (enable_debug_option) rmcdhf_debug_flags(26) = .true.
             enable_debug_option = read_yes_no("Printout from LODCSL? (y/n)")
-            if (enable_debug_option) ldbpa(1) = .true.
+            if (enable_debug_option) angular_debug_flags(1) = .true.
         end if
         return
     end subroutine configure_debug_output

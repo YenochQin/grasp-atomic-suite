@@ -6,10 +6,7 @@ module right_csf_subshell_occupation_interface
     public :: right_csf_subshell_occupation
 contains
 
-    !   IQR is the occupation of subshell ISUBSH in CSF  ICSF.
-    !
-    ! Written by Farid A. Parpia. Last revision: 23 Dec 1992
-    ! Modified by G. Gaigalas. May 2011
+    ! Return the occupation at the given subshell and CSF indices in the active basis.
     integer function right_csf_subshell_occupation (subshell_index, csf_index)
         ! Module dependencies
         use csf_quantum_queries, only: csf_occupation

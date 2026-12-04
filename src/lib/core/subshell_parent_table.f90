@@ -8,7 +8,7 @@ module subshell_parent_table
 contains
     subroutine lookup_subshell_parents(orbital_indices, occupations, subshell_capacities, parent_table_rows)
         ! Module dependencies
-        use subshell_term_table, only: nrows
+        use subshell_term_table, only: term_table_row_count
         implicit none (type, external)
 
         ! Arguments
@@ -41,7 +41,7 @@ contains
             else
                 parent_table_rows(active_shell_position) = 1
             end if
-            if (parent_table_rows(active_shell_position) <= nrows) cycle
+            if (parent_table_rows(active_shell_position) <= term_table_row_count) cycle
             write (*, '("lookup_subshell_parents: Subshell term table capacity exceeded")')
             stop
         end do

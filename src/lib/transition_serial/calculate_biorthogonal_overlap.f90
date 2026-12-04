@@ -1,4 +1,4 @@
-! Form overlaps between the initial and final orbital sets for the biorthogonal transformation.
+! Print radial overlaps for initial and final orbitals with matching kappa.
 module calculate_biorthogonal_overlap_interface
     implicit none (type, external)
 
@@ -7,10 +7,6 @@ module calculate_biorthogonal_overlap_interface
     public :: calculate_biorthogonal_overlap
 contains
 
-    !   This subroutine calculates the initial and final state
-    !   radial overlap matrix
-    !
-    ! Written by Per Jonsson
     subroutine calculate_biorthogonal_overlap
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -21,17 +17,19 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer :: i, j
-        real(real64) :: result
+        integer :: initial_orbital_index, final_orbital_index
+        real(real64) :: radial_overlap
 
-        do i = 1, initial_orbital_count
-            do j = 1, final_orbital_count
-                if (initial_orbital_kappa(i) /= final_orbital_kappa(j)) cycle
-                call calculate_biorthogonal_radial_overlap(i, j, result)
+        do initial_orbital_index = 1, initial_orbital_count
+            do final_orbital_index = 1, final_orbital_count
+                if (initial_orbital_kappa(initial_orbital_index) /= final_orbital_kappa(final_orbital_index)) cycle
+                ! The shared quadrature stops at the shorter of the two radial supports.
+                call calculate_biorthogonal_radial_overlap(initial_orbital_index, final_orbital_index, radial_overlap)
 
-                write (*,'(a,i2,a,a,i2,a,a,e20.13)') "<",initial_orbital_principal_n(i),initial_orbital_symmetry_labels(i), &
-                    "|",final_orbital_principal_n(j),final_orbital_symmetry_labels(j),"> =", &
-                    result
+                write (*,'(a,i2,a,a,i2,a,a,e20.13)') "<",initial_orbital_principal_n(initial_orbital_index), &
+                    initial_orbital_symmetry_labels(initial_orbital_index), &
+                    "|",final_orbital_principal_n(final_orbital_index),final_orbital_symmetry_labels(final_orbital_index),"> =", &
+                    radial_overlap
             end do
         end do
 

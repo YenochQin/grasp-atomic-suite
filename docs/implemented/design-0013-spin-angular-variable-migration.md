@@ -2,6 +2,9 @@
 
 下表记录这批迁移当时的名称。后续改动已将重复的共享状态别名移至定义端，并更新了库过程名。[后续实施与回归](../reviews/evidence-0015-fortran-alias-audit.md#清理后的命名与验证) · [现行过程对照](design-0007-shared-library-procedure-names.md)
 
+2026-12-04 复核了 89 份现行源码，两个单电子入口改用 `diagonal_occupation_class` 表示占据分类码。
+[现行逐作用域清单](../reference/breit_spin_mpi_variable_names_snapshot.json)
+
 日期 2026-11-20。迁移基准为 suite 的 `2d4c721` 与当前工作树中的 CSF 查询合并及共享 kind
 导入清理。盘点原 `librang90` 中参与构建的 **89 份 Fortran 源码**。
 文件与模块现名见[自旋–角向库命名迁移](design-0012-spin-angular-library-naming.md)。

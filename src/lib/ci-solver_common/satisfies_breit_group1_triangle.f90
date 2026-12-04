@@ -9,38 +9,34 @@ contains
     !      Evaluate the triangular relation for the Breit integral of
     !      See paper by I. Grant and B McKenzie, JPB 13, (1980) 2671-2681
     !      formula 5
-    !
-    ! Written by Per Jonsson
-    !
-    ! Translated by Charlotte Froese Fischer
-    !                        Gediminas Gaigalas  10/05/17
-    logical function satisfies_breit_group1_triangle (orbital_a,orbital_b,orbital_c,orbital_d,k)
+    logical function satisfies_breit_group1_triangle (orbital_a,orbital_b,orbital_c,orbital_d,radial_integral_order)
         !  Module dependencies
         use orbital_csf_basis, only: orbital_l, orbital_two_j
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: orbital_a,orbital_b,orbital_c,orbital_d,k
+        integer, intent(in) :: orbital_a,orbital_b,orbital_c,orbital_d,radial_integral_order
 
         ! Local declarations
-        integer :: la,lb,lc,ld,ja,jb,jc,jd,l
+        integer :: orbital_l_a,orbital_l_b,orbital_l_c,orbital_l_d,two_j_a,two_j_b,two_j_c,two_j_d,candidate_tensor_rank
 
-        la = orbital_l(orbital_a)
-        lb = orbital_l(orbital_b)
-        lc = orbital_l(orbital_c)
-        ld = orbital_l(orbital_d)
-        ja = orbital_two_j(orbital_a)
-        jb = orbital_two_j(orbital_b)
-        jc = orbital_two_j(orbital_c)
-        jd = orbital_two_j(orbital_d)
+        orbital_l_a = orbital_l(orbital_a)
+        orbital_l_b = orbital_l(orbital_b)
+        orbital_l_c = orbital_l(orbital_c)
+        orbital_l_d = orbital_l(orbital_d)
+        two_j_a = orbital_two_j(orbital_a)
+        two_j_b = orbital_two_j(orbital_b)
+        two_j_c = orbital_two_j(orbital_c)
+        two_j_d = orbital_two_j(orbital_d)
 
         satisfies_breit_group1_triangle = .false.
 
-        do l = k-1,k+1
-            if ((mod(k+la+lb,2)==1).and.(abs(ja-jb)<=2*l).and.     &
-                (abs(ja+jb)>=2*l)) then
-                if ((mod(k+lc+ld,2)==1).and.(abs(jc-jd)<=2*l).and.  &
-                    (abs(jc+jd)>=2*l)) then
+        do candidate_tensor_rank = radial_integral_order-1,radial_integral_order+1
+            if ((mod(radial_integral_order+orbital_l_a+orbital_l_b,2)==1).and.(abs(two_j_a-two_j_b)<=2*candidate_tensor_rank).and. &
+                (abs(two_j_a+two_j_b)>=2*candidate_tensor_rank)) then
+                if ((mod(radial_integral_order+orbital_l_c+orbital_l_d,2)==1).and. &
+                    (abs(two_j_c-two_j_d)<=2*candidate_tensor_rank).and. &
+                    (abs(two_j_c+two_j_d)>=2*candidate_tensor_rank)) then
                     satisfies_breit_group1_triangle = .true.
                     return
                 end if

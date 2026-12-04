@@ -5,8 +5,7 @@ module mpi_radial_wavefunction_file
     private
     public :: read_mpi_radial_wavefunction_file
 contains
-    ! Rank 0 opens the unformatted radial-wavefunction file.
-    ! All ranks call the reader to receive the orbital records.
+    ! Rank zero owns the RAD--WFN input unit. All ranks enter the record broadcasts.
     subroutine read_mpi_radial_wavefunction_file (wavefunction_path)
 
         ! Module dependencies

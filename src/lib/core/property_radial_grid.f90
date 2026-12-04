@@ -20,13 +20,14 @@ contains
         use radial_grid_setup, only: initialize_radial_grid
         implicit none (type, external)
 
-        logical :: yes
+        logical :: revise_light_speed
+        logical :: enable_first_order_perturbation, revise_grid_parameters
 
         if (nondefault_options_flag /= 0) then
             write (output_unit, *) "The physical speed of light in"
             write (output_unit, *) " atomic units is", vacuum_speed_of_light_au, ";"
-            yes = read_yes_no("revise this value? (y/n)")
-            if (yes) then
+            revise_light_speed = read_yes_no("revise this value? (y/n)")
+            if (revise_light_speed) then
                 write (output_unit, *) "Enter the revised value:"
                 call flush_answer_prompt()
                 read (input_unit, *) speed_of_light_au
@@ -39,8 +40,8 @@ contains
         end if
         if (nondefault_options_flag /= 0) then
             write (output_unit, *) "Treat contributions of some CSFs"
-            yes = read_yes_no("as first-order perturbations? (y/n)")
-            if (yes) then
+            enable_first_order_perturbation = read_yes_no("as first-order perturbations? (y/n)")
+            if (enable_first_order_perturbation) then
                 use_first_order_csf_perturbation = .true.
                 write (output_unit, *) "The contribution of CSFs"
                 write (output_unit, *) " 1 -- ICCUT will be treated"
@@ -75,8 +76,8 @@ contains
             write (output_unit, *) " H = ", transformed_grid_step, ";"
             write (output_unit, *) " HP = ", asymptotic_grid_step, ";"
             write (output_unit, *) " N = ", radial_point_count, ";"
-            yes = read_yes_no("revise these values? (y/n)")
-            if (yes) then
+            revise_grid_parameters = read_yes_no("revise these values? (y/n)")
+            if (revise_grid_parameters) then
                 write (output_unit, *) "Enter RNT:"
                 call flush_answer_prompt()
                 read (input_unit, *) radial_grid_scale

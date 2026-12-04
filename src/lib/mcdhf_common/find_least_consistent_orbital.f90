@@ -7,12 +7,7 @@ module find_least_consistent_orbital_interface
     public :: find_least_consistent_orbital
 contains
 
-    !   This subroutine finds the least self-consistent orbital
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 10 Dec 1992
-    !
-    ! J initialized to zero
-    ! XHH 1997.02.14
+    ! Choose the varied orbital with the largest positive error. Return zero if no orbital qualifies.
     subroutine find_least_consistent_orbital(orbital_index)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

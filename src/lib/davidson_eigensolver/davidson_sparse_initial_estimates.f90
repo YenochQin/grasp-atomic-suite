@@ -29,57 +29,58 @@ contains
         real(real64)  :: initial_estimates(*)
 
         ! Local declarations
-        integer :: estimate_matrix_order, block_column, column_index, storage_index, row_index_shift, &
-            computed_pair_count, lapack_status, status_code, block_row
+        integer :: estimate_matrix_order, estimate_column_index, full_column_index, sparse_entry_index, row_index_shift, &
+            computed_pair_count, lapack_status, allocation_status, estimate_row_index
+        integer :: eigensolver_status, estimate_vector_offset, estimate_pair_index
 
         integer, allocatable :: lapack_integer_work(:), failed_vector_indices(:), block_to_full_index(:)
         real(real64), allocatable :: packed_estimate_matrix(:), initial_eigenvalues(:), &
             initial_block_vectors(:), lapack_real_work(:)
 
         estimate_matrix_order = min(1000,block_order)
-        allocate (packed_estimate_matrix(estimate_matrix_order*(estimate_matrix_order + 1)/2),stat=status_code)
-        if (status_code/=0) call mem_fail(6,estimate_matrix_order*(estimate_matrix_order + 1)/2,"iniest::ap", &
-            status_code)
+        allocate (packed_estimate_matrix(estimate_matrix_order*(estimate_matrix_order + 1)/2),stat=allocation_status)
+        if (allocation_status/=0) call mem_fail(6,estimate_matrix_order*(estimate_matrix_order + 1)/2,"iniest::ap", &
+            allocation_status)
 
         call initialize_real_vector (estimate_matrix_order*(estimate_matrix_order + 1)/2, 0.0_real64, packed_estimate_matrix, 1)
 
-        allocate (initial_eigenvalues(estimate_matrix_order),stat=status_code)
-        if (status_code/=0) call mem_fail(6,estimate_matrix_order,"iniest::eigval",status_code)
+        allocate (initial_eigenvalues(estimate_matrix_order),stat=allocation_status)
+        if (allocation_status/=0) call mem_fail(6,estimate_matrix_order,"iniest::eigval",allocation_status)
 
-        allocate (initial_block_vectors(estimate_matrix_order*initial_vector_count),stat=status_code)
-        if (status_code/=0) call mem_fail(6,estimate_matrix_order*initial_vector_count,"iniest::vec",status_code)
+        allocate (initial_block_vectors(estimate_matrix_order*initial_vector_count),stat=allocation_status)
+        if (allocation_status/=0) call mem_fail(6,estimate_matrix_order*initial_vector_count,"iniest::vec",allocation_status)
 
-        allocate (lapack_real_work(8*estimate_matrix_order),stat=status_code)
-        if (status_code/=0) call mem_fail(6,8*estimate_matrix_order,"iniest::work",status_code)
+        allocate (lapack_real_work(8*estimate_matrix_order),stat=allocation_status)
+        if (allocation_status/=0) call mem_fail(6,8*estimate_matrix_order,"iniest::work",allocation_status)
 
-        allocate (lapack_integer_work(5*estimate_matrix_order),stat=status_code)
-        if (status_code/=0) call mem_fail(6,5*estimate_matrix_order,"iniest::iwork",status_code)
+        allocate (lapack_integer_work(5*estimate_matrix_order),stat=allocation_status)
+        if (allocation_status/=0) call mem_fail(6,5*estimate_matrix_order,"iniest::iwork",allocation_status)
 
-        allocate (failed_vector_indices(estimate_matrix_order),stat=status_code)
-        if (status_code/=0) call mem_fail(6,estimate_matrix_order,"iniest::IFAIL",status_code)
+        allocate (failed_vector_indices(estimate_matrix_order),stat=allocation_status)
+        if (allocation_status/=0) call mem_fail(6,estimate_matrix_order,"iniest::IFAIL",allocation_status)
 
-        allocate (block_to_full_index(estimate_matrix_order),stat=status_code)
-        if (status_code/=0) call mem_fail(6,estimate_matrix_order,"iniest::jsh",status_code)
+        allocate (block_to_full_index(estimate_matrix_order),stat=allocation_status)
+        if (allocation_status/=0) call mem_fail(6,estimate_matrix_order,"iniest::jsh",allocation_status)
 
         ! Convert the sparse columns to LAPACK lower packed storage and save the full-space index map.
-        block_column = 0
+        estimate_column_index = 0
 
-        do column_index = 1, full_matrix_order
-            if (block_column >= estimate_matrix_order) exit
-            if (csf_block_indices(column_index) /= target_block) cycle
-            block_column = block_column + 1
-            block_to_full_index(block_column) = column_index
-            storage_index = column_end_offsets(column_index-1) + 1
-            row_index_shift = column_index - block_column
+        do full_column_index = 1, full_matrix_order
+            if (estimate_column_index >= estimate_matrix_order) exit
+            if (csf_block_indices(full_column_index) /= target_block) cycle
+            estimate_column_index = estimate_column_index + 1
+            block_to_full_index(estimate_column_index) = full_column_index
+            sparse_entry_index = column_end_offsets(full_column_index-1) + 1
+            row_index_shift = full_column_index - estimate_column_index
             do
-                packed_estimate_matrix(stored_row_indices(storage_index)-row_index_shift+(block_column-1) &
-                    *(2*estimate_matrix_order-block_column)/2) = stored_matrix_values(storage_index)
-                storage_index = storage_index + 1
-                if (storage_index > column_end_offsets(column_index)) exit
+                packed_estimate_matrix(stored_row_indices(sparse_entry_index)-row_index_shift+(estimate_column_index-1) &
+                    *(2*estimate_matrix_order-estimate_column_index)/2) = stored_matrix_values(sparse_entry_index)
+                sparse_entry_index = sparse_entry_index + 1
+                if (sparse_entry_index > column_end_offsets(full_column_index)) exit
                 ! Translate stored row indices by counting indices outside the selected block.
-                row_index_shift = row_index_shift + count(csf_block_indices(stored_row_indices(storage_index &
-                    -1):stored_row_indices(storage_index))/=target_block)
-                if (stored_row_indices(storage_index) - row_index_shift > estimate_matrix_order) exit
+                row_index_shift = row_index_shift + count(csf_block_indices(stored_row_indices(sparse_entry_index &
+                    -1):stored_row_indices(sparse_entry_index))/=target_block)
+                if (stored_row_indices(sparse_entry_index) - row_index_shift > estimate_matrix_order) exit
             end do
         end do
         ! Request the lowest initial_vector_count roots of the packed estimate matrix.
@@ -87,18 +88,18 @@ contains
             packed_estimate_matrix, -1.0_real64, -1.0_real64, 1, initial_vector_count, 0.0_real64, &
             computed_pair_count, initial_eigenvalues, initial_block_vectors, estimate_matrix_order, &
             lapack_real_work, lapack_integer_work, failed_vector_indices, lapack_status)
-        status_code = -abs(lapack_status)
-        if (status_code /= 0) write (output_unit, *) "estimate_davidson_sparse_eigenpairs ierr =", status_code
+        eigensolver_status = -abs(lapack_status)
+        if (eigensolver_status /= 0) write (output_unit, *) "estimate_davidson_sparse_eigenpairs ierr =", eigensolver_status
 
         ! Scatter the small eigenvectors into zero-filled full-space columns.
         call initialize_real_vector (full_matrix_order*initial_vector_count, 0.0_real64, initial_estimates, 1)
-        storage_index = 0
-        do column_index = 1, initial_vector_count
-            do block_row = 1, estimate_matrix_order
-                initial_estimates(storage_index+block_to_full_index(block_row)) &
-                    = initial_block_vectors((column_index - 1)*estimate_matrix_order + block_row)
+        estimate_vector_offset = 0
+        do estimate_pair_index = 1, initial_vector_count
+            do estimate_row_index = 1, estimate_matrix_order
+                initial_estimates(estimate_vector_offset+block_to_full_index(estimate_row_index)) &
+                    = initial_block_vectors((estimate_pair_index - 1)*estimate_matrix_order + estimate_row_index)
             end do
-            storage_index = storage_index + full_matrix_order
+            estimate_vector_offset = estimate_vector_offset + full_matrix_order
         end do
         ! Append eigenvalues after the stacked full-space eigenvectors.
         call dcopy (initial_vector_count, initial_eigenvalues, 1, &

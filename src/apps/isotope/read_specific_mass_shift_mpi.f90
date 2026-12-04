@@ -9,6 +9,7 @@ contains
     ! Read the shared angular cache and contract only the CSF columns assigned to this rank.
     subroutine read_specific_mass_shift_mpi(vinti_integrals,recoil_corrected_vinti_integrals)
         ! Module dependencies
+        use csf_progress, only: csf_progress_reporter
         use calculation_file_units, only: two_body_cache_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: orbital_index_radix, max_orbitals
@@ -29,6 +30,8 @@ contains
         ! Local constants
 
         ! Local declarations
+        type(csf_progress_reporter) :: progress
+        integer :: previous_reported_column
         real(real64) :: weighted_mixing_product(active_level_count)
         real(real64) :: total_sms_contribution, leading_sms_contribution, angular_coefficient, leading_radial_product, &
             & recoil_radial_product,&
@@ -39,10 +42,16 @@ contains
         logical :: rank_owns_record
 
         call manage_angular_coefficient_buffer (1)
+        previous_reported_column = 0
         rewind(two_body_cache_unit)
         do
             read (two_body_cache_unit,iostat = io_status) column_csf_index,row_csf_index
             if (io_status /= 0) exit
+            if (mpi_rank == 0 .and. column_csf_index > previous_reported_column) then
+                previous_reported_column = column_csf_index
+                call progress%report("Isotope specific mass shift from cache", csf_index=column_csf_index, &
+                    csf_count=csf_count, distributed=.true.)
+            end if
             read(two_body_cache_unit) angular_coefficient,packed_orbital_label
             rank_owns_record = mod(column_csf_index-1, mpi_process_count) == mpi_rank
             if (rank_owns_record) then

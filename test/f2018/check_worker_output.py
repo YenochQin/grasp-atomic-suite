@@ -48,6 +48,7 @@ end program
         subprocess.run([mpifort, "-std=f2018", "-fcheck=all",
                         "-ffree-line-length-none", str(root / "src/lib/core/program_banners.f90"),
                         str(root / "src/lib/core/run_timer.f90"),
+                        str(root / "src/lib/core/csf_progress.f90"),
                         str(root / "src/lib/mpi/mpi_runtime.f90"),
                         str(root / "src/lib/mpi/mpi_run_logging.f90"), "probe.f90", "-o", "probe"],
                        cwd=work, env=env, check=True, capture_output=True, text=True)

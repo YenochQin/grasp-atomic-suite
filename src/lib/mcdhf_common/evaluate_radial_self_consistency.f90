@@ -7,9 +7,8 @@ module evaluate_radial_self_consistency_interface
     public :: evaluate_radial_self_consistency
 contains
 
-    !   This routine computes the weighted self-consistency of orbital J
-    !
-    ! Written by Farid A Parpia, at OXFORD. Last update: 08 Dec 1992
+    ! Take the largest absolute P difference plus absolute Q difference on the common support.
+    ! Scale that maximum by the square root of the orbital occupation.
     subroutine evaluate_radial_self_consistency(orbital_index)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

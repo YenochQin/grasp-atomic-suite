@@ -39,8 +39,8 @@ contains
         ! Local declarations
         integer :: orbital_a, orbital_b, orbital_c, orbital_d, kappa_a, kappa_b, kappa_c, kappa_d, kappa_swap, orbital_swap, &
             & phase_exponent, two_rank_plus_one
-        real(real64) :: rank_norm, reduced_angular_product, first_kappa_difference, second_kappa_difference, &
-            rank, next_rank, leading_prefactor, mixed_prefactor, exchange_kappa_difference
+        real(real64) :: tensor_rank_product, reduced_angular_product, first_kappa_difference, second_kappa_difference, &
+            real_tensor_rank, real_next_tensor_rank, leading_prefactor, mixed_prefactor, exchange_kappa_difference
         real(real64) :: first_kappa_difference_minus_rank
         real(real64) :: first_kappa_difference_plus_rank
         real(real64) :: second_kappa_difference_minus_rank
@@ -80,28 +80,29 @@ contains
                 if (radial_integral_order - tensor_rank <= 0) then
                     radial_integral_coefficients(1) = -(kappa_a + kappa_c)*(kappa_d + kappa_b)
                     if (tensor_rank == 0) call stop_invalid_orbital_combination("Invalid tensor_rank = 0")
-                    rank_norm = tensor_rank*(tensor_rank + 1)
+                    tensor_rank_product = tensor_rank*(tensor_rank + 1)
                     reduced_angular_product = reduced_angular_element(kappa_a,tensor_rank, &
                         & kappa_c)*reduced_angular_element(kappa_b,tensor_rank,kappa_d)
                     if (mod(tensor_rank,2) /= 0) reduced_angular_product = -reduced_angular_product
-                    radial_integral_coefficients(1) = radial_integral_coefficients(1)*reduced_angular_product/rank_norm
+                    radial_integral_coefficients(1) = radial_integral_coefficients(1)*reduced_angular_product/tensor_rank_product
                     radial_integral_coefficients(2:4) = radial_integral_coefficients(1)
                     return
                 end if
                 ! nu = K+1 uses the four products of kappa differences shifted by K+1.
                 first_kappa_difference = kappa_c - kappa_a
                 second_kappa_difference = kappa_d - kappa_b
-                rank = tensor_rank
-                next_rank = tensor_rank + 1
-                first_kappa_difference_minus_next_rank = first_kappa_difference - next_rank
-                first_kappa_difference_plus_next_rank = first_kappa_difference + next_rank
-                second_kappa_difference_minus_next_rank = second_kappa_difference - next_rank
-                second_kappa_difference_plus_next_rank = second_kappa_difference + next_rank
+                real_tensor_rank = tensor_rank
+                real_next_tensor_rank = tensor_rank + 1
+                first_kappa_difference_minus_next_rank = first_kappa_difference - real_next_tensor_rank
+                first_kappa_difference_plus_next_rank = first_kappa_difference + real_next_tensor_rank
+                second_kappa_difference_minus_next_rank = second_kappa_difference - real_next_tensor_rank
+                second_kappa_difference_plus_next_rank = second_kappa_difference + real_next_tensor_rank
                 two_rank_plus_one = tensor_rank + tensor_rank + 1
                 reduced_angular_product = reduced_angular_element(kappa_a,tensor_rank,kappa_c)*reduced_angular_element(kappa_b, &
                     & tensor_rank,kappa_d)
                 if (mod(tensor_rank,2) /= 0) reduced_angular_product = -reduced_angular_product
-                leading_prefactor = reduced_angular_product*rank/next_rank/dble(two_rank_plus_one*(two_rank_plus_one + 2))
+                leading_prefactor = reduced_angular_product*real_tensor_rank/real_next_tensor_rank/dble(two_rank_plus_one* &
+                    (two_rank_plus_one + 2))
                 radial_integral_coefficients(1) = leading_prefactor*first_kappa_difference_minus_next_rank* &
                     & second_kappa_difference_minus_next_rank
                 radial_integral_coefficients(2) = leading_prefactor*first_kappa_difference_plus_next_rank* &
@@ -115,21 +116,22 @@ contains
             ! nu = K-1 also fills slots 5:12 with mixed K and K+1 factors.
             first_kappa_difference = kappa_c - kappa_a
             second_kappa_difference = kappa_d - kappa_b
-            rank = tensor_rank
-            next_rank = tensor_rank + 1
-            first_kappa_difference_minus_rank = first_kappa_difference - rank
-            first_kappa_difference_plus_rank = first_kappa_difference + rank
-            second_kappa_difference_minus_rank = second_kappa_difference - rank
-            second_kappa_difference_plus_rank = second_kappa_difference + rank
-            first_kappa_difference_minus_next_rank = first_kappa_difference - next_rank
-            first_kappa_difference_plus_next_rank = first_kappa_difference + next_rank
-            second_kappa_difference_minus_next_rank = second_kappa_difference - next_rank
-            second_kappa_difference_plus_next_rank = second_kappa_difference + next_rank
+            real_tensor_rank = tensor_rank
+            real_next_tensor_rank = tensor_rank + 1
+            first_kappa_difference_minus_rank = first_kappa_difference - real_tensor_rank
+            first_kappa_difference_plus_rank = first_kappa_difference + real_tensor_rank
+            second_kappa_difference_minus_rank = second_kappa_difference - real_tensor_rank
+            second_kappa_difference_plus_rank = second_kappa_difference + real_tensor_rank
+            first_kappa_difference_minus_next_rank = first_kappa_difference - real_next_tensor_rank
+            first_kappa_difference_plus_next_rank = first_kappa_difference + real_next_tensor_rank
+            second_kappa_difference_minus_next_rank = second_kappa_difference - real_next_tensor_rank
+            second_kappa_difference_plus_next_rank = second_kappa_difference + real_next_tensor_rank
             two_rank_plus_one = tensor_rank + tensor_rank + 1
             reduced_angular_product = reduced_angular_element(kappa_a,tensor_rank,kappa_c)*reduced_angular_element(kappa_b, &
                 & tensor_rank,kappa_d)
             if (mod(tensor_rank,2) /= 0) reduced_angular_product = -reduced_angular_product
-            leading_prefactor = reduced_angular_product*next_rank/rank/dble(two_rank_plus_one*(two_rank_plus_one - 2))
+            leading_prefactor = reduced_angular_product*real_next_tensor_rank/real_tensor_rank/dble(two_rank_plus_one* &
+                (two_rank_plus_one - 2))
             radial_integral_coefficients(1) = leading_prefactor*first_kappa_difference_plus_rank*second_kappa_difference_plus_rank
             radial_integral_coefficients(2) = leading_prefactor*first_kappa_difference_minus_rank*second_kappa_difference_minus_rank
             radial_integral_coefficients(3) = leading_prefactor*first_kappa_difference_plus_rank*second_kappa_difference_minus_rank
@@ -171,18 +173,18 @@ contains
                 kappa_c = kappa_swap
             end if
             if (mod(tensor_rank,2) /= 1) return
-            rank_norm = tensor_rank*(tensor_rank + 1)
+            tensor_rank_product = tensor_rank*(tensor_rank + 1)
             reduced_angular_product = reduced_angular_element(kappa_a,tensor_rank,kappa_c)*reduced_angular_element(kappa_b, &
-                & tensor_rank,kappa_d)/rank_norm
+                & tensor_rank,kappa_d)/tensor_rank_product
             radial_integral_coefficients(1) = reduced_angular_product*dble(4*kappa_a*(kappa_b + kappa_d))
             return
         ! Two coincident direct pairs. One magnetic F weight is possible at odd K.
         case (3)
             if (orbital_a/=orbital_c .or. orbital_b/=orbital_d) call stop_invalid_orbital_combination
             if (mod(tensor_rank,2) /= 1) return
-            rank_norm = tensor_rank*(tensor_rank + 1)
+            tensor_rank_product = tensor_rank*(tensor_rank + 1)
             reduced_angular_product = reduced_angular_element(kappa_a,tensor_rank,kappa_a)*reduced_angular_element(kappa_b, &
-                & tensor_rank,kappa_b)/rank_norm
+                & tensor_rank,kappa_b)/tensor_rank_product
             radial_integral_coefficients(1) = reduced_angular_product*dble(16*kappa_a*kappa_b)
             return
         ! Two coincident pairs in the exchange case. Slots 1:3 are magnetic G weights.
@@ -201,14 +203,15 @@ contains
                 end if
                 ! nu = K+1 fills only the G weights.
                 exchange_kappa_difference = kappa_b - kappa_a
-                next_rank = tensor_rank + 1
-                rank = tensor_rank
-                exchange_kappa_difference_plus_next_rank = exchange_kappa_difference + next_rank
-                exchange_kappa_difference_minus_next_rank = exchange_kappa_difference - next_rank
+                real_next_tensor_rank = tensor_rank + 1
+                real_tensor_rank = tensor_rank
+                exchange_kappa_difference_plus_next_rank = exchange_kappa_difference + real_next_tensor_rank
+                exchange_kappa_difference_minus_next_rank = exchange_kappa_difference - real_next_tensor_rank
                 two_rank_plus_one = tensor_rank + tensor_rank + 1
                 reduced_angular_product = reduced_angular_element(kappa_a,tensor_rank,kappa_b)**2
                 if (kappa_a*kappa_b < 0) reduced_angular_product = -reduced_angular_product
-                leading_prefactor = reduced_angular_product*rank/next_rank/dble(two_rank_plus_one*(two_rank_plus_one + 2))
+                leading_prefactor = reduced_angular_product*real_tensor_rank/real_next_tensor_rank/dble(two_rank_plus_one* &
+                    (two_rank_plus_one + 2))
                 radial_integral_coefficients(1) = -leading_prefactor*exchange_kappa_difference_plus_next_rank* &
                     & exchange_kappa_difference_plus_next_rank
                 radial_integral_coefficients(2) = -2.0_real64*leading_prefactor*exchange_kappa_difference_plus_next_rank* &
@@ -219,16 +222,17 @@ contains
             end if
             ! nu = K-1 also fills the four H weights in slots 4:7.
             exchange_kappa_difference = kappa_b - kappa_a
-            rank = tensor_rank
-            next_rank = tensor_rank + 1
-            exchange_kappa_difference_plus_rank = exchange_kappa_difference + rank
-            exchange_kappa_difference_minus_rank = exchange_kappa_difference - rank
-            exchange_kappa_difference_plus_next_rank = exchange_kappa_difference + next_rank
-            exchange_kappa_difference_minus_next_rank = exchange_kappa_difference - next_rank
+            real_tensor_rank = tensor_rank
+            real_next_tensor_rank = tensor_rank + 1
+            exchange_kappa_difference_plus_rank = exchange_kappa_difference + real_tensor_rank
+            exchange_kappa_difference_minus_rank = exchange_kappa_difference - real_tensor_rank
+            exchange_kappa_difference_plus_next_rank = exchange_kappa_difference + real_next_tensor_rank
+            exchange_kappa_difference_minus_next_rank = exchange_kappa_difference - real_next_tensor_rank
             two_rank_plus_one = tensor_rank + tensor_rank + 1
             reduced_angular_product = reduced_angular_element(kappa_a,tensor_rank,kappa_b)**2
             if (kappa_a*kappa_b < 0) reduced_angular_product = -reduced_angular_product
-            leading_prefactor = reduced_angular_product*next_rank/rank/dble(two_rank_plus_one*(two_rank_plus_one - 2))
+            leading_prefactor = reduced_angular_product*real_next_tensor_rank/real_tensor_rank/dble(two_rank_plus_one* &
+                (two_rank_plus_one - 2))
             radial_integral_coefficients(1) = -leading_prefactor*exchange_kappa_difference_minus_rank* &
                 & exchange_kappa_difference_minus_rank
             radial_integral_coefficients(2) = -2.0_real64*leading_prefactor*exchange_kappa_difference_plus_rank* &

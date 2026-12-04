@@ -21,6 +21,7 @@ contains
         character(*), intent(in) :: prefix
         character(*), optional, intent(in) :: legacy_prefix
 
+        ! Validate the shared shard identity before installing dimensions and block metadata in solver state.
         call open_indexed_mcp_reader(indexed_input, prefix, maximum_blocks, legacy_prefix)
         core_subshell_count = indexed_input%core_count
         symmetry_block_count = indexed_input%block_count

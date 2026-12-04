@@ -15,7 +15,7 @@ CSF 列、稀疏矩阵位置及角系数。三个跃迁实现使用各积分及�
 | `jj2lsj/ls_jj_coefficients_table_2.f90` | [jj2lsj/ls_jj_coefficients_f6.f90](../../src/apps/jj2lsj/ls_jj_coefficients_f6.f90) |
 | `jj2lsj/ls_jj_coefficients_table_3.f90` | [jj2lsj/ls_jj_coefficients_f7.f90](../../src/apps/jj2lsj/ls_jj_coefficients_f7.f90) |
 | `rangular_mpi/open_temporary_mcp_channel.f90` | [spin-angular_mpi/open_temporary_mcp_channels.f90](../../src/apps/spin-angular_mpi/open_temporary_mcp_channels.f90) |
-| `ris4/fical.f90` | [ris4/isotope_shift_transition_main.f90](../../src/apps/isotope/isotope_shift_transition_main.f90) |
+| `ris4/fical.f90` | [isotope/isotope_line_shift_main.f90](../../src/apps/isotope/isotope_line_shift_main.f90) |
 | `rmcdhf_mem/rmcdhf_main.f90` | [rmcdhf_mem/rmcdhf_mem_main.f90](../../archive/apps/rmcdhf_mem/rmcdhf_mem_main.f90) |
 | `rmcdhf_mem_mpi/rmcdhf_mpi_main.f90` | [rmcdhf_mem_mpi/rmcdhf_mem_mpi_main.f90](../../archive/apps/rmcdhf_mem_mpi/rmcdhf_mem_mpi_main.f90) |
 | `rtransition_phase/rtransition_main.f90` | [transition_phase/rtransition_phase_main.f90](../../src/apps/transition_phase/rtransition_phase_main.f90) |
@@ -34,6 +34,14 @@ Release 与 Check 配置各通过 117 项 CTest。与 `d9f9787` 的 Release 构�
 跃迁、JJ2LSJ、FICAL 和 RLEVELS。公开 C 头文件的 8 个 ABI 函数名称和类型与基准一致。
 
 ## 应用源码目录和变量命名
+
+自 2026-12-04 起，原 `fical` 的 CMake 目标和安装后的可执行文件名统一为 `isotope-line-shift`。
+它从两个电子态的因子和核数据计算谱线同位素位移，沿用 `.fi` 和 `.cifi` 报告。
+[输入与运行说明](../../src/apps/isotope/README.md#isotope-line-shift)
+
+原 `rlevels` 的 CMake 目标、安装组件及可执行文件采用 `energy-levels`，
+用于合并 MCDHF 和 CI 能级并输出排序后的能级表。
+[能级表用法](design-0025-rlevels.md)
 
 自 2026-11-20 起，suite 的 20 个应用源码目录位于 `src/apps/`。CMake、测试和网格补丁器的
 `atomic-suite` 布局使用该路径。`grasp2018` 布局及历史来源快照中的 `src/appl/` 对应原目录。

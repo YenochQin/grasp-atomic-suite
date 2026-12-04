@@ -1,8 +1,5 @@
-! Collect angular coefficients and radial-integral identifiers for Breit matrix assembly.
-! Store coefficients with magnitude above EPS and their labels in *
-! the angular buffer. Print a diagnostic row if IBUG1 is nonzero.
-!
-! Last update: 14 Oct 1992
+! Append RCI angular coefficients with magnitude above angular_tolerance to the shared angular buffer.
+! The label contains the ordered bra/ket orbitals, radial order and signed type code.
 subroutine collect_breit_angular_coefficient(bra_csf_index, ket_csf_index, radial_integral_order, bra_orbital_1, bra_orbital_2, &
     ket_orbital_1, ket_orbital_2, integral_type_code, coefficient)
     ! Module dependencies
@@ -22,9 +19,7 @@ subroutine collect_breit_angular_coefficient(bra_csf_index, ket_csf_index, radia
     integer, intent(in) :: bra_orbital_1, bra_orbital_2, ket_orbital_1, ket_orbital_2, integral_type_code
     real(real64), intent(in) :: coefficient
 
-    ! Local constants
-    !
-    !   Print coefficient if requested
+    ! The optional diagnostic includes coefficients before the magnitude filter.
     if (angular_coefficient_debug_flag /= 0) then
         call ensure_debug_output()
         write (angular_debug_unit, '(2(1x,1i2),4(1x,i2,a2),1x,1i2,1x,1i2,1x,1p,d19.12)') &
@@ -35,12 +30,9 @@ subroutine collect_breit_angular_coefficient(bra_csf_index, ket_csf_index, radia
             orbital_principal_n(ket_orbital_2), orbital_symmetry_labels(ket_orbital_2), &
             radial_integral_order, integral_type_code, coefficient
     end if
-    ! Increment counter
     if(dabs(coefficient) > angular_tolerance) then
         angular_coefficient_count = angular_coefficient_count + 1
-        ! Ensure that arrays are of adequate size; reallocate if necessary
         if (angular_coefficient_count > angular_buffer_capacity) call manage_angular_coefficient_buffer (2)
-        ! Store integral indices and coefficient in COMMON/BUFFER/
         angular_coefficient_labels(1,angular_coefficient_count) = bra_orbital_1
         angular_coefficient_labels(2,angular_coefficient_count) = bra_orbital_2
         angular_coefficient_labels(3,angular_coefficient_count) = ket_orbital_1

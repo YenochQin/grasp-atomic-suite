@@ -12,7 +12,7 @@ contains
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
         use debug_output_settings, only: angular_debug_unit
-        use debug_output_settings, only: ldbpa, ldbpg, rmcdhf_debug_flags
+        use debug_output_settings, only: angular_debug_flags, general_debug_flags, rmcdhf_debug_flags
         use calculation_input_defaults, only: nondefault_options_flag
         use yes_no_input, only: read_yes_no
         use file_open, only: open_calculation_file
@@ -29,8 +29,8 @@ contains
         logical :: enable_angular_output
         character :: debug_file_path*256, debug_file_form*11, debug_file_status*3
         ! Initialize the diagnostic output flags.
-        ldbpa = .false.
-        ldbpg = .false.
+        angular_debug_flags = .false.
+        general_debug_flags = .false.
         rmcdhf_debug_flags = .false.
         if (nondefault_options_flag == 0) return
 
@@ -61,9 +61,9 @@ contains
             end do
             ! Read the general output options.
             prompt_answer = read_yes_no("Print out the machine constants used? (y/n)")
-            if (prompt_answer) ldbpg(1) = .true.
+            if (prompt_answer) general_debug_flags(1) = .true.
             prompt_answer = read_yes_no("Print out the physical constants used? (y/n)")
-            if (prompt_answer) ldbpg(2) = .true.
+            if (prompt_answer) general_debug_flags(2) = .true.
             ! Set options for radial modules
             enable_radial_output = read_yes_no("Printout from radial modules? (y/n)")
             if (enable_radial_output) then
@@ -78,9 +78,9 @@ contains
             enable_angular_output = read_yes_no("Printout from angular modules? (y/n)")
             if (enable_angular_output) then
                 prompt_answer = read_yes_no("Printout from LODCSL? (y/n)")
-                if (prompt_answer) ldbpa(1) = .true.
+                if (prompt_answer) angular_debug_flags(1) = .true.
                 prompt_answer = read_yes_no("Print out T coefficients? (y/n)")
-                if (prompt_answer) ldbpa(2) = .true.
+                if (prompt_answer) angular_debug_flags(2) = .true.
             end if
         end if
         return

@@ -86,6 +86,7 @@
 | [src/apps/ci-solver_mpi/tabulate_self_energy_integrals.f90](../../../src/apps/ci-solver_mpi/tabulate_self_energy_integrals.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/ci-solver_mpi/tabulate_slater_integrals_mpi.f90](../../../src/apps/ci-solver_mpi/tabulate_slater_integrals_mpi.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/ci-solver_mpi/write_input_summary.f90](../../../src/apps/ci-solver_mpi/write_input_summary.f90) | 2 | 0 | 0 | 2 | 2 | 2 |
+| [src/apps/energy-levels/energy_levels_main.f90](../../../src/apps/energy-levels/energy_levels_main.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/gj/compute_gj_only.f90](../../../src/apps/gj/compute_gj_only.f90) | 4 | 4 | 0 | 0 | 4 | 4 |
 | [src/apps/gj/compute_gj_only_mpi.f90](../../../src/apps/gj/compute_gj_only_mpi.f90) | 4 | 4 | 0 | 0 | 4 | 4 |
 | [src/apps/gj/gj.f90](../../../src/apps/gj/gj.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -118,10 +119,10 @@
 | [src/apps/isotope/first_spin_angular_factor.f90](../../../src/apps/isotope/first_spin_angular_factor.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/isotope/fit_electron_density.f90](../../../src/apps/isotope/fit_electron_density.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/isotope/interpolate_electron_density.f90](../../../src/apps/isotope/interpolate_electron_density.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
+| [src/apps/isotope/isotope_line_shift_main.f90](../../../src/apps/isotope/isotope_line_shift_main.f90) | 8 | 7 | 0 | 1 | 1 | 8 |
 | [src/apps/isotope/isotope_main.f90](../../../src/apps/isotope/isotope_main.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/isotope/isotope_mpi_main.f90](../../../src/apps/isotope/isotope_mpi_main.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/isotope/isotope_shift_options.f90](../../../src/apps/isotope/isotope_shift_options.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
-| [src/apps/isotope/isotope_shift_transition_main.f90](../../../src/apps/isotope/isotope_shift_transition_main.f90) | 9 | 7 | 0 | 2 | 2 | 9 |
 | [src/apps/isotope/normal_mass_shift_radial_integral.f90](../../../src/apps/isotope/normal_mass_shift_radial_integral.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/isotope/open_isotope_shift_angular_cache.f90](../../../src/apps/isotope/open_isotope_shift_angular_cache.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/isotope/open_summary_file.f90](../../../src/apps/isotope/open_summary_file.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -205,7 +206,6 @@
 | [src/apps/rdensity/rdensity.f90](../../../src/apps/rdensity/rdensity.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/rdensity/read_mixing_blocks.f90](../../../src/apps/rdensity/read_mixing_blocks.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/rdensity/read_radial_density_input.f90](../../../src/apps/rdensity/read_radial_density_input.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
-| [src/apps/rlevels/rlevels.f90](../../../src/apps/rlevels/rlevels.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/spin-angular/compute_mcp_angular_coefficients.f90](../../../src/apps/spin-angular/compute_mcp_angular_coefficients.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/spin-angular/configure_debug_output.f90](../../../src/apps/spin-angular/configure_debug_output.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/spin-angular/connect_mcp_files.f90](../../../src/apps/spin-angular/connect_mcp_files.f90) | 0 | 0 | 0 | 0 | 0 | 0 |

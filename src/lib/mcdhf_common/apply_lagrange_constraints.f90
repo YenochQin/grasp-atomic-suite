@@ -7,14 +7,8 @@ module apply_lagrange_constraints_interface
     public :: apply_lagrange_constraints
 contains
 
-    !   This  routine  includes  the Lagrange multiplier contribution in
-    !   the 'exchange' term.
-    !
-    !   Parameter nprocs is added so that it works for mpi and serial
-    !   programs.
-    !
-    ! Last update: 08 Dec 1992
-    ! Modified by Xinghong He. Last update: 17 Aug 1998
+    ! Scale the multiplier source by the orbital occupation and the speed of light.
+    ! Divide the shared term by the process count before MPI sums the rank-local exchange sources.
     subroutine apply_lagrange_constraints(orbital_index, mpi_process_count)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -34,34 +28,34 @@ contains
         ! Local constants
 
         ! Local declarations
-        integer :: k, iecck, l1, l2, m, mfm, i
-        real(real64) :: eps, wb, wa, wari
+        integer :: multiplier_index, packed_orbital_pair, first_orbital_index, second_orbital_index, partner_orbital_index, &
+            partner_last_grid_index, radial_index
+        real(real64) :: eps, multiplier_normalization, scaled_multiplier, radius_weighted_multiplier
 
         if (lagrange_multiplier_count == 0) return
-        ! EPS = ACCY*0.1D 00
         eps = working_tolerance*0.01_real64
-        ! Add contributions from off-diagonal parameters to exchange
-        wb = 1.0_real64/(orbital_occupation_weights(orbital_index)*speed_of_light_au)/mpi_process_count
-        do k = 1, lagrange_multiplier_count
-            ! Decode index
-            iecck = lagrange_orbital_pair_labels(k)
-            l1 = iecck/orbital_index_radix
-            l2 = iecck - orbital_index_radix*l1
-            if (orbital_index == l1) then
-                m = l2
-            else if (orbital_index == l2) then
-                m = l1
+        multiplier_normalization = 1.0_real64/(orbital_occupation_weights(orbital_index)*speed_of_light_au)/mpi_process_count
+        do multiplier_index = 1, lagrange_multiplier_count
+            ! Unpack the two orbital indices and select the partner of the current orbital.
+            packed_orbital_pair = lagrange_orbital_pair_labels(multiplier_index)
+            first_orbital_index = packed_orbital_pair/orbital_index_radix
+            second_orbital_index = packed_orbital_pair - orbital_index_radix*first_orbital_index
+            if (orbital_index == first_orbital_index) then
+                partner_orbital_index = second_orbital_index
+            else if (orbital_index == second_orbital_index) then
+                partner_orbital_index = first_orbital_index
             else
                 cycle
             end if
-            wa = lagrange_multiplier_values(k)*wb
-            if (abs(wa) < eps) cycle
-            ! ADD CONTRIBUTIONS TO EXCHANGE TERMS
-            mfm = orbital_last_grid_index(m)
-            do i = 1, mfm
-                wari = wa*radial_grid(i)
-                large_exchange_source(i) = large_exchange_source(i) + wari*radial_small_components(i,m)
-                small_exchange_source(i) = small_exchange_source(i) - wari*radial_large_components(i,m)
+            scaled_multiplier = lagrange_multiplier_values(multiplier_index)*multiplier_normalization
+            if (abs(scaled_multiplier) < eps) cycle
+            partner_last_grid_index = orbital_last_grid_index(partner_orbital_index)
+            do radial_index = 1, partner_last_grid_index
+                radius_weighted_multiplier = scaled_multiplier*radial_grid(radial_index)
+                large_exchange_source(radial_index) = large_exchange_source(radial_index) + radius_weighted_multiplier* &
+                    radial_small_components(radial_index,partner_orbital_index)
+                small_exchange_source(radial_index) = small_exchange_source(radial_index) - radius_weighted_multiplier* &
+                    radial_large_components(radial_index,partner_orbital_index)
             end do
         end do
         return

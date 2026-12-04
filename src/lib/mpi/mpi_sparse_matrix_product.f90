@@ -5,7 +5,7 @@ module mpi_sparse_matrix_product
     private
     public :: multiply_mpi_sparse_matrix
 contains
-    ! Apply the symmetric sparse Hamiltonian to a batch of Davidson vectors.
+    ! Multiply a batch of replicated vectors by the distributed symmetric sparse Hamiltonian.
     subroutine multiply_mpi_sparse_matrix (matrix_order,vector_count,input_vectors,product_vectors)
 
         ! Module dependencies
@@ -33,9 +33,8 @@ contains
         value_count = checked_mpi_count(size(product_vectors,kind=mpi_count_kind), "multiply_mpi_sparse_matrix")
         call initialize_real_vector (value_count, 0.0_real64, product_vectors, 1)
 
-        ! Ranks own columns round-robin. Each stored segment ends with its diagonal entry.
-        ! The offset array is indexed by global column. Consecutive local segments are adjacent
-        ! even when their global column indices differ by more than one.
+        ! Rank p owns columns p+1, p+1+process_count, and so on. Each upper-triangle segment ends with its diagonal.
+        ! The end offsets are indexed by global column and point into this rank's contiguous local storage.
         segment_start = 1
         do column_index = mpi_rank + 1, matrix_order, mpi_process_count
             segment_end = stored_segment_end_offsets(column_index)

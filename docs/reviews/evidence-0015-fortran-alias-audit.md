@@ -86,7 +86,7 @@ end
 
 - RMCDHF 先分配新占据数组并读取全部描述符块，成功后才释放旧数组，通过 `csf_subshell_occupations => new_occupations` 让模块指针指向新数组。共享的 `ralloc` 例程则先把需保留的数据复制到新数组，再释放旧存储并切换指针。两类关联都承担数组替换。[RMCDHF 描述符输入](../../src/lib/core/rmcdhf_csf_input.f90) · [数组存储管理](../../src/lib/grasp_shared/array_memory_management.f90)
 - Davidson 的 `iniest` 把 7 个局部指针关联到可分配工作数组，之后都直接用可分配数组执行 LAPACK 调用或访问数据。这 7 个指针在建立关联后均无引用。[稀疏 Davidson 初始估计](../../src/lib/davidson_eigensolver/davidson_sparse_initial_estimates.f90)
-- `rlevels` 的 `associate (entry => entries(index_in_table))` 在块内简写数组元素。对 `entry%configuration` 的赋值更新原数组中的能级记录。[rlevels](../../src/apps/rlevels/rlevels.f90)
+- `rlevels` 的 `associate (entry => entries(index_in_table))` 在块内简写数组元素。对 `entry%configuration` 的赋值更新原数组中的能级记录。[rlevels](../../src/apps/energy-levels/energy_levels_main.f90)
 
 ## 审计时确定的清理范围
 

@@ -168,11 +168,11 @@ program biorthtransform_main
 
     call calculate_orbital_overlap_matrix
     ! Write the transformed radial functions to file
-    call write_transformed_radial_wavefunctions (state_pair%sides)
+    call write_transformed_radial_wavefunctions (state_pair%transition_files)
     ! Use each state's angular coefficients to counter-transform its mixing coefficients.
     call write_run_stage("Biorthogonal transformation")
-    call prepare_biorthogonal_mcp (state_names(1), 1, global_trace_level, mixing_file_kind, state_pair%sides(1)%mixing)
-    call prepare_biorthogonal_mcp (state_names(2), 2, global_trace_level, mixing_file_kind, state_pair%sides(2)%mixing)
+    call prepare_biorthogonal_mcp (state_names(1), 1, global_trace_level, mixing_file_kind, state_pair%transition_files(1)%mixing)
+    call prepare_biorthogonal_mcp (state_names(2), 2, global_trace_level, mixing_file_kind, state_pair%transition_files(2)%mixing)
 
     call complete_biorthogonal_output(state_pair, state_names, csf_basis_ids)
     call finish_run_timer (start_clock_count, "BIORTHTRANSFORM")

@@ -76,6 +76,7 @@ add_library(core STATIC
     radial_origin_solution.f90
     program_banners.f90
     run_timer.f90
+    csf_progress.f90
 )
 # Keep the complete UTF-8 artwork rows together, including rows over 132 bytes.
 set_source_files_properties(program_banners.f90 PROPERTIES COMPILE_OPTIONS "-ffree-line-length-none")

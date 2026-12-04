@@ -1,4 +1,4 @@
-! Preserve one state's CSF data before loading the other basis.
+! Preserve the active basis's CSF and orbital counts and orbital labels before loading the other state.
 module copy_state_csf_data_interface
     implicit none (type, external)
 
@@ -7,11 +7,7 @@ module copy_state_csf_data_interface
     public :: copy_state_csf_data
 contains
 
-    !   This subroutine transfers data to the initial and final state
-    ! module state for the transformation.
-    !
-    ! Written by Per Jonsson. Last revision: June. 1996
-    subroutine copy_state_csf_data(n)
+    subroutine copy_state_csf_data(basis_side_code)
         ! Module dependencies
         use biorthogonal_orbital_sets, only: final_orbital_symmetry_labels, initial_orbital_symmetry_labels, final_csf_count, &
             final_orbital_count, initial_csf_count, initial_orbital_count, final_orbital_principal_n, final_orbital_kappa, &
@@ -22,14 +18,9 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: n
+        integer, intent(in) :: basis_side_code
 
-        ! Local declarations
-        !
-        !  Initial state commons
-        !
-        !  Final state commons
-        if (n == 1) then
+        if (basis_side_code == 1) then
             initial_csf_count = csf_count
             initial_orbital_count = orbital_count
             initial_orbital_principal_n(:orbital_count) = orbital_principal_n(:orbital_count)

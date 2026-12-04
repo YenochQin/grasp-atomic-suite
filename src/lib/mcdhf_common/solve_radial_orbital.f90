@@ -7,18 +7,8 @@ module solve_radial_orbital_interface
     public :: solve_radial_orbital, choose_variation_step
 contains
 
-    ! This subroutine  performs  step  2 in Algorithm 5.2 and 5.3 of C
-    ! Froese Fischer, Comput Phys Rep 3 (1986) 295. Some minor changes
-    ! have been made.
-    !
-    ! Arguments:
-    !
-    !    J     : (Input) The serial number of the orbital
-    !    JP    : (Output) The join point
-    !    FAIL  : (Output) If .true., the iterations did not yield an
-    !            acceptable solution (methods 1 and 2)
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 26 Sep 1993
+    ! Follow step 2 of C. Froese Fischer, Comput. Phys. Rep. 3 (1986), Algorithms 5.2 and 5.3.
+    ! Match inward and outward spinors at matching_grid_index. Methods 1 and 2 also iterate the trial energy.
     subroutine solve_radial_orbital(orbital_index, solve_failed, orbital_sign_reversal_count, matching_grid_index, &
         & radial_node_count)
         ! Module dependencies
@@ -85,19 +75,19 @@ contains
             & variation_last_grid_index, combined_variation_last_grid_index, &
             node_count_difference, effective_principal_n
         real(real64) :: large_component_values(max_radial_points), small_component_values(max_radial_points), &
-            & pv(max_radial_points), qv(max_radial_points)
+            & variation_large_component(max_radial_points), variation_small_component(max_radial_points)
         real(real64) :: twocsq, elast, tenej, energy_correction, first_oscillation_sign, homogeneous_outward_match_small, &
             & homogeneous_inward_match_small, inhomogeneous_outward_match_small, &
             inhomogeneous_inward_match_small, dnorm, alfa, p0h, origin_slope_parameter, small_component_origin_coefficient, &
-                & qjpov, qjpiv, crnorm, dvnorm, aa, &
-            bb, cc, discr, qq, root1, root2, dele
+                & outward_small_variation_at_match, inward_small_variation_at_match, trial_variation_overlap, &
+                    variation_norm_squared, quadratic_coefficient, &
+            linear_coefficient, constant_coefficient, discriminant, stable_root_numerator, root1, root2, energy_step
         logical :: check, step_found
         ! Initialization
         check = .not.suppress_radial_inversion(orbital_index)
         solve_failed = .false.
         solve_iteration = 0
         orbital_relativistic_kappa = orbital_kappa(orbital_index)
-        ! TWOCSQ = 2.0D 00*137.036**2
         twocsq = 2.0_real64*speed_of_light_au*speed_of_light_au
         ! Debug header
         if (rmcdhf_debug_flags(22)) then
@@ -145,7 +135,6 @@ contains
                 end if
             end if
         end if
-        ! Iteration loop begins here
         do
             solve_iteration = solve_iteration + 1
             trial_large_origin_parameter = orbital_origin_parameters(orbital_index)
@@ -177,7 +166,7 @@ contains
                     return
                 end if
             end if
-            ! Set up arrays TF and TG; find join point
+            ! Tabulate the radial equation coefficients and choose the matching point.
             call calculate_radial_dirac_coefficients (orbital_index, matching_grid_index)
             ! Set right-hand side to zero to form homogeneous equations;
             ! integrate homogeneous equations outwards and inwards; store
@@ -212,7 +201,6 @@ contains
                     & *radial_grid_derivative(2:inhomogeneous_last_grid_index)
                 integration_last_index = inhomogeneous_last_grid_index
                 call integrate_radial_grid (dnorm)
-                ! DELEPS = 137.036*P(JP)*(QJPII-QJPOI)/DNORM
                 energy_correction = speed_of_light_au*trial_large_component(matching_grid_index)* &
                     (inhomogeneous_inward_match_small - &
                     & inhomogeneous_outward_match_small)/dnorm
@@ -234,18 +222,23 @@ contains
                 origin_slope_parameter = 0.0_real64
                 call build_variation_source_term (orbital_index)
                 radial_equation_type = 3
-                call solve_radial_origin (orbital_index, radial_equation_type, origin_slope_parameter, pv, &
-                    & small_component_origin_coefficient, qv)
-                call integrate_radial_outward (orbital_index, matching_grid_index, pv, qv)
-                qjpov = qv(matching_grid_index)
-                call integrate_radial_inward (orbital_index, matching_grid_index, pv, qv, variation_last_grid_index)
-                qjpiv = qv(matching_grid_index)
+                call solve_radial_origin (orbital_index, radial_equation_type, origin_slope_parameter, variation_large_component, &
+                    & small_component_origin_coefficient, variation_small_component)
+                call integrate_radial_outward (orbital_index, matching_grid_index, variation_large_component, &
+                    variation_small_component)
+                outward_small_variation_at_match = variation_small_component(matching_grid_index)
+                call integrate_radial_inward (orbital_index, matching_grid_index, variation_large_component, &
+                    variation_small_component, variation_last_grid_index)
+                inward_small_variation_at_match = variation_small_component(matching_grid_index)
                 ! Generate continuous solutions
                 combined_variation_last_grid_index = max(combined_last_grid_index,variation_last_grid_index)
-                alfa = -(qjpiv - qjpov)/(homogeneous_inward_match_small - homogeneous_outward_match_small)
-                pv(:combined_variation_last_grid_index) = pv(:combined_variation_last_grid_index) + &
+                alfa = -(inward_small_variation_at_match - outward_small_variation_at_match)/(homogeneous_inward_match_small - &
+                    homogeneous_outward_match_small)
+                variation_large_component(:combined_variation_last_grid_index) = &
+                    variation_large_component(:combined_variation_last_grid_index) + &
                     & alfa*large_component_values(:combined_variation_last_grid_index)
-                qv(:combined_variation_last_grid_index) = qv(:combined_variation_last_grid_index) + &
+                variation_small_component(:combined_variation_last_grid_index) = &
+                    variation_small_component(:combined_variation_last_grid_index) + &
                     & alfa*small_component_values(:combined_variation_last_grid_index)
                 radial_workspace_a(1) = 0.0_real64
                 radial_workspace_a(2:combined_last_grid_index) = &
@@ -257,50 +250,53 @@ contains
                 radial_workspace_a(1) = 0.0_real64
                 radial_workspace_a(2:integration_last_index) = &
                     radial_grid_derivative(2:integration_last_index)*(trial_large_component(2:integration_last_index)* &
-                        pv(2:integration_last_index)+ &
-                    trial_small_component(2:integration_last_index)*qv(2:integration_last_index))
-                call integrate_radial_grid (crnorm)
+                        variation_large_component(2:integration_last_index)+ &
+                    trial_small_component(2:integration_last_index)*variation_small_component(2:integration_last_index))
+                call integrate_radial_grid (trial_variation_overlap)
                 radial_workspace_a(1) = 0.0_real64
                 radial_workspace_a(2:combined_variation_last_grid_index) = &
                     & radial_grid_derivative(2:combined_variation_last_grid_index) &
-                    & *(pv(2:combined_variation_last_grid_index)**2 + qv(2:combined_variation_last_grid_index)**2)
+                    & *(variation_large_component(2:combined_variation_last_grid_index)**2 + variation_small_component &
+                        (2:combined_variation_last_grid_index)**2)
                 integration_last_index = combined_variation_last_grid_index
-                call integrate_radial_grid (dvnorm)
+                call integrate_radial_grid (variation_norm_squared)
                 ! Determine deleps required to normalize new solution to
                 ! first order: modified form of solution to a quadratic
                 ! equation (see Press et al.)
-                aa = dvnorm
-                bb = crnorm + crnorm
-                cc = dnorm - 1.0_real64
-                discr = bb*bb - 4.0_real64*aa*cc
-                if (discr > 0.0_real64) then
-                    qq = -0.5_real64*(bb + sign(1.0_real64,bb)*sqrt(discr))
-                    root1 = cc/qq
-                    root2 = qq/aa
-                    call choose_variation_step(trial_large_component(2:matching_grid_index), pv(2:matching_grid_index), &
-                        root1, root2, dele, step_found)
+                quadratic_coefficient = variation_norm_squared
+                linear_coefficient = trial_variation_overlap + trial_variation_overlap
+                constant_coefficient = dnorm - 1.0_real64
+                discriminant = linear_coefficient*linear_coefficient - 4.0_real64*quadratic_coefficient*constant_coefficient
+                if (discriminant > 0.0_real64) then
+                    stable_root_numerator = -0.5_real64*(linear_coefficient + sign(1.0_real64,linear_coefficient)* &
+                        sqrt(discriminant))
+                    root1 = constant_coefficient/stable_root_numerator
+                    root2 = stable_root_numerator/quadratic_coefficient
+                    call choose_variation_step(trial_large_component(2:matching_grid_index), &
+                        variation_large_component(2:matching_grid_index), &
+                        root1, root2, energy_step, step_found)
                     if (.not. step_found) then
                         solve_failed = .true.
                         return
                     end if
                 else
-                    dele = -bb/(aa + aa)
+                    energy_step = -linear_coefficient/(quadratic_coefficient + quadratic_coefficient)
                 end if
                 ! Generate new solution
                 trial_orbital_last_grid_index = max(combined_last_grid_index,combined_variation_last_grid_index)
-                trial_large_origin_parameter = trial_large_origin_parameter + dele*alfa*p0h
+                trial_large_origin_parameter = trial_large_origin_parameter + energy_step*alfa*p0h
                 trial_large_component(2:trial_orbital_last_grid_index) = &
-                    trial_large_component(2:trial_orbital_last_grid_index) + dele*pv(2:trial_orbital_last_grid_index)
+                    trial_large_component(2:trial_orbital_last_grid_index) + energy_step*variation_large_component &
+                        (2:trial_orbital_last_grid_index)
                 trial_small_component(2:trial_orbital_last_grid_index) = &
-                    trial_small_component(2:trial_orbital_last_grid_index) + dele*qv(2:trial_orbital_last_grid_index)
+                    trial_small_component(2:trial_orbital_last_grid_index) + energy_step*variation_small_component &
+                        (2:trial_orbital_last_grid_index)
             else
                 trial_orbital_last_grid_index = combined_last_grid_index
             end if
 
             if (rmcdhf_debug_flags(23)) call print_radial_wavefunction (orbital_index)
-            ! Count nodes in large component function; determine sign at first
-            ! oscillation, effective quantum number; note that node counting
-            ! is never enforced on the small component
+            ! Count large-component nodes and obtain the sign of the first oscillation.
             call count_radial_nodes (trial_large_component, trial_orbital_last_grid_index, radial_node_count, &
                 & first_oscillation_sign)
 
@@ -336,7 +332,6 @@ contains
             end if
             exit
         end do
-        ! Solution found
         return
         return
     end subroutine solve_radial_orbital
@@ -346,7 +341,7 @@ contains
         real(real64), intent(in) :: component(:), variation(:), root1, root2
         real(real64), intent(out) :: step
         logical, intent(out) :: found
-        integer :: i, peak, positive_peak
+        integer :: sample_index, peak, positive_peak
         real(real64) :: test1, test2
 
         step = 0.0_real64
@@ -354,9 +349,9 @@ contains
         if (size(component) == 0) return
         peak = 1
         positive_peak = 1
-        do i = 2, size(component)
-            if (abs(component(i)) > abs(component(peak))) peak = i
-            if (component(i) > component(positive_peak)) positive_peak = i
+        do sample_index = 2, size(component)
+            if (abs(component(sample_index)) > abs(component(peak))) peak = sample_index
+            if (component(sample_index) > component(positive_peak)) positive_peak = sample_index
         end do
         if (abs(component(peak)) <= 0.0_real64) return
         if (component(positive_peak) > 0.0_real64) then

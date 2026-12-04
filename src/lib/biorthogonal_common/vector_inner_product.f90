@@ -6,19 +6,18 @@ module vector_inner_product_interface
     public :: vector_inner_product
 contains
 
-    !      CALCULATE SCALAR PRODUCT BETWEEN TO VECTORS A,B
-    real(real64) function vector_inner_product (a, b, ndim)
+    real(real64) function vector_inner_product (first_vector, second_vector, vector_length)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: ndim
-        real(real64), intent(in) :: a(*)
-        real(real64), intent(in) :: b(*)
+        integer, intent(in) :: vector_length
+        real(real64), intent(in) :: first_vector(*)
+        real(real64), intent(in) :: second_vector(*)
 
         ! Local declarations
-        vector_inner_product = dot_product(a(:ndim),b(:ndim))
+        vector_inner_product = dot_product(first_vector(:vector_length),second_vector(:vector_length))
         return
     end function vector_inner_product
 end module vector_inner_product_interface

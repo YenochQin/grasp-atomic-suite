@@ -11,6 +11,7 @@ contains
         & radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,&
         leading_nms_integrals,orbital_density_profiles,level_density_profiles,nuclear_density_point_count)
         ! Module dependencies
+        use csf_progress, only: csf_progress_reporter
         use calculation_file_units, only: one_body_cache_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters, only: orbital_index_radix, max_orbitals
@@ -37,6 +38,8 @@ contains
         ! Local constants
 
         ! Local declarations
+        type(csf_progress_reporter) :: progress
+        integer :: previous_reported_column
         real(real64) :: cached_shell_coefficients(max_orbitals)
         real(real64) :: level_density_profile_contribution(nuclear_density_point_count), &
             & csf_pair_density_profile(nuclear_density_point_count)
@@ -52,10 +55,16 @@ contains
         logical :: rank_owns_record
 
         level_density_profiles(:,:) = 0.0_real64
+        previous_reported_column = 0
         rewind (one_body_cache_unit)
         do
             read (one_body_cache_unit,iostat = io_status) column_csf_index,row_csf_index,coefficient_count
             if (io_status /= 0) exit
+            if (mpi_rank == 0 .and. column_csf_index > previous_reported_column) then
+                previous_reported_column = column_csf_index
+                call progress%report("Isotope one-body factors (Seltzer) from cache", csf_index=column_csf_index, &
+                    csf_count=csf_count, distributed=.true.)
+            end if
             rank_owns_record = mod(column_csf_index-1, mpi_process_count) == mpi_rank
             contact_density_element = 0.0_real64
             total_nms_element = 0.0_real64

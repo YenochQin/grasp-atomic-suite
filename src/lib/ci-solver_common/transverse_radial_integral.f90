@@ -13,10 +13,8 @@ contains
     !                       S   (a,c;b,d;w)
     !
     ! where w = wac if IW = 1, and w= wbd if IW = 2.
-    !
-    ! Last update: 06 Nov 1992
     real(real64) function transverse_radial_integral (recoupling_coefficient, orbital_a, orbital_c, rbd, orbital_b, &
-        & orbital_d, multipole_rank, iw)
+        & orbital_d, multipole_rank, kernel_frequency_slot)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
@@ -38,18 +36,18 @@ contains
 
         ! Arguments
         integer, intent(in) :: orbital_a, orbital_b, orbital_c, orbital_d
-        integer, intent(in) :: multipole_rank, iw
+        integer, intent(in) :: multipole_rank, kernel_frequency_slot
         real(real64), intent(in) :: recoupling_coefficient(max_radial_points)
         real(real64), intent(in) :: rbd(max_radial_points)
 
         ! Local declarations
         integer :: mxrac, mxrbd
         real(real64) :: tkeep(max_radial_points)
-        real(real64) :: epsi, w, wk, valu
+        real(real64) :: epsi, photon_wave_number, two_rank_plus_one_real, radial_integral_value
 
         epsi = 1.0e-10_real64
-        w = breit_bessel_frequencies(iw)
-        wk = dble(multipole_rank + multipole_rank + 1)
+        photon_wave_number = breit_bessel_frequencies(kernel_frequency_slot)
+        two_rank_plus_one_real = dble(multipole_rank + multipole_rank + 1)
         mxrac = min(orbital_last_grid_index(orbital_a),orbital_last_grid_index(orbital_c))
         mxrbd = min(orbital_last_grid_index(orbital_b),orbital_last_grid_index(orbital_d))
         !          (k-1)
@@ -58,7 +56,7 @@ contains
         radial_workspace_a(:mxrac) = recoupling_coefficient(:mxrac)
         integration_last_index = mxrac
         call evaluate_breit_hartree_z (multipole_rank - 1, orbital_a, orbital_c)
-        if (abs(w) < epsi) then
+        if (abs(photon_wave_number) < epsi) then
             ! W = 0 case
             tkeep(:integration_last_index) = radial_workspace_b(:integration_last_index)
             call evaluate_breit_hartree_z (multipole_rank + 1, orbital_a, orbital_c)
@@ -67,37 +65,38 @@ contains
             radial_workspace_a(2:integration_last_index) = &
                 rbd(2:integration_last_index)*radial_derivative_over_radius(2:integration_last_index)* &
                     (radial_workspace_b(2:integration_last_index)-tkeep(2:integration_last_index))
-            call integrate_radial_grid (valu)
-            transverse_radial_integral = wk*valu*0.5_real64
+            call integrate_radial_grid (radial_integral_value)
+            transverse_radial_integral = two_rank_plus_one_real*radial_integral_value*0.5_real64
         else
             ! Finite w: see I P Grant and B J McKenzie, J Phys B: At Mol Phys,
             ! 13 (1980) 2671-2681
             tkeep(:integration_last_index) = radial_workspace_b(:integration_last_index)
             radial_workspace_a(:integration_last_index) = -radial_workspace_a(:integration_last_index)* &
-                breit_spherical_bessel_values(1,iw, &
+                breit_spherical_bessel_values(1,kernel_frequency_slot, &
                 :integration_last_index)
             call evaluate_breit_hartree_z (multipole_rank - 1, orbital_a, orbital_c)
             integration_last_index = min(integration_last_index,mxrbd)
             radial_workspace_a(1) = 0.0_real64
-            radial_workspace_a(2:integration_last_index) = ((1.0_real64 + breit_spherical_neumann_values(2,iw, &
+            radial_workspace_a(2:integration_last_index) = ((1.0_real64 + breit_spherical_neumann_values(2,kernel_frequency_slot, &
                 2:integration_last_index))*radial_workspace_b(2:integration_last_index)-tkeep(2:integration_last_index)* &
                     breit_spherical_neumann_values&
-                (2,iw, &
+                (2,kernel_frequency_slot, &
                     2:integration_last_index))*rbd(2:integration_last_index)/radial_grid(2:integration_last_index)**2* &
                         radial_derivative_over_radius(2:integration_last_index)
-            call integrate_radial_grid (valu)
-            transverse_radial_integral = (wk/w)**2*valu
-            radial_workspace_a(:mxrbd) = rbd(:mxrbd)*(1.0_real64 + breit_spherical_bessel_values(2,iw,:mxrbd))
+            call integrate_radial_grid (radial_integral_value)
+            transverse_radial_integral = (two_rank_plus_one_real/photon_wave_number)**2*radial_integral_value
+            radial_workspace_a(:mxrbd) = rbd(:mxrbd)*(1.0_real64 + breit_spherical_bessel_values(2,kernel_frequency_slot,:mxrbd))
             integration_last_index = mxrbd
             call evaluate_breit_hartree_z (multipole_rank + 1, orbital_b, orbital_d)
             integration_last_index = min(integration_last_index,mxrac)
             radial_workspace_a(1) = 0.0_real64
             radial_workspace_a(2:integration_last_index) = recoupling_coefficient(2:integration_last_index)*(1.0_real64 + &
-                breit_spherical_neumann_values(1,iw, &
+                breit_spherical_neumann_values(1,kernel_frequency_slot, &
                 2:integration_last_index))*radial_workspace_b(2:integration_last_index)*radial_grid(2:integration_last_index)&
                 *radial_grid_derivative(2:integration_last_index)
-            call integrate_radial_grid (valu)
-            transverse_radial_integral = transverse_radial_integral - valu*w*w/dble((2*multipole_rank + 3)*(2*multipole_rank - 1))
+            call integrate_radial_grid (radial_integral_value)
+            transverse_radial_integral = transverse_radial_integral - radial_integral_value*photon_wave_number* &
+                photon_wave_number/dble((2*multipole_rank + 3)*(2*multipole_rank - 1))
         end if
         if (rmcdhf_debug_flags(11)) then
             call ensure_debug_output()
@@ -105,7 +104,8 @@ contains
                 &") = ",1p,d19.12)') multipole_rank, orbital_principal_n(orbital_a), orbital_symmetry_labels(orbital_a), &
                 & orbital_principal_n(orbital_c), &
                 & orbital_symmetry_labels(orbital_c), orbital_principal_n(orbital_b)&
-                , orbital_symmetry_labels(orbital_b), orbital_principal_n(orbital_d), orbital_symmetry_labels(orbital_d), iw, valu
+                , orbital_symmetry_labels(orbital_b), orbital_principal_n(orbital_d), orbital_symmetry_labels(orbital_d), &
+                    kernel_frequency_slot, radial_integral_value
         end if
         return
         return

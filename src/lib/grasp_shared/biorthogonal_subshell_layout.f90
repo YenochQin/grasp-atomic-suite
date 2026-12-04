@@ -24,16 +24,17 @@ module biorthogonal_subshell_layout
     integer :: biorthogonal_angular_unit
     integer :: kappa_coefficient_units(max_biorthogonal_kappa_groups)
 contains
-    subroutine set_unpaired_rotations(order, orbital, ci)
+    subroutine set_unpaired_rotations(block_orbital_count, orbital_rotation, ci_rotation)
         use, intrinsic :: iso_fortran_env, only: real64
-        integer, intent(in) :: order
-        real(real64), intent(out) :: orbital(order, order), ci(order, order)
-        integer :: i
+        integer, intent(in) :: block_orbital_count
+        real(real64), intent(out) :: orbital_rotation(block_orbital_count, block_orbital_count), &
+            ci_rotation(block_orbital_count, block_orbital_count)
+        integer :: diagonal_index
 
-        orbital = 0.0_real64
-        do i = 1, order
-            orbital(i,i) = 1.0_real64
+        orbital_rotation = 0.0_real64
+        do diagonal_index = 1, block_orbital_count
+            orbital_rotation(diagonal_index,diagonal_index) = 1.0_real64
         end do
-        ci = orbital
+        ci_rotation = orbital_rotation
     end subroutine set_unpaired_rotations
 end module biorthogonal_subshell_layout

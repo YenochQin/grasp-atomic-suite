@@ -51,7 +51,7 @@ end module mpi_utilities
 
 
 
-program grasp_mpi_local_sparse
+program mpi_module_local_sparse
     use sparse_reduction_check, only: check_reduction, dense, matrix_size, mpi_rank, mpi_process_count, packed_error, &
        & packed_size
     use sparse_hamiltonian_storage, only: hamiltonian_values, matrix_partner_indices, stored_segment_end_offsets, &
@@ -148,4 +148,4 @@ program grasp_mpi_local_sparse
     end do
     deallocate(stored_segment_end_offsets, matrix_partner_indices, hamiltonian_values)
     if (failures > 0) error stop "rank-local sparse storage mismatch"
-end program grasp_mpi_local_sparse
+end program mpi_module_local_sparse

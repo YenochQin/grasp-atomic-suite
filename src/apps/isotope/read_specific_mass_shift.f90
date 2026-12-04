@@ -7,8 +7,9 @@ module read_specific_mass_shift_interface
 contains
 
     ! Read cached two-electron angular coefficients and combine them with the Vinti integrals.
-    subroutine read_specific_mass_shift(vinti_integrals,recoil_corrected_vinti_integrals)
+    subroutine read_specific_mass_shift(vinti_integrals,recoil_corrected_vinti_integrals, distributed)
         ! Module dependencies
+        use csf_progress, only: csf_progress_reporter
         use calculation_file_units, only: two_body_cache_unit
         use grasp_parameters,    only: orbital_index_radix, max_orbitals
         use selected_level_indices, only: active_level_count
@@ -22,12 +23,15 @@ contains
         implicit none (type, external)
 
         ! Arguments
+        logical, intent(in), optional :: distributed
         real(real64), intent(in) :: vinti_integrals(max_orbitals, max_orbitals), &
             & recoil_corrected_vinti_integrals(max_orbitals, max_orbitals)
 
         ! Local constants
 
         ! Local declarations
+        type(csf_progress_reporter) :: progress
+        integer :: previous_reported_column
         real(real64) :: total_sms_contribution, leading_sms_contribution, angular_coefficient
         integer :: column_csf_index, row_csf_index, level_index, orbital_a, orbital_b, orbital_c, orbital_d, &
             & level_coefficient_offset, &
@@ -35,10 +39,16 @@ contains
 
         call manage_angular_coefficient_buffer (1)
 
+        previous_reported_column = 0
         rewind(two_body_cache_unit)
         do
             read (two_body_cache_unit,iostat = io_status) column_csf_index,row_csf_index
             if (io_status /= 0) exit
+            if (column_csf_index > previous_reported_column) then
+                previous_reported_column = column_csf_index
+                call progress%report("Isotope specific mass shift from cache", csf_index=column_csf_index, &
+                    csf_count=csf_count, distributed=distributed)
+            end if
             read(two_body_cache_unit) angular_coefficient,packed_orbital_label
             orbital_d = mod (packed_orbital_label, orbital_index_radix)
             packed_orbital_label = packed_orbital_label/orbital_index_radix

@@ -6,23 +6,18 @@ module right_csf_subshell_quantum_number_interface
     public :: right_csf_subshell_quantum_number
 contains
 
-    !   JQSR is a subshell quantum number for subshell ISUBSH in configu-
-    !   ration state function  ICSF:  the seniority if IWHICH is 1;  the
-    !   quantum number w if IWHICH is 2, and 2J+1 if IWHICH is 3.
-    !
-    ! Written by Farid A. Parpia. Last revision: 23 Dec 1992
-    ! Modified by G. Gaigalas. May 2011
-    integer function right_csf_subshell_quantum_number (iwhich, subshell_index, csf_index)
+    ! Read a paired left-basis subshell code. Slots 1, 2 and 3 are seniority, w and 2J+1.
+    integer function right_csf_subshell_quantum_number (quantum_code_slot, subshell_index, csf_index)
         ! Module dependencies
         use csf_coupling_data,        only: left_subshell_quantum_codes
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: iwhich
+        integer, intent(in) :: quantum_code_slot
         integer, intent(in) :: subshell_index
         integer, intent(in) :: csf_index
 
-        right_csf_subshell_quantum_number = left_subshell_quantum_codes(subshell_index,iwhich,csf_index)
+        right_csf_subshell_quantum_number = left_subshell_quantum_codes(subshell_index,quantum_code_slot,csf_index)
         return
     end function right_csf_subshell_quantum_number
 end module right_csf_subshell_quantum_number_interface

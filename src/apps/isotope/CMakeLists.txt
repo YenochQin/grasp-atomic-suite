@@ -1,6 +1,6 @@
-add_executable(fical isotope_shift_transition_main.f90)
-target_link_libraries_Fortran(fical PRIVATE core grasp_shared)
-install(TARGETS fical DESTINATION bin/)
+add_executable(isotope-line-shift isotope_line_shift_main.f90)
+target_link_libraries_Fortran(isotope-line-shift PRIVATE core grasp_shared)
+install(TARGETS isotope-line-shift DESTINATION bin/)
 
 if(GRASP_BUILD_SERIAL_APPS)
     add_executable(isotope
@@ -34,7 +34,7 @@ if(GRASP_BUILD_SERIAL_APPS)
     install(TARGETS isotope DESTINATION bin/)
 endif()
 
-if(TARGET grasp_mpi)
+if(TARGET mpi_module)
     add_executable(isotope_mpi
         isotope_shift_options.f90
         open_isotope_shift_angular_cache.f90
@@ -67,6 +67,6 @@ if(TARGET grasp_mpi)
         write_level_energies.f90
         isotope_mpi_main.f90
 )
-    target_link_libraries_Fortran(isotope_mpi PUBLIC grasp_mpi grasp_shared core spin_angular breit_angular_support grasp_shared core)
+    target_link_libraries_Fortran(isotope_mpi PUBLIC mpi_module grasp_shared core spin_angular breit_angular_support grasp_shared core)
     install(TARGETS isotope_mpi DESTINATION bin/)
 endif()

@@ -5,7 +5,7 @@ module mpi_current_directory
     private
     public :: get_mpi_working_directory
 contains
-    ! Return the working directory and its trimmed length. Report errors through stopmpi.
+    ! Return the working directory and trimmed length. A lookup failure enters collective MPI shutdown.
     subroutine get_mpi_working_directory (directory_path,path_length)
 
         ! Module dependencies

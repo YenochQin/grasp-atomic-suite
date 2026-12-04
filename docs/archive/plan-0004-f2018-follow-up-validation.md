@@ -455,7 +455,7 @@ EOL 初始求解保存本轮根并跳过阻尼。从第二次求解起，先取�
 | `ris4`、`ris4_mpi`、`fical` · P1 本机验收完成 | 已验证一体与二体缓存的基组身份、筛选阈值和有效复用。RIS4 核对混合流目录的维度、块边界、J 和宇称，FICAL 逐段检查记录与单位并按质量数识别点核。[同位素位移实测](../reviews/evidence-0031-isotope-shifts.md) | 已核对 NMS、SMS、接触密度和高阶场因子。两态差覆盖 MCDHF、CI、两种核半径输入及 GHz、MHz、meV 输出。 |
 | `rdensity`、`rdensity_mpi` · P1 本机验收完成 | 根进程直接归约二维矩阵，检查 MPI 元素计数和 DSYEV 工作区。校验混合流块身份。[密度实测](../reviews/evidence-0032-density-natural-orbitals.md) | 串行及 MPI 1/2/4 ranks 已核对对称性、迹、占据数、简并子空间、自然轨道正交及流文件读回。部署平台仍按整体验收。 |
 | `jj2lsj_omp` · P1 部署回归通过 | 分开核对控制器状态、只读表和线程私有缓存。关闭 OpenMP 时同一目标使用串行后端。[目标定义](../../src/apps/jj2lsj/CMakeLists.txt) · [已有 Gd I 回归](../reviews/evidence-0002-jj2lsj-gd-i-validation.md) | 串行与 OpenMP 1/2/4 线程对照完整系数、排序、标签和提前停止路径；在改动缓存生存期时加重复调用或线程组变化用例。 |
-| `rlevels` · P2 本机验收通过 | 复用混合流 reader，核对多文件能级排序、可选 LSJ 标签匹配和高 J 输出。[能级入口](../../src/apps/rlevels/rlevels.f90) | 逐态核查绝对能量、激发能、相邻能级间隔与标签归属。Ni I 九根和两个混合流的同能异对称态、高 J、缺标签及损坏记录均已覆盖。[多文件实测](#p2--rlevels-多文件能级与标签) |
+| `rlevels` · P2 本机验收通过 | 复用混合流 reader，核对多文件能级排序、可选 LSJ 标签匹配和高 J 输出。[能级入口](../../src/apps/energy-levels/energy_levels_main.f90) | 逐态核查绝对能量、激发能、相邻能级间隔与标签归属。Ni I 九根和两个混合流的同能异对称态、高 J、缺标签及损坏记录均已覆盖。[多文件实测](#p2--rlevels-多文件能级与标签) |
 
 ### P2 · 三个跃迁入口的计算与输出
 
@@ -465,7 +465,7 @@ EOL 初始求解保存本轮根并跳过阻尼。从第二次求解起，先取�
 
 ### P2 · rlevels 多文件能级与标签
 
-在 `b4ca4e49` 的 Check 和 Release 构建中，`rlevels_file_output` 均通过。仓库 Ni I 五块九根的绝对能量、激发能、相邻间隔、标签与参考表逐行一致。另将 MCDHF 和 CI 两个混合流按两种文件顺序输入。四个能量同为 −2 Ha 的态按输入顺序稳定排列，25/2 的正负宇称及 23/2 的标签均与各自的对称块匹配，101/2 的无标签态正常显示。相对 −2.25 Ha 基态的激发能为 54,868.66 cm⁻¹，同能相邻态间隔为零。第二个文件的 LSJ 首分量记录截断时，程序报告文件名并在输出能级表前非零退出。日志在工作区 `temp/tests/hm4/rlevels-{check,release}.log`。[Ni I 参考表](../../data/test.level) · [多文件回归](../../test/rlevels/regression.py)
+在 `b4ca4e49` 的 Check 和 Release 构建中，`rlevels_file_output` 均通过。仓库 Ni I 五块九根的绝对能量、激发能、相邻间隔、标签与参考表逐行一致。另将 MCDHF 和 CI 两个混合流按两种文件顺序输入。四个能量同为 −2 Ha 的态按输入顺序稳定排列，25/2 的正负宇称及 23/2 的标签均与各自的对称块匹配，101/2 的无标签态正常显示。相对 −2.25 Ha 基态的激发能为 54,868.66 cm⁻¹，同能相邻态间隔为零。第二个文件的 LSJ 首分量记录截断时，程序报告文件名并在输出能级表前非零退出。日志在工作区 `temp/tests/hm4/rlevels-{check,release}.log`。[Ni I 参考表](../../data/test.level) · [多文件回归](../../test/energy-levels/regression.py)
 
 ## 验收记录与复验条件
 

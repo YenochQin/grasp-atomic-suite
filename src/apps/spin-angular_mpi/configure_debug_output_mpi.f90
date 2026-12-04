@@ -15,7 +15,7 @@ contains
         use configure_debug_output_interface, only: configure_debug_output
 
         ! Module dependencies
-        use debug_output_settings, only: ldbpa, ldbpg
+        use debug_output_settings, only: angular_debug_flags, general_debug_flags
         implicit none (type, external)
 
         ! Arguments
@@ -26,8 +26,8 @@ contains
             call configure_debug_output (debug_output_enabled, default_debug_path)
         end if
         call mpi_bcast (debug_output_enabled,1,mpi_logical,0,mpi_comm_world,mpi_error_code)
-        call mpi_bcast (ldbpa,5,mpi_logical,0,mpi_comm_world,mpi_error_code)
-        call mpi_bcast (ldbpg,5,mpi_logical,0,mpi_comm_world,mpi_error_code)
+        call mpi_bcast (angular_debug_flags,5,mpi_logical,0,mpi_comm_world,mpi_error_code)
+        call mpi_bcast (general_debug_flags,5,mpi_logical,0,mpi_comm_world,mpi_error_code)
         return
     end subroutine configure_debug_output_mpi
 end module configure_debug_output_mpi_interface

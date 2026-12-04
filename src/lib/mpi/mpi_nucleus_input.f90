@@ -5,7 +5,7 @@ module mpi_nucleus_input
     private
     public :: read_mpi_nucleus_data
 contains
-    ! Read nucleus data on rank 0 and broadcast nuclear charge, mass, model, spin and moments.
+    ! Read nucleus.nml on rank zero, then broadcast the converted nuclear parameters and isotope properties.
     subroutine read_mpi_nucleus_data (nucleus_file_path)
 
         ! Module dependencies

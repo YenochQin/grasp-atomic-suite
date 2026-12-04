@@ -6,18 +6,11 @@ module invert_dense_submatrix_interface
     public :: invert_dense_submatrix
 contains
 
+    ! Invert the leading submatrix in place, using a workspace of the same leading dimension.
+    ! Handle a scalar directly and report a singular matrix through fail_input_io.
     subroutine invert_dense_submatrix(matrix, inverse_workspace, leading_dimension, submatrix_order, abort_handler)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
-        ! FIND INVERSE OF MATRIX A
-        ! INPUT :
-        !        A : MATRIX TO BE INVERTED
-        !        B : SCRATCH ARRAY
-        !        MATDIM : PHYSICAL DIMENSION OF MATRICES
-        !        NDIM :   DIMENSION OF SUBMATRIX TO BE INVERTED
-        !
-        ! OUTPUT : A : INVERSE MATRIX ( ORIGINAL MATRIX THUS DESTROYED )
-        ! WARNINGS ARE ISSUED IN CASE OF CONVERGENCE PROBLEMS )
         use, intrinsic :: iso_fortran_env, only: real64
 
         ! Procedure interfaces

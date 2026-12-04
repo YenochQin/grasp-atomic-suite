@@ -1,4 +1,4 @@
-! Add the off-diagonal integral contributions to the current matrix element.
+! Add off-diagonal one-electron contributions to the orbital exchange sources.
 module apply_off_diagonal_integrals_interface
     implicit none (type, external)
 
@@ -7,10 +7,7 @@ module apply_off_diagonal_integrals_interface
     public :: apply_off_diagonal_integrals
 contains
 
-    !   This  routine  includes  the  contribution from the off-diagonal
-    !   I(a,b) integrals in the 'exchange' term.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 08 Dec 1992
+    ! Use each partner orbital's derivative, kappa and nuclear potential with its off-diagonal coefficient.
     subroutine apply_off_diagonal_integrals
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -26,24 +23,29 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer :: k, orbital_index, mfi, i
-        real(real64) :: twoc, coeff, fk, rporii, pfi, qfi, zbci
+        integer :: direct_coefficient_index, orbital_index, partner_last_grid_index, radial_index
+        real(real64) :: twice_speed_of_light, direct_coefficient, orbital_kappa_real, inverse_grid_derivative_step, &
+            partner_large_component, partner_small_component, scaled_negative_radius_times_potential
 
-        twoc = speed_of_light_au + speed_of_light_au
-        do k = 1, direct_coefficient_count
-            orbital_index = direct_orbital_indices(k)
+        twice_speed_of_light = speed_of_light_au + speed_of_light_au
+        do direct_coefficient_index = 1, direct_coefficient_count
+            orbital_index = direct_orbital_indices(direct_coefficient_index)
             call differentiate_radial_wavefunctions (orbital_index)
-            mfi = orbital_last_grid_index(orbital_index)
-            coeff = direct_coefficients(k)
-            fk = dble(orbital_kappa(orbital_index))
-            do i = 2, mfi
-                rporii = 1.0_real64/(transformed_grid_step*radial_derivative_over_radius(i))
-                pfi = radial_large_components(i,orbital_index)
-                qfi = radial_small_components(i,orbital_index)
-                zbci = negative_radius_times_potential(i)/speed_of_light_au
-                large_exchange_source(i) = large_exchange_source(i) + coeff*(radial_workspace_a(i)*rporii+ &
-                    fk*pfi-(twoc*radial_grid(i)+zbci)*qfi)
-                small_exchange_source(i) = small_exchange_source(i) + coeff*(radial_workspace_b(i)*rporii-fk*qfi+zbci*pfi)
+            partner_last_grid_index = orbital_last_grid_index(orbital_index)
+            direct_coefficient = direct_coefficients(direct_coefficient_index)
+            orbital_kappa_real = dble(orbital_kappa(orbital_index))
+            do radial_index = 2, partner_last_grid_index
+                inverse_grid_derivative_step = 1.0_real64/(transformed_grid_step*radial_derivative_over_radius(radial_index))
+                partner_large_component = radial_large_components(radial_index,orbital_index)
+                partner_small_component = radial_small_components(radial_index,orbital_index)
+                scaled_negative_radius_times_potential = negative_radius_times_potential(radial_index)/speed_of_light_au
+                large_exchange_source(radial_index) = large_exchange_source(radial_index) + direct_coefficient* &
+                    (radial_workspace_a(radial_index)*inverse_grid_derivative_step+ &
+                    orbital_kappa_real*partner_large_component-(twice_speed_of_light*radial_grid(radial_index)+ &
+                        scaled_negative_radius_times_potential)*partner_small_component)
+                small_exchange_source(radial_index) = small_exchange_source(radial_index) + direct_coefficient* &
+                    (radial_workspace_b(radial_index)*inverse_grid_derivative_step-orbital_kappa_real*partner_small_component+ &
+                    scaled_negative_radius_times_potential*partner_large_component)
             end do
         end do
         return

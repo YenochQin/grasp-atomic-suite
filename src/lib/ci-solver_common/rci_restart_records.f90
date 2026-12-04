@@ -73,7 +73,7 @@ contains
         if (status /= 0) call fail_input_io(status, unit, "RCI writing restart basis identity", abort_handler)
     end subroutine write_rci_restart_identity
 
-    ! The original header and radial records were written by Farid A. Parpia and Xinghong He.
+    ! Validate the descriptor identity, then restore the nuclear model, grid, Hamiltonian options and orbital samples.
     subroutine read_rci_restart_header(unit, abort_handler, run_id)
         use grasp_parameters, only: max_radial_points, radial_workspace_capacity
         use qed_orbital_cutoffs, only: self_energy_max_principal_n
@@ -190,7 +190,9 @@ contains
         end do
     end subroutine read_rci_restart_header
 
-    ! A clean end of file at a record boundary is a partial checkpoint and can be resumed.
+    ! Scan complete rows at rank+1, rank+1+ranks, and so on. A clean EOF marks a resumable boundary.
+    ! Each record stores the entry count, separated Breit shift, values and ascending partner indices.
+    ! The final entry is the diagonal for this row.
     subroutine scan_rci_matrix_block(unit, block, csfs, cutoff, rank, ranks, header_status, rows, last_shift, abort_handler)
         use sparse_hamiltonian_storage, only: stored_matrix_element_count
         use eigenstate_expansions, only: hamiltonian_energy_shift

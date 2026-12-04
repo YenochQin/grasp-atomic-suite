@@ -9,7 +9,7 @@ contains
 
     subroutine calculate_hyperfine_matrix_elements
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: output_unit
+        use csf_progress, only: csf_progress_reporter, report_csf_completion
         use calculation_file_units, only: hyperfine_output_unit, summary_output_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: max_orbitals
@@ -35,7 +35,6 @@ contains
         use hyperfine_one_electron_element_interface, only: hyperfine_one_electron_element
 
         ! Module dependencies
-        use integer_format, only: format_integer
         use csf_quantum_queries, only: csf_parity_code, csf_total_j_code
         use one_electron_tensor_coefficients, only: calculate_one_electron_tensor_coefficients
         use racah_coefficients_scott_fischer, only: scott_fischer_racah_coefficient
@@ -45,9 +44,10 @@ contains
         real(real64), parameter :: contribution_magnitude_cutoff = 1.0e-10_real64
 
         ! Local declarations
+        type(csf_progress_reporter) :: progress
         integer :: lowest_two_f, highest_two_f, two_f, table_bra_orbital_index, table_ket_orbital_index, tensor_rank, &
             & operator_parity, &
-                & column_csf_index, column_number_length, row_csf_index, &
+                & column_csf_index, row_csf_index, &
             & column_two_j_plus_one, row_two_j_plus_one&
             , csf_two_j_difference, bra_orbital_index, ket_orbital_index, first_level_index, second_level_index, &
                 & first_level_coefficient_offset, second_level_coefficient_offset, second_report_level, first_report_level, &
@@ -75,7 +75,6 @@ contains
                 & quadrupole_racah_coefficient, dipole_element_hartree, quadrupole_element_hartree, &
                 & first_level_column_amplitude, first_level_row_amplitude,&
             second_level_column_amplitude, second_level_row_amplitude
-        character :: column_number_text*11
         ! Allocate storage for local arrays
         call alloc (reduced_hyperfine_elements, 5, active_level_count*active_level_count, "reduced_hyperfine_elements", &
             "calculate_hyperfine_matrix_elements")
@@ -119,11 +118,9 @@ contains
         operator_parity = 1
         ! Contract the electronic hyperfine operators over CSF pairs.
         do column_csf_index = 1, csf_count
+            call progress%report("Hyperfine matrix elements", csf_index=column_csf_index, &
+                csf_count=csf_count)
             column_two_j_plus_one = csf_total_j_code(column_csf_index)
-            if (mod(column_csf_index,100) == 0) then
-                call format_integer (column_csf_index, column_number_text, column_number_length)
-                write (output_unit, *) "Column "//column_number_text(1:column_number_length)//" complete;"
-            end if
             do row_csf_index = 1, csf_count
                 ! In first-order mode, columns above the CSF cutoff contribute only on the diagonal.
                 if (use_first_order_csf_perturbation .and. column_csf_index>first_order_csf_cutoff .and. column_csf_index/= &
@@ -262,6 +259,7 @@ contains
                 end do
             end do
         end do
+        call report_csf_completion("Hyperfine matrix elements", csf_count)
         call calculate_nuclear_factors(magnetic_dipole_mhz_scale, electric_quadrupole_mhz_scale, &
             reduced_nuclear_dipole, reduced_nuclear_quadrupole)
         ! Output the hyperfine interaction constants

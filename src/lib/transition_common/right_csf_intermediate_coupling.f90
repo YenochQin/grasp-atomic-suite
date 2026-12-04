@@ -1,4 +1,4 @@
-! Access the intermediate coupling of the final-state CSF in the active basis.
+! Query a paired left-basis CSF's intermediate coupling after the specified open-shell coupling step.
 module right_csf_intermediate_coupling_interface
     implicit none (type, external)
 

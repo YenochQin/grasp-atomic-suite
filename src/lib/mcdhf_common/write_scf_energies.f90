@@ -7,16 +7,8 @@ module write_scf_energies_interface
     public :: write_scf_energies
 contains
 
-    ! This  subroutine prints  energy levels, splittings, and energies
-    ! relative to the lowest in  Hartrees, Kaysers, and  eV, using the
-    ! reduced mass corrected value for the Rydberg. If MODE is 0, only
-    ! the eigenenergies are printed. If  MODE  is 1, the eigenenergies
-    ! and separations are printed. If MODE is 2, the eigenenergies and
-    ! energies relative to level 1 are printed. If MODE is 3, the eig-
-    ! enenergies,  separations,  and energies relative to level  1 are
-    ! printed.
-    !                                        Last updated: 15 Oct 1992
-    ! Modified by G. Gaigalas. 05 Feb 2017
+    ! Restore each level's block mean for the absolute-energy table.
+    ! Modes 1 and 2 add differences in the shifted energies relative to the preceding or first level. Mode 3 adds both.
     subroutine write_scf_energies(shifted_level_energies,level_indices,level_count,energy_difference_mode)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit
@@ -47,7 +39,6 @@ contains
             energy_hartree = shifted_level_energies(selected_level_index) + hamiltonian_energy_shift
             energy_wavenumber = energy_hartree*hartree_to_wavenumber_cm
             energy_ev = energy_hartree*hartree_to_ev
-            ! IP = (IPAR(J)+3)/2
             two_j_plus_one = iabs(packed_block_symmetries(symmetry_block_index))
             if(packed_block_symmetries(symmetry_block_index) >= 0) then
                 parity_label_index = 2
@@ -68,7 +59,6 @@ contains
                     energy_hartree = shifted_level_energies(selected_level_index) - shifted_level_energies(selected_level_index-1)
                     energy_wavenumber = energy_hartree*hartree_to_wavenumber_cm
                     energy_ev = energy_hartree*hartree_to_ev
-                    ! IP = (IPAR(J)+3)/2
                     symmetry_block_index = level_block_indices(selected_level_index)
                     two_j_plus_one = iabs(packed_block_symmetries(symmetry_block_index))
                     if(packed_block_symmetries(symmetry_block_index) >= 0) then
@@ -90,7 +80,6 @@ contains
                     energy_hartree = shifted_level_energies(selected_level_index) - shifted_level_energies(1)
                     energy_wavenumber = energy_hartree*hartree_to_wavenumber_cm
                     energy_ev = energy_hartree*hartree_to_ev
-                    ! IP = (IPAR(J)+3)/2
                     symmetry_block_index = level_block_indices(selected_level_index)
                     two_j_plus_one = iabs(packed_block_symmetries(symmetry_block_index))
                     if(packed_block_symmetries(symmetry_block_index) >= 0) then

@@ -24,29 +24,29 @@ contains
         type(startup_description), optional, intent(in) :: startup
         character(len=*), optional, intent(in) :: input_files(:)
 
-        integer :: unit
+        integer :: timing_output_unit
 
         call system_clock (count=start_clock_count)
-        unit = output_unit
-        if (present(log_unit)) unit = log_unit
-        write (unit, *)
+        timing_output_unit = output_unit
+        if (present(log_unit)) timing_output_unit = log_unit
+        write (timing_output_unit, *)
         if (present(banner)) then
-            call write_program_banner (unit, banner)
+            call write_program_banner (timing_output_unit, banner)
         else
-            write (unit, "(a)") trim(program_name)
-            if (present(startup)) write (unit, "(a)") ""
+            write (timing_output_unit, "(a)") trim(program_name)
+            if (present(startup)) write (timing_output_unit, "(a)") ""
         end if
         if (present(startup)) then
-            write (unit, "(4x,a,/,a)") trim(startup%title), ""
-            write (unit, "(a)") "Input files"
+            write (timing_output_unit, "(4x,a,/,a)") trim(startup%title), ""
+            write (timing_output_unit, "(a)") "Input files"
             if (present(input_files)) then
-                call write_input_paths (unit, input_files)
+                call write_input_paths (timing_output_unit, input_files)
             else
-                call write_input_paths (unit, startup%inputs)
+                call write_input_paths (timing_output_unit, startup%inputs)
             end if
-            write (unit, "(a)") ""
+            write (timing_output_unit, "(a)") ""
         end if
-        call write_timestamp (unit, "Start Calculation :")
+        call write_timestamp (timing_output_unit, "Start Calculation :")
     end subroutine begin_run_timer
 
     subroutine write_input_paths (unit, paths)
@@ -75,25 +75,25 @@ contains
         character(len=*), intent(in) :: program_name
         integer, optional, intent(in) :: log_unit
 
-        integer :: unit
+        integer :: timing_output_unit
         integer(int64) :: finish_clock_count, ticks_per_second, clock_limit, elapsed_ticks
 
         call system_clock (finish_clock_count, ticks_per_second, clock_limit)
-        unit = output_unit
-        if (present(log_unit)) unit = log_unit
-        write (unit, *)
-        call write_timestamp (unit, "Calculation Completed :")
+        timing_output_unit = output_unit
+        if (present(log_unit)) timing_output_unit = log_unit
+        write (timing_output_unit, *)
+        call write_timestamp (timing_output_unit, "Calculation Completed :")
         if (ticks_per_second > 0 .and. start_clock_count >= 0 .and. finish_clock_count >= 0) then
             if (finish_clock_count >= start_clock_count) then
                 elapsed_ticks = finish_clock_count - start_clock_count
             else
                 elapsed_ticks = (clock_limit - start_clock_count) + finish_clock_count + 1
             end if
-            write (unit, "(a,i0,a)") "Wall time: ", elapsed_ticks / ticks_per_second, " seconds"
+            write (timing_output_unit, "(a,i0,a)") "Wall time: ", elapsed_ticks / ticks_per_second, " seconds"
         else
-            write (unit, "(a)") "Wall time: unavailable"
+            write (timing_output_unit, "(a)") "Wall time: unavailable"
         end if
-        write (unit, "(a)") trim(program_name) // ": Execution complete."
+        write (timing_output_unit, "(a)") trim(program_name) // ": Execution complete."
     end subroutine finish_run_timer
 
     subroutine write_timestamp (unit, label)

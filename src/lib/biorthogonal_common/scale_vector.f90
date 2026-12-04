@@ -8,8 +8,6 @@ contains
 
     subroutine scale_vector(vector, factor, ndim)
         ! Module dependencies
-        !
-        ! CALCULATE SCALAR(FACTOR) TIMES VECTOR
         use, intrinsic :: iso_fortran_env, only: real64
         implicit none (type, external)
 

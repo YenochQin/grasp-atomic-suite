@@ -22,10 +22,10 @@ contains
         integer :: open_status
         character(len=120) :: output_file_path
         character(len=11) :: form
-        character(len=3)  :: status
+        character(len=3)  :: file_open_mode
 
         form = "FORMATTED"
-        status = "NEW"
+        file_open_mode = "NEW"
         write (stderr_unit, *) "File ", file_path, " will be created as the", &
             " rangular summary file;"
         write (stderr_unit, *) "enter another file name if this is not ", &
@@ -35,7 +35,7 @@ contains
         call separate_answer()
         if (len_trim(output_file_path) == 0) output_file_path = file_path
         do
-            call open_calculation_file (summary_output_unit, output_file_path, form, status, open_status)
+            call open_calculation_file (summary_output_unit, output_file_path, form, file_open_mode, open_status)
             if (open_status == 0) exit
             do
                 write (stderr_unit, *) "Enter a name for the rangular summary", &

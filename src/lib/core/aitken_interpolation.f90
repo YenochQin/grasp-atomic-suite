@@ -21,13 +21,14 @@ contains
 
         ! Local declarations
         integer, parameter :: maximum_stencil_size = 11
-        integer :: lower_bracket_index, upper_bracket_index, search_or_table_index, search_lower_bound, search_upper_bound, &
-            & stencil_window_offset, stencil_row, nearest_unused_index, current_cell, diagonal_cell&
-            , previous_cell, best_estimate_index, stencil_size
+        integer :: lower_bracket_index, upper_bracket_index, candidate_node_index, search_lower_bound, search_upper_bound, &
+            & stencil_window_offset, stencil_row, nearest_unused_index, table_cell_index, prior_diagonal_cell_index&
+            , preceding_table_cell_index, best_estimate_index, stencil_size
         real(real64) :: node_offsets(maximum_stencil_size), stencil_nodes(maximum_stencil_size), estimates(maximum_stencil_size)
         real(real64) :: aitken_table((maximum_stencil_size*(maximum_stencil_size + 1))/2)
         real(real64) :: nearest_offset, candidate_offset, best_relative_change, estimate_relative_change
         logical :: selected_nodes(2*maximum_stencil_size + 2)
+        integer :: table_column_index
         if (table_size < 1) error stop "interpolate_aitken: empty table"
         stencil_size = min(maximum_stencil_size,table_size)
         lower_bracket_index = 1
@@ -40,13 +41,13 @@ contains
             upper_bracket_index = table_size
             write (*, '("interpolate_aitken: Extrapolating, not interpolating.")')
         else
-            search_or_table_index = 0
+            candidate_node_index = 0
             do
-                search_or_table_index = search_or_table_index + 1
-                if (.not.(tabulated_x(search_or_table_index) < target_x)) exit
-                lower_bracket_index = search_or_table_index
+                candidate_node_index = candidate_node_index + 1
+                if (.not.(tabulated_x(candidate_node_index) < target_x)) exit
+                lower_bracket_index = candidate_node_index
             end do
-            upper_bracket_index = search_or_table_index
+            upper_bracket_index = candidate_node_index
         end if
         if (target_x == tabulated_x(upper_bracket_index)) then
             interpolated_y = tabulated_y(upper_bracket_index)
@@ -67,28 +68,28 @@ contains
             end do
             if (nearest_unused_index > search_upper_bound) error stop "interpolate_aitken: exhausted stencil"
             nearest_offset = tabulated_x(nearest_unused_index) - target_x
-            do search_or_table_index = nearest_unused_index + 1, search_upper_bound
-                if (selected_nodes(search_or_table_index-stencil_window_offset)) cycle
-                candidate_offset = tabulated_x(search_or_table_index) - target_x
+            do candidate_node_index = nearest_unused_index + 1, search_upper_bound
+                if (selected_nodes(candidate_node_index-stencil_window_offset)) cycle
+                candidate_offset = tabulated_x(candidate_node_index) - target_x
                 if (abs(candidate_offset) < abs(nearest_offset)) then
                     nearest_offset = candidate_offset
-                    nearest_unused_index = search_or_table_index
+                    nearest_unused_index = candidate_node_index
                 end if
             end do
             selected_nodes(nearest_unused_index-stencil_window_offset) = .true.
             stencil_nodes(stencil_row) = tabulated_x(nearest_unused_index)
             node_offsets(stencil_row) = nearest_offset
             aitken_table(packed_triangle_index(stencil_row,1)) = tabulated_y(nearest_unused_index)
-            do search_or_table_index = 2, stencil_row
-                current_cell = packed_triangle_index(stencil_row,search_or_table_index)
-                diagonal_cell = packed_triangle_index(search_or_table_index - 1,search_or_table_index - 1)
-                previous_cell = packed_triangle_index(stencil_row,search_or_table_index - 1)
-                aitken_table(current_cell) = (aitken_table(diagonal_cell)*node_offsets(stencil_row)- &
-                    & aitken_table(previous_cell)*node_offsets(search_or_table_index-1))/(stencil_nodes(&
-                    stencil_row)-stencil_nodes(search_or_table_index-1))
+            do table_column_index = 2, stencil_row
+                table_cell_index = packed_triangle_index(stencil_row,table_column_index)
+                prior_diagonal_cell_index = packed_triangle_index(table_column_index - 1,table_column_index - 1)
+                preceding_table_cell_index = packed_triangle_index(stencil_row,table_column_index - 1)
+                aitken_table(table_cell_index) = (aitken_table(prior_diagonal_cell_index)*node_offsets(stencil_row)- &
+                    & aitken_table(preceding_table_cell_index)*node_offsets(table_column_index-1))/(stencil_nodes(&
+                    stencil_row)-stencil_nodes(table_column_index-1))
             end do
-            diagonal_cell = packed_triangle_index(stencil_row,stencil_row)
-            estimates(stencil_row) = aitken_table(diagonal_cell)
+            prior_diagonal_cell_index = packed_triangle_index(stencil_row,stencil_row)
+            estimates(stencil_row) = aitken_table(prior_diagonal_cell_index)
         end do
         if (stencil_size == 1) then
             interpolated_y = estimates(1)

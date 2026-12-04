@@ -1,10 +1,4 @@
-! Calculate and report radiative multipole transitions from biorthogonal wavefunctions.
-! Use orbitals transformed by biorthtransform so the two orbital sets are biorthogonal.
-! Written by Per Jonsson,   Department of Computer Science
-!                         Vanderbilt University, USA
-!
-! Modified by Gediminas Gaigalas for new spin-angular integration
-! and for reducing usage of CPU memory.        NIST, October 2017
+! Run the shared serial radiative transition workflow for the standard and signed-element CSV reports.
 module transition_serial_driver
     implicit none (type, external)
     private
@@ -39,7 +33,11 @@ contains
             validate_biorthogonal_input, release_biorthogonal_lock
         use transition_basis_blocks, only: transition_csf_basis_ids
         implicit none (type, external)
+
+        ! Arguments
         logical, intent(in) :: signed_elements
+
+        ! Local declarations
         integer(int64) :: start_clock_count
         logical :: yes
         character(state_name_length+1) :: name(2)
@@ -76,28 +74,21 @@ contains
         else
             input_mixing_file_kind = 1
         end if
-        ! start
         rmcdhf_debug_flags = .false.
-        ! end
-        !
-        ! Initialize machine-dependent constants.
         call initialize_machine_constants
-        ! Initialize physical constants.
         call initialize_physical_constants
-        ! Obtain the names of the initial and final state files
         call read_state_pair(name(1), name(2))
-        ! Load and align the initial and final CSF bases in memory.
+        ! Load both descriptors and retain their identities for the ordered-pair manifest.
         call merge_transition_csf_bases (name)
+        ! Use originals for a same-state transition and keep a read lock on cross-state inputs until reporting ends.
         pair = files_for_biorthogonal_pair(name, input_mixing_file_kind == 0, ".")
         call report_pair_inputs(pair, name, include_transformed=.true.)
         call validate_biorthogonal_input(pair, name, transition_csf_basis_ids)
-        !   Get the remaining information
-        call read_transition_options (nucleus_file_path, pair%sides)
+        call read_transition_options (nucleus_file_path, pair%transition_files)
         ! Initialize the log-factorial table for angular algebra.
         call initialize_log_factorial_table
-        ! Proceed with the transition calculation
         call write_run_stage("Transition")
-        call calculate_oscillator_strengths(name, pair%sides, signed_elements)
+        call calculate_oscillator_strengths(name, pair%transition_files, signed_elements)
 
         call release_biorthogonal_lock(pair)
         call finish_run_timer (start_clock_count, "RTRANSITION")

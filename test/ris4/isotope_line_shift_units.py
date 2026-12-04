@@ -1,4 +1,4 @@
-"""Exercise FICAL with the fixed-width rows written by RIS4 and RIS4_MPI."""
+"""Exercise isotope-line-shift with the fixed-width rows written by isotope and isotope_mpi."""
 
 from pathlib import Path
 import math
@@ -63,7 +63,7 @@ def ris4_report(path: Path, levels: tuple[Level, ...], *, fitted: bool) -> None:
     path.write_text("\n".join(lines) + "\n")
 
 
-def run_fical(binary: Path, directory: Path, unit: str, *, ci: bool = False, relativistic: bool = False,
+def run_line_shift(binary: Path, directory: Path, unit: str, *, ci: bool = False, relativistic: bool = False,
               fitted: bool = False, upper: tuple[Level, ...] = UPPER,
               nuclear_mass_number: int = 20,
               source_report_suffix: str | None = None) -> tuple[subprocess.CompletedProcess[str], Path]:
@@ -110,10 +110,10 @@ def check_mixed_units(binary: Path) -> None:
         ("meV", 1 / 241.798926, False, True, True),
     )
     for unit, scale, ci, relativistic, fitted in cases:
-        with tempfile.TemporaryDirectory(prefix="fical-mixed-units-") as work:
-            result, report = run_fical(binary, Path(work), unit, ci=ci, relativistic=relativistic, fitted=fitted)
-            assert result.returncode == 0 and "program FICAL finished" in result.stdout, result.stderr + result.stdout
-            assert result.stdout.splitlines().count("FICAL: Execution complete.") == 1, result.stdout
+        with tempfile.TemporaryDirectory(prefix="isotope-line-shift-mixed-units-") as work:
+            result, report = run_line_shift(binary, Path(work), unit, ci=ci, relativistic=relativistic, fitted=fitted)
+            assert result.returncode == 0 and "program isotope-line-shift finished" in result.stdout, result.stderr + result.stdout
+            assert result.stdout.splitlines().count("isotope-line-shift: Execution complete.") == 1, result.stdout
             assert result.stderr.count("Name of state:") == 2
             assert "Upper state" in result.stderr and "Lower state" in result.stderr
             block, field_block = report.read_text().split("LINE MASS SHIFT PARAMETERS", 1)[1].split(
@@ -142,9 +142,9 @@ def check_mixed_units(binary: Path) -> None:
 
 def check_invalid_units(binary: Path) -> None:
     for label in ("THz", ""):
-        with tempfile.TemporaryDirectory(prefix="fical-invalid-unit-") as work:
+        with tempfile.TemporaryDirectory(prefix="isotope-line-shift-invalid-unit-") as work:
             first = UPPER[0]._replace(sms_unit=label)
-            result, report = run_fical(binary, Path(work), "GHz", upper=(first, UPPER[1]))
+            result, report = run_line_shift(binary, Path(work), "GHz", upper=(first, UPPER[1]))
             assert result.returncode != 0, result.stdout
             assert "unsupported SMS unit in upper.i" in result.stderr, result.stderr
             assert not report.exists(), report
@@ -152,18 +152,18 @@ def check_invalid_units(binary: Path) -> None:
 
 def check_source_reports(binary: Path) -> None:
     for suffix in ("", ".factors", ".txt"):
-        with tempfile.TemporaryDirectory(prefix="fical-sources-") as work:
+        with tempfile.TemporaryDirectory(prefix="isotope-line-shift-sources-") as work:
             for ci, source in ((False, "mcdhf"), (True, "ci")):
-                result, report = run_fical(binary, Path(work), "GHz", ci=ci, source_report_suffix=suffix)
+                result, report = run_line_shift(binary, Path(work), "GHz", ci=ci, source_report_suffix=suffix)
                 assert result.returncode == 0, result.stderr
                 contents = report.read_text()
                 assert f"{source}_upper_101" in contents and f"{source}_lower_201" in contents
 
 
 def check_long_state_names(binary: Path) -> None:
-    with tempfile.TemporaryDirectory(prefix="fical-long-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="isotope-line-shift-long-") as temporary:
         directory = Path(temporary)
-        result, reference = run_fical(binary, directory, "GHz")
+        result, reference = run_line_shift(binary, directory, "GHz")
         assert result.returncode == 0, result.stderr
         initial = "U" * 127
         ris4_report(directory / f"{initial}.mcdhf.isotope-shift", UPPER, fitted=False)
@@ -183,8 +183,8 @@ def check_long_state_names(binary: Path) -> None:
 
 
 def check_point_nucleus(binary: Path) -> None:
-    with tempfile.TemporaryDirectory(prefix="fical-point-nucleus-") as work:
-        result, report = run_fical(binary, Path(work), "GHz", nuclear_mass_number=0)
+    with tempfile.TemporaryDirectory(prefix="isotope-line-shift-point-nucleus-") as work:
+        result, report = run_line_shift(binary, Path(work), "GHz", nuclear_mass_number=0)
         assert result.returncode == 0, result.stderr + result.stdout
         reference = report.read_text().split("LINE MASS SHIFT PARAMETERS", 1)[0]
         assert "Point nucleus:" in reference
@@ -200,4 +200,4 @@ if __name__ == "__main__":
     check_invalid_units(tool)
     check_source_reports(tool)
     check_point_nucleus(tool)
-    print("FICAL mixed MHz/GHz records, conversions, and unit-error handling passed")
+    print("isotope-line-shift mixed MHz/GHz records, conversions, and unit-error handling passed")

@@ -1,4 +1,4 @@
-! Project an updated orbital against the more self-consistent orbitals of the same symmetry.
+! Project an updated orbital against earlier-index or fixed orbitals of the same kappa.
 module orthogonalize_to_more_consistent_orbitals_interface
     implicit none (type, external)
 
@@ -7,17 +7,7 @@ module orthogonalize_to_more_consistent_orbitals_interface
     public :: orthogonalize_to_more_consistent_orbitals
 contains
 
-    !    This routine Schmidt orthogonalizes orbital  J  to  all orbitals
-    !    which  have  better  self-consistency.  Note that fixed orbitals
-    !    have the best self-consistency.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 22 Dec 1992
-    !
-    !  INV not initialized here but used as
-    !  INV = INV + 1
-    !  A bug regarding IORDER fixed and new schemes introduced. See comments
-    !  Anyway this routine was not used anywhere.
-    ! XHH 1997.02.21
+    ! Normalize and trim the projected spinor if at least one reference orbital was used.
     subroutine orthogonalize_to_more_consistent_orbitals(orbital_index, orbital_sign_reversal_count)
         !  Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -38,71 +28,62 @@ contains
         integer , intent(inout) :: orbital_sign_reversal_count
 
         ! Local declarations
-        integer :: kraw, k, mtp, nncff
-        real(real64) :: eps, ovrlap, original_norm_squared, factor, sgn
+        integer :: reference_order_position, reference_orbital_index, overlap_last_grid_index, nncff
+        real(real64) :: eps, projection_overlap, original_norm_squared, signed_normalization, sgn
         logical :: check, changed
-        ! XHH Added common /orba/ and /iounit/
-
-        ! EPS = ACCY*0.1D 00
         eps = working_tolerance*0.01_real64
         check = .not.suppress_radial_inversion(orbital_index)
-        ! XHH
-        !  Bug fixed. Here J is actually IORDER(J_raw), thus K should be
-        !  treated the same way.
         changed = .false.
-        do kraw = 1, orbital_count
-            k = orbital_update_order(kraw)
-            ! XHH orbitals with higher self-consistency are considered
-            !      :        (NAK(K) .EQ. NAK(J)) .AND.
-            !      :        (SCNSTY(K) .LT. SCNSTY(J)) ) THEN
-            ! XHH All orbitals are considered
-            !      :        (NAK(K) .EQ. NAK(J)) ) THEN
-            ! XHH orbitals before the current and unchanged ones are considered
-            if (.not.(orbital_kappa(k)==orbital_kappa(orbital_index) .and. (k<orbital_index .or. is_orbital_fixed(k)))) cycle
+        do reference_order_position = 1, orbital_count
+            reference_orbital_index = orbital_update_order(reference_order_position)
+            ! Use orbital indices here. The traversal itself follows orbital_update_order.
+            if (.not.(orbital_kappa(reference_orbital_index)==orbital_kappa(orbital_index) .and. &
+                (reference_orbital_index<orbital_index .or. is_orbital_fixed(reference_orbital_index)))) cycle
 
             changed = .true.
             ! Compute overlap
-            ovrlap = integrate_weighted_radial_overlap(orbital_index,k,0)
+            projection_overlap = integrate_weighted_radial_overlap(orbital_index,reference_orbital_index,0)
             ! Schmidt orthogonalise
             orbital_origin_parameters(orbital_index) = orbital_origin_parameters(orbital_index) - &
-                & ovrlap*orbital_origin_parameters(k)
-            mtp = max(orbital_last_grid_index(orbital_index),orbital_last_grid_index(k))
-            radial_large_components(:mtp,orbital_index) = radial_large_components(:mtp, &
-                & orbital_index) - ovrlap*radial_large_components(:mtp,k)
-            radial_small_components(:mtp,orbital_index) = radial_small_components(:mtp, &
-                & orbital_index) - ovrlap*radial_small_components(:mtp,k)
+                & projection_overlap*orbital_origin_parameters(reference_orbital_index)
+            overlap_last_grid_index = max(orbital_last_grid_index(orbital_index),orbital_last_grid_index(reference_orbital_index))
+            radial_large_components(:overlap_last_grid_index,orbital_index) = radial_large_components(:overlap_last_grid_index, &
+                & orbital_index) - projection_overlap*radial_large_components(:overlap_last_grid_index,reference_orbital_index)
+            radial_small_components(:overlap_last_grid_index,orbital_index) = radial_small_components(:overlap_last_grid_index, &
+                & orbital_index) - projection_overlap*radial_small_components(:overlap_last_grid_index,reference_orbital_index)
         end do
-        ! XHH
         if (changed) then
             ! Normalise
-            orbital_last_grid_index(orbital_index) = mtp
+            orbital_last_grid_index(orbital_index) = overlap_last_grid_index
             original_norm_squared = integrate_weighted_radial_overlap(orbital_index,orbital_index,0)
-            factor = 1.0_real64/sqrt(original_norm_squared)
+            signed_normalization = 1.0_real64/sqrt(original_norm_squared)
             ! Determine if inversion is necessary
             if (check) then
-                call count_radial_nodes (radial_large_components(:max_radial_points,orbital_index), mtp, nncff, sgn)
+                call count_radial_nodes (radial_large_components(:max_radial_points,orbital_index), overlap_last_grid_index, &
+                    nncff, sgn)
                 if (sgn < 0.0_real64) then
                     orbital_sign_reversal_count = orbital_sign_reversal_count + 1
-                    factor = -factor
+                    signed_normalization = -signed_normalization
                 end if
             end if
             ! Perform normalization and/or inversion
-            orbital_origin_parameters(orbital_index) = factor*orbital_origin_parameters(orbital_index)
-            radial_large_components(2:mtp,orbital_index) = factor*radial_large_components(2:mtp,orbital_index)
-            radial_small_components(2:mtp,orbital_index) = factor*radial_small_components(2:mtp,orbital_index)
-            ! Find new MF(J)
-            mtp = mtp + 1
+            orbital_origin_parameters(orbital_index) = signed_normalization*orbital_origin_parameters(orbital_index)
+            radial_large_components(2:overlap_last_grid_index,orbital_index) = signed_normalization*radial_large_components &
+                (2:overlap_last_grid_index,orbital_index)
+            radial_small_components(2:overlap_last_grid_index,orbital_index) = signed_normalization*radial_small_components &
+                (2:overlap_last_grid_index,orbital_index)
+            ! Trim both components using the large-component threshold.
+            overlap_last_grid_index = overlap_last_grid_index + 1
             do
-                mtp = mtp - 1
-                if (abs(radial_large_components(mtp,orbital_index)) < eps) then
-                    radial_large_components(mtp,orbital_index) = 0.0_real64
-                    radial_small_components(mtp,orbital_index) = 0.0_real64
+                overlap_last_grid_index = overlap_last_grid_index - 1
+                if (abs(radial_large_components(overlap_last_grid_index,orbital_index)) < eps) then
+                    radial_large_components(overlap_last_grid_index,orbital_index) = 0.0_real64
+                    radial_small_components(overlap_last_grid_index,orbital_index) = 0.0_real64
                 else
-                    orbital_last_grid_index(orbital_index) = mtp
+                    orbital_last_grid_index(orbital_index) = overlap_last_grid_index
                     exit
                 end if
             end do
-            ! XHH two lines moved forward and added an ENDIF
         end if
         return
     end subroutine orthogonalize_to_more_consistent_orbitals

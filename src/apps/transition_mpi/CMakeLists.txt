@@ -8,5 +8,5 @@ add_executable(transition_mpi
     merge_transition_csf_bases.f90
     rtransition_mpi_main.f90
 )
-target_link_libraries_Fortran(transition_mpi PUBLIC transition_common davidson_eigensolver spin_angular breit_angular_support grasp_mpi core grasp_shared)
+target_link_libraries_Fortran(transition_mpi PUBLIC transition_common davidson_eigensolver spin_angular breit_angular_support mpi_module core grasp_shared)
 install(TARGETS transition_mpi DESTINATION bin/)

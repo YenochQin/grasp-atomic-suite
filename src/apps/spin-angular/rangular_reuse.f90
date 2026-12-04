@@ -9,7 +9,8 @@ module rangular_reuse
     use csf_coupling_data, only: csf_subshell_quantum_codes, csf_angular_codes, csf_total_j_slot, csf_parity_slot
     use angular_coefficient_buffer_state, only: &
         angular_coefficient_count, angular_buffer_capacity, angular_coefficient_labels, angular_coefficients
-    use debug_output_settings, only: angular_coefficient_debug_flag, ibug2, ibug3, ldbpa, ldbpg
+    use debug_output_settings, only: angular_coefficient_debug_flag, closed_shell_breit_debug_flag, ibug3, &
+        angular_debug_flags, general_debug_flags
     use one_electron_scalar_coefficients, only: calculate_one_electron_scalar_coefficients
     use two_electron_angular_coefficients, only: calculate_two_electron_angular_coefficients
     use closed_shell_mcp, only: calculate_closed_shell_mcp
@@ -81,7 +82,8 @@ contains
         reuse_cache_active = .false.
         if (.not. reuse_requested) return
         ! Debug printouts require execution of the original kernels for each pair.
-        if (angular_coefficient_debug_flag /= 0 .or. ibug2 /= 0 .or. ibug3 /= 0 .or. any(ldbpa) .or. any(ldbpg)) return
+        if (angular_coefficient_debug_flag /= 0 .or. closed_shell_breit_debug_flag /= 0 .or. ibug3 /= 0 .or. &
+            any(angular_debug_flags) .or. any(general_debug_flags)) return
         entry_capacity = int(min(byte_limit/512, 1048576_int64))
         bucket_count = 2
         do while (bucket_count < 2*entry_capacity)

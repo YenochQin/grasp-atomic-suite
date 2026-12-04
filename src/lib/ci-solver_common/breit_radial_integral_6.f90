@@ -7,10 +7,7 @@ module breit_radial_integral_6_interface
     public :: breit_radial_integral_6
 contains
 
-    ! On a cache miss, calculate the integral and insert it into the ordered label table.
-    ! The packed integral label depends on the orbital count and radial integral order.
-    !
-    ! Written by Farid A Parpia. Last update: 09 Oct 1992
+    ! Pack the radial order and orbital quartet in base orbital_count + 1. Insert cache misses in sorted order.
     subroutine breit_radial_integral_6 (orbital_a,orbital_b,orbital_c,orbital_d,radial_integral_order,radial_integral_value)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -30,21 +27,17 @@ contains
         ! Local declarations
         logical :: found
         integer :: packing_radix, packed_integral_index, table_position, search_upper_index, search_lower_index, &
-            & search_midpoint_index, new_integral_capacity, i
+            & search_midpoint_index, new_integral_capacity, shifted_entry_index
 
         packing_radix = orbital_count + 1
-        ! Compute the integral label
         packed_integral_index = &
             & (((radial_integral_order*packing_radix+orbital_a)*packing_radix+orbital_b) &
             & *packing_radix+orbital_c)*packing_radix+orbital_d
         if (.not. first_breit_integral_lookup(6)) then
-            ! This branch is executed on all entries except the first
             if (packed_integral_index > breit_integral_indices_6(breit_integral_counts(6))) then
-                ! The index is greater than the largest stored
                 found = .false.
                 table_position = breit_integral_counts(6)
             else if (packed_integral_index < breit_integral_indices_6(1)) then
-                ! The index is less than the smallest stored
                 found = .false.
                 table_position = 0
             else
@@ -59,7 +52,6 @@ contains
                         search_lower_index = search_midpoint_index
                     end if
                 end do
-                ! The range is bracketed to the extent possible
                 if (packed_integral_index == breit_integral_indices_6(search_upper_index)) then
                     found = .true.
                     table_position = search_upper_index
@@ -73,14 +65,10 @@ contains
 
             end if
             if (found) then
-                ! Found the index in the list; return the value of the integral
-                ! from storage
                 radial_integral_value = breit_integral_values_6(table_position)
             else
-                ! Index not found; compute the integral
                 radial_integral_value = lookup_breit_radial_integral (6,orbital_a,orbital_b,orbital_c,orbital_d, &
                     & radial_integral_order)
-                ! Reserve the next entry in the integral table.
                 breit_integral_counts(6) = breit_integral_counts(6)+1
                 ! Grow the table by half its current capacity when another pair will not fit.
                 if (breit_integral_counts(6) > breit_integral_capacities(6)) then
@@ -90,25 +78,19 @@ contains
                     call ralloc (breit_integral_values_6,new_integral_capacity,"breit_integral_values_6", "breit_radial_integral_6")
                     breit_integral_capacities(6)= new_integral_capacity
                 end if
-                do i = breit_integral_counts(6),table_position+2,-1
-                    breit_integral_indices_6(i) = breit_integral_indices_6(i-1)
-                    breit_integral_values_6(i) = breit_integral_values_6(i-1)
+                do shifted_entry_index = breit_integral_counts(6),table_position+2,-1
+                    breit_integral_indices_6(shifted_entry_index) = breit_integral_indices_6(shifted_entry_index-1)
+                    breit_integral_values_6(shifted_entry_index) = breit_integral_values_6(shifted_entry_index-1)
                 end do
-                ! Cache the new packed label and its integral.
                 breit_integral_indices_6(table_position+1) = packed_integral_index
                 breit_integral_values_6(table_position+1) = radial_integral_value
             end if
         else
-            ! This branch is executed only once per type of integral
+            ! Initialize the table on the first request of this type.
             first_breit_integral_lookup(6) = .false.
-            ! Designate the initial storage for arrays INDTPx and VALTPx;
-            ! Array NDTPA stores the array dimensions
             breit_integral_capacities(6) = 10000
-            ! Compute the integral's value
             radial_integral_value = lookup_breit_radial_integral (6,orbital_a,orbital_b,orbital_c,orbital_d,radial_integral_order)
-            ! Initialise the integral counter
             breit_integral_counts(6) = 1
-            ! Save the integral and its packed label.
             call alloc (breit_integral_indices_6,breit_integral_capacities(6),"breit_integral_indices_6", "breit_radial_integral_6")
             call alloc (breit_integral_values_6,breit_integral_capacities(6),"breit_integral_values_6", "breit_radial_integral_6")
 

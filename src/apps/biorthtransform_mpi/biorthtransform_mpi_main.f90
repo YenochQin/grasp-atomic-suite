@@ -39,7 +39,8 @@ program biorthtransform_mpi_main
     use mpi_csf_basis_input, only: load_csf_basis_mpi
     use mpi_shared_csf_descriptors, only: shared_csf_pool
     use copy_state_csf_data_interface, only: copy_state_csf_data
-    use biorthogonal_transition_selection, only: ntrans, itjqj1, itjqj2, jqj1, jqj2
+    use biorthogonal_transition_selection, only: restrict_j_symmetries_flag, selected_initial_two_j_plus_one, &
+        selected_final_two_j_plus_one, selected_initial_j_count, selected_final_j_count
     use prepare_biorthogonal_subshells_interface, only: prepare_biorthogonal_subshells
     use biorthogonal_initial_wavefunction_input, only: read_initial_radial_wavefunctions
     use biorthogonal_final_wavefunction_input, only: read_final_radial_wavefunctions
@@ -156,12 +157,12 @@ program biorthtransform_mpi_main
     state_pair = files_for_biorthogonal_pair(state_names, mixing_file_kind == 0, trim(startup_directory))
     if (mpi_rank == 0) call report_pair_inputs(state_pair, state_names, include_transformed=.false.)
     if (mpi_rank == 0) call select_biorthogonal_symmetries()
-    call mpi_bcast(ntrans, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-    if (ntrans == 1) then
-        call mpi_bcast(jqj1, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-        call mpi_bcast(itjqj1, jqj1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-        call mpi_bcast(jqj2, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
-        call mpi_bcast(itjqj2, jqj2, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+    call mpi_bcast(restrict_j_symmetries_flag, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+    if (restrict_j_symmetries_flag == 1) then
+        call mpi_bcast(selected_initial_j_count, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+        call mpi_bcast(selected_initial_two_j_plus_one, selected_initial_j_count, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+        call mpi_bcast(selected_final_j_count, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
+        call mpi_bcast(selected_final_two_j_plus_one, selected_final_j_count, mpi_integer, 0, mpi_comm_world, mpi_error_code)
     end if
     print *, "DBG: myid=",mpi_rank, " name(1)=", state_names(1)
     print *, "DBG: myid=",mpi_rank, " name(2)=", state_names(2)
@@ -223,7 +224,7 @@ program biorthtransform_mpi_main
 
     call calculate_orbital_overlap_matrix
     ! Write the transformed radial functions to file
-    if (mpi_rank == 0) call write_transformed_radial_wavefunctions(state_pair%sides)
+    if (mpi_rank == 0) call write_transformed_radial_wavefunctions(state_pair%transition_files)
     ! Prepare angular coefficients and counter-transform the initial state's mixing coefficients.
     startup_directory_length = len_trim(startup_directory)
     call change_mpi_directory(trim(startup_directory),startup_directory_length,mpi_error_code)
@@ -235,7 +236,8 @@ program biorthtransform_mpi_main
     if (mpi_rank == 0) call write_run_stage("Biorthogonal transformation")
     call write_biorthogonal_mcp(state_names(1),startup_directory,1,global_trace_level,mixing_file_kind)
     call basis_pool%release()
-    call read_biorthogonal_mcp(state_names(1),startup_directory,1,global_trace_level,mixing_file_kind,state_pair%sides(1)%mixing)
+    call read_biorthogonal_mcp(state_names(1),startup_directory,1,global_trace_level,mixing_file_kind, &
+        state_pair%transition_files(1)%mixing)
 
     ! Prepare angular coefficients and counter-transform the final state's mixing coefficients.
     startup_directory_length = len_trim(startup_directory)
@@ -246,7 +248,8 @@ program biorthtransform_mpi_main
     call change_mpi_directory(trim(rank_scratch_root)//"/"//rank_directory_name,rank_scratch_root_length+4,mpi_error_code)
     call write_biorthogonal_mcp(state_names(2),startup_directory,2,global_trace_level,mixing_file_kind)
     call basis_pool%release()
-    call read_biorthogonal_mcp(state_names(2),startup_directory,2,global_trace_level,mixing_file_kind,state_pair%sides(2)%mixing)
+    call read_biorthogonal_mcp(state_names(2),startup_directory,2,global_trace_level,mixing_file_kind, &
+        state_pair%transition_files(2)%mixing)
 
     if (mpi_rank == 0) call complete_biorthogonal_output(state_pair, state_names, csf_basis_ids, abort_input_mpi)
     call finish_mpi_application (mpi_rank, start_clock_count, "BIORTHTRANSFORM_MPI")

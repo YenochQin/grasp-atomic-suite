@@ -7,9 +7,7 @@ module lookup_breit_radial_integral_interface
     public :: lookup_breit_radial_integral
 contains
 
-    !   Computes integrals for the transverse photon interaction.
-    !
-    ! Last update: 09 Oct 1992
+    ! Prepare the Bessel kernels for the requested type and evaluate its radial integral.
     real(real64) function lookup_breit_radial_integral (breit_integral_type, orbital_a, orbital_b, orbital_c, orbital_d, &
         & multipole_rank)
         ! Module dependencies

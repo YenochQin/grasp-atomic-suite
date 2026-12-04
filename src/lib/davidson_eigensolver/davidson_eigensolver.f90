@@ -64,10 +64,10 @@ contains
 
         ! Local declarations
         integer :: request_slots(7)
-        integer :: constraint_count, operation_code, vector_count, input_start, output_start, ritz_values_start, &
-            pending_indices_start, residual_norms_start, preconditioner_shifts_start, vector_offset, vector_index, &
-            pair_offset, component_index
-        real(real64) :: preconditioning_value, stored_shift, residual_norm, preconditioner_shift
+        integer :: constraint_count, operation_code, requested_vector_count, input_workspace_start, output_workspace_start, &
+            preconditioning_values_start, pending_pair_indices_start, residual_norms_start, preconditioner_shifts_start, &
+            batch_vector_offset, batch_vector_index, ritz_pair_offset, component_index
+        real(real64) :: preconditioning_energy, requested_preconditioner_shift, residual_norm, residual_workspace_shift
 
         ! The public wrapper requires a caller-supplied basis and uses no constraint columns.
         constraint_count = 0
@@ -86,45 +86,45 @@ contains
                 expansion_block_size, eigenvalue_tolerance, coefficient_tolerance, residual_tolerance, &
                 iteration_limit, real_workspace, real_workspace_size, integer_workspace, integer_workspace_size, &
                 solve_high_end, iteration_count, solver_status)
-            vector_count = request_slots(1)
-            input_start = request_slots(2)
-            output_start = request_slots(3)
-            ritz_values_start = request_slots(4)
-            pending_indices_start = request_slots(5)
+            requested_vector_count = request_slots(1)
+            input_workspace_start = request_slots(2)
+            output_workspace_start = request_slots(3)
+            preconditioning_values_start = request_slots(4)
+            pending_pair_indices_start = request_slots(5)
             residual_norms_start = request_slots(6)
             preconditioner_shifts_start = request_slots(7)
 
             ! Divide each corrected residual by diag(A) minus the supplied Ritz value.
             if (operation_code == 1) then
-                vector_offset = 0
-                do vector_index = 1, vector_count
-                    pair_offset = integer_workspace(pending_indices_start+vector_index-1) - 1
-                    preconditioning_value = real_workspace(ritz_values_start+pair_offset)
-                    stored_shift = real_workspace(preconditioner_shifts_start+pair_offset)
-                    residual_norm = real_workspace(residual_norms_start+pair_offset)
-                    preconditioner_shift = real_workspace(residual_norms_start+subspace_limit+pair_offset)
-                    matrix_diagonal(:matrix_order) = matrix_diagonal(:matrix_order) - preconditioning_value
+                batch_vector_offset = 0
+                do batch_vector_index = 1, requested_vector_count
+                    ritz_pair_offset = integer_workspace(pending_pair_indices_start+batch_vector_index-1) - 1
+                    preconditioning_energy = real_workspace(preconditioning_values_start+ritz_pair_offset)
+                    requested_preconditioner_shift = real_workspace(preconditioner_shifts_start+ritz_pair_offset)
+                    residual_norm = real_workspace(residual_norms_start+ritz_pair_offset)
+                    residual_workspace_shift = real_workspace(residual_norms_start+subspace_limit+ritz_pair_offset)
+                    matrix_diagonal(:matrix_order) = matrix_diagonal(:matrix_order) - preconditioning_energy
                     ! For a near-zero denominator, scale the component by +1e6.
                     do component_index = 1, matrix_order
                         if (abs(matrix_diagonal(component_index)) > 1.0e-6_real64) then
-                            real_workspace(output_start + vector_offset + component_index - 1) = &
-                                real_workspace(input_start + vector_offset + component_index - 1) &
+                            real_workspace(output_workspace_start + batch_vector_offset + component_index - 1) = &
+                                real_workspace(input_workspace_start + batch_vector_offset + component_index - 1) &
                                 / matrix_diagonal(component_index)
                         else
-                            real_workspace(output_start + vector_offset + component_index - 1) = &
-                                real_workspace(input_start + vector_offset + component_index - 1)*1.0e6_real64
+                            real_workspace(output_workspace_start + batch_vector_offset + component_index - 1) = &
+                                real_workspace(input_workspace_start + batch_vector_offset + component_index - 1)*1.0e6_real64
                         end if
                     end do
-                    matrix_diagonal(:matrix_order) = matrix_diagonal(:matrix_order) + preconditioning_value
+                    matrix_diagonal(:matrix_order) = matrix_diagonal(:matrix_order) + preconditioning_energy
 
-                    vector_offset = vector_offset + matrix_order
+                    batch_vector_offset = batch_vector_offset + matrix_order
                 end do
 
             ! Initialization and iteration share the same matrix-vector callback.
             else if (operation_code==2 .or. operation_code==3) then
-                call matrix_vector_callback (matrix_order, vector_count, real_workspace(input_start), &
-                    real_workspace(output_start))
-                matrix_vector_product_count = matrix_vector_product_count + vector_count
+                call matrix_vector_callback (matrix_order, requested_vector_count, real_workspace(input_workspace_start), &
+                    real_workspace(output_workspace_start))
+                matrix_vector_product_count = matrix_vector_product_count + requested_vector_count
             else
                 exit
             end if

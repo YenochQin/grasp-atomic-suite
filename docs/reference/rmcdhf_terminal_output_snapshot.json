@@ -1,9 +1,9 @@
 {
-  "description": "Review startup, question boundaries, and progress output following the committed MPI shared-CSF changes.",
+  "description": "Add Suite startup input listings, interactive prompt boundaries and SCF/output reporting.",
   "files": {
     "src/appl/rmcdhf/getaldwt.f90": {
       "after_suite_sha256": "3846d0be5337244c3bf8b6a42f2cffd18ce42317aeb9fa2b4d25f78b539381d3",
-      "before_suite_sha256": "fd1320d64204d2609faa038f75487ca19546c30fa36db1215648c170c1cb75d1"
+      "before_suite_sha256": "eca897e12cf154b69e9dd8729893f607ff4c4df7c1003c251bc8240ce92bc5c4"
     },
     "src/appl/rmcdhf/getoldwt.f90": {
       "after_suite_sha256": "fae550a0a1261f9d8a01f781677a6850799aabda42f954acd10b009fa7c1346b",
@@ -22,8 +22,8 @@
       "before_suite_sha256": "6b9fb2c02ddc4595bfa95c6a9d37af4231768c1daa568a9842f5c643c63a1489"
     },
     "src/appl/rmcdhf/setdbg.f90": {
-      "after_suite_sha256": "3abdba5942bd55bbff1273bff8f00165d2e815d3a439cd2aafd0fb51c223f8e4",
-      "before_suite_sha256": "b7d1d82245d4944af084304f0b137fc9de7839bbc19c92ac8755b17b902bc74b"
+      "after_suite_sha256": "003a110d03f09fbe55cbd5143acb77680d8cb41acc764cb88f47de24a35c3259",
+      "before_suite_sha256": "80f2713ef8703424911ff20c1a161c4a4597f6bfa12bdaeaf090f080b1d66a4f"
     },
     "src/appl/rmcdhf_mpi/getaldmpi.f90": {
       "after_suite_sha256": "a5636d583053eacdfe58ad788e7fa855c9e0afbfbe6ce09d673b417eec7976a5",
@@ -31,7 +31,7 @@
     },
     "src/appl/rmcdhf_mpi/getaldwt.f90": {
       "after_suite_sha256": "3846d0be5337244c3bf8b6a42f2cffd18ce42317aeb9fa2b4d25f78b539381d3",
-      "before_suite_sha256": "fd1320d64204d2609faa038f75487ca19546c30fa36db1215648c170c1cb75d1"
+      "before_suite_sha256": "eca897e12cf154b69e9dd8729893f607ff4c4df7c1003c251bc8240ce92bc5c4"
     },
     "src/appl/rmcdhf_mpi/getoldwt.f90": {
       "after_suite_sha256": "9b6c17ce82605ebdc4530fcaad3ffe6d4167a2312edaee4e2e1f5dfb9d81d6fd",
@@ -50,10 +50,10 @@
       "before_suite_sha256": "76cb3c3ee258ec6c241e0a9d5e5d268f2a35a94a082dbf995eab064712d10756"
     },
     "src/appl/rmcdhf_mpi/setdbg.f90": {
-      "after_suite_sha256": "fcff417af68d4d6e047779f28ee9a63c2ad76a484adaa571b725a7a95b35505c",
-      "before_suite_sha256": "e22fcc9f1322140401dddb623b90f4774cc705d4604462746233f294524d4787"
+      "after_suite_sha256": "3c75d973491ad2f6bb59c8cfd70ecc68f8cdea70b6692c1e181385fc72e3122d",
+      "before_suite_sha256": "0d8ce72e5c2aadeb3295cc901bfa949e45684bc7990db736da5819ee9f5dba0d"
     }
   },
-  "previous_manifest_sha256": "ccf88c628cfa7ce01fad0c89526a94e91d9139b57883eb6c7eaa5e436cca970a",
+  "previous_manifest_sha256": "46d8c4e4a01cf13aac823782b22da472760d150b62402c68fd3f0f0979d5e38e",
   "schema_version": 1
 }

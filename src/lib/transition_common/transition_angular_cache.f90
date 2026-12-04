@@ -10,6 +10,7 @@ module transition_angular_cache
     private
     public :: transition_cache_key, open_cache
 
+    ! The final unformatted record binds one multipole to the ordered basis pair and the local process layout.
     type :: transition_cache_key
         character(8) :: version = "RADKT001"
         character(64) :: bases(2)
@@ -44,6 +45,7 @@ contains
         inquire(file=path, exist=exists)
         available = .false.
         if (exists) then
+            ! Verify the completion record before checking the first block header.
             open(newunit=unit, file=path, status="old", action="read", form="unformatted", position="append")
             backspace(unit, iostat=status)
             if (status == 0) read(unit, iostat=status) stored
@@ -69,6 +71,7 @@ contains
             close(unit)
             write(*,*) "Rebuilding incompatible or incomplete transition cache: ", path
         end if
+        ! Scratch and persistent files use the same angular record layout.
         if (angular_output_dump_flag == 1) then
             open(newunit=unit, file=path, status="replace", form="unformatted")
         else

@@ -1,0 +1,826 @@
+{
+  "schema_version": 1,
+  "source_revision": "c147c19437a2cb70b618da2d490ddc4d47c73387",
+  "source_state": "Baseline Suite revision plus the working tree after the core naming batch. Per-file digests pin the compared sources.",
+  "purpose": "Audit names by scope across the Davidson library and trace its Fortran importers.",
+  "cmake_target": "davidson_eigensolver",
+  "counts": {
+    "source_files": 11,
+    "scopes": 14,
+    "scoped_declarations_before": 278,
+    "renamed": 49,
+    "split": 7,
+    "retained": 229,
+    "logical_statements_before": 823
+  },
+  "external_consumer_changes": [],
+  "files": {
+    "src/lib/davidson_eigensolver/davidson_basis_transform.f90": {
+      "before_sha256": "d8183cb8d880eeb346097989c49e243e777816c434a156a13506e6b34809a12b",
+      "after_sha256": "7bdc138edb94c5467ad21a00b9dac40db03084d4bd847ba50e5a04141620da2f",
+      "scoped_declarations_before": 7,
+      "procedures": [
+        {
+          "scope": "davidson_basis_transform::transform_davidson_basis",
+          "retained": [
+            "row_count",
+            "input_column_count",
+            "output_column_count",
+            "row_index"
+          ],
+          "renamed": {
+            "coefficients": "transformation_coefficients",
+            "row_workspace": "transformed_row",
+            "vectors": "vector_columns"
+          },
+          "split": {},
+          "arguments": [
+            "row_count",
+            "input_column_count",
+            "output_column_count",
+            "transformation_coefficients",
+            "transformed_row",
+            "vector_columns"
+          ],
+          "meaning": "Replace each full-space vector row with the same row of the column transformation.",
+          "conventions": {
+            "transformation_coefficients": "Matrix whose columns combine the input vector columns.",
+            "transformed_row": "Scratch row of output coefficients copied back after reading the input row."
+          }
+        }
+      ],
+      "logical_statements_before": 23,
+      "importing_sources": [
+        "src/lib/davidson_eigensolver/davidson_iteration.f90",
+        "src/lib/davidson_eigensolver/davidson_subspace_restart.f90"
+      ]
+    },
+    "src/lib/davidson_eigensolver/davidson_convergence.f90": {
+      "before_sha256": "09bc67851e7b8ff4fb9575d415e6db79df43cff19cdfbd0aa3af16a147b534e6",
+      "after_sha256": "cd2fc24eb754492ab27974a982bd2ef54243d158a0e83cb1ef9439d2af5f62e2",
+      "scoped_declarations_before": 26,
+      "procedures": [
+        {
+          "scope": "davidson_convergence::check_davidson_convergence",
+          "retained": [
+            "subspace_size",
+            "selected_pair_count",
+            "eigenvalue_tolerance",
+            "coefficient_tolerance",
+            "selected_pair_indices",
+            "convergence_flags",
+            "unsorted_pair_indices",
+            "pending_pair_indices",
+            "ritz_coefficients",
+            "ritz_values",
+            "recent_coefficient_maxima",
+            "previous_ritz_values",
+            "unconverged_value_count",
+            "target_position",
+            "last_coefficient_index",
+            "coefficient_offset",
+            "saved_pair_index",
+            "max_recent_coefficient",
+            "saved_coefficient_maximum",
+            "coefficients_converged"
+          ],
+          "renamed": {
+            "extreme_pair_count": "spectrum_end_pair_count",
+            "targets_converged": "screening_passed",
+            "recent_or_pending_count": "recent_columns_or_pending_pairs",
+            "pair_index": "selected_ritz_index",
+            "pending_count": "pending_screen_pair_count",
+            "relative_max_index": "relative_maximum_index"
+          },
+          "split": {
+            "pending_position": "target_position"
+          },
+          "arguments": [
+            "subspace_size",
+            "spectrum_end_pair_count",
+            "selected_pair_count",
+            "selected_pair_indices",
+            "ritz_coefficients",
+            "ritz_values",
+            "convergence_flags",
+            "eigenvalue_tolerance",
+            "coefficient_tolerance",
+            "recent_coefficient_maxima",
+            "unsorted_pair_indices",
+            "previous_ritz_values",
+            "recent_columns_or_pending_pairs",
+            "pending_pair_indices"
+          ],
+          "meaning": "Screen target roots using Ritz value changes and the latest basis coefficients, then order the remaining targets.",
+          "conventions": {
+            "recent_columns_or_pending_pairs": "Input is the latest batch's basis column count. Output after coefficient screening is the number of pending target roots.",
+            "convergence_flags": "One means the coefficient screen passed. Zero means the target is pending. The residual check still visits all targets.",
+            "relative_maximum_index": "One-based index returned by IDAMAX within the unsorted suffix.",
+            "pending_position": "One-based position in the output list ordered by coefficient magnitude."
+          }
+        }
+      ],
+      "logical_statements_before": 71,
+      "importing_sources": [
+        "src/lib/davidson_eigensolver/davidson_iteration.f90"
+      ]
+    },
+    "src/lib/davidson_eigensolver/davidson_eigensolver.f90": {
+      "before_sha256": "0a04ed73966e24389e6a9820eb5ee52d119a48d83b6d7d598bab871c504262ae",
+      "after_sha256": "2864b51b747c91a80348cce9bc375d9b62e5224520e9ba20187a0741211f8b69",
+      "scoped_declarations_before": 43,
+      "procedures": [
+        {
+          "scope": "davidson_eigensolver::davidson_matrix_vector_operator",
+          "retained": [
+            "matrix_order",
+            "vector_count",
+            "input_vectors",
+            "output_vectors"
+          ],
+          "renamed": {},
+          "split": {},
+          "arguments": [
+            "matrix_order",
+            "vector_count",
+            "input_vectors",
+            "output_vectors"
+          ],
+          "meaning": "Apply the original matrix to each one of the requested full-space vector columns."
+        },
+        {
+          "scope": "davidson_eigensolver::solve_davidson_eigenpairs",
+          "retained": [
+            "matrix_vector_callback",
+            "matrix_order",
+            "subspace_limit",
+            "lowest_pair_index",
+            "highest_pair_index",
+            "initial_vector_count",
+            "expansion_block_size",
+            "iteration_limit",
+            "real_workspace_size",
+            "integer_workspace_size",
+            "iteration_count",
+            "matrix_vector_product_count",
+            "solver_status",
+            "eigenvalue_tolerance",
+            "coefficient_tolerance",
+            "residual_tolerance",
+            "solve_high_end",
+            "selected_pair_indices",
+            "integer_workspace",
+            "matrix_diagonal",
+            "real_workspace",
+            "request_slots",
+            "constraint_count",
+            "operation_code",
+            "residual_norms_start",
+            "preconditioner_shifts_start",
+            "component_index",
+            "residual_norm"
+          ],
+          "renamed": {
+            "vector_count": "requested_vector_count",
+            "input_start": "input_workspace_start",
+            "output_start": "output_workspace_start",
+            "ritz_values_start": "preconditioning_values_start",
+            "pending_indices_start": "pending_pair_indices_start",
+            "vector_offset": "batch_vector_offset",
+            "vector_index": "batch_vector_index",
+            "pair_offset": "ritz_pair_offset",
+            "preconditioning_value": "preconditioning_energy",
+            "stored_shift": "requested_preconditioner_shift",
+            "preconditioner_shift": "residual_workspace_shift"
+          },
+          "split": {},
+          "notes": {
+            "requested_preconditioner_shift": "Read from the fixed reverse-communication shift slot. Currently has no consumer.",
+            "residual_workspace_shift": "Reads the same shift entry as requested_preconditioner_shift via the residual table's base plus the subspace limit. The read currently has no consumer.",
+            "residual_norm": "Read from the residual norm slot. Currently has no consumer."
+          },
+          "arguments": [
+            "matrix_vector_callback",
+            "matrix_order",
+            "subspace_limit",
+            "matrix_diagonal",
+            "lowest_pair_index",
+            "highest_pair_index",
+            "selected_pair_indices",
+            "initial_vector_count",
+            "expansion_block_size",
+            "eigenvalue_tolerance",
+            "coefficient_tolerance",
+            "residual_tolerance",
+            "iteration_limit",
+            "real_workspace",
+            "real_workspace_size",
+            "integer_workspace",
+            "integer_workspace_size",
+            "solve_high_end",
+            "iteration_count",
+            "matrix_vector_product_count",
+            "solver_status"
+          ],
+          "meaning": "Serve callback and preconditioning requests and return packed eigenpair results.",
+          "conventions": {
+            "ritz_pair_offset": "Zero-based element offset into the per-root sections of the work array.",
+            "batch_vector_offset": "Zero-based element offset within the current batch of full-space columns.",
+            "preconditioning_energy": "Ritz value in the original matrix coordinates, as used in diag(A) minus the supplied value."
+          }
+        }
+      ],
+      "logical_statements_before": 89,
+      "importing_sources": [
+        "src/apps/ci-solver/diagonalize_hamiltonian_block.f90",
+        "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90",
+        "src/apps/mcdhf/diagonalize_hamiltonian_block.f90",
+        "src/apps/mcdhf_mpi/diagonalize_hamiltonian_block_mpi.f90",
+        "test/f2018/davidson_contracts.F90"
+      ]
+    },
+    "src/lib/davidson_eigensolver/davidson_initial_subspace.f90": {
+      "before_sha256": "5375754d34ed17b5ad121e87dd7ec7c4aaf0f70bd0bd381243b4799e35ff4ad1",
+      "after_sha256": "fb369652294261f31400b5fac743944418d3cabab83dde6a2945594407b50f7d",
+      "scoped_declarations_before": 18,
+      "procedures": [
+        {
+          "scope": "davidson_initial_subspace::initialize_davidson_subspace",
+          "retained": [
+            "operation_code",
+            "matrix_order",
+            "constraint_count",
+            "initial_vector_count",
+            "minimum_initial_basis_size",
+            "subspace_limit",
+            "solve_high_end",
+            "request_slots",
+            "orthogonalization_work",
+            "basis_with_constraints",
+            "basis_vectors",
+            "operator_basis",
+            "projected_matrix",
+            "batch_vector_count",
+            "target_basis_size"
+          ],
+          "renamed": {
+            "first_batch_vector": "first_batch_basis_column",
+            "last_basis_vector": "last_basis_column",
+            "subspace_size": "projected_basis_size"
+          },
+          "split": {},
+          "arguments": [
+            "operation_code",
+            "request_slots",
+            "matrix_order",
+            "constraint_count",
+            "initial_vector_count",
+            "minimum_initial_basis_size",
+            "subspace_limit",
+            "solve_high_end",
+            "orthogonalization_work",
+            "basis_with_constraints",
+            "basis_vectors",
+            "operator_basis",
+            "projected_matrix"
+          ],
+          "meaning": "Orthonormalize initial vectors, generate additional columns if needed, and form the initial projection.",
+          "conventions": {
+            "first_batch_basis_column": "One-based column index at which the current callback batch starts.",
+            "last_basis_column": "Last requested basis column for the current batch, expressed as a one-based index.",
+            "projected_basis_size": "Number of columns in the projection before it is first populated."
+          }
+        }
+      ],
+      "logical_statements_before": 57,
+      "importing_sources": [
+        "src/lib/davidson_eigensolver/davidson_solver_control.f90"
+      ]
+    },
+    "src/lib/davidson_eigensolver/davidson_iteration.f90": {
+      "before_sha256": "151733b8287d1879bd024902020b1e45579be54d5820adb11343a544b373f26a",
+      "after_sha256": "51dd2e004d9490f860a5f03c0537c75f732a832d9b0c7b99c113bd0da435c897",
+      "scoped_declarations_before": 41,
+      "procedures": [
+        {
+          "scope": "davidson_iteration::iterate_davidson_solver",
+          "retained": [
+            "operation_code",
+            "matrix_order",
+            "subspace_limit",
+            "expansion_block_size",
+            "constraint_count",
+            "initial_vector_count",
+            "selected_pair_count",
+            "iteration_limit",
+            "iteration_count",
+            "solver_status",
+            "eigenvalue_tolerance",
+            "coefficient_tolerance",
+            "residual_tolerance",
+            "solve_high_end",
+            "request_slots",
+            "selected_pair_indices",
+            "integer_scratch",
+            "pending_pair_indices",
+            "convergence_flags",
+            "ritz_values",
+            "basis_vectors",
+            "basis_with_constraints",
+            "operator_basis",
+            "projected_matrix",
+            "lapack_packed_copy",
+            "ritz_coefficients",
+            "real_scratch",
+            "previous_ritz_values",
+            "pair_position",
+            "subspace_size",
+            "requested_ritz_count",
+            "computed_ritz_count",
+            "lapack_status",
+            "lapack_abs_tolerance",
+            "first_iteration",
+            "iteration_limit_reached"
+          ],
+          "renamed": {
+            "extreme_pair_count": "spectrum_end_pair_count",
+            "restart_size": "retained_ritz_count",
+            "expansion_count": "added_basis_column_count",
+            "expansion_start": "expansion_workspace_start",
+            "targets_converged": "screening_passed"
+          },
+          "split": {
+            "convergence_screen_count": "expansion_count",
+            "residual_candidate_count": "expansion_count",
+            "residuals_converged": "targets_converged"
+          },
+          "notes": {
+            "first_iteration": "Assigned and saved by the existing implementation. Currently has no consumer."
+          },
+          "arguments": [
+            "operation_code",
+            "request_slots",
+            "matrix_order",
+            "solve_high_end",
+            "subspace_limit",
+            "expansion_block_size",
+            "constraint_count",
+            "spectrum_end_pair_count",
+            "initial_vector_count",
+            "selected_pair_count",
+            "selected_pair_indices",
+            "eigenvalue_tolerance",
+            "coefficient_tolerance",
+            "residual_tolerance",
+            "iteration_limit",
+            "ritz_values",
+            "basis_vectors",
+            "basis_with_constraints",
+            "operator_basis",
+            "projected_matrix",
+            "lapack_packed_copy",
+            "ritz_coefficients",
+            "real_scratch",
+            "integer_scratch",
+            "pending_pair_indices",
+            "convergence_flags",
+            "previous_ritz_values",
+            "iteration_count",
+            "solver_status"
+          ],
+          "meaning": "Solve the packed projected problem, check full-space residuals, expand or restart the basis, and return Ritz results.",
+          "conventions": {
+            "spectrum_end_pair_count": "Number of consecutive roots from the chosen spectrum end through the farthest requested root.",
+            "retained_ritz_count": "Number of Ritz columns retained during restart.",
+            "screening_passed": "True when the Ritz value or coefficient screen passes.",
+            "residuals_converged": "True when residual expansion accepts all target residuals.",
+            "convergence_screen_count": "Input basis columns from the most recent expansion. The screen may replace the count with pending roots.",
+            "residual_candidate_count": "Input count of roots to check. Residual expansion returns the number of added columns when expansion is required.",
+            "added_basis_column_count": "Count of most recently added basis columns. Saved across reverse-communication re-entry."
+          }
+        }
+      ],
+      "logical_statements_before": 142,
+      "importing_sources": [
+        "src/lib/davidson_eigensolver/davidson_solver_control.f90"
+      ]
+    },
+    "src/lib/davidson_eigensolver/davidson_orthonormalization.f90": {
+      "before_sha256": "e846526b65fc4afcbcb6f904948fbf7a5384ae967e7944eb057601b8af70d986",
+      "after_sha256": "ebee5960cc83c7d56f063199ca6b307b927d1192507061cd9ee4c81051340676",
+      "scoped_declarations_before": 21,
+      "procedures": [
+        {
+          "scope": "davidson_orthonormalization::orthonormalize_davidson_vectors",
+          "retained": [
+            "vector_length",
+            "existing_vector_count",
+            "new_vector_count",
+            "projection_coefficients",
+            "vectors",
+            "pass_index",
+            "new_vectors_start",
+            "reference_vector_start",
+            "reference_vector_index",
+            "target_vector_start",
+            "target_vector_index",
+            "component_offset",
+            "vector_norm"
+          ],
+          "renamed": {},
+          "split": {},
+          "arguments": [
+            "vector_length",
+            "existing_vector_count",
+            "new_vector_count",
+            "projection_coefficients",
+            "vectors"
+          ],
+          "meaning": "Run two passes of modified Gram–Schmidt and normalize the newly added vectors.",
+          "conventions": {
+            "vector_norm": "Euclidean norm used to detect a dependent vector and normalize its replacement."
+          }
+        },
+        {
+          "scope": "davidson_orthonormalization::complete_orthogonal_basis",
+          "retained": [
+            "vector_length",
+            "pass_index"
+          ],
+          "renamed": {
+            "basis_count": "basis_vector_count",
+            "basis": "orthonormal_basis",
+            "vector": "replacement_vector",
+            "column": "basis_column_index",
+            "coordinate": "selected_coordinate_index",
+            "projection": "projection_coefficient"
+          },
+          "split": {},
+          "arguments": [
+            "vector_length",
+            "basis_vector_count",
+            "orthonormal_basis",
+            "replacement_vector"
+          ],
+          "meaning": "Construct a replacement direction from a coordinate vector and the already accepted orthonormal columns.",
+          "conventions": {
+            "selected_coordinate_index": "One-based coordinate of the unit vector with the smallest projection onto the existing columns.",
+            "projection_coefficient": "Inner product of an existing basis column and the current replacement direction."
+          }
+        }
+      ],
+      "logical_statements_before": 77,
+      "importing_sources": [
+        "src/lib/davidson_eigensolver/davidson_initial_subspace.f90",
+        "src/lib/davidson_eigensolver/davidson_iteration.f90",
+        "test/f2018/davidson_contracts.F90"
+      ]
+    },
+    "src/lib/davidson_eigensolver/davidson_projected_matrix.f90": {
+      "before_sha256": "e6c0b87cfe0b355e69d33a868fce2a875c3fd8ac962abedf656724fb575dcb87",
+      "after_sha256": "73e6c0d2e2bb62b1ee12ae1b8257e206623d94dea21c746353aafa3610230655",
+      "scoped_declarations_before": 13,
+      "procedures": [
+        {
+          "scope": "davidson_projected_matrix::update_davidson_projected_matrix",
+          "retained": [
+            "matrix_order",
+            "subspace_limit",
+            "subspace_size",
+            "new_vector_count",
+            "basis_vectors",
+            "operator_basis",
+            "projected_matrix",
+            "operator_column_start",
+            "packed_column_offset",
+            "new_vector_index",
+            "basis_column_start",
+            "projected_element"
+          ],
+          "renamed": {
+            "basis_vector_index": "projection_row_index"
+          },
+          "split": {},
+          "arguments": [
+            "matrix_order",
+            "subspace_limit",
+            "subspace_size",
+            "new_vector_count",
+            "basis_vectors",
+            "operator_basis",
+            "projected_matrix"
+          ],
+          "meaning": "Append columns of the upper-packed projection of the signed operator.",
+          "conventions": {
+            "projection_row_index": "One-based row of the current projection column, also selecting the left basis column.",
+            "packed_column_offset": "Number of packed entries preceding the current column."
+          }
+        }
+      ],
+      "logical_statements_before": 33,
+      "importing_sources": [
+        "src/lib/davidson_eigensolver/davidson_initial_subspace.f90",
+        "src/lib/davidson_eigensolver/davidson_iteration.f90",
+        "test/f2018/davidson_contracts.F90"
+      ]
+    },
+    "src/lib/davidson_eigensolver/davidson_residual_expansion.f90": {
+      "before_sha256": "6391dfd1cf26c81354674c455e55b8787c433fe47bf7eb036403eed308c10f37",
+      "after_sha256": "9681580c95806b2455743733ad1b64526b8b93b43de42cddcdce7106e9945372",
+      "scoped_declarations_before": 31,
+      "procedures": [
+        {
+          "scope": "davidson_residual_expansion::expand_davidson_residuals",
+          "retained": [
+            "matrix_order",
+            "subspace_limit",
+            "expansion_block_size",
+            "subspace_size",
+            "residual_tolerance",
+            "targets_converged",
+            "pending_pair_indices",
+            "convergence_flags",
+            "ritz_coefficients",
+            "ritz_values",
+            "previous_ritz_values",
+            "operator_basis",
+            "basis_vectors",
+            "residual_norms",
+            "preconditioner_shifts",
+            "expansion_start",
+            "added_vector_count",
+            "converged_candidate_count",
+            "expanded_size_limit",
+            "expansion_vector_start",
+            "candidate_position",
+            "squared_residual_norm",
+            "lower_ritz_gap",
+            "nearest_ritz_gap",
+            "upper_ritz_gap",
+            "ritz_value_change",
+            "residual_norm"
+          ],
+          "renamed": {
+            "extreme_pair_count": "spectrum_end_pair_count",
+            "candidate_count": "candidate_or_added_count",
+            "pair_index": "ritz_pair_index",
+            "residual_shift": "ritz_vector_correction_scale"
+          },
+          "split": {},
+          "arguments": [
+            "matrix_order",
+            "spectrum_end_pair_count",
+            "subspace_limit",
+            "expansion_block_size",
+            "subspace_size",
+            "residual_tolerance",
+            "candidate_or_added_count",
+            "pending_pair_indices",
+            "ritz_coefficients",
+            "ritz_values",
+            "previous_ritz_values",
+            "operator_basis",
+            "basis_vectors",
+            "convergence_flags",
+            "residual_norms",
+            "preconditioner_shifts",
+            "targets_converged"
+          ],
+          "meaning": "Check target Ritz residuals in priority order and build a bounded batch of unconverged correction directions.",
+          "conventions": {
+            "candidate_or_added_count": "Input number of roots to check. Output number of added correction columns if the residual test needs expansion.",
+            "ritz_pair_index": "One-based position of a candidate in the working Ritz ordering.",
+            "ritz_vector_correction_scale": "Scalar multiplying the full-space Ritz vector subtracted from its residual. Distinct from the separate diagonal-preconditioner shift slot."
+          }
+        }
+      ],
+      "logical_statements_before": 75,
+      "importing_sources": [
+        "src/lib/davidson_eigensolver/davidson_iteration.f90",
+        "test/f2018/davidson_contracts.F90"
+      ]
+    },
+    "src/lib/davidson_eigensolver/davidson_solver_control.f90": {
+      "before_sha256": "0fbea10b5900fdcfc2f3112db4bffdc71cc9ef710a185312f0779a316af50e8d",
+      "after_sha256": "ec90cc561d814bcd2184f934ea57c53f7dbaa49d00626a96a6496017751b40dd",
+      "scoped_declarations_before": 37,
+      "procedures": [
+        {
+          "scope": "davidson_solver_control::control_davidson_solver",
+          "retained": [
+            "operation_code",
+            "matrix_order",
+            "subspace_limit",
+            "constraint_count",
+            "lowest_pair_index",
+            "highest_pair_index",
+            "initial_vector_count",
+            "expansion_block_size",
+            "iteration_limit",
+            "real_workspace_size",
+            "integer_workspace_size",
+            "iteration_count",
+            "solver_status",
+            "eigenvalue_tolerance",
+            "coefficient_tolerance",
+            "residual_tolerance",
+            "solve_high_end",
+            "request_slots",
+            "selected_pair_indices",
+            "integer_workspace",
+            "real_workspace",
+            "unused_dot_product",
+            "selected_pair_count",
+            "selection_position",
+            "constrained_basis_start",
+            "ritz_values_start",
+            "projected_matrix_start",
+            "lapack_packed_copy_start",
+            "ritz_coefficients_start",
+            "real_scratch_start",
+            "previous_ritz_values_start",
+            "integer_scratch_start",
+            "pending_indices_start",
+            "convergence_flags_start"
+          ],
+          "renamed": {
+            "extreme_pair_count": "spectrum_end_pair_count",
+            "basis_start": "trial_basis_start",
+            "operator_basis_start": "operator_product_start"
+          },
+          "split": {},
+          "notes": {
+            "unused_dot_product": "Existing unused declaration kept in this naming batch."
+          },
+          "arguments": [
+            "operation_code",
+            "request_slots",
+            "matrix_order",
+            "subspace_limit",
+            "constraint_count",
+            "lowest_pair_index",
+            "highest_pair_index",
+            "selected_pair_indices",
+            "initial_vector_count",
+            "expansion_block_size",
+            "eigenvalue_tolerance",
+            "coefficient_tolerance",
+            "residual_tolerance",
+            "iteration_limit",
+            "real_workspace",
+            "real_workspace_size",
+            "integer_workspace",
+            "integer_workspace_size",
+            "solve_high_end",
+            "iteration_count",
+            "solver_status"
+          ],
+          "meaning": "Select the spectrum end, partition the two work arrays, dispatch reverse communication, and pack the results.",
+          "conventions": {
+            "spectrum_end_pair_count": "Span through the farthest desired root from the chosen spectrum end. Unselected roots inside the span still occupy output slots.",
+            "request_slots": "Integer slots for batch size, input and output locations, then preconditioning energies, pending indices, residual norms and shifts.",
+            "operation_code": "0 for entry or return, 1 for preconditioning, 2 for initial matrix-vector products, and 3 for expansion products.",
+            "trial_basis_start": "One-based real-workspace location of the first unconstrained trial basis column.",
+            "operator_product_start": "One-based real-workspace location of the first operator-times-basis column."
+          }
+        }
+      ],
+      "logical_statements_before": 136,
+      "importing_sources": [
+        "src/lib/davidson_eigensolver/davidson_eigensolver.f90"
+      ]
+    },
+    "src/lib/davidson_eigensolver/davidson_sparse_initial_estimates.f90": {
+      "before_sha256": "0063edbcd33ae489282afd2760edded26ffa7d6a6cf3dbda1281c732c0f9daa0",
+      "after_sha256": "ca7ec55831c92dd18c1aeb612d5c7e26d3e05364de2485eb7cf3dfebd48611b4",
+      "scoped_declarations_before": 29,
+      "procedures": [
+        {
+          "scope": "davidson_sparse_initial_estimates::estimate_davidson_sparse_eigenpairs",
+          "retained": [
+            "full_matrix_order",
+            "block_order",
+            "initial_vector_count",
+            "target_block",
+            "column_end_offsets",
+            "stored_row_indices",
+            "csf_block_indices",
+            "stored_matrix_values",
+            "initial_estimates",
+            "estimate_matrix_order",
+            "row_index_shift",
+            "computed_pair_count",
+            "lapack_status",
+            "lapack_integer_work",
+            "failed_vector_indices",
+            "block_to_full_index",
+            "packed_estimate_matrix",
+            "initial_eigenvalues",
+            "initial_block_vectors",
+            "lapack_real_work"
+          ],
+          "renamed": {
+            "block_column": "estimate_column_index",
+            "column_index": "full_column_index",
+            "storage_index": "sparse_entry_index",
+            "status_code": "allocation_status",
+            "block_row": "estimate_row_index"
+          },
+          "split": {
+            "eigensolver_status": "status_code",
+            "estimate_vector_offset": "storage_index",
+            "estimate_pair_index": "column_index"
+          },
+          "arguments": [
+            "full_matrix_order",
+            "block_order",
+            "initial_vector_count",
+            "stored_matrix_values",
+            "column_end_offsets",
+            "stored_row_indices",
+            "initial_estimates",
+            "csf_block_indices",
+            "target_block"
+          ],
+          "meaning": "Build a lower-packed sparse symmetry subblock, solve it, and scatter the low Ritz estimates into full-space columns.",
+          "conventions": {
+            "sparse_entry_index": "One-based cursor into the input sparse row-index and matrix-value arrays.",
+            "estimate_vector_offset": "Zero-based offset of the current destination full-space vector column.",
+            "estimate_pair_index": "One-based column of the eigenvectors returned by DSPEVX.",
+            "allocation_status": "Fortran ALLOCATE STAT value.",
+            "eigensolver_status": "LAPACK INFO mapped to minus its absolute value for the existing error message."
+          }
+        },
+        {
+          "scope": "davidson_sparse_initial_estimates::estimate_davidson_sparse_eigenpairs::mem_fail",
+          "retained": [
+            "output_unit",
+            "element_count",
+            "allocation_status",
+            "variable_name"
+          ],
+          "renamed": {},
+          "split": {},
+          "arguments": [
+            "output_unit",
+            "element_count",
+            "variable_name",
+            "allocation_status"
+          ],
+          "meaning": "Report an allocation failure using its Fortran runtime status and the existing diagnostic label."
+        }
+      ],
+      "logical_statements_before": 84,
+      "importing_sources": [
+        "test/f2018/davidson_contracts.F90"
+      ]
+    },
+    "src/lib/davidson_eigensolver/davidson_subspace_restart.f90": {
+      "before_sha256": "1d805ca06d02e873c389bb2e8f1b84f4c4793c9967807d56a9fd24c970600423",
+      "after_sha256": "e5fccab911c4d7fa6070280ea33b868bba26aa1f5238aaf95d1179f60bc297e8",
+      "scoped_declarations_before": 12,
+      "procedures": [
+        {
+          "scope": "davidson_subspace_restart::restart_davidson_subspace",
+          "retained": [
+            "matrix_order",
+            "retained_vector_count",
+            "subspace_size",
+            "row_workspace",
+            "basis_vectors",
+            "operator_basis",
+            "projected_matrix",
+            "ritz_coefficients",
+            "ritz_values",
+            "coefficient_column_offset"
+          ],
+          "renamed": {
+            "pair_index": "retained_pair_index",
+            "packed_column_offset": "packed_projection_offset"
+          },
+          "split": {},
+          "arguments": [
+            "matrix_order",
+            "retained_vector_count",
+            "subspace_size",
+            "row_workspace",
+            "basis_vectors",
+            "operator_basis",
+            "projected_matrix",
+            "ritz_coefficients",
+            "ritz_values"
+          ],
+          "meaning": "Replace the basis and its signed products by the retained Ritz columns and reset the packed projection.",
+          "conventions": {
+            "retained_pair_index": "One-based root retained in the truncated subspace.",
+            "packed_projection_offset": "Running offset for placing retained Ritz values at packed diagonal positions."
+          }
+        }
+      ],
+      "logical_statements_before": 36,
+      "importing_sources": [
+        "src/lib/davidson_eigensolver/davidson_iteration.f90"
+      ]
+    }
+  }
+}

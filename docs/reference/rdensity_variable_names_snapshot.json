@@ -1,0 +1,764 @@
+{
+  "schema_version": 1,
+  "source_revision": "c147c19437a2cb70b618da2d490ddc4d47c73387",
+  "purpose": "Record naming decisions for the RDENSITY serial and MPI sources. Shared files are audited once, including the natural-orbital fixture's production source.",
+  "out_of_build": [],
+  "counts": {
+    "files": 8,
+    "changed_files": 7,
+    "original_entities": 140,
+    "scopes": 20,
+    "scopes_without_declarations": 6,
+    "renamed": 81,
+    "retained": 59,
+    "introduced_variables": 2
+  },
+  "files": {
+    "src/apps/rdensity/configure_debug_output.f90": {
+      "targets": [
+        "rdensity",
+        "rdensity_mpi"
+      ],
+      "before_sha256": "a6110f731cc8c8e1bb320005a63f2dd09086cc948fef62e4e1b988a80e1912c5",
+      "after_sha256": "a6110f731cc8c8e1bb320005a63f2dd09086cc948fef62e4e1b988a80e1912c5",
+      "scopes": {
+        "configure_debug_output": {
+          "meaning": "Delegate debug configuration to the shared property-program helper. No local declarations.",
+          "arguments": [],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {},
+          "retained": [],
+          "entity_meanings": {}
+        }
+      }
+    },
+    "src/apps/rdensity/density_calculation.f90": {
+      "targets": [
+        "rdensity",
+        "rdensity_mpi"
+      ],
+      "before_sha256": "65783e9c1667672499dd171f6fc922eeba8c32d8c16c3d645ba2c0c44ac3b9d1",
+      "after_sha256": "c49ebbe33d53f6f057009bf78140bbeb430d0cd1770453792650a7232203e0bf",
+      "scopes": {
+        "calculate_density": {
+          "meaning": "Accumulate and reduce the one-body orbital density by selected level.",
+          "arguments": [
+            "state_name",
+            "mixing_file_kind",
+            "orbital_ordering"
+          ],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "ordering": "orbital_ordering",
+            "rho": "density_by_level",
+            "shell_coefficients": "angular_coefficients",
+            "coefficient": "density_contribution",
+            "parity": "csf_parity_signs",
+            "csf_index": "column_csf_index",
+            "state": "level_index",
+            "offset": "level_mixing_offset"
+          },
+          "retained": [
+            "mixing_file_kind",
+            "csf_two_j_plus_one",
+            "row_csf_index",
+            "bra_orbital_index",
+            "ket_orbital_index",
+            "orbital_index",
+            "differing_subshell_count",
+            "occupation_difference"
+          ],
+          "entity_meanings": {
+            "state_name": "Calculation state used to locate density and natural-orbital outputs.",
+            "mixing_file_kind": "Source selector, 0 for CI or 1 for MCDHF.",
+            "orbital_ordering": "Natural-orbital output order, 1 for dominant component or 2 for occupation order with pure slots preserved.",
+            "density_by_level": "Dimensionless one-body density matrix by bra orbital, ket orbital and level. Rank-local until reduction.",
+            "angular_coefficients": "One-electron scalar angular factors, one per orbital on the diagonal or the first entry for a transfer.",
+            "density_contribution": "Product of the two mixing amplitudes and one angular factor for the current matrix entry.",
+            "csf_two_j_plus_one": "Positive total 2J+1 for each CSF.",
+            "csf_parity_signs": "Parity signs read from the angular codes for each CSF.",
+            "column_csf_index": "Rank-owned column of the triangular CSF-pair traversal. The initial symmetry lookup uses its own index.",
+            "row_csf_index": "Row of the current CSF pair.",
+            "bra_orbital_index": "Bra orbital returned by the angular routine, or zero when the pair does not contribute.",
+            "ket_orbital_index": "Ket orbital returned by the angular routine.",
+            "orbital_index": "Relativistic orbital slot under inspection in the occupation or diagonal-factor tables.",
+            "level_index": "Level whose mixing vector contributes to the density.",
+            "level_mixing_offset": "Number of CSF mixing coefficients before the current level's full-basis vector.",
+            "differing_subshell_count": "Number of different subshell occupations, with 3 marking an excluded pair.",
+            "occupation_difference": "Signed difference in orbital occupation between the column and row CSFs.",
+            "symmetry_csf_index": "Global CSF index in the initial lookup of symmetry codes."
+          },
+          "introduced_variables": [
+            "symmetry_csf_index"
+          ]
+        },
+        "write_density": {
+          "meaning": "Contract each level's matrix with the original radial orbitals and write D(r) and rho(r).",
+          "arguments": [
+            "state_name",
+            "mixing_file_kind",
+            "density_by_level"
+          ],
+          "callers": [
+            "calculate_density"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "rho": "density_by_level",
+            "radial": "radius_squared_density",
+            "unit": "density_output_unit",
+            "state": "level_index",
+            "orbital_index": "first_orbital_index",
+            "b": "second_orbital_index",
+            "filename": "density_report_path"
+          },
+          "retained": [
+            "mixing_file_kind",
+            "io_status",
+            "radial_index"
+          ],
+          "entity_meanings": {
+            "state_name": "Calculation state used to form the .density or .cidensity report path.",
+            "mixing_file_kind": "Source selector, 0 for CI or 1 for MCDHF.",
+            "density_by_level": "Reduced one-body density matrices indexed by orbital pair and level.",
+            "radius_squared_density": "D(r)=r^2 rho(r), contracted in the original orbital basis and stored by radial point.",
+            "density_output_unit": "Logical unit of the formatted level density report.",
+            "io_status": "Fortran IOSTAT for opening or closing the report.",
+            "level_index": "Reported level and density-matrix slice.",
+            "first_orbital_index": "First orbital of the diagonal or unordered off-diagonal contraction pair.",
+            "second_orbital_index": "Second orbital of the off-diagonal contraction pair.",
+            "radial_index": "Radial mesh index, starting after the origin when reporting rho(r).",
+            "density_report_path": "Formatted density report path in the calculation directory."
+          }
+        },
+        "make_natural_orbitals": {
+          "meaning": "Form the weighted kappa blocks, diagonalize them, rotate radial functions and write the natural orbitals.",
+          "arguments": [
+            "natural_orbital_output_path",
+            "orbital_ordering",
+            "density_by_level"
+          ],
+          "callers": [
+            "calculate_density"
+          ],
+          "renamed": {
+            "path": "natural_orbital_output_path",
+            "ordering": "orbital_ordering",
+            "rho": "density_by_level",
+            "matrix": "averaged_density_block",
+            "rotation": "natural_orbital_rotation",
+            "occupation": "natural_occupations",
+            "p": "large_components",
+            "q": "small_components",
+            "origin": "origin_coefficients",
+            "orbits": "block_orbital_indices",
+            "ndim": "block_orbital_count",
+            "a": "block_orbital_index",
+            "b": "insertion_index",
+            "state": "level_index",
+            "points": "block_radial_point_count",
+            "unit": "natural_orbital_unit",
+            "temp": "previous_orbital_index",
+            "weight": "total_statistical_weight",
+            "error": "diagonalization_error"
+          },
+          "retained": [
+            "kappa",
+            "orbital_index",
+            "io_status"
+          ],
+          "entity_meanings": {
+            "natural_orbital_output_path": "Path of the output RAD--WFN stream.",
+            "orbital_ordering": "Natural-orbital ordering selected by the user.",
+            "density_by_level": "Reduced dimensionless one-body matrices used for the statistical average.",
+            "averaged_density_block": "Current kappa block of the normalized 2J+1-weighted density matrix.",
+            "natural_orbital_rotation": "Eigenvector columns in output order with the final radial phases.",
+            "natural_occupations": "Dimensionless natural occupations in output orbital order.",
+            "large_components": "Working radial P for block orbitals, then their rotated large components.",
+            "small_components": "Working radial Q for block orbitals, then their rotated small components.",
+            "origin_coefficients": "Large-component origin coefficients before and after the same rotation.",
+            "block_orbital_indices": "Global orbital indices in the kappa block, ordered by principal quantum number.",
+            "kappa": "Relativistic angular quantum number identifying the orbital block.",
+            "block_orbital_count": "Number of orbitals with the current kappa.",
+            "block_orbital_index": "Position in the current kappa block for sorting and writing results.",
+            "insertion_index": "Moving position in the insertion sort within the kappa block.",
+            "orbital_index": "Global orbital slot enumerated by the implied-DO used to pack the block.",
+            "level_index": "Selected level participating in the statistical average.",
+            "block_radial_point_count": "Largest last-grid-point index among the orbitals of the current block.",
+            "natural_orbital_unit": "Output logical unit of the binary natural-orbital stream.",
+            "io_status": "Fortran IOSTAT for opening or closing the natural-orbital stream.",
+            "previous_orbital_index": "Global orbital index temporarily saved while swapping adjacent block slots.",
+            "total_statistical_weight": "Sum of 2J+1 across all selected levels used to normalize the average.",
+            "diagonalization_error": "Error text from the natural-orbital eigensolver, empty on success."
+          }
+        }
+      }
+    },
+    "src/apps/rdensity/density_parallel_serial.f90": {
+      "targets": [
+        "rdensity"
+      ],
+      "before_sha256": "30ea0a5b107160f99bb3c15ee93a5fd16167c0e20c6508db94a59c0839ad182f",
+      "after_sha256": "78c94386f14c0bb91ff8db154b114be908a902ba2db373852dd896300290a385",
+      "scopes": {
+        "density_parallel": {
+          "meaning": "Supply process context and timing state to the selected serial or MPI implementation.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "mpi_rank",
+            "mpi_process_count",
+            "start_clock_count"
+          ],
+          "entity_meanings": {
+            "mpi_rank": "The single process has rank 0, matching the MPI root path.",
+            "mpi_process_count": "Fixed process count of 1 for the serial implementation.",
+            "start_clock_count": "Initial system-clock tick for the run timer."
+          }
+        },
+        "load_density_basis": {
+          "meaning": "Load the descriptor basis for the chosen calculation state.",
+          "arguments": [
+            "state_name",
+            "core_subshell_count"
+          ],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {},
+          "retained": [
+            "state_name",
+            "core_subshell_count"
+          ],
+          "entity_meanings": {
+            "state_name": "Calculation state passed to the serial descriptor resolver.",
+            "core_subshell_count": "Number of closed-core subshells returned by the loader."
+          }
+        },
+        "parallel_start": {
+          "meaning": "Initialize process context and start the timer. No local declarations.",
+          "arguments": [],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {},
+          "retained": [],
+          "entity_meanings": {}
+        },
+        "parallel_finish": {
+          "meaning": "Finish the application and report elapsed time. No local declarations.",
+          "arguments": [],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {},
+          "retained": [],
+          "entity_meanings": {}
+        },
+        "broadcast_options": {
+          "meaning": "Provide the matching broadcast interface for calculation options and input status.",
+          "arguments": [
+            "state_name",
+            "mixing_file_kind",
+            "nondefault_options_flag",
+            "orbital_ordering",
+            "input_status"
+          ],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "ordering": "orbital_ordering",
+            "status": "input_status"
+          },
+          "retained": [
+            "mixing_file_kind",
+            "nondefault_options_flag"
+          ],
+          "entity_meanings": {
+            "state_name": "State selected on the root in MPI. The serial variant already owns the value.",
+            "mixing_file_kind": "Mixing-source selector, 0 for CI or 1 for MCDHF.",
+            "nondefault_options_flag": "Integer flag enabling non-default options.",
+            "orbital_ordering": "Selected natural-orbital order.",
+            "input_status": "Shared input outcome, 0 to proceed, 1 for help, or 2 on invalid input."
+          }
+        },
+        "sum_density": {
+          "meaning": "Complete the per-level density matrix on the root. In serial it is already complete.",
+          "arguments": [
+            "level_density_matrix"
+          ],
+          "callers": [
+            "calculate_density"
+          ],
+          "renamed": {
+            "matrix": "level_density_matrix"
+          },
+          "retained": [],
+          "entity_meanings": {
+            "level_density_matrix": "One level's one-body matrix, already complete in the serial case."
+          }
+        },
+        "density_abort": {
+          "meaning": "Terminate the serial executable after a fatal input error. No local declarations.",
+          "arguments": [],
+          "callers": [
+            "read_mixing_blocks"
+          ],
+          "renamed": {},
+          "retained": [],
+          "entity_meanings": {}
+        },
+        "density_fail": {
+          "meaning": "Report a diagnostic and terminate the calculation.",
+          "arguments": [
+            "message"
+          ],
+          "callers": [
+            "rdensity",
+            "read_mixing_blocks",
+            "write_density",
+            "make_natural_orbitals"
+          ],
+          "renamed": {},
+          "retained": [
+            "message"
+          ],
+          "entity_meanings": {
+            "message": "RDENSITY error text printed before termination."
+          }
+        }
+      }
+    },
+    "src/apps/rdensity/density_parallel_mpi.f90": {
+      "targets": [
+        "rdensity_mpi"
+      ],
+      "before_sha256": "6298ae799774cf7dff36a06eba2a2b5c7674916484ebb3838368b11305253c07",
+      "after_sha256": "1c26df1b8979c2d9f5fa92e20e27edf8753a06a36f7aa2d8e1cc6574951eb2d6",
+      "scopes": {
+        "density_parallel": {
+          "meaning": "Supply process context and timing state to the selected serial or MPI implementation.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "start_count": "start_clock_count"
+          },
+          "retained": [],
+          "entity_meanings": {
+            "start_clock_count": "Initial system-clock tick for the MPI run timer."
+          }
+        },
+        "load_density_basis": {
+          "meaning": "Load the descriptor basis for the chosen calculation state.",
+          "arguments": [
+            "state_name",
+            "core_subshell_count"
+          ],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {
+            "descriptor_path": "state_name"
+          },
+          "retained": [
+            "core_subshell_count"
+          ],
+          "entity_meanings": {
+            "state_name": "Calculation state passed to the collective descriptor resolver by rdensity.",
+            "core_subshell_count": "Number of closed-core subshells returned to all ranks."
+          }
+        },
+        "parallel_start": {
+          "meaning": "Initialize process context and start the timer. No local declarations.",
+          "arguments": [],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {},
+          "retained": [],
+          "entity_meanings": {}
+        },
+        "parallel_finish": {
+          "meaning": "Finish the application and report elapsed time. No local declarations.",
+          "arguments": [],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {},
+          "retained": [],
+          "entity_meanings": {}
+        },
+        "broadcast_options": {
+          "meaning": "Provide the matching broadcast interface for calculation options and input status.",
+          "arguments": [
+            "state_name",
+            "mixing_file_kind",
+            "nondefault_options_flag",
+            "orbital_ordering",
+            "input_status"
+          ],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "ordering": "orbital_ordering",
+            "status": "input_status",
+            "mpi_status": "mpi_return_code"
+          },
+          "retained": [
+            "mixing_file_kind",
+            "nondefault_options_flag"
+          ],
+          "entity_meanings": {
+            "state_name": "Calculation state broadcast from rank 0.",
+            "mixing_file_kind": "Mixing-source selector, 0 for CI or 1 for MCDHF.",
+            "nondefault_options_flag": "Integer flag enabling non-default options.",
+            "orbital_ordering": "Selected natural-orbital order.",
+            "input_status": "Shared input outcome, 0 to proceed, 1 for help, or 2 on invalid input.",
+            "mpi_return_code": "Scalar MPI error code returned by each successive broadcast."
+          }
+        },
+        "sum_density": {
+          "meaning": "Complete the per-level density matrix on the root. In serial it is already complete.",
+          "arguments": [
+            "level_density_matrix"
+          ],
+          "callers": [
+            "calculate_density"
+          ],
+          "renamed": {
+            "matrix": "level_density_matrix",
+            "element_count": "matrix_element_count",
+            "mpi_status": "mpi_return_code"
+          },
+          "retained": [
+            "unused_receive_buffer"
+          ],
+          "entity_meanings": {
+            "level_density_matrix": "Rank-local one-body matrix for a single level, reduced in place on rank 0.",
+            "matrix_element_count": "Checked number of entries of the level matrix for MPI_Reduce.",
+            "mpi_return_code": "Scalar MPI error code returned by the reduction.",
+            "unused_receive_buffer": "One-element placeholder for the ignored receive buffer on workers."
+          }
+        },
+        "density_fail": {
+          "meaning": "Report a diagnostic and terminate the calculation.",
+          "arguments": [
+            "message"
+          ],
+          "callers": [
+            "rdensity",
+            "read_mixing_blocks",
+            "write_density",
+            "make_natural_orbitals",
+            "sum_density"
+          ],
+          "renamed": {},
+          "retained": [
+            "message"
+          ],
+          "entity_meanings": {
+            "message": "Error text printed with the emitting rank before MPI abort."
+          }
+        }
+      }
+    },
+    "src/apps/rdensity/natural_orbitals.f90": {
+      "targets": [
+        "rdensity",
+        "rdensity_mpi",
+        "test.rdensity_natural_orbitals"
+      ],
+      "before_sha256": "272291888577590a48709b8ec4df3ddb6b588f57cf3e335a79abbad695c68938",
+      "after_sha256": "efac073889e28a3ed16aaf9df54285eb164e256382261d65a224edf67d696299",
+      "scopes": {
+        "dsyev": {
+          "meaning": "Standard LAPACK interface using the corresponding argument names from DSYEV.",
+          "arguments": [
+            "jobz",
+            "uplo",
+            "n",
+            "a",
+            "lda",
+            "w",
+            "work",
+            "lwork",
+            "info"
+          ],
+          "callers": [
+            "diagonalize_density"
+          ],
+          "renamed": {},
+          "retained": [
+            "jobz",
+            "uplo",
+            "n",
+            "a",
+            "lda",
+            "w",
+            "work",
+            "lwork",
+            "info"
+          ],
+          "entity_meanings": {
+            "jobz": "Standard LAPACK JOBZ argument selecting eigenvalues alone or eigenvalues plus eigenvectors.",
+            "uplo": "Standard LAPACK UPLO argument selecting the populated triangle.",
+            "n": "Standard LAPACK N argument giving the square matrix order.",
+            "a": "Standard LAPACK A array, containing the symmetric matrix on entry and eigenvectors on return with JOBZ=V.",
+            "lda": "Standard LAPACK LDA argument giving the leading dimension of A.",
+            "w": "Standard LAPACK W array of eigenvalues in ascending order.",
+            "work": "Standard LAPACK WORK array used for the query or eigensolver workspace.",
+            "lwork": "Standard LAPACK LWORK argument giving the workspace size, or -1 for a query.",
+            "info": "Standard LAPACK INFO result, zero on success."
+          }
+        },
+        "diagonalize_density": {
+          "meaning": "Validate the density block, diagonalize it with DSYEV and order its eigenvectors.",
+          "arguments": [
+            "density_block",
+            "orbital_ordering",
+            "natural_occupations",
+            "natural_orbital_rotation",
+            "diagonalization_error"
+          ],
+          "callers": [
+            "make_natural_orbitals",
+            "test/rdensity/natural_orbitals_test.f90"
+          ],
+          "renamed": {
+            "matrix": "density_block",
+            "ordering": "orbital_ordering",
+            "error": "diagonalization_error",
+            "orbital_count": "block_orbital_count"
+          },
+          "retained": [
+            "natural_occupations",
+            "natural_orbital_rotation",
+            "ascending_occupations",
+            "density_eigenvectors",
+            "diagonalization_workspace",
+            "workspace_size_query",
+            "ordered_eigenvector_indices",
+            "eigenvector_assigned",
+            "lapack_status",
+            "eigenvector_index",
+            "next_unused_eigenvector",
+            "orbital_slot",
+            "diagonalization_workspace_size"
+          ],
+          "entity_meanings": {
+            "density_block": "Real symmetric dimensionless one-body density matrix for a kappa block.",
+            "orbital_ordering": "Output order, 1 for dominant component or 2 for occupation order with pure orbitals preserved.",
+            "natural_occupations": "Dimensionless eigenvalues written in the selected orbital order.",
+            "natural_orbital_rotation": "Eigenvectors arranged as columns in output orbital order.",
+            "diagonalization_error": "Error diagnostic, empty when the requested decomposition succeeds.",
+            "ascending_occupations": "LAPACK eigenvalues before output permutation.",
+            "density_eigenvectors": "Copy of the input matrix that LAPACK replaces with the original eigenvector columns.",
+            "diagonalization_workspace": "Allocated DSYEV work array sized by the workspace query.",
+            "workspace_size_query": "DSYEV query buffer whose first element returns the required workspace length.",
+            "ordered_eigenvector_indices": "Mapping from output orbital slot to the original LAPACK eigenvector column.",
+            "eigenvector_assigned": "Whether each original eigenvector already occupies an output slot.",
+            "block_orbital_count": "Order of the density matrix for the current kappa block.",
+            "lapack_status": "Standard INFO result of DSYEV, including the workspace query.",
+            "eigenvector_index": "Original LAPACK eigenvector column while constructing the order.",
+            "next_unused_eigenvector": "Highest-rank unused eigenvector considered in descending occupation order.",
+            "orbital_slot": "Orbital destination slot, including the dominant slot and the output permutation.",
+            "diagonalization_workspace_size": "Workspace length in real elements, rounded up from the LAPACK query."
+          }
+        },
+        "transform_radial_block": {
+          "meaning": "Apply the same rotation and phase to both radial components and the origin coefficients.",
+          "arguments": [
+            "natural_orbital_rotation",
+            "large_components",
+            "small_components",
+            "large_component_origin_coefficients"
+          ],
+          "callers": [
+            "make_natural_orbitals",
+            "test/rdensity/natural_orbitals_test.f90"
+          ],
+          "renamed": {},
+          "retained": [
+            "natural_orbital_rotation",
+            "large_components",
+            "small_components",
+            "large_component_origin_coefficients",
+            "orbital_index"
+          ],
+          "entity_meanings": {
+            "natural_orbital_rotation": "Column rotation into natural orbitals, updated to keep origin coefficients nonnegative.",
+            "large_components": "Large radial P components by point and block orbital, rotated in place.",
+            "small_components": "Small radial Q components by point and block orbital, rotated in place.",
+            "large_component_origin_coefficients": "Large-component origin coefficients rotated and phase-adjusted with P and Q.",
+            "orbital_index": "Output natural orbital whose phase is adjusted."
+          }
+        }
+      }
+    },
+    "src/apps/rdensity/rdensity.f90": {
+      "targets": [
+        "rdensity",
+        "rdensity_mpi"
+      ],
+      "before_sha256": "f4d40a264167377f8e98fece88d25db8176d0b97a4a63275b59ee05c1de3084d",
+      "after_sha256": "5f5dacebc75fe5ee66d9a80c98ef645d54e2440645810e288397182ddd3c935d",
+      "scopes": {
+        "rdensity": {
+          "meaning": "Resolve options and calculation inputs, then compute radial densities and natural orbitals.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "name": "state_name",
+            "command_argument": "density_report_path",
+            "io_message": "ordering_read_message",
+            "ordering": "orbital_ordering",
+            "status": "input_status",
+            "io_status": "ordering_read_status",
+            "yes": "use_default_settings",
+            "exists": "density_output_exists",
+            "interactive": "use_interactive_input"
+          },
+          "retained": [
+            "mixing_file_kind",
+            "core_subshell_count"
+          ],
+          "entity_meanings": {
+            "state_name": "Validated calculation state shared across ranks.",
+            "density_report_path": "Path checked before creating the formatted .density or .cidensity output.",
+            "ordering_read_message": "Fortran IOMSG from reading the interactive ordering option.",
+            "mixing_file_kind": "Input-source selector, 0 for CI or 1 for MCDHF.",
+            "orbital_ordering": "Natural-orbital order from command line or interactive input.",
+            "input_status": "Shared status from state input or orbital ordering. Zero proceeds, one prints help and exits, two marks invalid input.",
+            "ordering_read_status": "Fortran IOSTAT of the interactive orbital-ordering read.",
+            "core_subshell_count": "Number of core subshells returned by the basis loader.",
+            "use_default_settings": "Logical reply to the default-settings prompt. The CI mixing reply has its own variable.",
+            "density_output_exists": "Whether the target density report already exists.",
+            "use_interactive_input": "True when no arguments were supplied.",
+            "use_ci_mixing": "Logical reply to the interactive choice of CI mixing coefficients."
+          },
+          "introduced_variables": [
+            "use_ci_mixing"
+          ]
+        },
+        "require_file": {
+          "meaning": "Require the selected input file to exist before proceeding.",
+          "arguments": [
+            "input_path"
+          ],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {
+            "filename": "input_path",
+            "found": "input_exists"
+          },
+          "retained": [],
+          "entity_meanings": {
+            "input_path": "Resolved path of a required mixing or wavefunction file.",
+            "input_exists": "Result of checking the required input path."
+          }
+        }
+      }
+    },
+    "src/apps/rdensity/read_mixing_blocks.f90": {
+      "targets": [
+        "rdensity",
+        "rdensity_mpi"
+      ],
+      "before_sha256": "4573c6ad5ac340cd2011109acd40fe861713743f6731d18f73fd6e5417a204ab",
+      "after_sha256": "9c22dc11839a0b6ef7ec0d1a2d4490d527c354ad108ec36a182f49c73f2305b5",
+      "scopes": {
+        "read_mixing_blocks": {
+          "meaning": "Load and assemble energies, symmetries and mixing vectors across all blocks.",
+          "arguments": [
+            "state_name",
+            "mixing_file_kind"
+          ],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {
+            "ci_input_mode": "mixing_file_kind",
+            "nvectot": "total_level_count",
+            "nblock": "block_count",
+            "i": "level_index",
+            "nvecpat": "preceding_level_count",
+            "ncfpat": "preceding_csf_count",
+            "nvecsizpat": "preceding_mixing_value_count",
+            "neavsum": "energy_shift_csf_count",
+            "jb": "block_index",
+            "nb": "file_block_number",
+            "ncfblk": "block_csf_count",
+            "nevblk": "block_level_count",
+            "iatjp": "block_two_j_plus_one",
+            "iaspa": "block_parity_sign",
+            "eavsum": "csf_weighted_energy_shift",
+            "file_path": "mixing_file_path"
+          },
+          "retained": [
+            "state_name",
+            "total_csf_count",
+            "input_file"
+          ],
+          "entity_meanings": {
+            "mixing_file_kind": "Source selector, zero for CI and one for MCDHF.",
+            "state_name": "Calculation state used to resolve the block-structured mixing file.",
+            "total_csf_count": "Full CSF dimension and stride of a level mixing vector.",
+            "total_level_count": "Total number of stored levels across all symmetry blocks.",
+            "block_count": "Number of symmetry blocks in the mixing directory.",
+            "level_index": "Full mixing vector whose normalization is verified.",
+            "preceding_level_count": "Number of levels in earlier blocks and offset into level metadata.",
+            "preceding_csf_count": "Number of CSFs in earlier blocks and offset into the full basis.",
+            "preceding_mixing_value_count": "Number of mixing coefficients belonging to levels from earlier blocks, with full CSF stride.",
+            "energy_shift_csf_count": "Number of CSFs contributing to the block-weighted reference energy.",
+            "block_index": "Position in the traversal of the mixing blocks.",
+            "file_block_number": "Block number reported by the mixing directory reader.",
+            "block_csf_count": "Number of CSFs in the current symmetry block.",
+            "block_level_count": "Number of stored levels in the current block.",
+            "block_two_j_plus_one": "Total 2J+1 of the current block.",
+            "block_parity_sign": "Parity sign of the current block.",
+            "csf_weighted_energy_shift": "Sum of block energy shifts in Hartree weighted by each contributing block's CSF count.",
+            "mixing_file_path": "Resolved path to the selected .mix or .cimix input.",
+            "input_file": "Open mixing stream and directory metadata."
+          }
+        }
+      }
+    },
+    "src/apps/rdensity/read_radial_density_input.f90": {
+      "targets": [
+        "rdensity",
+        "rdensity_mpi"
+      ],
+      "before_sha256": "fedc8c4aaa9a2c72a175e6093436f47e26d6bc6537865ee438631de62ef0f984",
+      "after_sha256": "2a5601cb2eabb3141e60af6165713f1352fae70468c0d3e32c4d8d62653b4b01",
+      "scopes": {
+        "read_radial_density_input": {
+          "meaning": "Initialize the property grid and load the original orbital radial functions.",
+          "arguments": [
+            "state_name"
+          ],
+          "callers": [
+            "rdensity"
+          ],
+          "renamed": {
+            "name": "state_name"
+          },
+          "retained": [],
+          "entity_meanings": {
+            "state_name": "Calculation state used to locate the radial orbital input."
+          }
+        }
+      }
+    }
+  }
+}

@@ -7,9 +7,6 @@ module clear_radial_inhomogeneous_terms_interface
     public :: clear_radial_inhomogeneous_terms
 contains
 
-    !   This subprogram sets the inhomogeneous terms to zero.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 17 Dec 1992
     subroutine clear_radial_inhomogeneous_terms(orbital_index)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

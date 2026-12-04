@@ -6,15 +6,9 @@ module interpolate_final_orbital_interface
     public :: interpolate_final_orbital
 contains
 
-    ! This  subprogram  interpolates  the  arrays  PA(1:MA), QA(1:MA),
-    ! tabulated on grid RA(1:MA) into the COMMON arrays PF(1:MF(J),J),
-    ! QF(1:MF(J),J). (Aitken's  algorithm is used. See F B Hildebrand,
-    ! Introduction  to  Numerical  Analysis, 2nd ed., McGraw-Hill, New
-    ! York, NY, 1974.) The orbital is renormalized.
-    !
-    ! SUBROUTINEs called: RINT.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 14 Oct 1992
+    ! Interpolate both final-state radial components onto the working grid using Aitken's algorithm.
+    ! See F. B. Hildebrand, Introduction to Numerical Analysis, 2nd ed. (1974).
+    ! Zero the tail and normalize the interpolated orbital. Return its squared norm before normalization.
     subroutine interpolate_final_orbital(source_large_component, source_small_component, source_grid_size, &
         & source_radial_grid, orbital_index, &
         & original_norm_squared)
@@ -55,24 +49,17 @@ contains
                 & normalization_factor
         logical :: found_candidate
         logical :: selected_nodes(max_radial_points)
-        ! MXORD is the maximum order of the interpolation
-        !
-        ! This function dispenses with the need for a two-dimensional
-        ! array
-        !
-        ! Initialization
         source_maximum_radius = source_radial_grid(source_grid_size)
         target_maximum_radius = radial_grid(radial_point_count)
-        ! This is always true in GRASP
+        ! Both radial components vanish at the origin.
         final_radial_large_components(1,orbital_index) = 0.0_real64
         final_radial_small_components(1,orbital_index) = 0.0_real64
-        ! Checks
         if (source_maximum_radius > target_maximum_radius) then
             write (*, '(/,"interpolate_final_orbital: Grid of insufficient extent:"/," Present grid has R(N) = ",1p,1d19.12,&
                 &" Bohr radii"/,"          Require R(N) = ",1d19.12," Bohr radii")') target_maximum_radius, source_maximum_radius
             stop
         end if
-        ! Determine end of grid
+        ! Find the last eligible point before the working grid's outermost point.
         radial_index = radial_point_count
         do
             radial_index = radial_index - 1
@@ -80,12 +67,9 @@ contains
         end do
         last_target_index = radial_index
         final_orbital_last_grid_index(orbital_index) = last_target_index
-        ! Overall initialization for interpolation
         lower_bracket_index = 0
         unconverged_point_count = 0
-        ! Perform interpolation
         do radial_index = 2, last_target_index
-            ! Initialization for interpolation
             target_radius = radial_grid(radial_index)
             stencil_row = 0
             previous_large_estimate = 0.0_real64
@@ -125,7 +109,7 @@ contains
                 selected_nodes(nearest_unused_index) = .true.
                 stencil_nodes(stencil_row) = source_radial_grid(nearest_unused_index)
                 node_offsets(stencil_row) = nearest_offset
-                ! Fill table for this row
+                ! Extend the packed triangular Aitken tables for both components.
                 do search_or_table_index = 1, stencil_row
                     current_cell = packed_triangle_index(stencil_row,search_or_table_index)
                     if (search_or_table_index == 1) then
@@ -173,8 +157,7 @@ contains
                 exit
             end do
         end do
-        ! Ensure that all points of the array are defined by setting the
-        ! tail to zero
+        ! Zero the tail beyond the last interpolated point.
         first_tail_index = last_target_index + 1
         final_radial_large_components(first_tail_index:radial_point_count,orbital_index) = 0.0_real64
         final_radial_small_components(first_tail_index:radial_point_count,orbital_index) = 0.0_real64
@@ -183,7 +166,7 @@ contains
             write (angular_debug_unit, '(/,"interpolate_final_orbital: Interpolation procedure not converged to",1p,1d19.12,&
                 &" for ",1i3," of ",1i3," tabulation points")') working_tolerance, unconverged_point_count, last_target_index
         end if
-        ! Normalization
+        ! Use the k=0 self-overlap to normalize both components together.
         original_norm_squared = final_state_radial_integral(orbital_index,orbital_index,0)
         normalization_factor = 1.0_real64/sqrt(original_norm_squared)
         final_radial_large_components(:last_target_index,orbital_index) = final_radial_large_components(:last_target_index, &

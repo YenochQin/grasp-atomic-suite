@@ -10,6 +10,7 @@ contains
     subroutine calculate_isotope_shifts (state_name)
         ! Module dependencies
         use calculation_file_units, only: one_body_cache_unit, summary_output_unit, two_body_cache_unit
+        use csf_progress, only: report_csf_completion
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: max_orbitals
         use array_memory_management, only: alloc, dalloc
@@ -20,7 +21,7 @@ contains
         use nuclear_model_parameters_state, only: nuclear_model_parameters, nuclear_model_parameter_count
         use selected_level_indices, only: active_level_indices, active_level_count
         use level_symmetry_metadata, only: level_parity_signs, level_two_j_plus_one
-        use orbital_csf_basis, only: max_orbitals, orbital_count, orbital_kappa
+        use orbital_csf_basis, only: csf_count, max_orbitals, orbital_count, orbital_kappa
         use isotope_shift_options, only: contact_density_by_level, total_nms_by_level, radius_by_level, &
             & radius_squared_by_level, inverse_radius_by_level, inverse_radius_squared_by_level, leading_nms_by_level, &
             & leading_sms_by_level, total_sms_by_level
@@ -262,6 +263,7 @@ contains
             end if
             call calculate_specific_mass_shift(two_body_cache_mode,vinti_integrals,recoil_corrected_vinti_integrals)
         end if
+        call report_csf_completion("Isotope CSF contractions", csf_count)
         ! Printouts
 
         write (summary_output_unit,"(a24,i3)") "Number of eigenvalues: ",active_level_count

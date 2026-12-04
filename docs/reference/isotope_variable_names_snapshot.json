@@ -3,8 +3,8 @@
   "source_revision": "00661c0b1b83a1e31064b41192629abccc8229a5 + prior working-tree changes",
   "purpose": "Record the variable naming decisions for the Fortran sources compiled directly into isotope and isotope_mpi.",
   "other_targets_in_directory": {
-    "fical": [
-      "src/apps/isotope/isotope_shift_transition_main.f90"
+    "isotope-line-shift": [
+      "src/apps/isotope/isotope_line_shift_main.f90"
     ]
   },
   "counts": {

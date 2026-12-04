@@ -7,7 +7,7 @@
 写出 `name.cimix`、`name.cisum`、`name.ci-solver.log` 和续算文件 `name.rci.restart`。
 `name.cimix` 可用于生成能级表，也可作为原子性质程序的 CI 输入。
 
-[能级表程序](../rlevels/README.md) · [MPI 版本](../ci-solver_mpi/README.md)
+[能级表程序](../energy-levels/README.md) · [MPI 版本](../ci-solver_mpi/README.md)
 
 ## 构建
 
@@ -68,13 +68,13 @@
 | [`breit_radial_integral_5.f90`](../../lib/ci-solver_common/breit_radial_integral_5.f90) | 对第 5 类实现独立的有序查找与按需计算。插入记录时同步移动索引和值。 |
 | [`breit_radial_integral_6.f90`](../../lib/ci-solver_common/breit_radial_integral_6.f90) | 打包第 6 类径向阶和轨道键，二分查表，缺项计算后在第 6 类的索引与数值数组中有序保存。 |
 | [`build_breit_bessel_kernels.f90`](../../lib/ci-solver_common/build_breit_bessel_kernels.f90) | 对频率缩放后的径向参数，按量级用级数或递推生成球 Bessel／Neumann 核，并保存供横向积分复用的缩放值。 |
-| [`build_fourth_order_vacuum_polarization.f90`](../../lib/ci-solver_common/build_fourth_order_vacuum_polarization.f90) | 计算点核四阶势，对需处理的有限核部分用 Fullerton–Rinker $L_n$ 核和核电荷密度做径向积分，保存四阶势。 |
+| [`build_fourth_order_vacuum_polarization.f90`](../../lib/ci-solver_common/build_fourth_order_vacuum_polarization.f90) | 计算点核四阶势，对需处理的有限核部分用 Fullerton–Rinker $L_n$ 核和核电荷密度做径向积分，将四阶势累加到二阶势。 |
 | [`build_nuclear_charge_distribution.f90`](../../lib/ci-solver_common/build_nuclear_charge_distribution.f90) | 由半密度半径和扩散参数形成 Fermi 核密度，用交替指数级数求归一化并在径向网格上制表。 |
 | [`build_second_order_vacuum_polarization.f90`](../../lib/ci-solver_common/build_second_order_vacuum_polarization.f90) | 用 Fullerton–Rinker $K_n$ 核构造点核表达式。对有限核用径向求积卷积核密度，返回二阶势表。 |
-| [`build_vacuum_polarization.f90`](../../lib/ci-solver_common/build_vacuum_polarization.f90) | 设置当前核分布数据，依次构造二阶和四阶真空极化势，供一体真空极化矩阵元合用。 |
+| [`build_vacuum_polarization.f90`](../../lib/ci-solver_common/build_vacuum_polarization.f90) | 将核电荷密度乘 $r\,dr/dt$ 后用于有限核积分，二阶与四阶势的和保存在径向工作区 B。 |
 | [`calculate_vacuum_polarization_integral.f90`](../../lib/ci-solver_common/calculate_vacuum_polarization_integral.f90) | 对规范化的一体轨道对查真空极化积分缓存。缺项时调用径向势积分，再按序保存键与值。 |
 | [`calculate_vinti_integral.f90`](../../lib/ci-solver_common/calculate_vinti_integral.f90) | 将 Vinti 轨道对映射到保留方向的键，二分查有序表，首次访问时计算并缓存对应的 SMS 径向积分。 |
-| [`coulomb_radial_integral.f90`](../../lib/ci-solver_common/coulomb_radial_integral.f90) | 构造一对轨道的径向乘积，用 Hartree 内积分生成辅助函数，再与第二对轨道径向乘积及 Jacobian 相乘，求积形成四轨道 Coulomb 积分。 |
+| [`coulomb_radial_integral.f90`](../../lib/ci-solver_common/coulomb_radial_integral.f90) | 用 Hartree 内积分与两对轨道的径向乘积求 Breit 所需的 Coulomb 型积分。频率选择 0 用静态核，1 和 2 用各自轨道对的 Bessel／Neumann 核。 |
 | [`electron_screening_factor.f90`](../ci-solver/electron_screening_factor.f90) | 按轨道能量、$n$ 和 $\kappa$ 反求等效 Coulomb 电荷，返回 $Z-Z_{\mathrm{eff}}$。遇到无实解的试探值时返回越界标记。 |
 | [`evaluate_breit_hartree_z.f90`](../../lib/ci-solver_common/evaluate_breit_hartree_z.f90) | 逐区间积分带 $(s/r)^k$ 权重的径向源，累积从原点至当前点的 Hartree $Z$ 函数，写回供外积分使用的径向工作数组。 |
 | [`fullerton_rinker_k_function.f90`](../../lib/ci-solver_common/fullerton_rinker_k_function.f90) | 按输入 $x$ 的区间选择小参数解析表达或较大参数的逼近，返回二阶真空极化求积需要的 $K_n(x)$。 |
@@ -111,7 +111,9 @@
 | [`open_summary_file.f90`](../ci-solver/open_summary_file.f90) | 打开状态的 `.cisum` 文件并设置共享摘要单元，供选项、矩阵规模和能级结果写出。 |
 | [`read_ci_level_selection.f90`](../../lib/ci-solver_common/read_ci_level_selection.f90) | 扫描已求出的每个态的 CSF 系数，用有序插入保留绝对值最大的至多五项，然后将带符号系数与块内 CSF 索引写入总结。 |
 | [`write_ci_eigenvectors.f90`](../../lib/ci-solver_common/write_ci_eigenvectors.f90) | 把所选根和对应本征向量按每页八列展开输出，每行对应一个 CSF，供诊断完整混合系数。 |
-| [`rci_hamiltonian_records.f90`](../../lib/ci-solver_common/rci_hamiltonian_records.f90) | 逐条读续算流里的矩阵行，解析非零值和行列索引，将 $H_{ij}$ 写到调试单元供核对矩阵。 |
+| [`rci_hamiltonian_records.f90`](../../lib/ci-solver_common/rci_hamiltonian_records.f90) | 从已定位到块首行的串行续算流读取矩阵记录，向调试单元打印 $H_{ij}$。 |
+| [`rci_restart_records.f90`](../../lib/ci-solver_common/rci_restart_records.f90) | 校验续算身份和物理设置，从各 rank 的首行开始跨步扫描稀疏记录。每条记录的列号严格递增，对角元为最后一项。 |
+| [`rci_matrix_reuse.f90`](../../lib/ci-solver_common/rci_matrix_reuse.f90) | 校验已完成源计算的冻结轨道和运行凭证，从匹配的 CSF 对提取已有稀疏矩阵元。 |
 | [`write_input_summary.f90`](../ci-solver/write_input_summary.f90) | 写入 CSF 分块、零阶／一阶截断、核模型、径向网格及启用的哈密顿量修正，记录各块的目标根与轨道参数。 |
 | [`rci_level_energies.f90`](../../lib/ci-solver_common/rci_level_energies.f90) | 从块偏移与本征值计算各级总能量，按输出模式追加相邻能级间隔和相对块最低根的能量，并换算单位。 |
 
@@ -121,4 +123,4 @@
 | --- | --- |
 | [`ci_restart_units.f90`](../../lib/ci-solver_common/ci_restart_units.f90) | 保存当前打开的矩阵续算逻辑单元，供组装、稀疏乘法和对角化按同一文件定位。 |
 | [`find_breit_integral_index.f90`](../../lib/ci-solver_common/find_breit_integral_index.f90) | 根据积分类型选择六个 Breit 索引数组之一，按给定表位置返回该条目的打包标签。 |
-| [`reduce_sparse_matrix_product.f90`](../../lib/ci-solver_common/reduce_sparse_matrix_product.f90) | 计算一段非对角项的点积 `dot_product(da,db)`，并原地更新另一侧向量 `dc += dconst*da`，为对称矩阵乘提供局部操作。 |
+| [`reduce_sparse_matrix_product.f90`](../../lib/ci-solver_common/reduce_sparse_matrix_product.f90) | 计算一段非对角项的点积 `dot_product(da,db)`，并原地更新另一侧向量 `dc += dconst*da`，累加对称矩阵乘的本地非对角贡献。 |

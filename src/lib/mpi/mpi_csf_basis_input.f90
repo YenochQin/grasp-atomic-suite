@@ -28,7 +28,7 @@ contains
 
         ! Local declarations
         type(descriptor_source) :: basis_reader
-        integer :: descriptor_status, mpi_return_code, basis_counts(5), total_csf_count
+        integer :: descriptor_status, mpi_return_code, root_basis_dimensions(5), total_csf_count
         integer(int8), pointer, contiguous :: occupations(:,:), subshell_codes(:,:,:), angular_codes(:,:)
 
         descriptor_status = 0
@@ -53,14 +53,15 @@ contains
             call close_descriptor_source(basis_reader)
         end if
         call require_collective_success(descriptor_status)
-        if (mpi_rank == 0) basis_counts=[csf_count,orbital_count,electron_count,transition_block_count,core_subshell_count]
-        call MPI_Bcast(basis_counts,5,MPI_INTEGER,0,MPI_COMM_WORLD,mpi_return_code)
+        ! Broadcast the descriptor digest and dimensions with the original CSF order preserved.
+        if (mpi_rank == 0) root_basis_dimensions=[csf_count,orbital_count,electron_count,transition_block_count,core_subshell_count]
+        call MPI_Bcast(root_basis_dimensions,5,MPI_INTEGER,0,MPI_COMM_WORLD,mpi_return_code)
         call MPI_Bcast(loaded_csf_basis_id,len(loaded_csf_basis_id),MPI_CHARACTER,0,MPI_COMM_WORLD,mpi_return_code)
-        csf_count=basis_counts(1)
-        orbital_count=basis_counts(2)
-        electron_count=basis_counts(3)
-        transition_block_count=basis_counts(4)
-        core_subshell_count=basis_counts(5)
+        csf_count=root_basis_dimensions(1)
+        orbital_count=root_basis_dimensions(2)
+        electron_count=root_basis_dimensions(3)
+        transition_block_count=root_basis_dimensions(4)
+        core_subshell_count=root_basis_dimensions(5)
         call MPI_Bcast(cumulative_csf_counts,size(cumulative_csf_counts),MPI_INTEGER,0,MPI_COMM_WORLD,mpi_return_code)
         call MPI_Bcast(orbital_principal_n,orbital_count,MPI_INTEGER,0,MPI_COMM_WORLD,mpi_return_code)
         call MPI_Bcast(orbital_kappa,orbital_count,MPI_INTEGER,0,MPI_COMM_WORLD,mpi_return_code)

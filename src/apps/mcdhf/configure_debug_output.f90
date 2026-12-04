@@ -11,7 +11,7 @@ contains
     subroutine configure_debug_output(debug_file_path)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit
-        use debug_output_settings, only: ldbpa, ldbpg, rmcdhf_debug_flags
+        use debug_output_settings, only: angular_debug_flags, general_debug_flags, rmcdhf_debug_flags
         use calculation_input_defaults, only: nondefault_options_flag
         use standard_io_units, only: stderr_unit
         use yes_no_input, only: read_yes_no
@@ -30,8 +30,8 @@ contains
         character(len = len (debug_file_path)) :: file_path
         ! Initialize the diagnostic output flags.
         ! These serve as the default settings.
-        ldbpa = .false.
-        ldbpg = .false.
+        angular_debug_flags = .false.
+        general_debug_flags = .false.
 
         rmcdhf_debug_flags = .false.
         if (nondefault_options_flag == 0) return
@@ -71,12 +71,12 @@ contains
             end if
         end do
         ! Read the general output options.
-        ldbpg(1) = read_yes_no("Print out the machine constants used? (y/n)")
-        ldbpg(2) = read_yes_no("Print out the physical constants used? (y/n)")
-        ldbpg(3) = read_yes_no("Printout from FNDBLK? (y/n)")
-        ldbpg(4) = read_yes_no("Print out the Hamiltonian matrix? (y/n)")
-        ldbpg(5) = read_yes_no("Print out the eigenvectors? (y/n)")
-        ldbpg(1:5) = .true.
+        general_debug_flags(1) = read_yes_no("Print out the machine constants used? (y/n)")
+        general_debug_flags(2) = read_yes_no("Print out the physical constants used? (y/n)")
+        general_debug_flags(3) = read_yes_no("Printout from FNDBLK? (y/n)")
+        general_debug_flags(4) = read_yes_no("Print out the Hamiltonian matrix? (y/n)")
+        general_debug_flags(5) = read_yes_no("Print out the eigenvectors? (y/n)")
+        general_debug_flags(1:5) = .true.
         ! Set options for printout from radial modules
         rmcdhf_debug_flags(1) = read_yes_no("Printout from RADGRD? (y/n)")
         rmcdhf_debug_flags(2) = read_yes_no("Printout from NUCPOT? (y/n)")
@@ -107,10 +107,10 @@ contains
         rmcdhf_debug_flags(30) = read_yes_no()
         rmcdhf_debug_flags(1:30) = .true.
         ! Set options for printout of angular coefficients
-        ldbpa(1) = read_yes_no("Printout from LODCSL? (y/n)")
-        ldbpa(2) = read_yes_no("Print out T coefficients? (y/n)")
-        ldbpa(3) = read_yes_no("Print out V coefficients? (y/n)")
-        ldbpa(1:3) = .true.
+        angular_debug_flags(1) = read_yes_no("Printout from LODCSL? (y/n)")
+        angular_debug_flags(2) = read_yes_no("Print out T coefficients? (y/n)")
+        angular_debug_flags(3) = read_yes_no("Print out V coefficients? (y/n)")
+        angular_debug_flags(1:3) = .true.
 
         return
     end subroutine configure_debug_output

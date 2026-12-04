@@ -6,7 +6,7 @@ program ci_damping
     use ci_root_phase, only: orient_ci_root
     use scf_damping_factors, only: mixing_damping_factors
     use atomic_calculation_state, only: electron_count, requested_level_indices, selected_level_count, highest_requested_level_index
-    use debug_output_settings, only: ldbpg
+    use debug_output_settings, only: general_debug_flags
     use hamiltonian_symmetry_blocks, only: symmetry_block_count, csf_counts_by_block, eigenvector_counts_by_block, &
         highest_selected_level_by_block
     use sparse_hamiltonian_storage, only: hamiltonian_values, matrix_partner_indices, stored_segment_end_offsets
@@ -68,7 +68,7 @@ program ci_damping
     symmetry_block_count=1; csf_count=2; total_csf_count=2; orbital_count=1; selected_level_count=2; &
         highest_requested_level_index=2; &
         mixing_coefficient_storage_size=8; max_mcp_file_multipole_rank=1
-    ldbpg=.false.; packed_block_symmetries=1
+    general_debug_flags=.false.; packed_block_symmetries=1
     allocate(csf_counts_by_block(1), eigenvector_counts_by_block(1), highest_selected_level_by_block(1), &
         csf_offsets_by_block(1), eigenvalue_offsets_by_block(1), mixing_offsets_by_block(1), mean_energy_by_block(1))
     allocate(requested_level_indices(2), mixing_damping_factors(2), csf_mixing_coefficients(8), shifted_eigenvalues(2))

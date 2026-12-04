@@ -1,5 +1,5 @@
 EXE=spin-angular_mpi
-LIBRARIES="rangular_support spin_angular breit_angular_support grasp_mpi core grasp_shared"
+LIBRARIES="rangular_support spin_angular breit_angular_support mpi_module core grasp_shared"
 LAPACK=true
 ISMPI=true
 FILES="

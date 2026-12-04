@@ -6,15 +6,7 @@ module multiply_submatrices_interface
     public :: multiply_submatrices
 contains
 
-    !  MULTIPLY A AND B TO GIVE C
-    !
-    !      C = A * B             FOR ITRNSP = 0
-    !
-    !      C = A(TRANSPOSED) * B FOR ITRNSP = 1
-    !
-    !      C = A * B(TRANSPOSED) FOR ITRNSP = 2
-    !
-    !  JEPPE OLSEN, LAST REVISION JULY 24 1987
+    ! Form C = A*B, transpose(A)*B, or A*transpose(B) for transpose_mode 0, 1, or 2, respectively.
     subroutine multiply_submatrices(product_matrix, left_matrix, right_matrix, product_row_count, product_column_count, &
                 & left_row_count, left_column_count, right_row_count, right_column_count, &
         transpose_mode)
@@ -66,7 +58,6 @@ contains
         end if
 
         if (transpose_mode == 1) then
-            ! ... C = A(T) * B
             do product_column = 1, product_column_count
                 do contracted_index = 1, right_row_count
                     right_element = right_matrix(contracted_index,product_column)
@@ -76,7 +67,6 @@ contains
             end do
         end if
         if (transpose_mode == 2) then
-            ! ... C = A*B(T)
             do product_column = 1, product_column_count
                 do contracted_index = 1, right_column_count
                     transposed_right_element = right_matrix(product_column,contracted_index)

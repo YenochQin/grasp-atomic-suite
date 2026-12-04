@@ -10,6 +10,7 @@ contains
     ! Distribute CSF columns cyclically and reduce the accumulated matrix elements before writing on rank 0.
     subroutine calculate_hyperfine_matrix_elements_mpi
         ! Module dependencies
+        use csf_progress, only: csf_progress_reporter, report_csf_completion
         use calculation_file_units, only: hyperfine_output_unit, summary_output_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: max_orbitals
@@ -49,6 +50,7 @@ contains
         real(real64), parameter :: contribution_magnitude_cutoff = 1.0e-10_real64
 
         ! Local declarations
+        type(csf_progress_reporter) :: progress
         integer :: level_pair_count, hyperfine_reduction_count
         integer :: lowest_two_f, highest_two_f, two_f, table_bra_orbital_index, table_ket_orbital_index, tensor_rank, &
             & operator_parity, &
@@ -145,6 +147,8 @@ contains
         operator_parity = 1
         ! Contract the electronic hyperfine operators over CSF pairs.
         do column_csf_index = mpi_rank + 1, csf_count, mpi_process_count
+            if (mpi_rank == 0) call progress%report("Hyperfine matrix elements", csf_index=column_csf_index, &
+                csf_count=csf_count, distributed=.true.)
             column_two_j_plus_one = csf_total_j_code(column_csf_index)
             do row_csf_index = 1, csf_count
                 ! In first-order mode, columns above the CSF cutoff contribute only on the diagonal.
@@ -329,6 +333,7 @@ contains
         call reduce_mpi_real_sum_to_root(reduced_magnetic_elements(:), level_pair_count)
         call reduce_mpi_real_sum_to_root(reduced_anomalous_elements(:), level_pair_count)
         if (mpi_rank == 0) then
+            call report_csf_completion("Hyperfine matrix elements", csf_count)
             call calculate_nuclear_factors(magnetic_dipole_mhz_scale, electric_quadrupole_mhz_scale, &
                 reduced_nuclear_dipole, reduced_nuclear_quadrupole)
             ! Output the hyperfine interaction constants

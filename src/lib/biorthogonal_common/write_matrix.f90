@@ -6,24 +6,25 @@ module write_matrix_interface
     public :: write_matrix
 contains
 
-    subroutine write_matrix(a, nrow, ncol, nmrow, nmcol)
+    subroutine write_matrix(matrix, printed_row_count, printed_column_count, matrix_row_capacity, matrix_column_capacity)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
         use, intrinsic :: iso_fortran_env, only: real64
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: nrow
-        integer, intent(in) :: ncol
-        integer, intent(in) :: nmrow
-        integer, intent(in) :: nmcol
-        real(real64), intent(in) :: a(nmrow,nmcol)
+        integer, intent(in) :: printed_row_count
+        integer, intent(in) :: printed_column_count
+        integer, intent(in) :: matrix_row_capacity
+        integer, intent(in) :: matrix_column_capacity
+        real(real64), intent(in) :: matrix(matrix_row_capacity,matrix_column_capacity)
 
         ! Local declarations
-        integer :: i, j
+        integer :: row_index, column_index
 
-        do i = 1, nrow
-            write (output_unit, '("0",i5,2x,4(1x,e14.7),/,(" ",7x,4(1x,e14.7)))') i, (a(i,j),j=1,ncol)
+        do row_index = 1, printed_row_count
+            write (output_unit, '("0",i5,2x,4(1x,e14.7),/,(" ",7x,4(1x,e14.7)))') row_index, (matrix(row_index,column_index), &
+                column_index=1,printed_column_count)
         end do
 
         return

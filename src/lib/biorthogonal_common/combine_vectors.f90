@@ -6,7 +6,6 @@ module combine_vectors_interface
     public :: combine_vectors
 contains
 
-    !     CACLULATE THE VECTOR C(I)=FACA*A(I)+FACB*B(I)
     subroutine combine_vectors(combined_vector, first_vector, second_vector, first_vector_weight, second_vector_weight, &
         & element_count)
         ! Module dependencies

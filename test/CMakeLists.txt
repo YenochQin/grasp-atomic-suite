@@ -26,13 +26,13 @@ add_executable(test.transition_rate_cutoff transition_rate_cutoff.f90)
 target_link_libraries_Fortran(test.transition_rate_cutoff PRIVATE transition_common grasp_shared)
 add_test(NAME transition_rate_cutoff COMMAND test.transition_rate_cutoff)
 
-if(TARGET grasp_mpi)
+if(TARGET mpi_module)
     # Calls the production sparse kernels with rank-local column buffers.
     # The test supplies a checked reduction seam, so no MPI job is launched.
-    add_executable(test.grasp_mpi_local_sparse grasp_mpi_local_sparse.f90)
-    target_link_libraries_Fortran(test.grasp_mpi_local_sparse PUBLIC grasp_mpi grasp_shared core)
-    add_test(grasp_mpi_local_sparse test.grasp_mpi_local_sparse)
-    set_tests_properties(grasp_mpi_local_sparse PROPERTIES
+    add_executable(test.mpi_module_local_sparse mpi_module_local_sparse.f90)
+    target_link_libraries_Fortran(test.mpi_module_local_sparse PUBLIC mpi_module grasp_shared core)
+    add_test(mpi_module_local_sparse test.mpi_module_local_sparse)
+    set_tests_properties(mpi_module_local_sparse PROPERTIES
         ENVIRONMENT "OMP_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
 endif()
 
@@ -77,12 +77,12 @@ if(Python3_Interpreter_FOUND)
             endif()
         endforeach()
     endif()
-    add_test(NAME rlevels_file_output
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/rlevels/regression.py"
-            $<TARGET_FILE:rlevels> "${PROJECT_SOURCE_DIR}/data")
-    set_tests_properties(rlevels_file_output PROPERTIES TIMEOUT 30)
+    add_test(NAME energy_levels_file_output
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/energy-levels/regression.py"
+            $<TARGET_FILE:energy-levels> "${PROJECT_SOURCE_DIR}/data")
+    set_tests_properties(energy_levels_file_output PROPERTIES TIMEOUT 30)
     foreach(variant serial mpi)
-        if(variant STREQUAL "mpi" AND NOT TARGET grasp_mpi)
+        if(variant STREQUAL "mpi" AND NOT TARGET mpi_module)
             continue()
         endif()
         set(target test.isotope_cache_${variant})
@@ -94,7 +94,7 @@ if(Python3_Interpreter_FOUND)
         set(cache_mpi_arguments)
         if(variant STREQUAL "mpi")
             target_compile_definitions(${target} PRIVATE CACHE_MPI)
-            target_link_libraries_Fortran(${target} PRIVATE grasp_mpi)
+            target_link_libraries_Fortran(${target} PRIVATE mpi_module)
             target_link_libraries(${target} PRIVATE MPI::MPI_Fortran)
             set(cache_mpi_arguments "${MPIEXEC_EXECUTABLE}")
         endif()
@@ -112,10 +112,10 @@ if(Python3_Interpreter_FOUND)
                 $<TARGET_FILE:isotope> "${PROJECT_SOURCE_DIR}/data")
         set_tests_properties(isotope_cache_reuse_serial PROPERTIES TIMEOUT 60)
     endif()
-    add_test(NAME fical_mixed_mass_shift_units
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ris4/fical_units.py"
-            $<TARGET_FILE:fical>)
-    set_tests_properties(fical_mixed_mass_shift_units PROPERTIES TIMEOUT 30 LABELS f2018_properties)
+    add_test(NAME isotope_line_shift_mixed_mass_shift_units
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ris4/isotope_line_shift_units.py"
+            $<TARGET_FILE:isotope-line-shift>)
+    set_tests_properties(isotope_line_shift_mixed_mass_shift_units PROPERTIES TIMEOUT 30 LABELS f2018_properties)
 
     if(TARGET rdensity)
         add_test(NAME rdensity_serial_regression
@@ -177,7 +177,7 @@ if(Python3_Interpreter_FOUND)
         add_executable(test.indexed_mcp f2018/indexed_mcp_roundtrip.f90
             "${PROJECT_SOURCE_DIR}/src/apps/spin-angular_mpi/write_mcp_sparsity_summary_mpi.f90")
         setup_fortran_modules(test.indexed_mcp)
-        target_link_libraries_Fortran(test.indexed_mcp PRIVATE grasp_mpi core grasp_shared)
+        target_link_libraries_Fortran(test.indexed_mcp PRIVATE mpi_module core grasp_shared)
         add_test(NAME mcdhf_mcp_paths COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_rmcdhf_mcp_paths.py" $<TARGET_FILE_DIR:wfn-estimator>
             --mpiexec "${MPIEXEC_EXECUTABLE}" --probe $<TARGET_FILE:test.indexed_mcp>)
@@ -306,7 +306,7 @@ foreach(variant mcdhf mcdhf_mpi)
         target_link_libraries_Fortran(${target} PRIVATE core grasp_shared)
         if(variant MATCHES "_mpi$")
             target_compile_definitions(${target} PRIVATE DESCRIPTOR_MPI)
-            target_link_libraries_Fortran(${target} PRIVATE grasp_mpi)
+            target_link_libraries_Fortran(${target} PRIVATE mpi_module)
             set(mpi_arguments --mpiexec "${MPIEXEC_EXECUTABLE}")
         endif()
         if(NOT variant MATCHES "_mpi$")
@@ -342,16 +342,16 @@ if(Python3_Interpreter_FOUND)
             --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(lande_factors_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
-    if(TARGET isotope AND TARGET ci-solver AND TARGET fical)
+    if(TARGET isotope AND TARGET ci-solver AND TARGET isotope-line-shift)
         add_test(NAME isotope_shifts_serial COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/test_isotope_shifts.py --ris $<TARGET_FILE:isotope> --rci $<TARGET_FILE:ci-solver>
-            --fical $<TARGET_FILE:fical>)
+            --line-shift $<TARGET_FILE:isotope-line-shift>)
         set_tests_properties(isotope_shifts_serial PROPERTIES TIMEOUT 180)
     endif()
-    if(TARGET isotope_mpi AND TARGET ci-solver_mpi AND TARGET fical AND MPIEXEC_EXECUTABLE)
+    if(TARGET isotope_mpi AND TARGET ci-solver_mpi AND TARGET isotope-line-shift AND MPIEXEC_EXECUTABLE)
         add_test(NAME isotope_shifts_mpi COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/test_isotope_shifts.py --ris $<TARGET_FILE:isotope_mpi> --rci $<TARGET_FILE:ci-solver_mpi>
-            --fical $<TARGET_FILE:fical> --mpiexec "${MPIEXEC_EXECUTABLE}")
+            --line-shift $<TARGET_FILE:isotope-line-shift> --mpiexec "${MPIEXEC_EXECUTABLE}")
         set_tests_properties(isotope_shifts_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
     if(TARGET hyperfine AND TARGET ci-solver)
@@ -415,9 +415,9 @@ if(TARGET biorthtransform AND TARGET transition AND TARGET transition_phase AND 
         set_tests_properties(descriptor_dual_basis_pipeline_mpi PROPERTIES TIMEOUT 180 PROCESSORS 2)
     endif()
 endif()
-if(TARGET grasp_mpi)
+if(TARGET mpi_module)
     add_executable(test.descriptor_collectives descriptor_collectives.f90)
-    target_link_libraries_Fortran(test.descriptor_collectives PRIVATE grasp_mpi core grasp_shared)
+    target_link_libraries_Fortran(test.descriptor_collectives PRIVATE mpi_module core grasp_shared)
     foreach(ranks 1 2 4)
         add_test(NAME descriptor_collectives_mpi_${ranks}
             COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} ${ranks}
@@ -448,7 +448,7 @@ foreach(variant transition transition_phase transition_mpi)
                 "${app}/load_final_transition_basis.f90"
                 "${app}/merge_transition_basis_records.f90")
             target_compile_definitions(${target} PRIVATE DESCRIPTOR_MPI)
-            target_link_libraries_Fortran(${target} PRIVATE grasp_mpi)
+            target_link_libraries_Fortran(${target} PRIVATE mpi_module)
             set(mpi_arguments --mpiexec "${MPIEXEC_EXECUTABLE}")
         else()
             target_link_libraries_Fortran(${target} PRIVATE transition_serial)

@@ -1,0 +1,271 @@
+{
+  "schema_version": 1,
+  "source_revision": "c147c19437a2cb70b618da2d490ddc4d47c73387",
+  "purpose": "Record scoped naming decisions for the standalone energy-level report.",
+  "executable_rename": {
+    "before": "rlevels",
+    "after": "energy-levels"
+  },
+  "out_of_build": [],
+  "counts": {
+    "files": 1,
+    "scopes": 9,
+    "original_entities": 82,
+    "renamed": 62,
+    "retained": 20,
+    "introduced_variables": 1,
+    "changed_files": 1
+  },
+  "files": {
+    "src/apps/energy-levels/energy_levels_main.f90": {
+      "target": "energy-levels",
+      "before_path": "src/apps/rlevels/rlevels.f90",
+      "before_sha256": "108c97c6442ead8594c1af9a11293022825076574f2d66c0128ac2939a585d16",
+      "after_sha256": "7a8bb6c98d231fe7b0f0694e58e960dda30519c887e02c2327229b1d27717416",
+      "scopes": {
+        "energy_levels_main": {
+          "meaning": "Resolve each input state or explicit mixing path, merge their levels, and display an energy table.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "label_energy_tolerance": "label_energy_tolerance_hartree",
+            "label_column": "lsj_label_start_column",
+            "label_width": "lsj_label_width",
+            "levels": "merged_levels",
+            "path": "mixing_path_input",
+            "path_length": "argument_length",
+            "io_status": "input_read_status",
+            "level_count": "merged_level_count",
+            "show_configuration": "include_configuration_column"
+          },
+          "retained": [
+            "rydberg_wavenumber_cm",
+            "hartree_to_wavenumber_cm",
+            "argument_index",
+            "start_clock_count"
+          ],
+          "entity_notes": {
+            "rydberg_wavenumber_cm": "Rydberg constant in inverse centimetres.",
+            "hartree_to_wavenumber_cm": "Conversion from Hartree to inverse centimetres for the two level-difference columns.",
+            "label_energy_tolerance_hartree": "Labels match only when the absolute energy difference is below this tolerance in Hartree.",
+            "lsj_label_start_column": "One-based first character of the configuration label in a component record.",
+            "lsj_label_width": "Width in characters of the dominant configuration field.",
+            "mixing_path_input": "Raw state name or explicit mixing file name read from an argument or standard input.",
+            "merged_level_count": "Number of levels currently populated across all input files.",
+            "include_configuration_column": "True when the reader has found a file with a valid LSJ label header.",
+            "start_clock_count": "Opening system-clock reading used for the run timer."
+          }
+        },
+        "level": {
+          "meaning": "Hold a level's original mixing-file root in its symmetry block, total energy in Hartree, formatted total J, parity sign, and optional LSJ label.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "energy": "energy_hartree",
+            "j_text": "total_j_text",
+            "parity": "parity_symbol",
+            "configuration": "leading_lsj_label"
+          },
+          "retained": [
+            "root_position_in_symmetry_block"
+          ],
+          "entity_notes": {
+            "root_position_in_symmetry_block": "One-based root identifier from the mixing stream, as displayed in Pos. The LSJ ordinal is parsed separately.",
+            "energy_hartree": "Mixing energy in Hartree, made absolute by adding the block origin before any comparison.",
+            "total_j_text": "Displayed total angular momentum, an integer or n/2 string.",
+            "parity_symbol": "Positive or negative parity written as + or -.",
+            "leading_lsj_label": "Configuration text copied from the matching leading LSJ component, initially blank."
+          }
+        },
+        "symmetry_block": {
+          "meaning": "Store the position of the first level and the number of levels in each block of the current mixing file.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "first_level_index",
+            "block_level_count"
+          ]
+        },
+        "read_mixing_file": {
+          "meaning": "Append one mixing file's level records and restore their absolute energies using the block origin.",
+          "arguments": [
+            "mixing_file_path",
+            "level_table",
+            "populated_level_count",
+            "include_configuration_column"
+          ],
+          "callers": [
+            "energy_levels_main"
+          ],
+          "renamed": {
+            "name": "mixing_file_path",
+            "entries": "level_table",
+            "used": "populated_level_count",
+            "with_labels": "include_configuration_column",
+            "grown": "expanded_level_table",
+            "blocks": "file_symmetry_blocks",
+            "j_text": "block_total_j_text",
+            "parity": "block_parity_symbol",
+            "status": "allocation_status",
+            "first": "first_block_level_index",
+            "last": "last_block_level_index",
+            "file_end": "expected_last_file_level_index",
+            "suffix": "suffix_start"
+          },
+          "retained": [
+            "file_level_count",
+            "symmetry_block_count",
+            "symmetry_block_index",
+            "block_csf_count",
+            "block_level_count",
+            "two_j_plus_one",
+            "parity_code",
+            "hamiltonian_energy_shift",
+            "input_file"
+          ],
+          "introduced_variables": [
+            "block_read_status"
+          ],
+          "entity_notes": {
+            "block_csf_count": "CSF count returned as part of the mixing record directory.",
+            "hamiltonian_energy_shift": "Energy origin of the current symmetry block in Hartree.",
+            "two_j_plus_one": "Mixing-file encoding of the block's total angular momentum.",
+            "parity_code": "Mixing-file parity sign, used to set the block's printable parity.",
+            "expected_last_file_level_index": "Expected populated size after appending this file, including the preceding files.",
+            "allocation_status": "Fortran STAT from allocating the expanded level table or the file's block array.",
+            "block_read_status": "Status from reading the next mixing block, including IOSTAT_END."
+          }
+        },
+        "format_j": {
+          "meaning": "Format twice the physical total angular momentum as an integer or half-integer.",
+          "arguments": [
+            "two_j"
+          ],
+          "callers": [
+            "read_mixing_file"
+          ],
+          "renamed": {
+            "j_text": "total_j_text"
+          },
+          "retained": [
+            "two_j"
+          ]
+        },
+        "read_labels": {
+          "meaning": "Read LSJ records for that input file and match their block-local ordinals by J, parity and total energy.",
+          "arguments": [
+            "label_file_path",
+            "level_table",
+            "file_symmetry_blocks",
+            "include_configuration_column"
+          ],
+          "callers": [
+            "read_mixing_file"
+          ],
+          "renamed": {
+            "name": "label_file_path",
+            "entries": "level_table",
+            "blocks": "file_symmetry_blocks",
+            "with_labels": "include_configuration_column",
+            "line": "label_record",
+            "j_text": "label_total_j_text",
+            "parity": "label_parity_symbol",
+            "energy": "label_energy_hartree",
+            "unit": "label_input_unit",
+            "status": "label_io_status",
+            "ordinal": "label_level_position",
+            "block": "block_index",
+            "index_in_table": "matched_level_index",
+            "exists": "label_file_exists",
+            "entry": "matched_level"
+          },
+          "retained": [],
+          "entity_notes": {
+            "label_level_position": "Block-local ordinal from the LSJ file's I3 field, used to locate the candidate in each symmetry block.",
+            "label_energy_hartree": "Signed absolute energy parsed from the LSJ header record.",
+            "matched_level": "Associate name for the level-table row receiving the leading configuration."
+          }
+        },
+        "sort_by_energy": {
+          "meaning": "Stably merge the level order by total energy in Hartree, preserving input precedence when energies tie.",
+          "arguments": [
+            "level_table",
+            "level_order",
+            "merge_workspace"
+          ],
+          "callers": [
+            "print_levels",
+            "sort_by_energy"
+          ],
+          "renamed": {
+            "entries": "level_table",
+            "order": "level_order",
+            "work": "merge_workspace",
+            "half": "left_half_count",
+            "left": "left_cursor",
+            "right": "right_cursor",
+            "k": "merged_index"
+          },
+          "retained": [],
+          "entity_notes": {
+            "level_order": "Permutation of the original level table.",
+            "merge_workspace": "Scratch permutation filled in sorted order for the current subdivision."
+          }
+        },
+        "print_levels": {
+          "meaning": "Write a level table in ascending energy, including excitation and neighboring intervals in inverse centimetres.",
+          "arguments": [
+            "level_table",
+            "include_configuration_column"
+          ],
+          "callers": [
+            "energy_levels_main"
+          ],
+          "renamed": {
+            "entries": "level_table",
+            "with_labels": "include_configuration_column",
+            "rule": "table_rule",
+            "heading": "table_heading",
+            "legacy_j": "fixed_width_j_text",
+            "order": "level_order",
+            "work": "merge_workspace",
+            "row": "table_row_index",
+            "legacy_j_width": "max_fixed_j_width",
+            "excitation": "excitation_wavenumber_cm",
+            "splitting": "neighbor_interval_cm",
+            "entry": "current_level"
+          },
+          "retained": [
+            "ground_energy_hartree",
+            "previous_level_energy_hartree"
+          ],
+          "entity_notes": {
+            "current_level": "Associate name for the unsorted table entry at the current ranked position.",
+            "excitation_wavenumber_cm": "Difference from the lowest total energy, in inverse centimetres.",
+            "neighbor_interval_cm": "Difference from the previous sorted level, in inverse centimetres.",
+            "fixed_width_j_text": "J text used in the existing compact table format."
+          }
+        },
+        "fail": {
+          "meaning": "Report input context and its diagnostic to standard error before exiting.",
+          "arguments": [
+            "input_context",
+            "message"
+          ],
+          "callers": [
+            "energy_levels_main",
+            "read_mixing_file",
+            "read_labels"
+          ],
+          "renamed": {
+            "name": "input_context"
+          },
+          "retained": [
+            "message"
+          ]
+        }
+      }
+    }
+  }
+}

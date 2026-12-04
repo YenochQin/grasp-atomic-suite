@@ -7,11 +7,9 @@ module transition_strengths
     public :: calculate_oscillator_strengths
 contains
 
-    ! This routine controls the main sequence of routine calls for the
-    ! calculation  of  data for transitions between multiconfiguration
-    ! Dirac-Fock energy levels.
+    ! Traverse angular and mixing records in the same multipole and block-pair order.
     subroutine calculate_oscillator_strengths(name, paths, signed_elements, process_layout, &
-        reduce_amplitudes, report_directory)
+        reduce_amplitudes, report_directory, reduce_angular_counts)
         ! Module dependencies
         use calculation_state_files, only: state_files
         use mixing_file_format, only: mixing_file
@@ -22,7 +20,11 @@ contains
         use calculation_input_defaults, only: input_mixing_file_kind
         use eigenstate_expansions, only: final_shifted_eigenvalues, initial_shifted_eigenvalues, &
             final_csf_mixing_coefficients, initial_csf_mixing_coefficients
-        use transition_matrix_workspace, only: transition_matrix_capacity, hb1, hb2, hc1, hc2, hm1, hm2, jja, jjb, &
+        use transition_matrix_workspace, only: transition_matrix_capacity, &
+            cached_forward_babushkin_elements, cached_reverse_babushkin_elements, &
+            cached_forward_coulomb_elements, cached_reverse_coulomb_elements, &
+            cached_forward_magnetic_elements, cached_reverse_magnetic_elements, &
+            cached_first_orbital_indices, cached_second_orbital_indices, &
             transition_coefficient_capacity, &
             transition_angular_coefficients, &
             transition_bra_csf_indices, transition_ket_csf_indices, transition_integral_coefficient_offsets, &
@@ -36,7 +38,7 @@ contains
         use resize_transition_matrix_arrays_interface, only: resize_transition_matrix_arrays
         use resize_transition_integral_arrays_interface, only: resize_transition_integral_arrays
         use map_merged_orbitals_interface, only: map_merged_orbitals
-        use transition_angular_generation, only: prepare_angular_coefficients, read_angular_block
+        use transition_angular_generation, only: prepare_angular_coefficients, read_angular_block, sum_angular_sort_counts
         use read_transition_mixing_coefficients_interface, only: open_transition_mixing_pair, read_transition_mixing_coefficients
 
         use transition_level_pairs, only: process_transition_block, sum_amplitudes
@@ -47,6 +49,7 @@ contains
         character(*), intent(in) :: name(2)
         integer, intent(in), optional :: process_layout(2)
         procedure(sum_amplitudes), optional :: reduce_amplitudes
+        procedure(sum_angular_sort_counts), optional :: reduce_angular_counts
         character(*), intent(in), optional :: report_directory
 
         logical, intent(in) :: signed_elements
@@ -55,18 +58,20 @@ contains
         type(mixing_file) :: initial_mixing, final_mixing
         type(state_files), intent(in) :: paths(2)
         integer :: transition_type_index, transition_angular_unit, initial_csf_count, initial_orbital_count, &
-            iopar, initial_block_index, final_csf_count, final_orbital_count, final_block_index
+            operator_parity, initial_block_index, final_csf_count, final_orbital_count, final_block_index
         logical :: unequal_j, same_initial_and_final_state, report_here
         same_initial_and_final_state = name(1) == name(2)
         report_here = .true.
         if (present(process_layout)) report_here = process_layout(2) == 0
+        ! All ranks contract their local coefficients. Only rank zero writes the shared CSV.
         if (report_here) call open_transition_csv(name, input_mixing_file_kind == 0, signed_elements, report_directory)
-        call resize_transition_matrix_arrays (jja, jjb, hb1, hb2, hc1, hc2, hm1, &
-            hm2, packed_transition_integral_labels, transition_integral_coefficient_offsets, transition_matrix_capacity, 1)
+        call resize_transition_matrix_arrays (cached_first_orbital_indices, cached_second_orbital_indices, &
+            cached_forward_babushkin_elements, cached_reverse_babushkin_elements, &
+            cached_forward_coulomb_elements, cached_reverse_coulomb_elements, &
+            cached_forward_magnetic_elements, cached_reverse_magnetic_elements, &
+            packed_transition_integral_labels, transition_integral_coefficient_offsets, transition_matrix_capacity, 1)
         call resize_transition_integral_arrays (transition_bra_csf_indices, transition_ket_csf_indices, &
             transition_angular_coefficients, transition_coefficient_capacity, 1)
-        ! Make a connection between the orbitals of the
-        ! merged list and the initial and final state lists
         call map_merged_orbitals
         do transition_type_index = 1, requested_multipole_count
             unequal_j = different_j_only(requested_multipole_codes(transition_type_index))
@@ -76,35 +81,40 @@ contains
             initial_csf_count = initial_mixing%csf_count
             initial_orbital_count = initial_mixing%orbital_count
             initial_transition_block_count = initial_mixing%block_count
-            write (*, *) "   nelec  = ", electron_count
-            write (*, *) "   ncftoti = ", initial_csf_count
-            write (*, *) "   nwi     = ", initial_orbital_count
-            write (*, *) "   nblocki = ", initial_transition_block_count
-            write (*, *)
+            if (report_here .and. transition_type_index == 1) then
+                write (*, *) "   nelec  = ", electron_count
+                write (*, *) "   ncftoti = ", initial_csf_count
+                write (*, *) "   nwi     = ", initial_orbital_count
+                write (*, *) "   nblocki = ", initial_transition_block_count
+                write (*, *)
+            end if
 
             ! Reuse or generate angular coefficients for all pairs of blocks.
-            call prepare_angular_coefficients(iopar, transition_type_index, name, transition_angular_unit, process_layout)
+            call prepare_angular_coefficients(operator_parity, transition_type_index, name, transition_angular_unit, &
+                process_layout, reduce_angular_counts)
             do initial_block_index = 1, initial_transition_block_count
                 call read_transition_mixing_coefficients(initial_mixing, 1)
 
                 ! Scan every final block for each initial block.
-                final_mixing%block = 0
+                final_mixing%current_block_index = 0
                 electron_count = final_mixing%electron_count
                 final_csf_count = final_mixing%csf_count
                 final_orbital_count = final_mixing%orbital_count
                 final_transition_block_count = final_mixing%block_count
-                write (*, *) "   nelec  = ", electron_count
-                write (*, *) "   ncftotf = ", final_csf_count
-                write (*, *) "   nwf     = ", final_orbital_count
-                write (*, *) "   nblockf = ", final_transition_block_count
-                write (*, *)
+                if (report_here .and. transition_type_index == 1 .and. initial_block_index == 1) then
+                    write (*, *) "   nelec  = ", electron_count
+                    write (*, *) "   ncftotf = ", final_csf_count
+                    write (*, *) "   nwf     = ", final_orbital_count
+                    write (*, *) "   nblockf = ", final_transition_block_count
+                    write (*, *)
+                end if
 
                 do final_block_index = 1, final_transition_block_count
                     call read_transition_mixing_coefficients(final_mixing, 2)
                     call read_angular_block(transition_angular_unit, distributed=present(process_layout))
-                    call process_transition_block(iopar, unequal_j, same_initial_and_final_state, report_here, &
+                    call process_transition_block(operator_parity, unequal_j, same_initial_and_final_state, report_here, &
                         signed_elements, reduce_amplitudes)
-                    ! Deallocate storage; this is allocated in READMIX
+                    ! Release this final block before advancing its cursor.
                     call dalloc (final_shifted_eigenvalues, "final_shifted_eigenvalues", "calculate_oscillator_strengths")
                     call dalloc (final_csf_mixing_coefficients, "final_csf_mixing_coefficients", "calculate_oscillator_strengths")
                     call dalloc (final_level_indices, "final_level_indices", "calculate_oscillator_strengths")
@@ -112,7 +122,7 @@ contains
                     call dalloc (final_level_parity_signs, "final_level_parity_signs", "calculate_oscillator_strengths")
 
                 end do
-                ! Deallocate storage; this is allocated in READMIX
+                ! Keep the initial block until all final blocks have been processed.
                 call dalloc (initial_shifted_eigenvalues, "initial_shifted_eigenvalues", "calculate_oscillator_strengths")
                 call dalloc (initial_csf_mixing_coefficients, "initial_csf_mixing_coefficients", "calculate_oscillator_strengths")
                 call dalloc (initial_level_indices, "initial_level_indices", "calculate_oscillator_strengths")
@@ -120,13 +130,17 @@ contains
                 call dalloc (initial_level_parity_signs, "initial_level_parity_signs", "calculate_oscillator_strengths")
 
             end do
+            ! Both same-state cursors share one connected unit.
             if (.not. same_initial_and_final_state) close(final_mixing%unit)
             close(initial_mixing%unit)
             close(transition_angular_unit)
         end do
         call dalloc (requested_multipole_codes, "requested_multipole_codes", "calculate_oscillator_strengths")
-        call resize_transition_matrix_arrays (jja, jjb, hb1, hb2, hc1, hc2, hm1, hm2, packed_transition_integral_labels, &
-            transition_integral_coefficient_offsets, transition_matrix_capacity, 3)
+        call resize_transition_matrix_arrays (cached_first_orbital_indices, cached_second_orbital_indices, &
+            cached_forward_babushkin_elements, cached_reverse_babushkin_elements, &
+            cached_forward_coulomb_elements, cached_reverse_coulomb_elements, &
+            cached_forward_magnetic_elements, cached_reverse_magnetic_elements, &
+            packed_transition_integral_labels, transition_integral_coefficient_offsets, transition_matrix_capacity, 3)
         call resize_transition_integral_arrays (transition_bra_csf_indices, transition_ket_csf_indices, &
             transition_angular_coefficients, transition_coefficient_capacity, 3)
         if (report_here) call close_transition_csv()

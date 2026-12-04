@@ -17,11 +17,11 @@ module biorthogonal_state_files
     character(*), parameter :: manifest_signature = "GRASP-BIORTH-1"
 
     type :: biorthogonal_pair
-        character(:), allocatable :: directory
-        type(state_files) :: sides(2), originals(2)
-        character(5), private :: source = ""
-        character(64), private :: source_digests(4) = ""
-        integer(c_int), private :: lock = -1
+        character(:), allocatable :: result_directory
+        type(state_files) :: transition_files(2), original_files(2)
+        character(5), private :: mixing_source_label = ""
+        character(64), private :: original_file_digests(4) = ""
+        integer(c_int), private :: lock_descriptor = -1
     end type
 
 contains
@@ -36,12 +36,12 @@ contains
         do side = 1, 2
             if (side == 2 .and. names(1) == names(2)) exit
             write (output_unit, "(2x,3a)") trim(roles(side)), " state: ", trim(names(side))
-            write (output_unit, "(4x,a)") pair%originals(side)%orbitals, pair%originals(side)%mixing
+            write (output_unit, "(4x,a)") pair%original_files(side)%orbitals, pair%original_files(side)%mixing
         end do
-        if (include_transformed .and. allocated(pair%directory)) then
-            write (output_unit, "(2x,a)") "Biorthogonal manifest: "//pair%directory//"/manifest"
+        if (include_transformed .and. allocated(pair%result_directory)) then
+            write (output_unit, "(2x,a)") "Biorthogonal manifest: "//pair%result_directory//"/manifest"
             do side = 1, 2
-                write (output_unit, "(4x,a)") pair%sides(side)%orbitals, pair%sides(side)%mixing
+                write (output_unit, "(4x,a)") pair%transition_files(side)%orbitals, pair%transition_files(side)%mixing
             end do
         end if
     end subroutine report_pair_inputs
@@ -51,27 +51,28 @@ contains
         logical, intent(in) :: from_ci
         type(biorthogonal_pair) :: pair
 
-        character(:), allocatable :: root, source_prefix, destination
-        character(7), parameter :: sides(2) = [character(7) :: "initial", "final"]
-        integer :: side
+        character(:), allocatable :: startup_path_prefix, original_state_prefix, transformed_state_prefix
+        character(7), parameter :: side_labels(2) = [character(7) :: "initial", "final"]
+        integer :: side_index
 
-        root = trim(startup_directory)//"/"
-        pair%source = merge("ci   ", "mcdhf", from_ci)
-        do side = 1, 2
-            source_prefix = root//trim(names(side))
-            pair%originals(side)%orbitals = orbital_input_path(source_prefix)
-            pair%originals(side)%mixing = mixing_input_path(source_prefix, from_ci)
+        startup_path_prefix = trim(startup_directory)//"/"
+        pair%mixing_source_label = merge("ci   ", "mcdhf", from_ci)
+        do side_index = 1, 2
+            original_state_prefix = startup_path_prefix//trim(names(side_index))
+            pair%original_files(side_index)%orbitals = orbital_input_path(original_state_prefix)
+            pair%original_files(side_index)%mixing = mixing_input_path(original_state_prefix, from_ci)
         end do
         if (names(1) == names(2)) then
-            pair%sides = pair%originals
+            pair%transition_files = pair%original_files
             return
         end if
 
-        pair%directory = root//"biorth/"//trim(names(1))//"/"//trim(names(2))//"/"//trim(pair%source)
-        do side = 1, 2
-            destination = pair%directory//"/"//trim(sides(side))//".biorth"
-            pair%sides(side)%orbitals = orbital_input_path(destination)
-            pair%sides(side)%mixing = mixing_input_path(destination, from_ci)
+        pair%result_directory = startup_path_prefix//"biorth/"//trim(names(1))//"/"//trim(names(2))//"/"// &
+            trim(pair%mixing_source_label)
+        do side_index = 1, 2
+            transformed_state_prefix = pair%result_directory//"/"//trim(side_labels(side_index))//".biorth"
+            pair%transition_files(side_index)%orbitals = orbital_input_path(transformed_state_prefix)
+            pair%transition_files(side_index)%mixing = mixing_input_path(transformed_state_prefix, from_ci)
         end do
     end function
 
@@ -79,23 +80,23 @@ contains
         type(biorthogonal_pair), intent(inout) :: pair
         procedure(abort_input), optional :: abort_handler
 
-        character(:), allocatable :: manifest
-        integer :: unit, status
-        logical :: exists
+        character(:), allocatable :: manifest_path
+        integer :: manifest_unit, io_status
+        logical :: manifest_exists
 
-        call make_directory(pair%directory, status)
-        if (status /= 0) call fail_input_io(status, -1, "Cannot create "//pair%directory, abort_handler)
-        pair%lock = lock_state_files(pair%directory//"/.lock"//c_null_char, 1_c_int)
-        if (pair%lock < 0) call fail_input_io(0, -1, "Cannot lock "//pair%directory, abort_handler)
-        manifest = pair%directory//"/manifest"
-        inquire(file=manifest, exist=exists)
-        if (exists) then
-            open(newunit=unit, file=manifest, status="old", iostat=status)
-            if (status /= 0) call fail_input_io(status, -1, "Cannot open "//manifest, abort_handler)
-            close(unit, status="delete", iostat=status)
-            if (status /= 0) call fail_input_io(status, unit, "Cannot remove "//manifest, abort_handler)
+        call make_directory(pair%result_directory, io_status)
+        if (io_status /= 0) call fail_input_io(io_status, -1, "Cannot create "//pair%result_directory, abort_handler)
+        pair%lock_descriptor = lock_state_files(pair%result_directory//"/.lock"//c_null_char, 1_c_int)
+        if (pair%lock_descriptor < 0) call fail_input_io(0, -1, "Cannot lock "//pair%result_directory, abort_handler)
+        manifest_path = pair%result_directory//"/manifest"
+        inquire(file=manifest_path, exist=manifest_exists)
+        if (manifest_exists) then
+            open(newunit=manifest_unit, file=manifest_path, status="old", iostat=io_status)
+            if (io_status /= 0) call fail_input_io(io_status, -1, "Cannot open "//manifest_path, abort_handler)
+            close(manifest_unit, status="delete", iostat=io_status)
+            if (io_status /= 0) call fail_input_io(io_status, manifest_unit, "Cannot remove "//manifest_path, abort_handler)
         end if
-        call pair_digests(pair%originals, pair%source_digests, abort_handler)
+        call pair_digests(pair%original_files, pair%original_file_digests, abort_handler)
     end subroutine
 
     subroutine complete_biorthogonal_output(pair, names, basis_ids, abort_handler)
@@ -103,21 +104,24 @@ contains
         character(*), intent(in) :: names(2), basis_ids(2)
         procedure(abort_input), optional :: abort_handler
 
-        character(64) :: output_digests(4)
-        character(:), allocatable :: manifest
-        integer :: unit, status
+        character(64) :: transformed_file_digests(4)
+        character(:), allocatable :: manifest_path
+        integer :: manifest_unit, manifest_io_status
 
-        call pair_digests(pair%sides, output_digests, abort_handler)
-        manifest = pair%directory//"/manifest"
-        open(newunit=unit, file=manifest, status="new", action="write", iostat=status)
-        if (status /= 0) call fail_input_io(status, -1, "Cannot create "//manifest, abort_handler)
-        write(unit, "(a)", iostat=status) manifest_signature, trim(names(1)), trim(names(2)), trim(pair%source), basis_ids, &
-            pair%source_digests, output_digests
-        if (status /= 0) call fail_input_io(status, unit, "Cannot write "//manifest, abort_handler)
-        close(unit, iostat=status)
-        if (status /= 0) call fail_input_io(status, unit, "Cannot complete "//manifest, abort_handler)
+        call pair_digests(pair%transition_files, transformed_file_digests, abort_handler)
+        manifest_path = pair%result_directory//"/manifest"
+        open(newunit=manifest_unit, file=manifest_path, status="new", action="write", iostat=manifest_io_status)
+        if (manifest_io_status /= 0) call fail_input_io(manifest_io_status, -1, "Cannot create "//manifest_path, abort_handler)
+        write(manifest_unit, "(a)", iostat=manifest_io_status) manifest_signature, trim(names(1)), trim(names(2)), &
+            trim(pair%mixing_source_label), basis_ids, &
+            pair%original_file_digests, transformed_file_digests
+        if (manifest_io_status /= 0) call fail_input_io(manifest_io_status, manifest_unit, "Cannot write "//manifest_path, &
+            abort_handler)
+        close(manifest_unit, iostat=manifest_io_status)
+        if (manifest_io_status /= 0) call fail_input_io(manifest_io_status, manifest_unit, "Cannot complete "//manifest_path, &
+            abort_handler)
         call write_run_stage("Output")
-        write(output_unit, "(a)") "Biorthogonal result directory: "//pair%directory
+        write(output_unit, "(a)") "Biorthogonal result directory: "//pair%result_directory
         call release_biorthogonal_lock(pair)
     end subroutine
 
@@ -126,36 +130,41 @@ contains
         character(*), intent(in) :: names(2), basis_ids(2)
         procedure(abort_input), optional :: abort_handler
 
-        character(:), allocatable :: manifest, rerun
-        character(64) :: signature, saved_source, saved_basis_ids(2)
+        character(:), allocatable :: manifest_path, transform_hint
+        character(64) :: saved_signature, saved_mixing_source, saved_basis_ids(2)
         character(state_name_length+1) :: saved_names(2)
-        character(64) :: source_digests(4), output_digests(4), actual(4)
-        integer :: unit, status, end_status
+        character(64) :: saved_original_digests(4), saved_transformed_digests(4), current_file_digests(4)
+        integer :: manifest_unit, manifest_io_status, trailing_read_status
 
-        if (.not. allocated(pair%directory)) return
-        manifest = pair%directory//"/manifest"
-        rerun = ". Run biorthtransform or biorthtransform_mpi for this ordered pair and mixing source."
-        pair%lock = lock_state_files(pair%directory//"/.lock"//c_null_char, 0_c_int)
-        if (pair%lock < 0) call fail_input_io(0, -1, "Cannot lock biorthogonal results at "//pair%directory//rerun, abort_handler)
-        open(newunit=unit, file=manifest, status="old", action="read", iostat=status)
-        if (status /= 0) call fail_input_io(status, -1, "Missing biorthogonal manifest "//manifest//rerun, abort_handler)
-        read(unit, "(a)", iostat=status) signature, saved_names, saved_source, saved_basis_ids, source_digests, output_digests
-        if (status == 0) then
-            read(unit, "(a)", iostat=end_status)
-            if (end_status /= iostat_end) status = 1
+        if (.not. allocated(pair%result_directory)) return
+        manifest_path = pair%result_directory//"/manifest"
+        transform_hint = ". Run biorthtransform or biorthtransform_mpi for this ordered pair and mixing source."
+        pair%lock_descriptor = lock_state_files(pair%result_directory//"/.lock"//c_null_char, 0_c_int)
+        if (pair%lock_descriptor < 0) call fail_input_io(0, -1, "Cannot lock biorthogonal results at "//pair%result_directory &
+            //transform_hint, abort_handler)
+        open(newunit=manifest_unit, file=manifest_path, status="old", action="read", iostat=manifest_io_status)
+        if (manifest_io_status /= 0) call fail_input_io(manifest_io_status, -1, "Missing biorthogonal manifest "// &
+            manifest_path//transform_hint, abort_handler)
+        read(manifest_unit, "(a)", iostat=manifest_io_status) saved_signature, saved_names, saved_mixing_source, &
+            saved_basis_ids, saved_original_digests, saved_transformed_digests
+        if (manifest_io_status == 0) then
+            read(manifest_unit, "(a)", iostat=trailing_read_status)
+            if (trailing_read_status /= iostat_end) manifest_io_status = 1
         end if
-        close(unit)
-        if (status /= 0) &
-            call fail_input_io(status, -1, "Invalid biorthogonal manifest "//manifest//rerun, abort_handler)
-        if (signature /= manifest_signature .or. any(saved_names /= names) .or. saved_source /= pair%source .or. &
+        close(manifest_unit)
+        if (manifest_io_status /= 0) &
+            call fail_input_io(manifest_io_status, -1, "Invalid biorthogonal manifest "//manifest_path//transform_hint, &
+                abort_handler)
+        if (saved_signature /= manifest_signature .or. any(saved_names /= names) .or. &
+            saved_mixing_source /= pair%mixing_source_label .or. &
             any(saved_basis_ids /= basis_ids)) &
-            call fail_input_io(0, -1, "Invalid biorthogonal manifest "//manifest//rerun, abort_handler)
-        call pair_digests(pair%originals, actual, abort_handler)
-        if (any(source_digests /= actual)) &
-            call fail_input_io(0, -1, "Biorthogonal input digest mismatch at "//manifest//rerun, abort_handler)
-        call pair_digests(pair%sides, actual, abort_handler)
-        if (any(output_digests /= actual)) &
-            call fail_input_io(0, -1, "Biorthogonal output digest mismatch at "//manifest//rerun, abort_handler)
+            call fail_input_io(0, -1, "Invalid biorthogonal manifest "//manifest_path//transform_hint, abort_handler)
+        call pair_digests(pair%original_files, current_file_digests, abort_handler)
+        if (any(saved_original_digests /= current_file_digests)) &
+            call fail_input_io(0, -1, "Biorthogonal input digest mismatch at "//manifest_path//transform_hint, abort_handler)
+        call pair_digests(pair%transition_files, current_file_digests, abort_handler)
+        if (any(saved_transformed_digests /= current_file_digests)) &
+            call fail_input_io(0, -1, "Biorthogonal output digest mismatch at "//manifest_path//transform_hint, abort_handler)
     end subroutine
 
     subroutine pair_digests(paths, digests, abort_handler)
@@ -163,21 +172,21 @@ contains
         character(64), intent(out) :: digests(4)
         procedure(abort_input), optional :: abort_handler
 
-        integer :: side
+        integer :: side_index
 
-        do side = 1, 2
-            if (file_sha256(paths(side)%orbitals//c_null_char, digests(side)) /= 0) &
-                call fail_input_io(0, -1, "Cannot hash biorthogonal orbital file "//paths(side)%orbitals, abort_handler)
-            if (file_sha256(paths(side)%mixing//c_null_char, digests(2+side)) /= 0) &
-                call fail_input_io(0, -1, "Cannot hash biorthogonal mixing file "//paths(side)%mixing, abort_handler)
+        do side_index = 1, 2
+            if (file_sha256(paths(side_index)%orbitals//c_null_char, digests(side_index)) /= 0) &
+                call fail_input_io(0, -1, "Cannot hash biorthogonal orbital file "//paths(side_index)%orbitals, abort_handler)
+            if (file_sha256(paths(side_index)%mixing//c_null_char, digests(2+side_index)) /= 0) &
+                call fail_input_io(0, -1, "Cannot hash biorthogonal mixing file "//paths(side_index)%mixing, abort_handler)
         end do
     end subroutine
 
     subroutine release_biorthogonal_lock(pair)
         type(biorthogonal_pair), intent(inout) :: pair
 
-        if (pair%lock < 0) return
-        call unlock_state_files(pair%lock)
-        pair%lock = -1
+        if (pair%lock_descriptor < 0) return
+        call unlock_state_files(pair%lock_descriptor)
+        pair%lock_descriptor = -1
     end subroutine
 end module biorthogonal_state_files

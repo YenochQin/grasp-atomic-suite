@@ -39,7 +39,7 @@ contains
 
         ! Module dependencies
         use angular_coefficient_buffer_state,  only: angular_coefficient_count, angular_coefficient_labels, angular_coefficients
-        use debug_output_settings,   only: ldbpa
+        use debug_output_settings,   only: angular_debug_flags
         use calculation_input_defaults, only: nondefault_options_flag
         use csf_block_cutoffs,    only: active_csf_cutoffs
         use mcp_generation_options,     only: max_coulomb_multipole_rank, diagonal_only, use_first_order_restriction
@@ -96,7 +96,7 @@ contains
             end do
         end if
         call manage_angular_coefficient_buffer (1)
-        if (ldbpa(2) .or. ldbpa(3)) then
+        if (angular_debug_flags(2) .or. angular_debug_flags(3)) then
             call ensure_debug_output()
             write (angular_debug_unit,'(/"From compute_spin_angular_coefficients_mpi:")')
         end if
@@ -107,7 +107,7 @@ contains
         ! This rank owns columns mpi_rank+1, mpi_rank+1+mpi_process_count, and so on.
         do bra_csf_column_index = first_bra_csf_column_index, csf_count, mpi_process_count
             if (mpi_rank == 0) call progress%report("Angular coefficients", symmetry_block_index, &
-                bra_csf_column_index, csf_count)
+                bra_csf_column_index, csf_count, distributed=.true.)
             ! Replay verified LBL columns with fresh sparse positions for this output.
             if (allocated(lbl_prefix%offsets)) then
                 if (read_lbl_column(lbl_prefix, bra_csf_column_index, retained_column_records)) then
@@ -226,7 +226,7 @@ contains
 
         stage_start_count = stage_clock()
         rewind (mcp_temporary_units(30))
-        call write_mcp_sparsity (write_mcp_sparsity_summary_mpi, matrix_element_position, ldbpa(4), &
+        call write_mcp_sparsity (write_mcp_sparsity_summary_mpi, matrix_element_position, angular_debug_flags(4), &
             & symmetry_block_index, mpi_rank, &
             & mpi_process_count, indexed_output)
         close (mcp_temporary_units(30), status = "DELETE")
@@ -235,7 +235,7 @@ contains
         ! Sort T contributions by packed radial-integral label.
         stage_start_count = stage_clock()
         rewind (mcp_temporary_units(31))
-        call sort_mcp_coefficients (31, (one_electron_coefficient_count), distinct_radial_integral_count, ldbpa(2), &
+        call sort_mcp_coefficients (31, (one_electron_coefficient_count), distinct_radial_integral_count, angular_debug_flags(2), &
             & symmetry_block_index, &
             indexed_output)
         if (nondefault_options_flag /= 0 .and. mpi_rank == 0) then
@@ -249,7 +249,7 @@ contains
             stage_start_count = stage_clock()
             rewind (mcp_temporary_units(multipole_rank+32))
             call sort_mcp_coefficients (multipole_rank+32, (two_electron_counts_by_rank(multipole_rank)), &
-                & distinct_radial_integral_count, ldbpa(3), symmetry_block_index, &
+                & distinct_radial_integral_count, angular_debug_flags(3), symmetry_block_index, &
                 indexed_output)
             if (nondefault_options_flag /= 0 .and. mpi_rank == 0) then
                 write (summary_output_unit,*) " k = ", multipole_rank, ": ", distinct_radial_integral_count, " Slater integrals;"

@@ -10,6 +10,7 @@ contains
     subroutine read_field_shift_factors_mpi(contact_density_integrals,total_nms_integrals,radius_integrals, &
         & radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals)
         ! Module dependencies
+        use csf_progress, only: csf_progress_reporter
         use calculation_file_units, only: one_body_cache_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: orbital_index_radix, max_orbitals
@@ -33,6 +34,8 @@ contains
         ! Local constants
 
         ! Local declarations
+        type(csf_progress_reporter) :: progress
+        integer :: previous_reported_column
         real(real64) :: cached_shell_coefficients(max_orbitals)
         real(real64) :: contact_density_element, total_nms_element, radius_element, radius_squared_element, inverse_radius_element
         real(real64) :: inverse_radius_squared_element, leading_nms_element
@@ -45,10 +48,16 @@ contains
             & coefficient_count
         logical :: rank_owns_record
 
+        previous_reported_column = 0
         rewind (one_body_cache_unit)
         do
             read (one_body_cache_unit,iostat = io_status) column_csf_index,row_csf_index,coefficient_count
             if (io_status /= 0) exit
+            if (mpi_rank == 0 .and. column_csf_index > previous_reported_column) then
+                previous_reported_column = column_csf_index
+                call progress%report("Isotope one-body factors from cache", csf_index=column_csf_index, &
+                    csf_count=csf_count, distributed=.true.)
+            end if
             rank_owns_record = mod(column_csf_index-1, mpi_process_count) == mpi_rank
             contact_density_element = 0.0_real64
             total_nms_element = 0.0_real64

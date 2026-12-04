@@ -57,7 +57,7 @@ contains
                 radial_small_components(radial_index,orbital_index) = 0.0_real64
             end do
 
-            ! A negative energy parameter marks an orbit still eligible for matching.
+            ! Initialize the negative-energy sentinel used by the (n, kappa) record matcher.
             orbital_energy_parameters(orbital_index) = -1.0_real64
             abs_orbital_kappa = abs (orbital_kappa(orbital_index))
             if (nuclear_model_parameter_count > 0) then
@@ -81,11 +81,11 @@ contains
             if (read_status /= 0) call fail_input_io_mpi(read_status, wavefunction_input_unit, "Invalid radial wavefunction header")
         end if
         loaded_orbital_count = 0
-        ! Each orbital starts with a record containing its identifier, energy parameter and grid size.
+        ! Broadcast the metadata and sample count before allocating the arrays for each orbital payload.
         do
             if (mpi_rank == 0) call read_orbital_metadata(layout, file_principal_n, file_kappa, &
                 file_energy_parameter, file_grid_size, read_status)
-            ! Share the read status so all ranks take the same branch before allocating and receiving the payload.
+            ! Send EOF and error status before any metadata or radial samples.
             call mpi_bcast (read_status,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
             if (is_iostat_end(read_status)) exit
             if (read_status /= 0) call fail_input_io_mpi(read_status, wavefunction_input_unit, "Invalid orbital metadata")
@@ -118,6 +118,7 @@ contains
                     file_kappa == orbital_kappa(orbital_index))) cycle
                 orbital_origin_parameters(orbital_index) = file_origin_coefficient
                 orbital_energy_parameters(orbital_index) = file_energy_parameter
+                ! Interpolate the replicated P and Q samples on each rank's working grid.
                 call interpolate_radial_orbital (file_large_component, file_small_component, file_grid_size, file_radial_grid, &
                     orbital_index, original_norm_squared)
                 if (rmcdhf_debug_flags(3) .and. mpi_rank == 0) then

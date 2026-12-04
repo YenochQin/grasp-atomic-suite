@@ -11,8 +11,6 @@ contains
     !   is computed here.    A value is obtained by interpolating in, or
     !   extrapolating from, the table due to  P J Mohr.   See  P J Mohr,
     !   At Data Nucl Data Tables 29 (1983) 453.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 09 Oct 1992
     subroutine mohr_self_energy_factor(principal_n, kappa, nuclear_charge, self_energy_factor)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

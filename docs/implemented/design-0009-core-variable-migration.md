@@ -1,5 +1,14 @@
 # libcore 变量与常量命名迁移
 
+## 现行 core 作为调用依赖
+
+Plan 0009 的 [core 批次](../plans/plan-0009-fortran-variable-naming.md#core-批次) 核对了现行 77 份源码。
+外部 Fortran 调用方使用[现行命名清单](../reference/core_variable_names_snapshot.json)中的类型成员名和形参。
+例如 `mixing_file` 通过 `block_directory` 和 `current_block_index` 表达块目录与读写位置，
+`biorthogonal_pair` 通过 `original_files` 和 `transition_files` 暴露原始文件及跃迁读取文件。
+
+## 2026-11-20 迁移记录
+
 下表记录这批迁移当时的名称。后续改动已将重复的共享状态别名移至定义端，并更新了库过程名。[后续实施与回归](../reviews/evidence-0015-fortran-alias-audit.md#清理后的命名与验证) · [现行过程对照](design-0007-shared-library-procedure-names.md)
 
 日期 2026-11-20。源码基准为 `2d4c721` 加同一工作树中的 CSF 查询模块合并。

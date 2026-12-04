@@ -1,4 +1,4 @@
-! Write sparse Hamiltonian elements and indices for later diagonalization or restart.
+! Print sparse Hamiltonian entries from a positioned serial restart block to the debug stream.
 module rci_hamiltonian_records
     implicit none (type, external)
 
@@ -7,10 +7,7 @@ module rci_hamiltonian_records
     public :: write_hamiltonian_records
 contains
 
-    ! Routine for printing the Hamiltonian matrix.  File restart_matrix_unit must be
-    ! positioned correctly before a call is made to this module.
-    !
-    ! Written by Farid A Parpia. Last revision: 14 Oct 1992
+    ! The caller positions the unit at the first row of a complete serial block.
     subroutine write_hamiltonian_records(restart_matrix_unit)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
@@ -24,18 +21,20 @@ contains
         integer, intent(in) :: restart_matrix_unit
 
         ! Local declarations
-        integer      :: csf_index, nelc, ir, lenthr, lenthc
+        integer      :: csf_index, row_nonzero_count, matrix_entry_index, row_label_length, column_label_length
         real(real64) :: elsto
         character    :: cir*8, cic*8
 
         do csf_index = 1, csf_count
-            read (restart_matrix_unit) nelc, elsto, (hamiltonian_values(ir),ir=1,nelc), (matrix_partner_indices(ir),ir=1,nelc)
-            do ir = 1, nelc
-                call format_integer (matrix_partner_indices(ir), cir, lenthr)
-                call format_integer (csf_index, cic, lenthc)
+            read (restart_matrix_unit) row_nonzero_count, elsto, (hamiltonian_values(matrix_entry_index),matrix_entry_index=1, &
+                row_nonzero_count), (matrix_partner_indices(matrix_entry_index),matrix_entry_index=1,row_nonzero_count)
+            do matrix_entry_index = 1, row_nonzero_count
+                call format_integer (matrix_partner_indices(matrix_entry_index), cir, row_label_length)
+                call format_integer (csf_index, cic, column_label_length)
                 call ensure_debug_output()
-                write (angular_debug_unit, '(" H (",a,",",a,") = ",1p,1d19.12)') cir(1:lenthr), cic(1:lenthc), &
-                    & hamiltonian_values(ir)
+                write (angular_debug_unit, '(" H (",a,",",a,") = ",1p,1d19.12)') cir(1:row_label_length), &
+                    cic(1:column_label_length), &
+                    & hamiltonian_values(matrix_entry_index)
             end do
         end do
         return

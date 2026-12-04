@@ -6,7 +6,6 @@ module transpose_matrix_interface
     public :: transpose_matrix
 contains
 
-    ! XOUT(I,J) = XIN(J,I)
     subroutine transpose_matrix(xin, nrow, ncol, xout)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

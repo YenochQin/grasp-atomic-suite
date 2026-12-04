@@ -12,7 +12,6 @@ contains
     !
     ! The five-band finite-difference system M W = V couples alternating small and large components.
     ! Factor M by Crout elimination, solve L Z = V, then back-substitute in U W = Z.
-    ! Last update: 10 Dec 1992
     subroutine integrate_radial_inward(orbital_index, matching_grid_index, large_component_values, small_component_values, &
         & last_radial_index)
         ! Module dependencies

@@ -10,6 +10,7 @@ module mpi_element_counts
 
     integer(mpi_count_kind), parameter :: max_mpi_count = min(int(huge(0),mpi_count_kind), int(huge(0_c_int),mpi_count_kind))
 contains
+    ! Check the wide count against both the Fortran default integer and C int ranges before narrowing.
     integer function checked_mpi_count(count, operation) result(narrow_count)
         integer(mpi_count_kind), intent(in) :: count
         character(*), intent(in) :: operation
@@ -19,6 +20,7 @@ contains
         narrow_count = int(count)
     end function checked_mpi_count
 
+    ! Compute rank-ordered displacements in elements from zero. A zero count leaves the offset unchanged.
     subroutine mpi_gather_displacements(counts, displacements, total_count)
         integer, intent(in) :: counts(:)
         integer, intent(out) :: displacements(size(counts)), total_count

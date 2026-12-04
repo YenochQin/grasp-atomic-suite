@@ -7,9 +7,7 @@ module hydrogenic_self_energy_factor_interface
     public :: hydrogenic_self_energy_factor
 contains
 
-    !   An estimate of the function  F (Z*\alpha) is computed here.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 09 Oct 1990
+    ! Choose the tabulated or series estimate of the hydrogenic F(Z*alpha) factor.
     real(real64) function hydrogenic_self_energy_factor (principal_n, kappa, nuclear_charge)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

@@ -43,7 +43,7 @@
 | [design-0015-breit-angular-support-migration.md](implemented/design-0015-breit-angular-support-migration.md) | Breit 角系数支持库的命名迁移、共享径向积分系数过程和角系数收集接口。 |
 | [design-0012-spin-angular-library-naming.md](implemented/design-0012-spin-angular-library-naming.md) | 自旋–角向库的目录、库目标、89 个源文件和 Fortran 模块命名对照。 |
 | [design-0013-spin-angular-variable-migration.md](implemented/design-0013-spin-angular-variable-migration.md) | `spin_angular` 变量与常量的逐过程对照，涵盖子壳层位置、角动量编码、张量矩阵元和 Breit 角向系数。 |
-| [design-0025-rlevels.md](implemented/design-0025-rlevels.md) | 原版 `rlevels` 的 Suite 接入，含 `.m`、`.cm`、LSJ 标签匹配规则和回归入口。 |
+| [design-0025-rlevels.md](implemented/design-0025-rlevels.md) | Suite `energy-levels`（原 `rlevels`）的混合文件输入、LSJ 标签匹配和输出规则。 |
 | [design-0029-jj2lsj-postprocessing.md](implemented/design-0029-jj2lsj-postprocessing.md) | 已实施；2026-11-04 分阶段计时、稳定归并排序及 ASF 排序并行；唯一标签和输出按序执行，跨 block 流水线经计时评估暂缓。 |
 | [design-0028-jj2lsj-openmp.md](implemented/design-0028-jj2lsj-openmp.md) | 已实施；2026-11-02 `jj2lsj_omp` 普通 CSF 的 OpenMP LS 行转换，保留默认提前停止与串行 `.lsj.T`；数值/文件回归及 Debug、无 OpenMP 构建通过；Gd I 真实输入兼容性通过，已有单次性能观测。 |
 | [design-0026-rdensity-mpi.md](implemented/design-0026-rdensity-mpi.md) | 已实施；2026-10-09 新增串行/MPI 自然轨道程序；CSF 分工、矩阵归约、解析小模型及 Ni 对照测试。大规模性能与物理收敛仍待验证。 |
@@ -54,13 +54,14 @@
 | [design-0027-rhfs-lande-g.md](implemented/design-0027-rhfs-lande-g.md) | 已实施；串行 RHFS 的加载、矩阵元、ASF 投影及输出链仍存在。仅覆盖该路径，不是 gj/MPI 完整说明。 |
 | [design-0020-rmcdhf-mcp-io.md](implemented/design-0020-rmcdhf-mcp-io.md) | MPI 计算链统一使用目录格式。`rmcdhf_mpi` 使用每轮 EOL 收缩。生产 A/C 的 SCF 数值和墙钟对照已完成。 |
 
-## 未完成的计划与清单
+## 实施计划与清单
 
 | 文档 | 范围与状态 |
 | --- | --- |
 | [plan-0011-terminal-output-formatting.md](plans/plan-0011-terminal-output-formatting.md) | 已实施 24 个应用的启动块、起止时间、问答留白和计算进度。构建、输出对照和待复验项见实施记录。 |
 | [plan-0010-application-comment-cleanup.md](plans/plan-0010-application-comment-cleanup.md) | 应用注释清理的分批流程、源码等价校验、诊断基线更新和已验证批次。 |
-| [plan-0009-fortran-variable-naming.md](plans/plan-0009-fortran-variable-naming.md) | 普通 Fortran 变量语义重命名仍在进行。原计划状态、已完成批次及当前待核实项见正文。 |
+| [plan-0009-fortran-variable-naming.md](plans/plan-0009-fortran-variable-naming.md) | 现行应用与共享库的变量命名核定、调用方及数值回归记录。 |
+| [plan-0012-grasp-shared-legacy-fields.md](plans/plan-0012-grasp-shared-legacy-fields.md) | 独立跟踪角矩阵元工作区的 `inumb_int1`、`inumb_int2` 两个旧字段。 |
 | [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 复用同服务器作业 47，作业 54 候选版完整收敛耗时减少 32.63%，最终文件哈希相同。作业 53 的 48 个 rank 仍均采到 D，矩阵组装与收缩扫描是后续目标。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
 

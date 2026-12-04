@@ -10,8 +10,9 @@ contains
     subroutine calculate_seltzer_field_shift_factors(angular_cache_write_mode,contact_density_integrals, &
         & total_nms_integrals,radius_integrals, &
         radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals, &
-        orbital_density_profiles,level_density_profiles,nuclear_density_point_count)
+        orbital_density_profiles,level_density_profiles,nuclear_density_point_count, distributed)
         ! Module dependencies
+        use csf_progress, only: csf_progress_reporter
         use open_isotope_shift_angular_cache_interface, only: finish_angular_cache
         use calculation_file_units, only: one_body_cache_unit
         use, intrinsic :: iso_fortran_env, only: real64
@@ -24,16 +25,17 @@ contains
             & radius_squared_by_level, inverse_radius_by_level, inverse_radius_squared_by_level, leading_nms_by_level, &
             & leading_sms_by_level, total_sms_by_level
         use angular_coefficient_buffer, only: manage_angular_coefficient_buffer
-        use integer_format, only: format_integer
         use yes_no_input, only: read_yes_no
         use csf_quantum_queries, only: csf_total_j_code
         use one_electron_scalar_coefficients, only: calculate_one_electron_scalar_coefficients
         implicit none (type, external)
 
         ! Local declarations
+        type(csf_progress_reporter) :: progress
         integer :: radial_index, level_coefficient_offset, coefficient_count, packed_orbital_label
 
         ! Arguments
+        logical, intent(in), optional :: distributed
         integer, intent(in) :: nuclear_density_point_count
         real(real64), intent(in) :: contact_density_integrals(max_orbitals, max_orbitals), &
             & total_nms_integrals(max_orbitals, max_orbitals), &
@@ -55,9 +57,8 @@ contains
             inverse_radius_squared_element, leading_nms_element, contact_density_contribution, total_nms_contribution, &
                 & radius_contribution,     &
             radius_squared_contribution, inverse_radius_contribution, inverse_radius_squared_contribution, leading_nms_contribution
-        character :: column_number_text*11
         integer :: contributing_orbitals(max_orbitals)
-        integer :: operator_rank, operator_parity, include_closed_shell_terms, column_csf_index, column_number_length, &
+        integer :: operator_rank, operator_parity, include_closed_shell_terms, column_csf_index, &
             & column_two_j_plus_one, row_csf_index, bra_orbital_index, &
             ket_orbital_index, coefficient_index, level_index
         integer :: diagonal_orbital_index
@@ -72,10 +73,8 @@ contains
         call manage_angular_coefficient_buffer (1)
         ! Contract scalar one-electron matrix elements over the CSF pairs.
         do column_csf_index = 1,csf_count
-            call format_integer (column_csf_index,column_number_text,column_number_length)
-            if (mod(column_csf_index,100)==0) then
-                print *, "Column "//column_number_text(1:column_number_length)//" complete;"
-            end if
+            call progress%report("Isotope one-body factors (Seltzer)", csf_index=column_csf_index, &
+                csf_count=csf_count, distributed=distributed)
             column_two_j_plus_one = csf_total_j_code (column_csf_index)
 
             do row_csf_index = column_csf_index,csf_count

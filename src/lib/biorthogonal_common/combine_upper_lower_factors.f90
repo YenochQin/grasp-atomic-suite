@@ -6,12 +6,8 @@ module combine_upper_lower_factors_interface
     public :: combine_upper_lower_factors
 contains
 
-    ! Obtain U L decomposition of matrix A
-    !   A = U L
-    !
-    ! Note that L and U are returned in full matrix form
-    !
-    ! Quick and dirty routine, Jeppe Olsen, November 1991
+    ! Compute A = U*L with full triangular output matrices and a unit diagonal in U.
+    ! The workspace holds the reversed matrix and two packed triangles, using order**2 + order*(order+1) entries.
     subroutine combine_upper_lower_factors(input_matrix, upper_factor, lower_factor, matrix_order, workspace)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
@@ -33,14 +29,8 @@ contains
         ! Local declarations
         integer :: next_workspace_index, reversed_matrix_start, row_index, packed_lower_start, packed_upper_start, outer_index, &
             inner_index, trace_level
-        ! In order to change into LU form introduce the orthogonal matrix
-        !    p(i,j) = delta(i,ndim-i)
-        ! and rewrite
-        ! A = P P A P P  = P L U P = PLP PUP
-        ! where LU is an LU decomposition of PAP, since PLP is upper
-        ! tringular AND PUP is lower traingular we have obtained the goal
-        !
-        ! 1 : PAP in scr(klPAP)
+        ! Reverse both indices with the permutation P(i,j) = delta(i,order+1-j).
+        ! If P*A*P = Lp*Up, then A = (P*Lp*P)*(P*Up*P).
         next_workspace_index = 1
         reversed_matrix_start = next_workspace_index
         next_workspace_index = next_workspace_index + matrix_order**2
@@ -48,19 +38,14 @@ contains
             workspace(reversed_matrix_start-1+row_index:matrix_order*(matrix_order-1)+reversed_matrix_start-1+ &
                 & row_index:matrix_order) = input_matrix(matrix_order+1-row_index,matrix_order:1:(-1))
         end do
-        ! 2 : Lu decompose PAP
+        ! Factor the reversed matrix into packed lower and upper triangles.
         packed_lower_start = next_workspace_index
         next_workspace_index = next_workspace_index + matrix_order*(matrix_order + 1)/2
         packed_upper_start = next_workspace_index
         next_workspace_index = next_workspace_index + matrix_order*(matrix_order + 1)/2
         call factor_lower_upper (workspace(reversed_matrix_start), workspace(packed_lower_start), workspace(packed_upper_start), &
                 & matrix_order)
-        !           LULU(A,L,U,NDIM)
-        !  Storage modes
-        !    L(I,J) = L(I*(I-1)/2 + J ) ( I .GE. J )
-        !    U(I,J) = U(J*(J-1)/2 + I ) ( J .GE. I )
-        !
-        ! . 3 : Obtain U as PLP and L as PUP
+        ! Reverse and unpack both factors. P*Lp*P is upper triangular and P*Up*P is lower triangular.
         call fill_vector (upper_factor, 0.0_real64, matrix_order**2)
         call fill_vector (lower_factor, 0.0_real64, matrix_order**2)
         do outer_index = 1, matrix_order

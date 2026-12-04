@@ -6,9 +6,7 @@ module rmcdhf_input_summary
     public :: write_input_summary
 contains
 
-    ! Generates the first part of  rscf92.sum  (on stream 24).
-    !
-    ! Written by Farid A. Parpia. Last revision: 26 Sep 1993
+    ! Report the basis, nuclear model, radial grid and averaging options to the summary unit.
     subroutine write_input_summary
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit
@@ -27,13 +25,10 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer :: text_length, iend, i, ibeg
+        integer :: text_length, record_end, selected_level_index, field_start
         character :: record*256, number_text*4
-        ! Both the nuclear charge and the number of electrons are
-        ! known at this point; load IONCTY with the ionicity
+        ! Derive the ionic charge from the nuclear charge and electron count.
         ionic_charge = nint(nuclear_charge) - electron_count
-        ! Write a timestamp in the summary header.
-        !
         ! Report the electron, orbital, and CSF counts.
         write (summary_output_unit, *)
         call format_integer (electron_count, record, text_length)
@@ -101,30 +96,31 @@ contains
             call format_integer (selected_level_count, record, text_length)
             write (summary_output_unit, *) record(1:text_length)//" levels will be optimised;"
             record(1:20) = " their indices are: "
-            iend = 20
-            do i = 1, selected_level_count
-                ibeg = iend + 1
-                call format_integer (requested_level_indices(i), number_text, text_length)
-                if (i /= selected_level_count) then
-                    iend = ibeg + text_length + 1
-                    record(ibeg:iend) = number_text(1:text_length)//", "
+            record_end = 20
+            do selected_level_index = 1, selected_level_count
+                field_start = record_end + 1
+                call format_integer (requested_level_indices(selected_level_index), number_text, text_length)
+                if (selected_level_index /= selected_level_count) then
+                    record_end = field_start + text_length + 1
+                    record(field_start:record_end) = number_text(1:text_length)//", "
                 else
-                    iend = ibeg + text_length
-                    record(ibeg:iend) = number_text(1:text_length)//"."
+                    record_end = field_start + text_length
+                    record(field_start:record_end) = number_text(1:text_length)//"."
                 end if
-                if (iend < 120) cycle
-                write (summary_output_unit, *) record(1:iend)
+                if (record_end < 120) cycle
+                write (summary_output_unit, *) record(1:record_end)
                 record(1:2) = "  "
-                iend = 2
+                record_end = 2
             end do
-            if (iend /= 2) write (summary_output_unit, *) record(1:iend)
+            if (record_end /= 2) write (summary_output_unit, *) record(1:record_end)
             if (requested_level_weights(1) == (-1.0_real64)) then
                 write (summary_output_unit, *) "Each is assigned its statistical weight;"
             else if (requested_level_weights(1) == (-2.0_real64)) then
                 write (summary_output_unit, *) "All levels are weighted equally;"
             else
                 write (summary_output_unit, *) " weighted as follows:"
-                write (summary_output_unit, *) (requested_level_weights(i),i=1,selected_level_count)
+                write (summary_output_unit, *) (requested_level_weights(selected_level_index),selected_level_index=1, &
+                    selected_level_count)
             end if
         end if
 

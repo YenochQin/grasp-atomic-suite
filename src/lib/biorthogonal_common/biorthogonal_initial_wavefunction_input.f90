@@ -6,10 +6,7 @@ module biorthogonal_initial_wavefunction_input
     public :: read_initial_radial_wavefunctions
 contains
 
-    ! This subroutine loads  radial wavefunctions from the  .rwf  file
-    ! and performs some related setup.
-    !
-    ! Written by Per Jonsson                              June 1996
+    ! Match initial-state RAD--WFN records by (n, kappa), then interpolate into kappa-group order.
     subroutine read_initial_radial_wavefunctions(state_name, global_trace_level)
         ! Module dependencies
         use radial_wavefunction_format, only: wavefunction_layout, read_wavefunction_header, read_orbital_metadata, &
@@ -36,59 +33,60 @@ contains
         implicit none (type, external)
 
         ! Arguments and local declarations
+        integer :: kappa_group_index, group_orbital_index
         integer :: wavefunction_input_unit
         integer , intent(in) :: global_trace_level
         character(*), intent(in) :: state_name
-        integer  :: nak(max_orbitals), np(max_orbitals)
-        integer :: local_trace_level, trace_level, j, k, nwin, io_status, npy, naky, my, jj, kk, jjj&
-            , kkk, ierr
-        real(real64) :: gama(max_orbitals)
-        real(real64) :: con, fkk, ey, pzy, dnorm
-        real(real64), pointer :: pa(:), qa(:), ra(:)
-        character  :: nh(max_orbitals)*2
+        integer  :: basis_kappa(max_orbitals), basis_principal_n(max_orbitals)
+        integer :: local_trace_level, trace_level, orbital_index, absolute_kappa, loaded_orbital_count, io_status, &
+            stored_principal_n, stored_kappa, stored_radial_point_count, preceding_group_orbital_count, basis_orbital_index, &
+            group_ordered_orbital_index&
+            , trace_grid_index, orbital_load_status
+        real(real64) :: basis_origin_exponents(max_orbitals)
+        real(real64) :: squared_nuclear_coupling, squared_kappa, stored_orbital_energy, stored_origin_parameter, interpolated_norm
+        real(real64), pointer :: stored_large_component(:), stored_small_component(:), stored_radial_grid(:)
+        character  :: basis_symmetry_labels(max_orbitals)*2
         type(wavefunction_layout) :: layout
-        ! Common relevant for the initial state
         local_trace_level = 0
         trace_level = max0(local_trace_level,global_trace_level)
         trace_level = 0
 
         write (output_unit, *) "Loading Radial WaveFunction File for initial state..."
-        ! Open the radial wave function file
         call open_wavefunction_input(wavefunction_input_unit, orbital_input_path(state_name), io_status)
         if (io_status /= 0) error stop "Cannot open radial wavefunction"
-        ! Save NAK, NP and NH
-        nak(:initial_orbital_count) = initial_orbital_kappa(:initial_orbital_count)
-        np(:initial_orbital_count) = initial_orbital_principal_n(:initial_orbital_count)
-        nh(:initial_orbital_count) = initial_orbital_symmetry_labels(:initial_orbital_count)
-        ! Allocate storage to orbital arrays
+        ! Keep the CSF basis labels while filling the orbitals in group order.
+        basis_kappa(:initial_orbital_count) = initial_orbital_kappa(:initial_orbital_count)
+        basis_principal_n(:initial_orbital_count) = initial_orbital_principal_n(:initial_orbital_count)
+        basis_symmetry_labels(:initial_orbital_count) = initial_orbital_symmetry_labels(:initial_orbital_count)
         call alloc (initial_radial_large_components, max_radial_points,initial_orbital_count, "initial_radial_large_components", &
             "read_initial_radial_wavefunctions")
         call alloc (initial_radial_small_components, max_radial_points,initial_orbital_count, "initial_radial_small_components", &
             "read_initial_radial_wavefunctions")
 
-        con = nuclear_charge/speed_of_light_au
-        con = con*con
-        do j = 1, initial_orbital_count
-            initial_radial_large_components(:max_radial_points,j) = 0.0_real64
-            initial_radial_small_components(:max_radial_points,j) = 0.0_real64
-            k = abs(nak(j))
+        ! The origin exponent is |kappa| for a finite nucleus and sqrt(kappa**2 - (Z/c)**2) for a point nucleus.
+        squared_nuclear_coupling = nuclear_charge/speed_of_light_au
+        squared_nuclear_coupling = squared_nuclear_coupling*squared_nuclear_coupling
+        do orbital_index = 1, initial_orbital_count
+            initial_radial_large_components(:max_radial_points,orbital_index) = 0.0_real64
+            initial_radial_small_components(:max_radial_points,orbital_index) = 0.0_real64
+            absolute_kappa = abs(basis_kappa(orbital_index))
             if (nuclear_model_parameter_count /= 0) then
-                gama(j) = real(k, real64)
+                basis_origin_exponents(orbital_index) = real(absolute_kappa, real64)
                 cycle
             end if
-            fkk = dble(k*k)
-            if (fkk >= con) then
-                gama(j) = sqrt(fkk - con)
+            squared_kappa = dble(absolute_kappa*absolute_kappa)
+            if (squared_kappa >= squared_nuclear_coupling) then
+                basis_origin_exponents(orbital_index) = sqrt(squared_kappa - squared_nuclear_coupling)
             else
                 write (output_unit, *) "read_initial_radial_wavefunctions: Imaginary gamma parameter"
-                write (output_unit, *) " for ", np(j), nh(j), " orbital; the"
+                write (output_unit, *) " for ", basis_principal_n(orbital_index), basis_symmetry_labels(orbital_index), &
+                    " orbital; the"
                 write (output_unit, *) " point model for the nucleus"
                 write (output_unit, *) " is inappropriate for Z > ", speed_of_light_au, "."
                 stop
             end if
         end do
-        ! Read orbital information from Read Orbitals File;
-        nwin = 0
+        loaded_orbital_count = 0
         call read_wavefunction_header(wavefunction_input_unit, layout, io_status)
         if (io_status /= 0) error stop "Invalid radial wavefunction header"
 
@@ -99,63 +97,72 @@ contains
         end if
 
         do
-            call read_orbital_metadata(layout, npy, naky, ey, my, io_status)
+            call read_orbital_metadata(layout, stored_principal_n, stored_kappa, stored_orbital_energy, &
+                stored_radial_point_count, io_status)
             if (is_iostat_end(io_status)) exit
             if (io_status /= 0) error stop "Invalid orbital metadata"
-            call alloc (pa, my, "PA", "read_initial_radial_wavefunctions")
-            call alloc (qa, my, "QA", "read_initial_radial_wavefunctions")
-            call alloc (ra, my, "RA", "read_initial_radial_wavefunctions")
-            call read_orbital_payload(layout, pzy, pa, qa, ra)
-            ! Orbital order as defined in kapdata
-            jj = 0
-            do k = 1, kappa_group_count
-                if (k > 1) jj = initial_orbital_counts_by_group(k-1) + jj
-                do j = 1, initial_orbital_counts_by_group(k)
-                    kk = initial_orbitals_by_group(k,j)
-                    if (npy/=np(kk) .or. naky/=nak(kk)) cycle
-                    jjj = jj + j
-                    initial_orbital_origin_parameters(jjj) = pzy
-                    initial_orbital_energy_parameters(jjj) = ey
-                    initial_orbital_kappa(jjj) = nak(kk)
-                    initial_orbital_principal_n(jjj) = np(kk)
-                    initial_orbital_symmetry_labels(jjj) = nh(kk)
-                    initial_orbital_origin_exponents(jjj) = gama(kk)
-                    call interpolate_initial_orbital (pa, qa, my, ra, jjj, dnorm)
+            call alloc (stored_large_component, stored_radial_point_count, "PA", "read_initial_radial_wavefunctions")
+            call alloc (stored_small_component, stored_radial_point_count, "QA", "read_initial_radial_wavefunctions")
+            call alloc (stored_radial_grid, stored_radial_point_count, "RA", "read_initial_radial_wavefunctions")
+            call read_orbital_payload(layout, stored_origin_parameter, stored_large_component, stored_small_component, &
+                stored_radial_grid)
+            ! Store the match at its cumulative position across kappa groups.
+            preceding_group_orbital_count = 0
+            do kappa_group_index = 1, kappa_group_count
+                if (kappa_group_index > 1) preceding_group_orbital_count = initial_orbital_counts_by_group(kappa_group_index- &
+                    1) + preceding_group_orbital_count
+                do group_orbital_index = 1, initial_orbital_counts_by_group(kappa_group_index)
+                    basis_orbital_index = initial_orbitals_by_group(kappa_group_index,group_orbital_index)
+                    if (stored_principal_n/=basis_principal_n(basis_orbital_index) .or. &
+                        stored_kappa/=basis_kappa(basis_orbital_index)) cycle
+                    group_ordered_orbital_index = preceding_group_orbital_count + group_orbital_index
+                    initial_orbital_origin_parameters(group_ordered_orbital_index) = stored_origin_parameter
+                    initial_orbital_energy_parameters(group_ordered_orbital_index) = stored_orbital_energy
+                    initial_orbital_kappa(group_ordered_orbital_index) = basis_kappa(basis_orbital_index)
+                    initial_orbital_principal_n(group_ordered_orbital_index) = basis_principal_n(basis_orbital_index)
+                    initial_orbital_symmetry_labels(group_ordered_orbital_index) = basis_symmetry_labels(basis_orbital_index)
+                    initial_orbital_origin_exponents(group_ordered_orbital_index) = basis_origin_exponents(basis_orbital_index)
+                    call interpolate_initial_orbital (stored_large_component, stored_small_component, &
+                        stored_radial_point_count, stored_radial_grid, group_ordered_orbital_index, interpolated_norm)
                     if (trace_level >= 100) write (*, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') &
-                        initial_orbital_principal_n(jjj), initial_orbital_symmetry_labels(jjj), &
-                        initial_orbital_energy_parameters(jjj)&
-                        , dnorm
+                        initial_orbital_principal_n(group_ordered_orbital_index), &
+                            initial_orbital_symmetry_labels(group_ordered_orbital_index), &
+                        initial_orbital_energy_parameters(group_ordered_orbital_index)&
+                        , interpolated_norm
                     if (trace_level > 1000) then
                         write (*, *) "PF              QF             RA"
-                        do kkk = 1, initial_orbital_last_grid_index(jjj)
-                            write (*, *) initial_radial_large_components(kkk,jjj), initial_radial_small_components(kkk,jjj), ra(kkk)
+                        do trace_grid_index = 1, initial_orbital_last_grid_index(group_ordered_orbital_index)
+                            write (*, *) initial_radial_large_components(trace_grid_index,group_ordered_orbital_index), &
+                                initial_radial_small_components(trace_grid_index,group_ordered_orbital_index), &
+                                stored_radial_grid(trace_grid_index)
                         end do
                     end if
-                    nwin = nwin + 1
+                    loaded_orbital_count = loaded_orbital_count + 1
                 end do
             end do
-            call dalloc (pa, "PA", "read_initial_radial_wavefunctions")
-            call dalloc (qa, "QA", "read_initial_radial_wavefunctions")
-            call dalloc (ra, "RA", "read_initial_radial_wavefunctions")
+            call dalloc (stored_large_component, "PA", "read_initial_radial_wavefunctions")
+            call dalloc (stored_small_component, "QA", "read_initial_radial_wavefunctions")
+            call dalloc (stored_radial_grid, "RA", "read_initial_radial_wavefunctions")
         end do
         if (rmcdhf_debug_flags(3)) then
             call ensure_debug_output()
             write (angular_debug_unit, *) " orbitals renormalised;"
         end if
-        ! Stop with an error message if all orbitals are not known
-        if (nwin < initial_orbital_count) then
+        ! Report an incomplete input through ierr.
+        if (loaded_orbital_count < initial_orbital_count) then
             write (output_unit, *) "read_initial_radial_wavefunctions: All required orbitals not"
             write (output_unit, *) " found."
-            ierr = 1
+            orbital_load_status = 1
         else
             write (output_unit, *) " ... load complete;"
         end if
         close(wavefunction_input_unit)
         if (trace_level >= 100) then
             write (*, *) "Sorted order should be the same as from kapdat"
-            do j = 1, initial_orbital_count
-                write (*, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') initial_orbital_principal_n(j), &
-                    initial_orbital_symmetry_labels(j), initial_orbital_energy_parameters(j), dnorm
+            do orbital_index = 1, initial_orbital_count
+                write (*, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') initial_orbital_principal_n(orbital_index), &
+                    initial_orbital_symmetry_labels(orbital_index), initial_orbital_energy_parameters(orbital_index), &
+                        interpolated_norm
             end do
             write (*, *)
             write (*, *) "*****************"

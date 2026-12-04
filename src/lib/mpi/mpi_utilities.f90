@@ -20,7 +20,7 @@ module mpi_utilities
     public :: allreduce_mpi_integer_sum
 contains
 
-    ! Start MPI in the caller's working directory and optionally redirect worker output.
+    ! Start MPI in the caller's directory. Rank zero reports inputs and outputs, and workers can silence stdout.
     subroutine start_mpi_application (rank, process_count, processor_name, processor_name_length, start_ticks, &
         program_name, description, input_file_description, &
         output_file_description, quiet_workers, banner, startup)
@@ -71,7 +71,7 @@ contains
         return
     end subroutine start_mpi_application
 
-    ! Start MPI, report the participating ranks and set up rank-local working directories.
+    ! Start MPI and configure per-rank work paths. Rank zero reports host and path groups.
     subroutine initialize_mpi_runtime_with_status (rank, process_count, processor_name, processor_name_length, start_ticks, &
         startup_directory, serial_io_directory, rank_scratch_root, program_name, banner, startup, input_files)
 
@@ -220,7 +220,7 @@ contains
         return
     end subroutine allreduce_mpi_real_sum
 
-    ! Sum real values element by element and return the result on rank 0.
+    ! Sum real values element by element and replace the values on rank zero.
     subroutine reduce_mpi_real_sum_to_root (values, value_count)
 
         ! Module dependencies
@@ -252,7 +252,7 @@ contains
         return
     end subroutine reduce_mpi_real_sum_to_root
 
-    ! Take element-wise maxima of real values and return the result on rank 0.
+    ! Reduce real values by element-wise maximum and replace the values on rank zero.
     subroutine reduce_mpi_real_max_to_root (values, value_count)
 
         ! Module dependencies

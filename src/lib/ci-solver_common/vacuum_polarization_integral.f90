@@ -7,12 +7,7 @@ module vacuum_polarization_integral_interface
     public :: vacuum_polarization_integral
 contains
 
-    !    Computes nuclear vacuum polarization integrals.
-    !
-    ! Last update: 09 Oct 1992
-    !
-    ! Translated by Charlotte Froese Fischer
-    !                        Gediminas Gaigalas  10/05/17
+    ! Integrate the two-component radial overlap weighted by the vacuum-polarization potential and grid Jacobian in zdist.
     real(real64)  function vacuum_polarization_integral (first_orbital,second_orbital)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
@@ -32,16 +27,17 @@ contains
         ! Local constants
 
         ! Local declarations
-        integer :: k
+        integer :: radial_index
 
         integration_last_index = min (orbital_last_grid_index(first_orbital),orbital_last_grid_index(second_orbital))
         radial_workspace_a(1)  = 0
-        do k = 2,integration_last_index
-            radial_workspace_a(k) = (radial_large_components(k,first_orbital)*radial_large_components(k,second_orbital)+ &
-                radial_small_components(k, &
+        do radial_index = 2,integration_last_index
+            radial_workspace_a(radial_index) = (radial_large_components(radial_index,first_orbital)*radial_large_components &
+                (radial_index,second_orbital)+ &
+                radial_small_components(radial_index, &
                 & first_orbital)* &
-                & radial_small_components(k,second_orbital))                  &
-                *zdist(k)
+                & radial_small_components(radial_index,second_orbital))                  &
+                *zdist(radial_index)
         end do
         call integrate_radial_grid (vacuum_polarization_integral)
         if (rmcdhf_debug_flags(9)) then

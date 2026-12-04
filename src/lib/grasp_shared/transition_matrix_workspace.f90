@@ -8,8 +8,11 @@ module transition_matrix_workspace
 
     ! Module state
     integer :: transition_matrix_capacity
-    real(real64), pointer :: hb1(:), hb2(:), hc1(:), hc2(:), hm1(:), hm2(:)
-    integer, pointer :: jja(:), jjb(:)
+    ! The legacy cache stored both directions of each ordered orbital pair.
+    real(real64), pointer :: cached_forward_babushkin_elements(:), cached_reverse_babushkin_elements(:), &
+        cached_forward_coulomb_elements(:), cached_reverse_coulomb_elements(:), &
+        cached_forward_magnetic_elements(:), cached_reverse_magnetic_elements(:)
+    integer, pointer :: cached_first_orbital_indices(:), cached_second_orbital_indices(:)
     integer :: transition_multipole_rank, transition_multipole_type
     integer :: transition_coefficient_capacity
     real(real64), pointer :: transition_angular_coefficients(:)

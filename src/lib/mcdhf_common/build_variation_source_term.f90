@@ -7,10 +7,6 @@ module build_variation_source_term_interface
     public :: build_variation_source_term
 contains
 
-    !   This  subprogram  sets up the inhomogeneous terms for the varia-
-    !   tion equations.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 17 Dec 1992
     subroutine build_variation_source_term(orbital_index)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -28,13 +24,14 @@ contains
         real(real64) :: hhc
 
         hhc = 0.5_real64*transformed_grid_step/speed_of_light_au
-        ! Set up arrays TF and TG
+        ! Form the energy-variation source from the continuous trial spinor.
         do radial_index = 1, radial_point_count
             large_radial_source(radial_index) = -radial_small_components(radial_index,orbital_index)*hhc* &
                 radial_grid_derivative(radial_index)
             small_radial_source(radial_index) = radial_large_components(radial_index,orbital_index)*hhc* &
                 radial_grid_derivative(radial_index)
         end do
+        ! Combine adjacent samples through the penultimate point.
         large_radial_source(:radial_point_count-1) = large_radial_source(2:radial_point_count) + &
             large_radial_source(:radial_point_count-1)
         small_radial_source(:radial_point_count-1) = small_radial_source(2:radial_point_count) + &

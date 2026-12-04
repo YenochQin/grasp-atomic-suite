@@ -123,33 +123,35 @@ contains
         type(lbl_prefix_block), intent(inout) :: prefix
         integer, intent(in) :: column
         type(prefix_record), allocatable, intent(out) :: records(:)
-        integer(int64) :: count
-        integer :: status, i, row, channel
+        integer(int64) :: column_record_count
+        integer :: allocation_or_read_status, record_index, last_sparse_row_index, record_channel
         replayed = .false.
         if (.not. allocated(prefix%offsets)) return
         if (column > ubound(prefix%offsets,1)) return
-        count = prefix%offsets(column)-prefix%offsets(column-1)
-        if (count >= huge(i)) then
+        column_record_count = prefix%offsets(column)-prefix%offsets(column-1)
+        if (column_record_count >= huge(record_index)) then
             write(error_unit,'(a,i0)') "LBL column exceeds sort capacity, recomputing ",column
             return
         end if
-        allocate(records(count),stat=status)
-        if (status == 0) read(prefix%unit,pos=prefix%payload_position+20*prefix%offsets(column-1),iostat=status) records
+        allocate(records(column_record_count),stat=allocation_or_read_status)
+        if (allocation_or_read_status == 0) read(prefix%unit,pos=prefix%payload_position+20*prefix%offsets(column-1),iostat= &
+            allocation_or_read_status) records
         ! Accept the whole column only after its rows and coefficients pass validation through the diagonal.
-        row = 0
-        if (status == 0) then
-            do i = 1, size(records)
-                channel = records(i)%channel
-                if (channel == 30) then
-                    if (records(i)%row <= row .or. records(i)%row > column) exit
-                    row = records(i)%row
+        last_sparse_row_index = 0
+        if (allocation_or_read_status == 0) then
+            do record_index = 1, size(records)
+                record_channel = records(record_index)%channel
+                if (record_channel == 30) then
+                    if (records(record_index)%row <= last_sparse_row_index .or. records(record_index)%row > column) exit
+                    last_sparse_row_index = records(record_index)%row
                 else
-                    if (row == 0 .or. records(i)%row /= row .or. records(i)%label <= 0) exit
-                    if (channel < 31 .or. channel > 32+max_coulomb_multipole_rank) exit
-                    if (.not. ieee_is_finite(records(i)%coefficient)) exit
+                    if (last_sparse_row_index == 0 .or. records(record_index)%row /= last_sparse_row_index .or. &
+                        records(record_index)%label <= 0) exit
+                    if (record_channel < 31 .or. record_channel > 32+max_coulomb_multipole_rank) exit
+                    if (.not. ieee_is_finite(records(record_index)%coefficient)) exit
                 end if
             end do
-            replayed = i > size(records) .and. row == column
+            replayed = record_index > size(records) .and. last_sparse_row_index == column
         end if
         if (.not. replayed) then
             write(error_unit,'(a,i0)') "Invalid or unreadable LBL column, recomputing ",column

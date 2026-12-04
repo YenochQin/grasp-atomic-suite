@@ -127,7 +127,8 @@ contains
         ! Process the lower-triangular rows assigned to this rank.
 
         do bra_csf_index = first_local_csf_column, csf_count, mpi_process_count
-            if (mpi_rank == 0) call progress%report("Hamiltonian", symmetry_block_index, bra_csf_index, csf_count)
+            if (mpi_rank == 0) call progress%report("Hamiltonian", symmetry_block_index, bra_csf_index, csf_count, &
+                distributed=.true.)
             stored_row_element_count = 0    ! counter - Number of non-zeros of this row
 
             ! Check whether the angular data for this row can be reused.

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "purpose": "Track the CMake target, library and module-search name change from grasp_mpi to mpi_module in the retained MPI solver's build files.",
+  "previous_manifest_sha256": "d4302946e46e0bccb907d37fca2f41b35eaa696725fa8d64214edde90de636c0",
+  "files": {
+    "src/appl/rmcdhf_mpi/BUILDCONF.sh": {
+      "before_suite_sha256": "b80eab45f4e10c6154a7cb2dc3ff09376bb98af0824dae7a8d179665c422cfd5",
+      "after_suite_sha256": "5d901cd21c0769ce4b678560d3d026821a8595b2502c33d386480e9ec7cf020c"
+    },
+    "src/appl/rmcdhf_mpi/CMakeLists.txt": {
+      "before_suite_sha256": "bb6fbac8cb2fa769761672b2b6ea9b98b3827dc0880c207258a8388a7fd6d8dd",
+      "after_suite_sha256": "1773748bf1e03ce149d5e19c750257cf7160ce8543f032718aaace55e3ca687f"
+    },
+    "src/appl/rmcdhf_mpi/Makefile": {
+      "before_suite_sha256": "799c8659c7de544a5455db371ffab4b1803fc849ea00ac8f5575d090646e61af",
+      "after_suite_sha256": "48ca4c871c8a54ebcca31d7e038e95e0aaedb54118e3899e987ab1777d4cc3cf"
+    }
+  }
+}

@@ -396,6 +396,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "grasp-csf-descriptor-reader"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "arrow-array",
+ "arrow-schema",
+ "parquet",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -638,20 +652,6 @@ name = "r-efi"
 version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
-
-[[package]]
-name = "grasp-csf-descriptor-reader"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "arrow-array",
- "arrow-schema",
- "parquet",
- "serde_json",
- "sha2",
- "tempfile",
- "toml",
-]
 
 [[package]]
 name = "rustc_version"

@@ -48,8 +48,8 @@ def check_real_fixture(binary: Path, data: Path, work: Path) -> None:
     for label in ("Start Calculation :", "Calculation Completed :"):
         assert len(re.findall(rf"^{label} {timestamps}$", result.stderr, re.MULTILINE)) == 1, result.stderr
     assert len(re.findall(r"^Wall time: \d+ seconds$", result.stderr, re.MULTILINE)) == 1, result.stderr
-    assert result.stderr.splitlines().count("RLEVELS: Execution complete.") == 1, result.stderr
-    startup = ("RLEVELS\n\n    Atomic energy levels and level intervals\n\nInput files\n"
+    assert result.stderr.splitlines().count("energy-levels: Execution complete.") == 1, result.stderr
+    startup = ("energy-levels\n\n    Atomic energy levels and level intervals\n\nInput files\n"
                f"  Mixing            {mixing}\n  Level labels      Matching .lsj.labels files (optional)\n\n"
                "Start Calculation : ")
     assert startup in result.stderr, result.stderr
@@ -110,7 +110,7 @@ def check_invalid_files(binary: Path, data: Path, work: Path) -> None:
         result = run(binary, bad)
         assert result.returncode != 0 and error in result.stderr, result
         assert "No Pos  J " not in result.stdout
-        assert "RLEVELS: Execution complete." not in result.stderr
+        assert "energy-levels: Execution complete." not in result.stderr
     result = run(binary, work / "missing.cimix")
     assert result.returncode != 0 and "missing.cimix" in result.stderr, result
 
@@ -184,7 +184,7 @@ def check_state_selection(binary: Path, work: Path) -> None:
 
 def main() -> None:
     binary, data = (Path(arg).resolve() for arg in sys.argv[1:])
-    with TemporaryDirectory(prefix="rlevels-test-") as directory:
+    with TemporaryDirectory(prefix="energy-levels-test-") as directory:
         work = Path(directory)
         check_real_fixture(binary, data, work)
         check_multiple_files(binary, work)

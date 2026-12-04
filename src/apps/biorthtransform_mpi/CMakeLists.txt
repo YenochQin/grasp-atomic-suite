@@ -14,5 +14,5 @@ add_executable(biorthtransform_mpi
     transform_orbital_sets.f90
     biorthtransform_mpi_main.f90
 )
-target_link_libraries_Fortran(biorthtransform_mpi PUBLIC biorthogonal_common spin_angular breit_angular_support grasp_mpi core grasp_shared)
+target_link_libraries_Fortran(biorthtransform_mpi PUBLIC biorthogonal_common spin_angular breit_angular_support mpi_module core grasp_shared)
 install(TARGETS biorthtransform_mpi DESTINATION bin/)

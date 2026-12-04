@@ -1,5 +1,5 @@
 EXE=biorthtransform_mpi
-LIBRARIES="biorthogonal_common spin_angular breit_angular_support grasp_mpi core grasp_shared"
+LIBRARIES="biorthogonal_common spin_angular breit_angular_support mpi_module core grasp_shared"
 LAPACK=true
 ISMPI=true
 FILES="

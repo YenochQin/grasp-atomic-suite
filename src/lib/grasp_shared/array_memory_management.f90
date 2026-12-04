@@ -591,7 +591,7 @@ contains
         character(len=*), intent(in) :: variable_label, caller_label
 
         ! Local declarations
-        integer :: allocation_status, n1_old, n2_old
+        integer :: allocation_status, preserved_first_extent, preserved_second_extent
 
         if (.not. associated(array_pointer)) then
             write(output_unit,"(T10,A,A,A,A,A)") "Variable ",trim(variable_label)," in subroutine ", &
@@ -605,9 +605,10 @@ contains
                 write(output_unit, "(T10,A,I15,I15)") "Number of elements requested: ",first_dimension_size,second_dimension_size
                 stop
             end if
-            n1_old = min(size(array_pointer, dim=1),first_dimension_size)
-            n2_old = min(size(array_pointer, dim=2),second_dimension_size)
-            resized_array_pointer(1:n1_old, 1:n2_old) = array_pointer(1:n1_old, 1:n2_old)
+            preserved_first_extent = min(size(array_pointer, dim=1),first_dimension_size)
+            preserved_second_extent = min(size(array_pointer, dim=2),second_dimension_size)
+            resized_array_pointer(1:preserved_first_extent, 1:preserved_second_extent) = &
+                array_pointer(1:preserved_first_extent, 1:preserved_second_extent)
             deallocate(array_pointer)
             array_pointer => resized_array_pointer
         end if
@@ -623,7 +624,7 @@ contains
         character(len=*), intent(in) :: variable_label, caller_label
 
         ! Local declarations
-        integer :: allocation_status, n1_old, n2_old, n3_old
+        integer :: allocation_status, preserved_first_extent, preserved_second_extent, preserved_third_extent
 
         if (.not. associated(array_pointer)) then
             write(output_unit,"(T10,A,A,A,A,A)") "Variable ",trim(variable_label)," in subroutine ", &
@@ -638,10 +639,11 @@ contains
                     & third_dimension_size
                 stop
             end if
-            n1_old = min(size(array_pointer, dim=1),first_dimension_size)
-            n2_old = min(size(array_pointer, dim=2),second_dimension_size)
-            n3_old = min(size(array_pointer, dim=3),third_dimension_size)
-            resized_array_pointer(1:n1_old, 1:n2_old, 1:n3_old) = array_pointer(1:n1_old, 1:n2_old, 1:n3_old)
+            preserved_first_extent = min(size(array_pointer, dim=1),first_dimension_size)
+            preserved_second_extent = min(size(array_pointer, dim=2),second_dimension_size)
+            preserved_third_extent = min(size(array_pointer, dim=3),third_dimension_size)
+            resized_array_pointer(1:preserved_first_extent, 1:preserved_second_extent, 1:preserved_third_extent) = &
+                array_pointer(1:preserved_first_extent, 1:preserved_second_extent, 1:preserved_third_extent)
             deallocate(array_pointer)
             array_pointer => resized_array_pointer
         end if
@@ -686,7 +688,7 @@ contains
         character(len=*), intent(in) :: variable_label, caller_label
 
         ! Local declarations
-        integer :: allocation_status, n1_old, n2_old
+        integer :: allocation_status, preserved_first_extent, preserved_second_extent
 
         if (.not. associated(array_pointer)) then
             write(output_unit,"(T10,A,A,A,A,A)") "Variable ",trim(variable_label)," in subroutine ", &
@@ -700,9 +702,10 @@ contains
                 write(output_unit, "(T10,A,I15,I15)") "Number of elements requested: ",first_dimension_size, second_dimension_size
                 stop
             end if
-            n1_old = min(size(array_pointer, dim=1),first_dimension_size)
-            n2_old = min(size(array_pointer, dim=2),second_dimension_size)
-            resized_array_pointer(1:n1_old, 1:n2_old) = array_pointer(1:n1_old, 1:n2_old)
+            preserved_first_extent = min(size(array_pointer, dim=1),first_dimension_size)
+            preserved_second_extent = min(size(array_pointer, dim=2),second_dimension_size)
+            resized_array_pointer(1:preserved_first_extent, 1:preserved_second_extent) = &
+                array_pointer(1:preserved_first_extent, 1:preserved_second_extent)
             deallocate(array_pointer)
             array_pointer => resized_array_pointer
         end if
@@ -780,7 +783,7 @@ contains
         character(len=*), intent(in) :: variable_label, caller_label
 
         ! Local declarations
-        integer :: allocation_status, n1_old, n2_old
+        integer :: allocation_status, preserved_first_extent, preserved_second_extent
 
         if (.not. associated(array_pointer)) then
             write(output_unit,"(T10,A,A,A,A,A)") "Variable ",trim(variable_label)," in subroutine ", &
@@ -794,9 +797,10 @@ contains
                 write(output_unit, "(T10,A,I15,I15)") "Number of elements requested: ",first_dimension_size,second_dimension_size
                 stop
             end if
-            n1_old = min(size(array_pointer, dim=1),first_dimension_size)
-            n2_old = min(size(array_pointer, dim=2),second_dimension_size)
-            resized_array_pointer(1:n1_old, 1:n2_old) = array_pointer(1:n1_old, 1:n2_old)
+            preserved_first_extent = min(size(array_pointer, dim=1),first_dimension_size)
+            preserved_second_extent = min(size(array_pointer, dim=2),second_dimension_size)
+            resized_array_pointer(1:preserved_first_extent, 1:preserved_second_extent) = &
+                array_pointer(1:preserved_first_extent, 1:preserved_second_extent)
             deallocate(array_pointer)
             array_pointer => resized_array_pointer
         end if
@@ -812,7 +816,8 @@ contains
         character(len=*), intent(in) :: variable_label, caller_label
 
         ! Local declarations
-        integer :: allocation_status, n1_old, n2_old, n3_old, i
+        integer :: allocation_status, preserved_first_extent, preserved_second_extent, preserved_third_extent, &
+            second_dimension_index
 
         if (.not. associated(array_pointer)) then
             write(output_unit,"(T10,A,A,A,A,A)") "Variable ",trim(variable_label)," in subroutine ", &
@@ -827,11 +832,12 @@ contains
                     & third_dimension_size
                 stop
             end if
-            n1_old = min(size(array_pointer, dim=1),first_dimension_size)
-            n2_old = min(size(array_pointer, dim=2),second_dimension_size)
-            n3_old = min(size(array_pointer, dim=3),third_dimension_size)
-            do i = 1,n2_old
-                resized_array_pointer(1:n1_old, i, 1:n3_old) = array_pointer(1:n1_old, i, 1:n3_old)
+            preserved_first_extent = min(size(array_pointer, dim=1),first_dimension_size)
+            preserved_second_extent = min(size(array_pointer, dim=2),second_dimension_size)
+            preserved_third_extent = min(size(array_pointer, dim=3),third_dimension_size)
+            do second_dimension_index = 1,preserved_second_extent
+                resized_array_pointer(1:preserved_first_extent, second_dimension_index, 1:preserved_third_extent) = &
+                    array_pointer(1:preserved_first_extent, second_dimension_index, 1:preserved_third_extent)
             end do
             deallocate(array_pointer)
             array_pointer => resized_array_pointer

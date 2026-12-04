@@ -23,8 +23,7 @@ contains
     !
     ! where J and N ARE spherical Bessel functions, and
     !
-    !              w   = ABS ( E(IA) - E(IB) )/c
-    !               ab
+    ! w_ab is the orbital energy difference in magnitude divided by c, scaled by transverse_photon_frequency_scale.
     !
     ! where  E(I)  is the eigenvalue for orbital  I . The writeup (B J
     ! McKenzie, I P Grant, and P H Norrington, Computer Phys Commun 21
@@ -34,9 +33,7 @@ contains
     ! The  routine uses equations given in M Abramowitz and I A STegun
     ! to evaluate the functions. Devices are used to reduce the number
     ! of actual evaluations of these functions.
-    !
-    ! Last update: 09 Oct 1992
-    subroutine build_breit_bessel_kernels(orbital_a, orbital_b, ik, iw, k)
+    subroutine build_breit_bessel_kernels(orbital_a, orbital_b, rank_cache_slot, frequency_cache_slot, multipole_rank)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
@@ -51,149 +48,154 @@ contains
         implicit none (type, external)
 
         ! Arguments
+        integer :: factor_index, asymptotic_term_index
+        real(real64) :: radial_argument
         integer, intent(in) :: orbital_a
         integer, intent(in) :: orbital_b
-        integer, intent(in) :: ik
-        integer, intent(in) :: iw
-        integer, intent(in) :: k
+        integer, intent(in) :: rank_cache_slot
+        integer, intent(in) :: frequency_cache_slot
+        integer, intent(in) :: multipole_rank
 
         ! Local constants
 
         ! Local declarations
-        integer :: icode, iwkp, ikkp, i, nn, radial_index, jchan, irem, iswap
-        real(real64) :: epsi, w, wa, xbess1, xbess2, s1, s2, dfnm, dfn, ssn, scn&
-            , sn, cn, obwa, b, skeep
+        integer :: packed_kernel_key, cached_frequency_slot, cached_rank_slot, series_term_index, bessel_order, radial_index, &
+            asymptotic_start_index, order_modulo_four, swap_sine_and_cosine
+        real(real64) :: epsi, photon_wave_number, series_factor, bessel_series_term, neumann_series_term, bessel_kernel_sum, &
+            neumann_kernel_sum, dfnm, dfn, ssn, scn&
+            , sine_phase_term, cosine_phase_term, inverse_radial_argument, asymptotic_coefficient, previous_sine_term
 
         epsi = sqrt(0.1_real64*working_tolerance)
-        ! Form unique label symmetric in IA, IB
-        icode = max(orbital_a,orbital_b) + orbital_index_radix*(min(orbital_a,orbital_b) + orbital_index_radix*k)
-        ! Function in position; return
-        if (icode == breit_bessel_kernel_keys(ik,iw)) return
-        ! Function not in position; is it available in BESS arrays?
-        w = transverse_photon_frequency_scale* &
+        ! Key the four reusable slots by order and the unordered orbital pair.
+        packed_kernel_key = max(orbital_a,orbital_b) + orbital_index_radix*(min(orbital_a,orbital_b) + orbital_index_radix* &
+            multipole_rank)
+        if (packed_kernel_key == breit_bessel_kernel_keys(rank_cache_slot,frequency_cache_slot)) return
+        photon_wave_number = transverse_photon_frequency_scale* &
             abs(orbital_energy_parameters(orbital_a)-orbital_energy_parameters(orbital_b))/speed_of_light_au
-        breit_bessel_frequencies(iw) = w
-        do iwkp = 1, 2
-            do ikkp = 1, 2
-                if (breit_bessel_kernel_keys(ikkp,iwkp) /= icode) cycle
-                ! Function found move into position
-                breit_bessel_kernel_keys(ik,iw) = icode
+        breit_bessel_frequencies(frequency_cache_slot) = photon_wave_number
+        do cached_frequency_slot = 1, 2
+            do cached_rank_slot = 1, 2
+                if (breit_bessel_kernel_keys(cached_rank_slot,cached_frequency_slot) /= packed_kernel_key) cycle
+                breit_bessel_kernel_keys(rank_cache_slot,frequency_cache_slot) = packed_kernel_key
                 if (rmcdhf_debug_flags(7)) then
                     call ensure_debug_output()
                     write (angular_debug_unit, '(93x,i2,a2,2x,i2,a2,2x,i2,2x,"(",i2,",",i2,")",2x,"(",i2,",",i2,")")') &
                         orbital_principal_n(orbital_a), orbital_symmetry_labels(orbital_a), orbital_principal_n(orbital_b) &
-                        & , orbital_symmetry_labels(orbital_b), k, &
-                        ikkp, iwkp, ik, iw
+                        & , orbital_symmetry_labels(orbital_b), multipole_rank, &
+                        cached_rank_slot, cached_frequency_slot, rank_cache_slot, frequency_cache_slot
                 end if
-                breit_spherical_bessel_values(ik,iw,:radial_point_count) = breit_spherical_bessel_values(ikkp,iwkp, &
+                breit_spherical_bessel_values(rank_cache_slot,frequency_cache_slot,:radial_point_count) = &
+                    breit_spherical_bessel_values(cached_rank_slot,cached_frequency_slot, &
                     :radial_point_count)
-                breit_spherical_neumann_values(ik,iw,:radial_point_count) = breit_spherical_neumann_values(ikkp,iwkp, &
+                breit_spherical_neumann_values(rank_cache_slot,frequency_cache_slot,:radial_point_count) = &
+                    breit_spherical_neumann_values(cached_rank_slot,cached_frequency_slot, &
                     :radial_point_count)
                 return
             end do
         end do
-        ! Function not found; evaluate it
         if (rmcdhf_debug_flags(7)) then
             call ensure_debug_output()
             write (angular_debug_unit, '(93x,i2,a2,2x,i2,a2,2x,i2,2x,"New",6x,"(",i2,",",i2,")")') &
                 orbital_principal_n(orbital_a), orbital_symmetry_labels(orbital_a), orbital_principal_n(orbital_b), &
-                & orbital_symmetry_labels(orbital_b), k, ik, iw
+                & orbital_symmetry_labels(orbital_b), multipole_rank, rank_cache_slot, frequency_cache_slot
         end if
-        breit_bessel_kernel_keys(ik,iw) = icode
-        if (w < epsi**2) then
-            ! Negligible w
-            breit_spherical_bessel_values(ik,iw,:radial_point_count) = 0.0_real64
-            breit_spherical_neumann_values(ik,iw,:radial_point_count) = 0.0_real64
+        breit_bessel_kernel_keys(rank_cache_slot,frequency_cache_slot) = packed_kernel_key
+        if (photon_wave_number < epsi**2) then
+            ! Normalized kernels minus one vanish in the zero-frequency limit.
+            breit_spherical_bessel_values(rank_cache_slot,frequency_cache_slot,:radial_point_count) = 0.0_real64
+            breit_spherical_neumann_values(rank_cache_slot,frequency_cache_slot,:radial_point_count) = 0.0_real64
             return
         end if
-        nn = k
-        breit_spherical_bessel_values(ik,iw,1) = 0.0_real64
-        breit_spherical_neumann_values(ik,iw,1) = 0.0_real64
+        bessel_order = multipole_rank
+        breit_spherical_bessel_values(rank_cache_slot,frequency_cache_slot,1) = 0.0_real64
+        breit_spherical_neumann_values(rank_cache_slot,frequency_cache_slot,1) = 0.0_real64
         ! Use a four-term power series for low w*r
         do radial_index = 2, radial_point_count
-            wa = -0.5_real64*(radial_grid(radial_index)*w)**2
-            xbess1 = 1.0_real64
-            xbess2 = 1.0_real64
-            s1 = 0.0_real64
-            s2 = 0.0_real64
-            do i = 1, 4
-                xbess1 = xbess1*wa/dble(i*(2*(nn + i) + 1))
-                xbess2 = xbess2*wa/dble(i*(2*(i - nn) - 1))
-                s1 = s1 + xbess1
-                s2 = s2 + xbess2
-                if (abs(xbess1)>=abs(s1)*epsi .or. abs(xbess2)>=abs(s2)*epsi) &
+            series_factor = -0.5_real64*(radial_grid(radial_index)*photon_wave_number)**2
+            bessel_series_term = 1.0_real64
+            neumann_series_term = 1.0_real64
+            bessel_kernel_sum = 0.0_real64
+            neumann_kernel_sum = 0.0_real64
+            do series_term_index = 1, 4
+                bessel_series_term = bessel_series_term*series_factor/dble(series_term_index* &
+                    (2*(bessel_order + series_term_index) + 1))
+                neumann_series_term = neumann_series_term*series_factor/dble(series_term_index* &
+                    (2*(series_term_index - bessel_order) - 1))
+                bessel_kernel_sum = bessel_kernel_sum + bessel_series_term
+                neumann_kernel_sum = neumann_kernel_sum + neumann_series_term
+                if (abs(bessel_series_term)>=abs(bessel_kernel_sum)*epsi .or. &
+                    abs(neumann_series_term)>=abs(neumann_kernel_sum)*epsi) &
                     cycle
                 exit
             end do
-            if (i > 4) exit
-            breit_spherical_bessel_values(ik,iw,radial_index) = s1
-            breit_spherical_neumann_values(ik,iw,radial_index) = s2
+            if (series_term_index > 4) exit
+            breit_spherical_bessel_values(rank_cache_slot,frequency_cache_slot,radial_index) = bessel_kernel_sum
+            breit_spherical_neumann_values(rank_cache_slot,frequency_cache_slot,radial_index) = neumann_kernel_sum
         end do
-        ! If here then calculated whole array using four-term power
-        ! series.  Hence return
         if (radial_index > radial_point_count) return
-        jchan = radial_index
-        ! Use sin/cos expansion when power series requires more than
-        ! four terms terms to converge
-        if (nn == 0) then
+        asymptotic_start_index = radial_index
+        ! Use the sine/cosine expansion beyond the power-series region.
+        if (bessel_order == 0) then
             dfnm = 1.0_real64
             dfn = 1.0_real64
         else
             dfnm = 1.0_real64
-            do i = 3, 2*nn - 1, 2
-                dfnm = dfnm*dble(i)
+            do factor_index = 3, 2*bessel_order - 1, 2
+                dfnm = dfnm*dble(factor_index)
             end do
-            dfn = dfnm*dble(2*nn + 1)
+            dfn = dfnm*dble(2*bessel_order + 1)
         end if
         dfnm = 1.0_real64/dfnm
-        irem = mod(nn,4)
-        select case (irem)
+        order_modulo_four = mod(bessel_order,4)
+        select case (order_modulo_four)
         case (1)
             ! NN = 1, 5, 9, ...
             ssn = -1.0_real64
             scn = 1.0_real64
-            iswap = 1
+            swap_sine_and_cosine = 1
         case (2)
             ! N = 2, 6, 10, ....
             ssn = -1.0_real64
             scn = -1.0_real64
-            iswap = 0
+            swap_sine_and_cosine = 0
         case (3)
             ! NN = 3, 7, 11,...
             ssn = 1.0_real64
             scn = -1.0_real64
-            iswap = 1
+            swap_sine_and_cosine = 1
         case default
             ! NN = 0, 4, 8,...
             ssn = 1.0_real64
             scn = 1.0_real64
-            iswap = 0
+            swap_sine_and_cosine = 0
         end select
-        do radial_index = jchan, radial_point_count
-            wa = w*radial_grid(radial_index)
-            if (iswap == 0) then
-                sn = ssn*sin(wa)
-                cn = scn*cos(wa)
+        do radial_index = asymptotic_start_index, radial_point_count
+            radial_argument = photon_wave_number*radial_grid(radial_index)
+            if (swap_sine_and_cosine == 0) then
+                sine_phase_term = ssn*sin(radial_argument)
+                cosine_phase_term = scn*cos(radial_argument)
             else
-                sn = ssn*cos(wa)
-                cn = scn*sin(wa)
+                sine_phase_term = ssn*cos(radial_argument)
+                cosine_phase_term = scn*sin(radial_argument)
             end if
-            obwa = 1.0_real64/wa
-            b = obwa
-            s1 = b*sn
-            s2 = b*cn
-            do i = 1, nn
-                skeep = sn
-                sn = cn
-                cn = -skeep
-                b = b*obwa*dble((nn + i)*(nn - i + 1))/dble(2*i)
-                s1 = s1 + b*sn
-                s2 = s2 + b*cn
+            inverse_radial_argument = 1.0_real64/radial_argument
+            asymptotic_coefficient = inverse_radial_argument
+            bessel_kernel_sum = asymptotic_coefficient*sine_phase_term
+            neumann_kernel_sum = asymptotic_coefficient*cosine_phase_term
+            do asymptotic_term_index = 1, bessel_order
+                previous_sine_term = sine_phase_term
+                sine_phase_term = cosine_phase_term
+                cosine_phase_term = -previous_sine_term
+                asymptotic_coefficient = asymptotic_coefficient*inverse_radial_argument* &
+                    dble((bessel_order + asymptotic_term_index)*(bessel_order - asymptotic_term_index + 1))/ &
+                    dble(2*asymptotic_term_index)
+                bessel_kernel_sum = bessel_kernel_sum + asymptotic_coefficient*sine_phase_term
+                neumann_kernel_sum = neumann_kernel_sum + asymptotic_coefficient*cosine_phase_term
             end do
-            s1 = s1*dfn/wa**nn - 1.0_real64
-            s2 = s2*wa**(nn + 1)*dfnm - 1.0_real64
-            breit_spherical_bessel_values(ik,iw,radial_index) = s1
-            breit_spherical_neumann_values(ik,iw,radial_index) = s2
+            bessel_kernel_sum = bessel_kernel_sum*dfn/radial_argument**bessel_order - 1.0_real64
+            neumann_kernel_sum = neumann_kernel_sum*radial_argument**(bessel_order + 1)*dfnm - 1.0_real64
+            breit_spherical_bessel_values(rank_cache_slot,frequency_cache_slot,radial_index) = bessel_kernel_sum
+            breit_spherical_neumann_values(rank_cache_slot,frequency_cache_slot,radial_index) = neumann_kernel_sum
         end do
         return
         return

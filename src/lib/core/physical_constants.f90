@@ -10,7 +10,7 @@ contains
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
-        use debug_output_settings, only: ldbpg
+        use debug_output_settings, only: general_debug_flags
         use atomic_calculation_state, only: bohr_radius_cm, einstein_a_au_to_si, einstein_b_au_to_si, electron_mass_u, &
             femtometer_to_bohr, hartree_to_ev, hartree_to_wavenumber_cm, pi, proton_mass_u, speed_of_light_cm_per_s, &
             vacuum_speed_of_light_au
@@ -39,7 +39,7 @@ contains
         einstein_b_au_to_si = (10.0_real64*reference_bohr_radius_cm**3/reduced_planck_constant_erg_s)*einstein_a_au_to_si
         femtometer_to_bohr = 1.0e-13_real64/reference_bohr_radius_cm
         pi = 4.0_real64*atan(1.0_real64)
-        if (ldbpg(2)) then
+        if (general_debug_flags(2)) then
             call ensure_debug_output()
             write (angular_debug_unit, '(/,"From SUBROUTINE SETCON:"/," AINFCM (Bohr radius in cm): ",0p,1d16.9,","/,&
                 &" ALFAI (Inverse of the fine-structure constant): ",3p,1d16.9,","/," CCMPS (Speed of light in cm/s): ",&

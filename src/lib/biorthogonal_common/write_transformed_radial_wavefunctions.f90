@@ -1,4 +1,4 @@
-! Save the initial and final biorthogonal radial orbitals for the transition calculation.
+! Write the initial and final biorthogonal orbitals as separate RAD--WFN streams on the common grid.
 module write_transformed_radial_wavefunctions_interface
     implicit none (type, external)
 
@@ -7,9 +7,6 @@ module write_transformed_radial_wavefunctions_interface
     public :: write_transformed_radial_wavefunctions
 contains
 
-    !  This subroutine outputs the transformed radial orbitals
-    !
-    ! Written by Per Jonsson
     subroutine write_transformed_radial_wavefunctions(paths)
         ! Module dependencies
         use biorthogonal_orbital_sets, only: final_orbital_energy_parameters, initial_orbital_energy_parameters, &

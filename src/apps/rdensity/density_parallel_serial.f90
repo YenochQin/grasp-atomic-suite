@@ -29,18 +29,18 @@ contains
         call finish_run_timer (start_clock_count, "RDENSITY")
     end subroutine parallel_finish
 
-    subroutine broadcast_options(name, mixing_file_kind, nondefault_options_flag, ordering, status)
+    subroutine broadcast_options(state_name, mixing_file_kind, nondefault_options_flag, orbital_ordering, input_status)
         ! Arguments
-        character(*), intent(inout) :: name
-        integer, intent(inout) :: mixing_file_kind, nondefault_options_flag, ordering, status
+        character(*), intent(inout) :: state_name
+        integer, intent(inout) :: mixing_file_kind, nondefault_options_flag, orbital_ordering, input_status
     end subroutine broadcast_options
 
-    subroutine sum_density(matrix)
+    subroutine sum_density(level_density_matrix)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
 
         ! Arguments
-        real(real64), contiguous, intent(inout) :: matrix(:,:)
+        real(real64), contiguous, intent(inout) :: level_density_matrix(:,:)
     end subroutine sum_density
 
     subroutine density_abort()

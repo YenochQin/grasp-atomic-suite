@@ -12,6 +12,7 @@ contains
         & radius_integrals, &
         & radius_squared_integrals,inverse_radius_integrals,inverse_radius_squared_integrals,leading_nms_integrals)
         ! Module dependencies
+        use csf_progress, only: csf_progress_reporter
         use calculation_file_units, only: one_body_cache_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters, only: orbital_index_radix, max_orbitals
@@ -24,7 +25,6 @@ contains
             & leading_sms_by_level, total_sms_by_level
         use mpi_state,            only: mpi_rank, mpi_process_count
         use angular_coefficient_buffer, only: manage_angular_coefficient_buffer
-        use integer_format, only: format_integer
         use csf_quantum_queries, only: csf_occupation, csf_parity_code, csf_total_j_code
         use one_electron_scalar_coefficients, only: calculate_one_electron_scalar_coefficients
         implicit none (type, external)
@@ -40,6 +40,7 @@ contains
         ! Local constants
 
         ! Local declarations
+        type(csf_progress_reporter) :: progress
         real(real64) :: shell_coefficients(max_orbitals)
         real(real64) :: stored_shell_coefficients(max_orbitals)
         real(real64) :: contact_density_element, total_nms_element, radius_element, radius_squared_element, &
@@ -50,9 +51,8 @@ contains
                 & leading_nms_contribution, weighted_mixing_product,      &
             csf_pair_weight
         logical :: has_contributing_coefficient
-        character :: column_number_text*11
         integer :: contributing_orbitals(max_orbitals)
-        integer :: operator_rank, operator_parity, include_closed_shell_terms, column_csf_index, column_number_length, &
+        integer :: operator_rank, operator_parity, include_closed_shell_terms, column_csf_index, &
             & column_two_j_plus_one, row_csf_index, bra_orbital_index, &
             & ket_orbital_index, coefficient_index, level_index
         integer :: occupation_orbital_index
@@ -68,10 +68,8 @@ contains
         call manage_angular_coefficient_buffer (1)
 
         do column_csf_index = mpi_rank + 1, csf_count, mpi_process_count
-            if (mpi_rank == 0 .and. mod(column_csf_index,100) == 1) then
-                call format_integer (column_csf_index,column_number_text,column_number_length)
-                print *, "Column "//column_number_text(1:column_number_length)//" complete on root;"
-            end if
+            if (mpi_rank == 0) call progress%report("Isotope one-body factors", csf_index=column_csf_index, &
+                csf_count=csf_count, distributed=.true.)
 
             column_two_j_plus_one = csf_total_j_code (column_csf_index)
 

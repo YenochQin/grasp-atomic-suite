@@ -7,19 +7,19 @@ module sum_integer_vector_interface
 contains
 
     ! Sum elements of integer array
-    integer function sum_integer_vector (ivec, nelmnt)
+    integer function sum_integer_vector (integer_values, element_count)
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: nelmnt
-        integer, intent(in) :: ivec(*)
+        integer, intent(in) :: element_count
+        integer, intent(in) :: integer_values(*)
 
         ! Local declarations
-        integer :: isum
+        integer :: vector_sum
 
-        isum = 0
-        isum = sum(ivec(:nelmnt))
-        sum_integer_vector = isum
+        vector_sum = 0
+        vector_sum = sum(integer_values(:element_count))
+        sum_integer_vector = vector_sum
         return
     end function sum_integer_vector
 end module sum_integer_vector_interface

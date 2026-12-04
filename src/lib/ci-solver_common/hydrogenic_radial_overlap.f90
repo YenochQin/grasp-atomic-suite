@@ -10,8 +10,6 @@ contains
     !   This subprogram computes the overlap of the orbital tabulated in
     !   the arrays  P  and  Q  with maximum tabulation point  MTPO  with
     !   a hydrogenic orbital with parameters  NP  KAPPA  Z .
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 09 Oct 1992
     real(real64) function hydrogenic_radial_overlap (large_component_values, small_component_values, last_radial_index, &
         & principal_n, kappa, &
         & effective_nuclear_charge)
@@ -35,9 +33,10 @@ contains
 
         ! Local declarations
         integer :: mtph
-        real(real64) :: eh, pzh, result
+        real(real64) :: hydrogenic_energy, hydrogenic_origin_parameter, radial_overlap
         ! Set up the hydrogenic orbital
-        call evaluate_dirac_coulomb_orbital (principal_n, kappa, effective_nuclear_charge, eh, pzh, &
+        call evaluate_dirac_coulomb_orbital (principal_n, kappa, effective_nuclear_charge, hydrogenic_energy, &
+            hydrogenic_origin_parameter, &
             hydrogenic_large_component, hydrogenic_small_component, mtph)
         ! Compute the overlap
         integration_last_index = min(mtph,last_radial_index)
@@ -46,8 +45,8 @@ contains
             hydrogenic_large_component(2:integration_last_index)+ &
             small_component_values(2:integration_last_index)*hydrogenic_small_component(2:integration_last_index))* &
                 radial_grid_derivative(2:integration_last_index)
-        call integrate_radial_grid (result)
-        hydrogenic_radial_overlap = result
+        call integrate_radial_grid (radial_overlap)
+        hydrogenic_radial_overlap = radial_overlap
         return
     end function hydrogenic_radial_overlap
 end module hydrogenic_radial_overlap_interface

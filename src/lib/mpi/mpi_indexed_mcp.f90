@@ -1,4 +1,4 @@
-! Rank-local MCP stream format. All file positions are one-based byte positions.
+! Rank-local GMCPIDX1 stream format with one-based, 64-bit byte positions.
 module mpi_indexed_mcp
     use iso_c_binding, only: c_char, c_int, c_null_char
     use iso_fortran_env, only: int32, int64, real64, file_storage_size
@@ -27,6 +27,7 @@ module mpi_indexed_mcp
     integer(int64), parameter :: contribution_bytes = 16
     integer, parameter :: mcp_segment_size = 65536
 
+    ! A group directory entry records the payload position, byte length, packed label and entry count.
     type :: mcp_group
         integer(int64) :: position, bytes, label, count
     end type
@@ -88,28 +89,30 @@ contains
 
     subroutine allocate_block_tables(file)
         type(indexed_mcp), intent(inout) :: file
-        integer :: blocks, channels, status
-        blocks = file%block_count
-        channels = file%max_rank + 2
-        allocate(file%block_labels(blocks), file%block_sizes(blocks), file%cutoffs(blocks), file%sparse_positions(blocks), &
-            file%row_counts(blocks), file%column_counts(blocks), file%group_counts(channels,blocks), &
-            file%first_groups(channels,blocks), file%channel_counts(channels,blocks), stat=status)
-        call verify(status == 0, file, "allocate block directory", status)
+        integer :: block_count, channel_count, allocation_status
+        block_count = file%block_count
+        channel_count = file%max_rank + 2
+        allocate(file%block_labels(block_count), file%block_sizes(block_count), file%cutoffs(block_count), &
+            file%sparse_positions(block_count), &
+            file%row_counts(block_count), file%column_counts(block_count), file%group_counts(channel_count,block_count), &
+            file%first_groups(channel_count,block_count), file%channel_counts(channel_count,block_count), stat=allocation_status)
+        call verify(allocation_status == 0, file, "allocate block directory", allocation_status)
     end subroutine allocate_block_tables
 
     subroutine write_header(file)
         type(indexed_mcp), intent(in) :: file
-        integer :: status, block
-        write(file%unit, pos=1, iostat=status) magic, layout, int(mpi_rank,int64), int(mpi_process_count,int64), &
+        integer :: write_status, block_index
+        write(file%unit, pos=1, iostat=write_status) magic, layout, int(mpi_rank,int64), int(mpi_process_count,int64), &
             int(file%core_count,int64), int(file%block_count,int64), int(file%max_rank,int64), int(file%electron_count,int64), &
             int(file%csf_count,int64), int(file%orbital_count,int64), int(file%interaction_flags,int64), &
             file%generation, file%directory, file%group_count, file%basis_id
-        call verify(status == 0, file, "write header", status)
-        do block = 1, file%block_count
-            write(file%unit, iostat=status) file%block_labels(block), file%block_sizes(block), file%cutoffs(block), &
-                file%sparse_positions(block), file%column_counts(block), file%row_counts(block), &
-                file%first_groups(:,block), file%group_counts(:,block), file%channel_counts(:,block)
-            call verify(status == 0, file, "write block directory", status)
+        call verify(write_status == 0, file, "write header", write_status)
+        do block_index = 1, file%block_count
+            write(file%unit, iostat=write_status) file%block_labels(block_index), file%block_sizes(block_index), &
+                file%cutoffs(block_index), &
+                file%sparse_positions(block_index), file%column_counts(block_index), file%row_counts(block_index), &
+                file%first_groups(:,block_index), file%group_counts(:,block_index), file%channel_counts(:,block_index)
+            call verify(write_status == 0, file, "write block directory", write_status)
         end do
     end subroutine write_header
 
@@ -118,29 +121,30 @@ contains
         character(*), intent(in) :: prefix, labels(:)
         character(len=64), intent(in) :: basis_id
         integer, intent(in) :: core, max_rank, electrons, orbitals, sizes(:), cutoffs(:), flags
-        integer :: status
-        integer(int64) :: total_csf
-        character(len=32) :: suffix
+        integer :: open_status
+        integer(int64) :: total_csf_count
+        character(len=32) :: generation_text
         call check_format(-1)
-        total_csf = sum(int(sizes,int64))
+        total_csf_count = sum(int(sizes,int64))
         call verify(size(sizes) > 0 .and. size(labels) == size(sizes) .and. size(cutoffs) == size(sizes) .and. &
-            all(sizes > 0) .and. total_csf < huge(0), file, "invalid writer basis dimensions")
+            all(sizes > 0) .and. total_csf_count < huge(0), file, "invalid writer basis dimensions")
+        ! Use one generation for all ranks. Each writer opens a private staging path in the target directory.
         if (mpi_rank == 0) call system_clock(file%generation)
         call mpi_bcast(file%generation, 1, mpi_integer8, 0, mpi_comm_world, mpi_error_code)
-        write(suffix,"(I0)") file%generation
+        write(generation_text,"(I0)") file%generation
         file%output_path = trim(prefix)//index_suffix
-        file%staging_path = file%output_path//".part-"//trim(suffix)
+        file%staging_path = file%output_path//".part-"//trim(generation_text)
         open(newunit=file%unit, file=file%staging_path, form="unformatted", access="stream", &
-            status="new", action="readwrite", iostat=status)
-        call verify(status == 0, file, "create "//file%staging_path, status)
-        open(newunit=file%scratch, form="unformatted", access="stream", status="scratch", iostat=status)
-        call verify(status == 0, file, "open temporary group directory", status)
+            status="new", action="readwrite", iostat=open_status)
+        call verify(open_status == 0, file, "create "//file%staging_path, open_status)
+        open(newunit=file%scratch, form="unformatted", access="stream", status="scratch", iostat=open_status)
+        call verify(open_status == 0, file, "open temporary group directory", open_status)
         file%core_count = core
         file%max_rank = max_rank
         file%electron_count = electrons
         file%orbital_count = orbitals
         file%block_count = size(sizes)
-        file%csf_count = int(total_csf)
+        file%csf_count = int(total_csf_count)
         file%interaction_flags = flags
         file%basis_id = basis_id
         call allocate_block_tables(file)
@@ -158,6 +162,7 @@ contains
         file%next_position = table_end(file)
     end subroutine open_indexed_mcp_writer
 
+    ! Count columns starting at rank+1 and stepping by the process count. Some ranks can own zero columns.
     pure integer function indexed_column_count(csf_count, rank, ranks) result(columns)
         integer, intent(in) :: csf_count, rank, ranks
         columns = 0
@@ -167,7 +172,7 @@ contains
     subroutine write_indexed_sparse(file, block, ends, rows)
         type(indexed_mcp), intent(inout) :: file
         integer, intent(in) :: block, ends(:), rows(:)
-        integer :: status
+        integer :: write_status
         call verify(block == file%block+1 .and. block <= file%block_count, file, "out-of-order sparse block")
         if (file%block > 0) call verify(file%channel == file%max_rank+2, file, "incomplete previous block")
         call verify(size(ends) == indexed_column_count(int(file%block_sizes(block)),mpi_rank,mpi_process_count), &
@@ -179,8 +184,9 @@ contains
         file%sparse_positions(block) = file%next_position
         file%column_counts(block) = size(ends,kind=int64)
         file%row_counts(block) = size(rows,kind=int64)
-        write(file%unit, pos=file%next_position, iostat=status) ends, rows
-        call verify(status == 0, file, "write sparse structure", status)
+        ! Write compact local-column ends followed by the associated block-local row indices.
+        write(file%unit, pos=file%next_position, iostat=write_status) ends, rows
+        call verify(write_status == 0, file, "write sparse structure", write_status)
         file%next_position = file%next_position + 4*(file%column_counts(block)+file%row_counts(block))
     end subroutine write_indexed_sparse
 
@@ -197,67 +203,75 @@ contains
         type(indexed_mcp), intent(inout) :: file
         integer, intent(in) :: label, columns(:), positions(:)
         real(real64), intent(in) :: coefficients(:)
-        integer :: status, channel, block, i
-        integer(int64) :: count, bytes, first, last
+        integer :: write_status, channel_index, block_index, contribution_index
+        integer(int64) :: contribution_count, payload_byte_count, first_segment_entry, last_segment_entry
         call verify(file%block > 0 .and. file%channel > 0, file, "group written before channel")
-        count = size(coefficients,kind=int64)
-        call verify(count > 0 .and. count < huge(0) .and. size(columns,kind=int64) == count .and. &
-            size(positions,kind=int64) == count, file, "invalid group size for in-memory sorter")
-        bytes = contribution_bytes*count
-        call verify(bytes <= huge(bytes)-file%next_position, file, "contribution byte offset overflow")
-        write(file%scratch, iostat=status) file%next_position, bytes, int(label,int64), count
-        call verify(status == 0, file, "write group directory", status)
-        do first = 1, count, mcp_segment_size
-            last = min(count,first+mcp_segment_size-1)
-            write(file%unit, pos=file%next_position, iostat=status) (columns(i),positions(i),coefficients(i),i=int(first),int(last))
-            call verify(status == 0, file, "write contribution segment", status)
-            file%next_position = file%next_position + contribution_bytes*(last-first+1)
+        contribution_count = size(coefficients,kind=int64)
+        call verify(contribution_count > 0 .and. contribution_count < huge(0) .and. &
+            size(columns,kind=int64) == contribution_count .and. &
+            size(positions,kind=int64) == contribution_count, file, "invalid group size for in-memory sorter")
+        payload_byte_count = contribution_bytes*contribution_count
+        call verify(payload_byte_count <= huge(payload_byte_count)-file%next_position, file, "contribution byte offset overflow")
+        ! Stage the directory entry separately. The payload stores CSF columns, local sparse positions and coefficients.
+        write(file%scratch, iostat=write_status) file%next_position, payload_byte_count, int(label,int64), contribution_count
+        call verify(write_status == 0, file, "write group directory", write_status)
+        do first_segment_entry = 1, contribution_count, mcp_segment_size
+            last_segment_entry = min(contribution_count,first_segment_entry+mcp_segment_size-1)
+            write(file%unit, pos=file%next_position, iostat=write_status) (columns(contribution_index), &
+                positions(contribution_index),coefficients(contribution_index),contribution_index=int(first_segment_entry), &
+                int(last_segment_entry))
+            call verify(write_status == 0, file, "write contribution segment", write_status)
+            file%next_position = file%next_position + contribution_bytes*(last_segment_entry-first_segment_entry+1)
         end do
-        block = file%block
-        channel = file%channel
+        block_index = file%block
+        channel_index = file%channel
         file%group_count = file%group_count + 1
-        file%group_counts(channel,block) = file%group_counts(channel,block) + 1
-        file%channel_counts(channel,block) = file%channel_counts(channel,block) + count
+        file%group_counts(channel_index,block_index) = file%group_counts(channel_index,block_index) + 1
+        file%channel_counts(channel_index,block_index) = file%channel_counts(channel_index,block_index) + contribution_count
     end subroutine write_indexed_group
 
+    ! Append the directory and rewrite the header, then synchronize before writing completion footers.
+    ! After every staged file closes, publish each shard by renaming it and synchronize again.
     subroutine finish_indexed_mcp(file)
         type(indexed_mcp), intent(inout) :: file
-        integer(int64) :: first
-        integer :: status, entries
-        integer(int64), allocatable :: buffer(:,:)
+        integer(int64) :: first_directory_entry
+        integer :: io_status, segment_entry_count
+        integer :: publish_status
+        integer(int64), allocatable :: directory_buffer(:,:)
         call verify(file%block == file%block_count .and. file%channel == file%max_rank+2, file, "incomplete output")
-        allocate(buffer(4,mcp_segment_size))
+        allocate(directory_buffer(4,mcp_segment_size))
         file%directory = file%next_position
-        call verify(file%group_count <= (huge(first)-file%directory-footer_bytes)/mcp_group_directory_bytes, &
+        call verify(file%group_count <= (huge(first_directory_entry)-file%directory-footer_bytes)/mcp_group_directory_bytes, &
             file, "directory byte offset overflow")
-        do first = 1, file%group_count, mcp_segment_size
-            entries = int(min(int(mcp_segment_size,int64),file%group_count-first+1))
-            read(file%scratch, pos=1+mcp_group_directory_bytes*(first-1), iostat=status) buffer(:,:entries)
-            call verify(status == 0, file, "read temporary directory", status)
-            write(file%unit, pos=file%next_position, iostat=status) buffer(:,:entries)
-            call verify(status == 0, file, "append group directory", status)
-            file%next_position = file%next_position + mcp_group_directory_bytes*entries
+        do first_directory_entry = 1, file%group_count, mcp_segment_size
+            segment_entry_count = int(min(int(mcp_segment_size,int64),file%group_count-first_directory_entry+1))
+            read(file%scratch, pos=1+mcp_group_directory_bytes*(first_directory_entry-1), iostat=io_status) directory_buffer &
+                (:,:segment_entry_count)
+            call verify(io_status == 0, file, "read temporary directory", io_status)
+            write(file%unit, pos=file%next_position, iostat=io_status) directory_buffer(:,:segment_entry_count)
+            call verify(io_status == 0, file, "append group directory", io_status)
+            file%next_position = file%next_position + mcp_group_directory_bytes*segment_entry_count
         end do
-        close(file%scratch, iostat=status)
-        call verify(status == 0, file, "close temporary directory", status)
+        close(file%scratch, iostat=io_status)
+        call verify(io_status == 0, file, "close temporary directory", io_status)
         call write_header(file)
-        flush(file%unit, iostat=status)
-        call verify(status == 0, file, "flush shard before completion", status)
+        flush(file%unit, iostat=io_status)
+        call verify(io_status == 0, file, "flush shard before completion", io_status)
         call mpi_barrier(mpi_comm_world, mpi_error_code)
-        write(file%unit, pos=file%next_position, iostat=status) complete_magic, file%generation, file%directory, file%group_count
-        call verify(status == 0, file, "write completion footer", status)
+        write(file%unit, pos=file%next_position, iostat=io_status) complete_magic, file%generation, file%directory, file%group_count
+        call verify(io_status == 0, file, "write completion footer", io_status)
         call close_indexed_mcp(file)
         call mpi_barrier(mpi_comm_world, mpi_error_code)
-        status = int(rename_shard(file%staging_path//c_null_char,file%output_path//c_null_char))
-        call verify(status == 0, file, "publish "//file%output_path, status)
+        publish_status = int(rename_shard(file%staging_path//c_null_char,file%output_path//c_null_char))
+        call verify(publish_status == 0, file, "publish "//file%output_path, publish_status)
         call mpi_barrier(mpi_comm_world, mpi_error_code)
     end subroutine finish_indexed_mcp
 
     subroutine close_indexed_mcp(file)
         type(indexed_mcp), intent(inout) :: file
-        integer :: status
-        close(file%unit, iostat=status)
-        call verify(status == 0, file, "close shard", status)
+        integer :: close_status
+        close(file%unit, iostat=close_status)
+        call verify(close_status == 0, file, "close shard", close_status)
         file%unit = -1
     end subroutine close_indexed_mcp
 
@@ -266,146 +280,159 @@ contains
         character(*), intent(in) :: prefix
         integer, intent(in) :: maximum_blocks
         character(*), optional, intent(in) :: legacy_prefix
-        character(len=8) :: tag
+        character(len=8) :: stream_magic
         integer(int32) :: file_layout(size(layout))
-        integer(int64) :: fields(9), file_size, footer(3), identity(8), expected_group, expected_position, remaining
+        integer(int64) :: header_fields(9), file_size, footer(3), root_shard_identity(8), expected_group_index, &
+            expected_data_position, group_directory_byte_count
         integer(int64), allocatable :: root_partitions(:,:)
         character(len=64) :: root_basis_id
-        character(len=8), allocatable :: root_labels(:)
-        integer :: status, block, channel
-        logical :: exists, flat_shards_exist
+        character(len=8), allocatable :: root_block_labels(:)
+        integer :: io_status, block_index, channel_index
+        integer :: mpi_return_code, allocation_status
+        logical :: local_shard_exists, flat_shards_exist
         character(:), allocatable :: selected_prefix
         call check_format(-1)
         selected_prefix = trim(prefix)
         flat_shards_exist = .false.
         if (present(legacy_prefix)) then
-            inquire(file=selected_prefix//index_suffix, exist=exists)
-            call mpi_allreduce(exists, flat_shards_exist, 1, mpi_logical, mpi_lor, mpi_comm_world, status)
-            call verify(status == 0, file, "check shard paths", status)
-            ! Select the layout collectively so a missing shard cannot be replaced by an older one.
+            inquire(file=selected_prefix//index_suffix, exist=local_shard_exists)
+            call mpi_allreduce(local_shard_exists, flat_shards_exist, 1, mpi_logical, mpi_lor, mpi_comm_world, mpi_return_code)
+            call verify(mpi_return_code == 0, file, "check shard paths", mpi_return_code)
+            ! Use the flat layout on every rank if any flat shard exists. Legacy lookup requires none.
             if (.not. flat_shards_exist) selected_prefix = trim(legacy_prefix)
         end if
         file%output_path = selected_prefix//index_suffix
         if (.not. flat_shards_exist) then
-            inquire(file=file%output_path, exist=exists)
-            if (.not. exists) then
-                inquire(file=selected_prefix//".mcpidx", exist=exists)
-                if (exists) file%output_path = selected_prefix//".mcpidx"
+            inquire(file=file%output_path, exist=local_shard_exists)
+            if (.not. local_shard_exists) then
+                inquire(file=selected_prefix//".mcpidx", exist=local_shard_exists)
+                if (local_shard_exists) file%output_path = selected_prefix//".mcpidx"
             end if
         end if
         open(newunit=file%unit, file=file%output_path, form="unformatted", access="stream", &
-            status="old", action="read", iostat=status)
-        call verify(status == 0, file, "open "//file%output_path, status)
-        read(file%unit, iostat=status) tag, file_layout, fields, file%generation, file%directory, file%group_count, file%basis_id
-        call verify(status == 0, file, "read header", status)
-        call verify(tag == magic .and. all(file_layout == layout), file, "incompatible format, endianness, or label radix")
-        call verify(fields(1) == mpi_rank .and. fields(2) == mpi_process_count, file, "incompatible rank layout")
-        call verify(all(fields(3:) >= 0) .and. all(fields(3:) < huge(0)), file, "invalid header dimensions")
-        call verify(fields(4) >= 1 .and. fields(4) <= maximum_blocks .and. fields(5) < orbital_index_radix .and. &
-            fields(8) > 0 .and. fields(8) < orbital_index_radix .and. fields(3) <= fields(8) .and. fields(9) <= 3, &
+            status="old", action="read", iostat=io_status)
+        call verify(io_status == 0, file, "open "//file%output_path, io_status)
+        read(file%unit, iostat=io_status) stream_magic, file_layout, header_fields, file%generation, file%directory, &
+            file%group_count, file%basis_id
+        call verify(io_status == 0, file, "read header", io_status)
+        call verify(stream_magic == magic .and. all(file_layout == layout), file, "incompatible format, endianness, or label radix")
+        call verify(header_fields(1) == mpi_rank .and. header_fields(2) == mpi_process_count, file, "incompatible rank layout")
+        call verify(all(header_fields(3:) >= 0) .and. all(header_fields(3:) < huge(0)), file, "invalid header dimensions")
+        call verify(header_fields(4) >= 1 .and. header_fields(4) <= maximum_blocks .and. &
+            header_fields(5) < orbital_index_radix .and. &
+            header_fields(8) > 0 .and. header_fields(8) < orbital_index_radix .and. header_fields(3) <= header_fields(8) .and. &
+                header_fields(9) <= 3, &
             file, "invalid basis or interaction metadata")
-        file%core_count = int(fields(3))
-        file%block_count = int(fields(4))
-        file%max_rank = int(fields(5))
-        file%electron_count = int(fields(6))
-        file%csf_count = int(fields(7))
-        file%orbital_count = int(fields(8))
-        file%interaction_flags = int(fields(9))
-        inquire(unit=file%unit, size=file_size, iostat=status)
-        call verify(status == 0, file, "query shard size", status)
+        file%core_count = int(header_fields(3))
+        file%block_count = int(header_fields(4))
+        file%max_rank = int(header_fields(5))
+        file%electron_count = int(header_fields(6))
+        file%csf_count = int(header_fields(7))
+        file%orbital_count = int(header_fields(8))
+        file%interaction_flags = int(header_fields(9))
+        inquire(unit=file%unit, size=file_size, iostat=io_status)
+        call verify(io_status == 0, file, "query shard size", io_status)
         call verify(file%directory >= table_end(file) .and. file%directory <= file_size-footer_bytes+1, &
             file, "truncated shard or invalid directory position")
-        remaining = file_size-footer_bytes-file%directory+1
-        call verify(mod(remaining,mcp_group_directory_bytes) == 0 .and. &
-            file%group_count == remaining/mcp_group_directory_bytes, file, "truncated shard or invalid group directory length")
+        group_directory_byte_count = file_size-footer_bytes-file%directory+1
+        call verify(mod(group_directory_byte_count,mcp_group_directory_bytes) == 0 .and. &
+            file%group_count == group_directory_byte_count/mcp_group_directory_bytes, file, &
+                "truncated shard or invalid group directory length")
         call allocate_block_tables(file)
-        expected_group = 1
-        expected_position = table_end(file)
-        do block = 1, file%block_count
-            read(file%unit, iostat=status) file%block_labels(block), file%block_sizes(block), file%cutoffs(block), &
-                file%sparse_positions(block), file%column_counts(block), file%row_counts(block), &
-                file%first_groups(:,block), file%group_counts(:,block), file%channel_counts(:,block)
-            call verify(status == 0, file, "read block directory", status)
-            call verify(file%block_sizes(block) > 0 .and. file%block_sizes(block) < huge(0) .and. &
-                file%cutoffs(block) >= 0 .and. file%cutoffs(block) <= file%block_sizes(block), file, "invalid block metadata")
-            call verify(file%column_counts(block) == indexed_column_count(int(file%block_sizes(block)),mpi_rank,mpi_process_count) &
-                .and. file%row_counts(block) >= file%column_counts(block) .and. file%row_counts(block) < huge(0) &
-                .and. file%sparse_positions(block) == expected_position, file, "invalid sparse block dimensions or offset")
-            call verify(file%column_counts(block)+file%row_counts(block) <= (file%directory-expected_position)/4, &
+        expected_group_index = 1
+        expected_data_position = table_end(file)
+        do block_index = 1, file%block_count
+            read(file%unit, iostat=io_status) file%block_labels(block_index), file%block_sizes(block_index), &
+                file%cutoffs(block_index), &
+                file%sparse_positions(block_index), file%column_counts(block_index), file%row_counts(block_index), &
+                file%first_groups(:,block_index), file%group_counts(:,block_index), file%channel_counts(:,block_index)
+            call verify(io_status == 0, file, "read block directory", io_status)
+            call verify(file%block_sizes(block_index) > 0 .and. file%block_sizes(block_index) < huge(0) .and. &
+                file%cutoffs(block_index) >= 0 .and. file%cutoffs(block_index) <= file%block_sizes(block_index), file, &
+                    "invalid block metadata")
+            call verify(file%column_counts(block_index) == indexed_column_count(int(file%block_sizes(block_index)),mpi_rank, &
+                mpi_process_count) &
+                .and. file%row_counts(block_index) >= file%column_counts(block_index) .and. file%row_counts(block_index) < huge(0) &
+                .and. file%sparse_positions(block_index) == expected_data_position, file, &
+                    "invalid sparse block dimensions or offset")
+            call verify(file%column_counts(block_index)+file%row_counts(block_index) <= (file%directory-expected_data_position)/4, &
                 file, "sparse block exceeds data region")
-            expected_position = expected_position + 4*(file%column_counts(block)+file%row_counts(block))
-            do channel = 1, file%max_rank+2
-                call verify(file%first_groups(channel,block) == expected_group .and. &
-                    file%group_counts(channel,block) >= 0 .and. &
-                    file%group_counts(channel,block) <= file%group_count-expected_group+1 .and. &
-                    file%channel_counts(channel,block) >= file%group_counts(channel,block) .and. &
-                    file%channel_counts(channel,block) <= (file%directory-expected_position)/contribution_bytes, &
+            expected_data_position = expected_data_position + 4*(file%column_counts(block_index)+file%row_counts(block_index))
+            do channel_index = 1, file%max_rank+2
+                call verify(file%first_groups(channel_index,block_index) == expected_group_index .and. &
+                    file%group_counts(channel_index,block_index) >= 0 .and. &
+                    file%group_counts(channel_index,block_index) <= file%group_count-expected_group_index+1 .and. &
+                    file%channel_counts(channel_index,block_index) >= file%group_counts(channel_index,block_index) .and. &
+                    file%channel_counts(channel_index,block_index) <= (file%directory-expected_data_position)/contribution_bytes, &
                     file, "invalid channel dimensions or offsets")
-                expected_group = expected_group + file%group_counts(channel,block)
-                expected_position = expected_position + contribution_bytes*file%channel_counts(channel,block)
+                expected_group_index = expected_group_index + file%group_counts(channel_index,block_index)
+                expected_data_position = expected_data_position + contribution_bytes*file%channel_counts(channel_index,block_index)
             end do
         end do
-        call verify(expected_group == file%group_count+1 .and. expected_position == file%directory .and. &
+        call verify(expected_group_index == file%group_count+1 .and. expected_data_position == file%directory .and. &
             sum(file%block_sizes) == file%csf_count, file, "directory totals do not match shard dimensions")
-        read(file%unit, pos=file_size-footer_bytes+1, iostat=status) tag, footer
-        call verify(status == 0, file, "read completion footer", status)
-        call verify(tag == complete_magic .and. all(footer == [file%generation,file%directory,file%group_count]), &
+        read(file%unit, pos=file_size-footer_bytes+1, iostat=io_status) stream_magic, footer
+        call verify(io_status == 0, file, "read completion footer", io_status)
+        call verify(stream_magic == complete_magic .and. all(footer == [file%generation,file%directory,file%group_count]), &
             file, "incomplete shard or invalid footer")
-        identity = [file%generation,fields(3:)]
-        call mpi_bcast(identity,size(identity),mpi_integer8,0,mpi_comm_world,mpi_error_code)
-        call verify(identity(1) == file%generation, file, "shards generated by different runs")
-        call verify(all(identity(2:) == fields(3:)), file, "inconsistent metadata across shards")
+        ! Rank zero supplies the shared generation, dimensions, basis digest and block partition for comparison.
+        root_shard_identity = [file%generation,header_fields(3:)]
+        call mpi_bcast(root_shard_identity,size(root_shard_identity),mpi_integer8,0,mpi_comm_world,mpi_error_code)
+        call verify(root_shard_identity(1) == file%generation, file, "shards generated by different runs")
+        call verify(all(root_shard_identity(2:) == header_fields(3:)), file, "inconsistent metadata across shards")
         root_basis_id = file%basis_id
         call mpi_bcast(root_basis_id,len(root_basis_id),mpi_character,0,mpi_comm_world,mpi_error_code)
         call verify(root_basis_id == file%basis_id, file, "inconsistent basis identifier across shards")
-        allocate(root_partitions(2,file%block_count),root_labels(file%block_count),stat=status)
-        call verify(status == 0, file, "allocate shard identity check", status)
+        allocate(root_partitions(2,file%block_count),root_block_labels(file%block_count),stat=allocation_status)
+        call verify(allocation_status == 0, file, "allocate shard identity check", allocation_status)
         root_partitions(1,:) = file%block_sizes
         root_partitions(2,:) = file%cutoffs
-        root_labels = file%block_labels
+        root_block_labels = file%block_labels
         call mpi_bcast(root_partitions,size(root_partitions),mpi_integer8,0,mpi_comm_world,mpi_error_code)
-        call mpi_bcast(root_labels,8*size(root_labels),mpi_character,0,mpi_comm_world,mpi_error_code)
+        call mpi_bcast(root_block_labels,8*size(root_block_labels),mpi_character,0,mpi_comm_world,mpi_error_code)
         call verify(all(root_partitions(1,:) == file%block_sizes) .and. all(root_partitions(2,:) == file%cutoffs) .and. &
-            all(root_labels == file%block_labels), file, "inconsistent block partitions across shards")
+            all(root_block_labels == file%block_labels), file, "inconsistent block partitions across shards")
     end subroutine open_indexed_mcp_reader
 
     subroutine read_indexed_sparse(file, block, ends, rows)
         type(indexed_mcp), intent(in) :: file
         integer, intent(in) :: block
         integer, intent(out) :: ends(:), rows(:)
-        integer :: status
+        integer :: read_status
         call verify(size(ends,kind=int64) == file%column_counts(block) .and. size(rows,kind=int64) == file%row_counts(block), &
             file, "invalid sparse destination dimensions")
-        read(file%unit, pos=file%sparse_positions(block), iostat=status) ends, rows
-        call verify(status == 0, file, "read sparse structure", status)
+        read(file%unit, pos=file%sparse_positions(block), iostat=read_status) ends, rows
+        call verify(read_status == 0, file, "read sparse structure", read_status)
         call check_sparse_structure(ends,rows,file%unit,"spin-angular index")
     end subroutine read_indexed_sparse
 
     subroutine check_sparse_structure(ends, rows, unit, context)
         integer, intent(in) :: ends(:), rows(:), unit
         character(*), intent(in) :: context
-        integer :: i, previous, column
-        previous = 0
-        do i = 1, size(ends)
-            column = mpi_rank + 1 + (i-1)*mpi_process_count
-            if (ends(i) <= previous .or. ends(i) > size(rows)) &
+        integer :: local_column_index, preceding_column_end, block_column_index
+        preceding_column_end = 0
+        do local_column_index = 1, size(ends)
+            block_column_index = mpi_rank + 1 + (local_column_index-1)*mpi_process_count
+            if (ends(local_column_index) <= preceding_column_end .or. ends(local_column_index) > size(rows)) &
                 call fail_input_io_mpi(0,unit,context//" invalid sparse column end")
-            if (rows(ends(i)) /= column .or. any(rows(previous+1:ends(i)) < 1) .or. &
-                any(rows(previous+1:ends(i)) > column)) call fail_input_io_mpi(0,unit,context//" invalid sparse row index")
-            previous = ends(i)
+            if (rows(ends(local_column_index)) /= block_column_index .or. &
+                any(rows(preceding_column_end+1:ends(local_column_index)) < 1) .or. &
+                any(rows(preceding_column_end+1:ends(local_column_index)) > block_column_index)) call fail_input_io_mpi(0, &
+                    unit,context//" invalid sparse row index")
+            preceding_column_end = ends(local_column_index)
         end do
-        if (previous /= size(rows)) call fail_input_io_mpi(0,unit,context//" sparse column ends do not cover all rows")
+        if (preceding_column_end /= size(rows)) call fail_input_io_mpi(0,unit,context//" sparse column ends do not cover all rows")
     end subroutine check_sparse_structure
 
     subroutine read_indexed_directory(file, index, entries)
         type(indexed_mcp), intent(in) :: file
         integer(int64), intent(in) :: index
         type(mcp_group), intent(out) :: entries(:)
-        integer :: status
+        integer :: read_status
         call verify(index >= 1 .and. index <= file%group_count .and. size(entries) <= file%group_count-index+1, &
             file, "group index outside directory")
-        read(file%unit, pos=file%directory+mcp_group_directory_bytes*(index-1), iostat=status) entries
-        call verify(status == 0, file, "read group directory entries", status)
+        read(file%unit, pos=file%directory+mcp_group_directory_bytes*(index-1), iostat=read_status) entries
+        call verify(read_status == 0, file, "read group directory entries", read_status)
     end subroutine read_indexed_directory
 
     subroutine read_indexed_group(file, index, position, available, previous_label, group, one_electron)
@@ -419,6 +446,7 @@ contains
         call validate_indexed_group(file,position,available,previous_label,group,one_electron)
     end subroutine read_indexed_group
 
+    ! Check the next contiguous payload position, ascending packed label and remaining channel count.
     subroutine validate_indexed_group(file, position, available, previous_label, group, one_electron)
         type(indexed_mcp), intent(in) :: file
         integer(int64), intent(in) :: position, available, previous_label
@@ -438,29 +466,30 @@ contains
         integer(int64), intent(in) :: first
         integer, intent(out) :: columns(:), positions(:)
         real(real64), intent(out) :: coefficients(:)
-        integer :: status, i
+        integer :: read_status, segment_entry_index
         call verify(first >= 1 .and. size(columns) <= group%count-first+1 .and. &
             size(columns) == size(positions) .and. size(columns) == size(coefficients), file, "invalid contribution segment")
-        read(file%unit, pos=group%position+contribution_bytes*(first-1), iostat=status) &
-            (columns(i),positions(i),coefficients(i),i=1,size(columns))
-        call verify(status == 0, file, "read contribution segment", status)
+        read(file%unit, pos=group%position+contribution_bytes*(first-1), iostat=read_status) &
+            (columns(segment_entry_index),positions(segment_entry_index),coefficients(segment_entry_index), &
+                segment_entry_index=1,size(columns))
+        call verify(read_status == 0, file, "read contribution segment", read_status)
     end subroutine read_indexed_contributions
 
     pure subroutine decode_mcp_label(label, one_electron, orbitals)
         integer, intent(in) :: label
         logical, intent(in) :: one_electron
         integer, intent(out) :: orbitals(4)
-        integer :: high
+        integer :: remaining_label_digits
         if (one_electron) then
             orbitals(1:2) = [mod(label,orbital_index_radix),label/orbital_index_radix]
             orbitals(3:4) = orbitals(1:2)
         else
-            high = label/orbital_index_radix
+            remaining_label_digits = label/orbital_index_radix
             orbitals(4) = mod(label,orbital_index_radix)
-            orbitals(2) = mod(high,orbital_index_radix)
-            high = high/orbital_index_radix
-            orbitals(3) = mod(high,orbital_index_radix)
-            orbitals(1) = high/orbital_index_radix
+            orbitals(2) = mod(remaining_label_digits,orbital_index_radix)
+            remaining_label_digits = remaining_label_digits/orbital_index_radix
+            orbitals(3) = mod(remaining_label_digits,orbital_index_radix)
+            orbitals(1) = remaining_label_digits/orbital_index_radix
         end if
     end subroutine decode_mcp_label
 end module mpi_indexed_mcp

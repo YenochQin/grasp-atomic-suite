@@ -1,4 +1,4 @@
-add_library(grasp_mpi STATIC
+add_library(mpi_module STATIC
     mpi_csf_block_input.f90
     mpi_csf_collectives.f90
     mpi_shared_csf_descriptors.f90
@@ -24,7 +24,7 @@ add_library(grasp_mpi STATIC
     mpi_current_directory.f90
     mpi_make_directory.f90
 )
-setup_fortran_modules(grasp_mpi)
-target_link_libraries_Fortran(grasp_mpi PRIVATE grasp_shared core)
-target_link_libraries(grasp_mpi PUBLIC MPI::MPI_Fortran)
-install(TARGETS grasp_mpi DESTINATION lib/)
+setup_fortran_modules(mpi_module)
+target_link_libraries_Fortran(mpi_module PRIVATE grasp_shared core)
+target_link_libraries(mpi_module PUBLIC MPI::MPI_Fortran)
+install(TARGETS mpi_module DESTINATION lib/)

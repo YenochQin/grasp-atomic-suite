@@ -22,5 +22,5 @@ add_executable(ci-solver_mpi
     rci_mpi_main.f90
 )
 target_sources(ci-solver_mpi PRIVATE $<TARGET_OBJECTS:rci_breit_collector>)
-target_link_libraries_Fortran(ci-solver_mpi PUBLIC rci_common grasp_mpi spin_angular breit_angular_support davidson_eigensolver core grasp_shared)
+target_link_libraries_Fortran(ci-solver_mpi PUBLIC rci_common mpi_module spin_angular breit_angular_support davidson_eigensolver core grasp_shared)
 install(TARGETS ci-solver_mpi DESTINATION bin/)

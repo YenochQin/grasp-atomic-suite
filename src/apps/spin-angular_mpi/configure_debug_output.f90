@@ -11,7 +11,7 @@ contains
     subroutine configure_debug_output (debug_output_enabled, default_debug_path)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit
-        use debug_output_settings, only: ldbpa, ldbpg
+        use debug_output_settings, only: angular_debug_flags, general_debug_flags
         use calculation_input_defaults, only: nondefault_options_flag
         use standard_io_units, only: stderr_unit
         use yes_no_input, only: read_yes_no
@@ -30,8 +30,8 @@ contains
         character(len=3) :: file_status
         ! Initialize the diagnostic output flags.
         do debug_flag_index = 1, 5
-            ldbpa(debug_flag_index) = .false.
-            ldbpg(debug_flag_index) = .false.
+            angular_debug_flags(debug_flag_index) = .false.
+            general_debug_flags(debug_flag_index) = .false.
         end do
         return
         if (nondefault_options_flag == 0) then
@@ -64,12 +64,12 @@ contains
                 end do
             end do
             ! Read the general output options.
-            ldbpg(1) = read_yes_no("Print out the machine constants used? (y/n)", abort_handler=terminal_abort)
+            general_debug_flags(1) = read_yes_no("Print out the machine constants used? (y/n)", abort_handler=terminal_abort)
             ! Set options for angular modules
-            ldbpa(1) = read_yes_no("Printout from LODCSL? (Not used) (y/n)", abort_handler=terminal_abort)
-            ldbpa(2) = read_yes_no("Print out T coefficients? (y/n)", abort_handler=terminal_abort)
-            ldbpa(3) = read_yes_no("Print out Coulomb V coefficients? (y/n)", abort_handler=terminal_abort)
-            ldbpa(4) = read_yes_no("Print out sparse matrix definition arrays? (y/n)", abort_handler=terminal_abort)
+            angular_debug_flags(1) = read_yes_no("Printout from LODCSL? (Not used) (y/n)", abort_handler=terminal_abort)
+            angular_debug_flags(2) = read_yes_no("Print out T coefficients? (y/n)", abort_handler=terminal_abort)
+            angular_debug_flags(3) = read_yes_no("Print out Coulomb V coefficients? (y/n)", abort_handler=terminal_abort)
+            angular_debug_flags(4) = read_yes_no("Print out sparse matrix definition arrays? (y/n)", abort_handler=terminal_abort)
 
         end if
         return

@@ -27,6 +27,7 @@ contains
         end if
     end subroutine require_collective_success
 
+    ! Allocate a rank's own occupation and coupling arrays and check allocation status collectively.
     subroutine allocate_descriptor_arrays(csf_count,subshell_occupations,subshell_quantum_codes,angular_codes)
         ! Arguments
         integer, intent(in) :: csf_count
@@ -43,7 +44,7 @@ contains
 
     subroutine broadcast_descriptor_arrays(subshell_occupations,subshell_quantum_codes,angular_codes,csf_batch_limit)
         ! Arguments
-        ! Fortran packs strided actual arguments on entry. MPI sees contiguous batches.
+        ! The contiguous dummies allow packed actual sections. Each batch spans complete CSF columns.
         integer(int8), contiguous, intent(inout) :: subshell_occupations(:,:)
         integer(int8), contiguous, intent(inout), optional :: subshell_quantum_codes(:,:,:),angular_codes(:,:)
         integer, intent(in), optional :: csf_batch_limit
@@ -66,14 +67,14 @@ contains
         end if
         if (local_array_layout(1) <= 0) layout_status=1
         call require_collective_success(layout_status)
-        ! Limit the MPI element count using the widest array per CSF.
+        ! Bound the batch by the default MPI count range using the largest column width among the present arrays.
         max_elements_per_csf=int(local_array_layout(1),mpi_count_kind)
         if (present(subshell_quantum_codes)) max_elements_per_csf=3_mpi_count_kind*max_elements_per_csf
         if (present(angular_codes)) max_elements_per_csf=max(max_elements_per_csf,int(csf_angular_code_count,mpi_count_kind))
         csfs_per_batch=int(min(8192_mpi_count_kind,max_mpi_count/max_elements_per_csf))
         if (present(csf_batch_limit)) csfs_per_batch=min(csfs_per_batch,csf_batch_limit)
         call require_collective_success(merge(0,1,csfs_per_batch > 0))
-        ! Require every rank to use the same sequence of batch sizes.
+        ! Agree on batch size before the first payload transfer so all ranks enter the same collectives.
         root_array_layout(1)=csfs_per_batch
         call MPI_Bcast(root_array_layout,1,MPI_INTEGER,0,MPI_COMM_WORLD,mpi_return_code)
         call require_collective_success(merge(0,1,csfs_per_batch == root_array_layout(1)))

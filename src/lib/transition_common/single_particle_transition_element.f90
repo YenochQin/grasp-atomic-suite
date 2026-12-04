@@ -6,12 +6,8 @@ module single_particle_transition_element_interface
     public :: single_particle_transition_element
 contains
 
-    ! This routine calculates the reduced matrix elements for pair I,J
-    ! in either Coulomb/Babuskin gauge or for magnetic case.
-    !
-    ! These are defined in the  Brink and Satchler sense --- i.e. com-
-    ! patible with Pyper et al.'s MCT paper but not with Grant's radi-
-    ! ative transitions paper.
+    ! Reduced one-electron multipole elements in the Brink and Satchler convention.
+    ! The first and second merged indices refer to the initial and final radial orbital sets, respectively.
     subroutine single_particle_transition_element(first_orbital, second_orbital, coulomb_element, babushkin_element, &
         & magnetic_element)
         ! Module dependencies
@@ -38,10 +34,13 @@ contains
         real(real64), intent(out) :: coulomb_element, babushkin_element, magnetic_element
 
         ! Local declarations
-        integer :: nkji, nkjj, ipj, naki, nakj, ii, lp, lm
-        real(real64) :: eps, gauge_correction, tji, tjj, fact, form, fl, flp, dfki, dfkj, &
+        integer :: initial_two_j, final_two_j, phase_exponent, initial_kappa, final_kappa, radial_index, upper_bessel_order, &
+            lower_bessel_order
+        real(real64) :: eps, gauge_correction, initial_two_j_real, final_two_j_real, angular_phase, angular_prefactor, &
+            multipole_rank_real, next_multipole_rank_real, initial_kappa_real, final_kappa_real, &
             upper_order_coulomb_scale, lower_order_coulomb_scale, upper_order_cross_sum_factor, &
-                & upper_order_cross_diff_factor, lower_order_cross_sum_factor, lower_order_cross_diff_factor, value, cjl, &
+                & upper_order_cross_diff_factor, lower_order_cross_sum_factor, lower_order_cross_diff_factor, &
+                    integrated_radial_value, cjl, &
                 & cip, j_l_integral, j_l_multiplier, &
             j_l_contribution, i_plus_l_plus_one_integral, i_plus_l_plus_one_contribution, i_plus_l_minus_one_integral, &
                 & i_plus_l_minus_one_contribution, i_minus_l_minus_one_integral, i_minus_l_minus_one_contribution, &
@@ -58,61 +57,58 @@ contains
         coulomb_element = 0.0_real64
         gauge_correction = 0.0_real64
         babushkin_element = 0.0_real64
-        ! Evaluate factor multiplying Mbar(a,b)
-        nkji = orbital_two_j(first_orbital)
-        nkjj = orbital_two_j(second_orbital)
-        tji = dble(nkji)
-        tjj = dble(nkjj)
-        fact = 1.0_real64
-        ipj = (nkji + 1)/2 + nkjj
-        if (mod(ipj,2) /= 0) fact = -fact
-        naki = orbital_kappa(first_orbital)
-        nakj = orbital_kappa(second_orbital)
-        form = fact*sqrt(tjj + 1.0_real64)*relativistic_three_j_value(nakj,transition_multipole_rank,naki)
-        fl = dble(transition_multipole_rank)
-        flp = fl + 1.0_real64
-        dfki = dble(naki)
-        dfkj = dble(nakj)
+        ! Apply the reduced angular factor and its phase to the radial terms.
+        initial_two_j = orbital_two_j(first_orbital)
+        final_two_j = orbital_two_j(second_orbital)
+        initial_two_j_real = dble(initial_two_j)
+        final_two_j_real = dble(final_two_j)
+        angular_phase = 1.0_real64
+        phase_exponent = (initial_two_j + 1)/2 + final_two_j
+        if (mod(phase_exponent,2) /= 0) angular_phase = -angular_phase
+        initial_kappa = orbital_kappa(first_orbital)
+        final_kappa = orbital_kappa(second_orbital)
+        angular_prefactor = angular_phase*sqrt(final_two_j_real + 1.0_real64)*relativistic_three_j_value(final_kappa, &
+            transition_multipole_rank,initial_kappa)
+        multipole_rank_real = dble(transition_multipole_rank)
+        next_multipole_rank_real = multipole_rank_real + 1.0_real64
+        initial_kappa_real = dble(initial_kappa)
+        final_kappa_real = dble(final_kappa)
+        ! Integrate over the common radial support of the mapped initial and final orbitals.
         integration_last_index = min(initial_orbital_last_grid_index(merged_to_initial_orbital_index(first_orbital)), &
             final_orbital_last_grid_index(merged_to_final_orbital_index(second_orbital)))
         if (transition_multipole_type == 0) then
-            if (abs(form) > eps) then
-                ! To pick the right initial and final state radial functions convert
-                ! from orbital order of the merged list to the orbital orders of the
-                ! initial and final state lists, respectively.
-                ! N(I) -> NNII(I), N(J) -> NNFF(J)
-                do ii = 1, radial_point_count
-                    radial_workspace_b(ii) = initial_radial_large_components(ii, &
-                        merged_to_initial_orbital_index(first_orbital))*final_radial_small_components(ii, &
-                        merged_to_final_orbital_index(second_orbital)) + initial_radial_small_components(ii, &
+            if (abs(angular_prefactor) > eps) then
+                ! Form the cross-component sum and difference and the same-component sum for the electric gauges.
+                do radial_index = 1, radial_point_count
+                    radial_workspace_b(radial_index) = initial_radial_large_components(radial_index, &
+                        merged_to_initial_orbital_index(first_orbital))*final_radial_small_components(radial_index, &
+                        merged_to_final_orbital_index(second_orbital)) + initial_radial_small_components(radial_index, &
                         merged_to_initial_orbital_index(first_orbital))*&
-                        final_radial_large_components(ii,merged_to_final_orbital_index(second_orbital))
-                    cross_component_product_difference(ii) = initial_radial_large_components(ii, &
+                        final_radial_large_components(radial_index,merged_to_final_orbital_index(second_orbital))
+                    cross_component_product_difference(radial_index) = initial_radial_large_components(radial_index, &
                         merged_to_initial_orbital_index(first_orbital))* &
-                        final_radial_small_components(ii,merged_to_final_orbital_index(second_orbital)) - &
-                        initial_radial_small_components(ii,merged_to_initial_orbital_index(first_orbital))*&
-                        final_radial_large_components(ii,merged_to_final_orbital_index(second_orbital))
-                    radial_workspace_b(ii) = radial_workspace_b(ii)*speed_of_light_au/vacuum_speed_of_light_au
-                    cross_component_product_difference(ii) = cross_component_product_difference(ii)* &
+                        final_radial_small_components(radial_index,merged_to_final_orbital_index(second_orbital)) - &
+                        initial_radial_small_components(radial_index,merged_to_initial_orbital_index(first_orbital))*&
+                        final_radial_large_components(radial_index,merged_to_final_orbital_index(second_orbital))
+                    radial_workspace_b(radial_index) = radial_workspace_b(radial_index)*speed_of_light_au/vacuum_speed_of_light_au
+                    cross_component_product_difference(radial_index) = cross_component_product_difference(radial_index)* &
                         speed_of_light_au/vacuum_speed_of_light_au
-                    same_component_product_sum(ii) = initial_radial_large_components(ii, &
+                    same_component_product_sum(radial_index) = initial_radial_large_components(radial_index, &
                         merged_to_initial_orbital_index(first_orbital))* &
-                        final_radial_large_components(ii,merged_to_final_orbital_index(second_orbital)) + &
-                        initial_radial_small_components(ii,merged_to_initial_orbital_index(first_orbital))*&
-                        final_radial_small_components(ii,merged_to_final_orbital_index(second_orbital))* &
+                        final_radial_large_components(radial_index,merged_to_final_orbital_index(second_orbital)) + &
+                        initial_radial_small_components(radial_index,merged_to_initial_orbital_index(first_orbital))*&
+                        final_radial_small_components(radial_index,merged_to_final_orbital_index(second_orbital))* &
                             (speed_of_light_au/vacuum_speed_of_light_au)**2
-                    !           TD(II) = PFII(II,NNII(I))*PFFF(II,NNFF(J)) +
-                    !    :               QFII(II,NNII(I))*QFFF(II,NNFF(J))
                 end do
-                lp = transition_multipole_rank + 1
-                lm = transition_multipole_rank - 1
+                upper_bessel_order = transition_multipole_rank + 1
+                lower_bessel_order = transition_multipole_rank - 1
                 ! Calculate Coulomb coefficients
-                upper_order_coulomb_scale = sqrt(fl/flp)
-                lower_order_coulomb_scale = -sqrt(flp/fl)
-                upper_order_cross_sum_factor = upper_order_coulomb_scale*(dfki - dfkj)
-                upper_order_cross_diff_factor = upper_order_coulomb_scale*flp
-                lower_order_cross_sum_factor = lower_order_coulomb_scale*(dfki - dfkj)
-                lower_order_cross_diff_factor = -lower_order_coulomb_scale*fl
+                upper_order_coulomb_scale = sqrt(multipole_rank_real/next_multipole_rank_real)
+                lower_order_coulomb_scale = -sqrt(next_multipole_rank_real/multipole_rank_real)
+                upper_order_cross_sum_factor = upper_order_coulomb_scale*(initial_kappa_real - final_kappa_real)
+                upper_order_cross_diff_factor = upper_order_coulomb_scale*next_multipole_rank_real
+                lower_order_cross_sum_factor = lower_order_coulomb_scale*(initial_kappa_real - final_kappa_real)
+                lower_order_cross_diff_factor = -lower_order_coulomb_scale*multipole_rank_real
                 ! Tabulate Coulomb integrand
                 radial_workspace_a(1) = 0.0_real64
                 radial_workspace_a(2:integration_last_index) = &
@@ -122,34 +118,34 @@ contains
                     )+transition_spherical_bessel_values(2:integration_last_index,1)*(lower_order_cross_sum_factor* &
                         radial_workspace_b(2:integration_last_index)+lower_order_cross_diff_factor* &
                         cross_component_product_difference(2:integration_last_index)))
-                call integrate_radial_grid (value)
-                coulomb_element = form*value
+                call integrate_radial_grid (integrated_radial_value)
+                coulomb_element = angular_prefactor*integrated_radial_value
                 ! Calculate gauge dependent coefficients
-                cjl = -(fl + flp)
-                cip = dfki - dfkj
-                ! Tabulate gauge dependent integrand
+                cjl = -(multipole_rank_real + next_multipole_rank_real)
+                cip = initial_kappa_real - final_kappa_real
+                ! The gauge correction combines orders L-1, L and L+1 to obtain the Babushkin element.
                 radial_workspace_a(1) = 0.0_real64
                 radial_workspace_a(2:integration_last_index) = &
                     radial_grid_derivative(2:integration_last_index)* &
                         (transition_spherical_bessel_values(2:integration_last_index,2)*(cjl* &
                         same_component_product_sum(2:integration_last_index))+ &
                     transition_spherical_bessel_values(2:integration_last_index,3)*(cip&
-                    *radial_workspace_b(2:integration_last_index)+flp* &
+                    *radial_workspace_b(2:integration_last_index)+next_multipole_rank_real* &
                         cross_component_product_difference(2:integration_last_index))+ &
                         transition_spherical_bessel_values(2:integration_last_index, &
-                        1)*(cip*radial_workspace_b(2:integration_last_index)-fl* &
+                        1)*(cip*radial_workspace_b(2:integration_last_index)-multipole_rank_real* &
                             cross_component_product_difference(2:integration_last_index&
                     )))
                 ! Print gauge dependent integrand if requested
                 if (rmcdhf_debug_flags(13)) then
                     write (angular_debug_unit, '(/,1x,20x,"Local form of gauge dependent integral for"," orbitals",i3,&
-                        &" and",i3,/,/,100(1x,7(i3,2x,1p,d11.3,2x),/))') first_orbital, second_orbital, (ii, &
-                            radial_workspace_a(ii),ii=1, &
+                        &" and",i3,/,/,100(1x,7(i3,2x,1p,d11.3,2x),/))') first_orbital, second_orbital, (radial_index, &
+                            radial_workspace_a(radial_index),radial_index=1, &
                         & radial_point_count)
                 end if
-                call integrate_radial_grid (value)
-                gauge_correction = form*value
-                babushkin_element = coulomb_element + sqrt(flp/fl)*gauge_correction
+                call integrate_radial_grid (integrated_radial_value)
+                gauge_correction = angular_prefactor*integrated_radial_value
+                babushkin_element = coulomb_element + sqrt(next_multipole_rank_real/multipole_rank_real)*gauge_correction
                 ! Print Coulomb and gauge dependent integrals if requested
                 if (rmcdhf_debug_flags(12)) then
                     write (angular_debug_unit, '(/,1x,"Orbital pair (",i2,",",i2,") integrals:","Coul. gauge ",1p,d13.3,3x,&
@@ -162,8 +158,8 @@ contains
                     radial_workspace_a(2:integration_last_index) = same_component_product_sum(2:integration_last_index)* &
                         transition_spherical_bessel_values(2:integration_last_index, &
                         2)*radial_grid_derivative(2:integration_last_index)
-                    if (rmcdhf_debug_flags(15)) write (angular_debug_unit, '(/,100(1x,7(i3,2x,1p,d11.3,2x),/),/)') (ii, &
-                        radial_workspace_a(ii),ii=1, &
+                    if (rmcdhf_debug_flags(15)) write (angular_debug_unit, '(/,100(1x,7(i3,2x,1p,d11.3,2x),/),/)') (radial_index, &
+                        radial_workspace_a(radial_index),radial_index=1, &
                         & radial_point_count)
                     call integrate_radial_grid (j_l_integral)
                     if (rmcdhf_debug_flags(14)) write (angular_debug_unit, '(/," Integral J(L)  =  ",1p,d28.12)') j_l_integral
@@ -176,8 +172,8 @@ contains
                     radial_workspace_a(2:integration_last_index) = &
                         -radial_workspace_b(2:integration_last_index)*transition_spherical_bessel_values(2:integration_last_index, &
                         3)*radial_grid_derivative(2:integration_last_index)
-                    if (rmcdhf_debug_flags(15)) write (angular_debug_unit, '(/,100(1x,7(i3,2x,1p,d11.3,2x),/),/)') (ii, &
-                        radial_workspace_a(ii),ii=1, &
+                    if (rmcdhf_debug_flags(15)) write (angular_debug_unit, '(/,100(1x,7(i3,2x,1p,d11.3,2x),/),/)') (radial_index, &
+                        radial_workspace_a(radial_index),radial_index=1, &
                         & radial_point_count)
                     call integrate_radial_grid (i_plus_l_plus_one_integral)
                     if (rmcdhf_debug_flags(14)) then
@@ -191,8 +187,8 @@ contains
                     radial_workspace_a(2:integration_last_index) = &
                         -radial_workspace_b(2:integration_last_index)*transition_spherical_bessel_values(2:integration_last_index, &
                         1)*radial_grid_derivative(2:integration_last_index)
-                    if (rmcdhf_debug_flags(15)) write (angular_debug_unit, '(/,100(1x,7(i3,2x,1p,d11.3,2x),/),/)') (ii, &
-                        radial_workspace_a(ii),ii=1, &
+                    if (rmcdhf_debug_flags(15)) write (angular_debug_unit, '(/,100(1x,7(i3,2x,1p,d11.3,2x),/),/)') (radial_index, &
+                        radial_workspace_a(radial_index),radial_index=1, &
                         & radial_point_count)
                     call integrate_radial_grid (i_plus_l_minus_one_integral)
                     if (rmcdhf_debug_flags(14)) then
@@ -206,28 +202,28 @@ contains
                     radial_workspace_a(2:integration_last_index) = transition_spherical_bessel_values(2:integration_last_index, &
                         1)*cross_component_product_difference(2:integration_last_index)* &
                             radial_grid_derivative(2:integration_last_index)
-                    if (rmcdhf_debug_flags(15)) write (angular_debug_unit, '(/,100(1x,7(i3,2x,1p,d11.3,2x),/),/)') (ii, &
-                        radial_workspace_a(ii),ii=1, &
+                    if (rmcdhf_debug_flags(15)) write (angular_debug_unit, '(/,100(1x,7(i3,2x,1p,d11.3,2x),/),/)') (radial_index, &
+                        radial_workspace_a(radial_index),radial_index=1, &
                         & radial_point_count)
                     call integrate_radial_grid (i_minus_l_minus_one_integral)
                     if (rmcdhf_debug_flags(14)) then
                         write (angular_debug_unit, '(" I - (L-1) integral  = ",1p,d24.12)') i_minus_l_minus_one_integral
-                        write (angular_debug_unit, '(" Factor multiplying this ",1p,d20.12)') fl
+                        write (angular_debug_unit, '(" Factor multiplying this ",1p,d20.12)') multipole_rank_real
                     end if
-                    i_minus_l_minus_one_contribution = fl*i_minus_l_minus_one_integral
+                    i_minus_l_minus_one_contribution = multipole_rank_real*i_minus_l_minus_one_integral
                     if (rmcdhf_debug_flags(14)) write (angular_debug_unit, '(" Resultant contribution  ",1p,d20.12,/)') &
                         & i_minus_l_minus_one_contribution
                     radial_workspace_a(1) = 0.0_real64
                     radial_workspace_a(2:integration_last_index) = -transition_spherical_bessel_values(2:integration_last_index, &
                         3)*cross_component_product_difference(2:integration_last_index)* &
                             radial_grid_derivative(2:integration_last_index)
-                    if (rmcdhf_debug_flags(15)) write (angular_debug_unit, '(/,100(1x,7(i3,2x,1p,d11.3,2x),/),/)') (ii, &
-                        radial_workspace_a(ii),ii=1, &
+                    if (rmcdhf_debug_flags(15)) write (angular_debug_unit, '(/,100(1x,7(i3,2x,1p,d11.3,2x),/),/)') (radial_index, &
+                        radial_workspace_a(radial_index),radial_index=1, &
                         & radial_point_count)
                     call integrate_radial_grid (i_minus_l_plus_one_integral)
                     if (rmcdhf_debug_flags(14)) write (angular_debug_unit, '(" I - (L+1) integral  = ",1p,d24.12)') &
                         & i_minus_l_plus_one_integral
-                    i_minus_l_plus_one_multiplier = flp
+                    i_minus_l_plus_one_multiplier = next_multipole_rank_real
                     if (rmcdhf_debug_flags(14)) write (angular_debug_unit, '(" Factor multiplying this ",1p,d20.12)') &
                         & i_minus_l_plus_one_multiplier
                     i_minus_l_plus_one_contribution = i_minus_l_plus_one_multiplier*i_minus_l_plus_one_integral
@@ -240,7 +236,7 @@ contains
                             &"    compared to the first which is ",d20.12)') i_integral_contribution_sum, j_l_contribution
                     end if
                     debug_reconstructed_sum = i_integral_contribution_sum + j_l_contribution
-                    debug_reference_negative_value = -value
+                    debug_reference_negative_value = -integrated_radial_value
                     if (rmcdhf_debug_flags(14)) then
                         write (angular_debug_unit, '(" These all add up to ",1p,d20.12," which should equal ",d20.12)') &
                             & debug_reconstructed_sum, debug_reference_negative_value
@@ -249,7 +245,7 @@ contains
                             & i_plus_l_plus_one_contribution
                         write (angular_debug_unit, '(" I + (L-1)",1p,3d20.10)') i_plus_l_minus_one_integral, cip, &
                             & i_plus_l_minus_one_contribution
-                        write (angular_debug_unit, '(" I - (L-1)",1p,3d20.10)') i_minus_l_minus_one_integral, fl, &
+                        write (angular_debug_unit, '(" I - (L-1)",1p,3d20.10)') i_minus_l_minus_one_integral, multipole_rank_real, &
                             & i_minus_l_minus_one_contribution
                         write (angular_debug_unit, '(" I - (L+1)",1p,3d20.10)') i_minus_l_plus_one_integral, &
                             & i_minus_l_plus_one_multiplier, i_minus_l_plus_one_contribution
@@ -266,24 +262,23 @@ contains
                         & gauge_correction, babushkin_element
             end if
         else
-            ! Tabulate magnetic integrand
-            if (abs(form) > eps) then
+            ! The magnetic term uses the cross-component sum and j_L.
+            if (abs(angular_prefactor) > eps) then
                 radial_workspace_a(1) = 0.0_real64
-                do ii = 2, integration_last_index
-                    radial_workspace_a(ii) = (initial_radial_large_components(ii, &
-                        merged_to_initial_orbital_index(first_orbital))*final_radial_small_components(ii, &
-                        merged_to_final_orbital_index(second_orbital))+initial_radial_small_components(ii, &
+                do radial_index = 2, integration_last_index
+                    radial_workspace_a(radial_index) = (initial_radial_large_components(radial_index, &
+                        merged_to_initial_orbital_index(first_orbital))*final_radial_small_components(radial_index, &
+                        merged_to_final_orbital_index(second_orbital))+initial_radial_small_components(radial_index, &
                         merged_to_initial_orbital_index(first_orbital))*&
-                        final_radial_large_components(ii,merged_to_final_orbital_index(second_orbital)))* &
-                            transition_spherical_bessel_values(ii,2)* &
-                            radial_grid_derivative(ii) &
+                        final_radial_large_components(radial_index,merged_to_final_orbital_index(second_orbital)))* &
+                            transition_spherical_bessel_values(radial_index,2)* &
+                            radial_grid_derivative(radial_index) &
                         & *speed_of_light_au/vacuum_speed_of_light_au
-                    !            TA(II) =  (PFII(II,NNII(I))*QFFF(II,NNFF(J)) +
-                    !     :      QFII(II,NNII(I))*PFFF(II,NNFF(J)))*BJ(II,2)*RP(II)
                 end do
-                call integrate_radial_grid (value)
-                if (rmcdhf_debug_flags(14)) write (angular_debug_unit, '(" I + (L)  integral",1p,d20.10)') value
-                magnetic_element = -value*(fl + flp)*(dfki + dfkj)*form/sqrt(fl*flp)
+                call integrate_radial_grid (integrated_radial_value)
+                if (rmcdhf_debug_flags(14)) write (angular_debug_unit, '(" I + (L)  integral",1p,d20.10)') integrated_radial_value
+                magnetic_element = -integrated_radial_value*(multipole_rank_real + next_multipole_rank_real)* &
+                    (initial_kappa_real + final_kappa_real)*angular_prefactor/sqrt(multipole_rank_real*next_multipole_rank_real)
             end if
             if (rmcdhf_debug_flags(12)) write (angular_debug_unit, &
                 '(/,1x,"Magnetic single particle matrix element ",1p,d13.3)') magnetic_element

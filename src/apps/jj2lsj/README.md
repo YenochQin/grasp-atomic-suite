@@ -4,7 +4,7 @@
 用主要的 LSJ 组分标记能级。
 
 程序读取 `nucleus.nml`、`name_desc.parquet`、`name_header.toml` 和 `name.mix` 或 `name.cimix`，
-写出可供 `rlevels`、FICAL 和跃迁程序读取的 `name.mcdhf.lsj.labels` 或 `name.ci.lsj.labels`。
+写出可供 `energy-levels`、`isotope-line-shift` 和跃迁程序读取的 `name.mcdhf.lsj.labels` 或 `name.ci.lsj.labels`。
 
 ## 可选输出
 
@@ -25,7 +25,7 @@ CSF 列表供检查变换时构造的 LS 基。Suite 求解器输入使用 jj �
 启用 OpenMP 后，程序并行计算 LS 系数行，线程数由 `OMP_NUM_THREADS` 控制。
 写入或回读变换文件时使用串行路径。
 
-[能级表程序](../rlevels/README.md) · [构建与运行选项](../../../docs/implemented/design-0028-jj2lsj-openmp.md)
+[能级表程序](../energy-levels/README.md) · [构建与运行选项](../../../docs/implemented/design-0028-jj2lsj-openmp.md)
 
 ## 计算流程
 

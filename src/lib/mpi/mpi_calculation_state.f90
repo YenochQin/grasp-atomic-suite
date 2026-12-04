@@ -1,3 +1,4 @@
+! Read calculation choices on rank zero and broadcast them to the remaining ranks.
 module mpi_calculation_state
     ! Module dependencies
     use calculation_state_files, only: read_state_name, read_state_pair, read_state_settings
@@ -9,31 +10,34 @@ module mpi_calculation_state
     private
     public :: read_mpi_state_name, read_mpi_state_pair, read_mpi_state_settings
 contains
-    ! Only rank 0 reads the input. A failed validation aborts before broadcasting a name.
+    ! Validate the state name on rank zero before broadcasting the full fixed-length field.
     subroutine read_mpi_state_name(name)
         ! Arguments
         character(*), intent(out) :: name
 
         ! Local declarations
-        integer :: status
+        integer :: state_input_status
+        integer :: mpi_return_code
         if (mpi_rank == 0) then
-            call read_state_name(name, status=status)
-            if (status /= 0) call abort_input_mpi()
+            call read_state_name(name, status=state_input_status)
+            if (state_input_status /= 0) call abort_input_mpi()
         end if
-        call mpi_bcast(name, len(name), mpi_character, 0, mpi_comm_world, status)
+        call mpi_bcast(name, len(name), mpi_character, 0, mpi_comm_world, mpi_return_code)
     end subroutine
 
+    ! Validate both names before broadcasting the pair in input order.
     subroutine read_mpi_state_pair(names)
         ! Arguments
         character(*), intent(out) :: names(2)
 
         ! Local declarations
-        integer :: status
+        integer :: state_input_status
+        integer :: mpi_return_code
         if (mpi_rank == 0) then
-            call read_state_pair(names(1), names(2), status=status)
-            if (status /= 0) call abort_input_mpi()
+            call read_state_pair(names(1), names(2), status=state_input_status)
+            if (state_input_status /= 0) call abort_input_mpi()
         end if
-        call mpi_bcast(names, size(names)*len(names), mpi_character, 0, mpi_comm_world, status)
+        call mpi_bcast(names, size(names)*len(names), mpi_character, 0, mpi_comm_world, mpi_return_code)
     end subroutine
 
     subroutine read_mpi_state_settings(question, answer)
@@ -42,8 +46,8 @@ contains
         logical, intent(out) :: answer
 
         ! Local declarations
-        integer :: status
+        integer :: mpi_return_code
         if (mpi_rank == 0) call read_state_settings(question, answer, abort_input_mpi)
-        call mpi_bcast(answer, 1, mpi_logical, 0, mpi_comm_world, status)
+        call mpi_bcast(answer, 1, mpi_logical, 0, mpi_comm_world, mpi_return_code)
     end subroutine
 end module mpi_calculation_state

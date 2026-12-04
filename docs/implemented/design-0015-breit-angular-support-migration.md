@@ -3,6 +3,7 @@
 原 `libmcp90` 的新库名为 `breit_angular_support`，对应目录 `src/lib/breit_angular_support/`、CMake 目标 `breit_angular_support`、
 静态库 `libbreit_angular_support.a` 和安装目录 `lib/breit_angular_support/` 下的 Fortran 模块文件。
 两个模块分别提供 Breit 角系数缓冲和径向积分系数计算。
+2026-12-04 对现行 3 份源码复核了声明，并更新了径向积分核中的张量秩变量。[现行逐作用域清单](../reference/breit_spin_mpi_variable_names_snapshot.json)
 
 | 原文件 | 现文件 | Fortran 模块 |
 | --- | --- | --- |

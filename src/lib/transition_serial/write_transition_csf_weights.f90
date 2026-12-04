@@ -3,6 +3,7 @@ module write_transition_csf_weights_interface
     private
     public :: write_transition_csf_weights
 contains
+    ! Return the signed contraction for one initial/final level pair through the serial interface.
     subroutine write_transition_csf_weights(coulomb_or_magnetic_amplitude, babushkin_amplitude, &
         initial_level_index, final_level_index)
         use, intrinsic :: iso_fortran_env, only: real64

@@ -73,9 +73,9 @@ $$
 
 ### jj 子壳层项的行号与三元组
 
-[subshell_term_table.f90](subshell_term_table.f90) 用 `itab` 保存每行项数，`jtab` 保存该行第一个三元组前的偏移，`ntab` 保存各项的 $(v,w,2J+1)$。这里 $v$ 为 seniority，$w$ 区分具有相同 seniority 和 $J$ 的项，$J$ 为子壳层总角动量。
+[subshell_term_table.f90](subshell_term_table.f90) 用 `term_counts_by_row` 保存行项数 $C$，`term_offsets_by_row` 保存该行首个三元组前的偏移 $B$，`term_quantum_triples` 保存各项的 $(v,w,2J+1)$，下文记作 $T$。这里 $v$ 为 seniority，$w$ 区分具有相同 seniority 和 $J$ 的项，$J$ 为子壳层总角动量。
 
-按 [CSF 描述符读取器](../core/csf_descriptor_reader.f90) 的查表约定，设单电子角动量为 $j$、子壳层占据数为 $n$、容量为 $g=2j+1$。粒子与空穴共用一行。
+按[子壳层亲项定位](../core/subshell_parent_table.f90) 的查表约定，设单电子角动量为 $j$、子壳层占据数为 $n$、容量为 $g=2j+1$。粒子与空穴共用一行。
 
 $$
 m=\min(n,g-n),
@@ -87,16 +87,16 @@ g(g-2)/8+m+1 & m>0.
 \end{cases}
 $$
 
-空壳和满壳的第 1 行是 $(0,0,1)$。开壳层的第 $k$ 项取自以下位置，其中 $1\le k\le \texttt{itab}(r)$。
+空壳和满壳的第 1 行是 $(0,0,1)$。开壳层的第 $k$ 项取自以下位置，其中 $1\le k\le C_r$。
 
 $$
-o=\texttt{jtab}(r)+3(k-1),
+o=B_r+3(k-1),
 \qquad
 (v,w,2J+1)=
-\bigl(\texttt{ntab}(o+1),\,\texttt{ntab}(o+2),\,\texttt{ntab}(o+3)\bigr).
+\bigl(T_{o+1},\,T_{o+2},\,T_{o+3}\bigr).
 $$
 
-例如 $j=7/2$、$n=2$ 对应第 9 行，第一项是 `ntab(40:42) = (0, 0, 1)`，即 $v=0$、$J=0$。当前表的开壳层范围到 $2j=17$，其中 $2j>9$ 的各组只填入 $m=1$ 和 $m=2$。
+例如 $j=7/2$、$n=2$ 对应第 9 行，第一项是 `term_quantum_triples(40:42) = (0, 0, 1)`，即 $v=0$、$J=0$。当前表的开壳层范围到 $2j=17$，其中 $2j>9$ 的各组只填入 $m=1$ 和 $m=2$。
 
 ### jj 项代码的低三组数字
 
@@ -112,10 +112,10 @@ $$
 
 ### LS–jj 变换系数
 
-[ls_jj_subshell_terms.f90](ls_jj_subshell_terms.f90) 定义 LS 子壳层项及系数记录 `ls_jj_me`。具体的系数表在 [jj2lsj 的数据模块](../../apps/jj2lsj/ls_jj_coefficients_low_j.f90)等文件中。[coeflsjjs](../../apps/jj2lsj/jj2lsj_conversion.f90) 匹配记录中的量子数，再将整数域 `factor`、`nom`、`denom` 转为实数系数。
+[ls_jj_subshell_terms.f90](ls_jj_subshell_terms.f90) 定义 LS 子壳层项及系数记录 `ls_jj_me`。具体的系数表在 [jj2lsj 的数据模块](../../apps/jj2lsj/ls_jj_coefficients_low_j.f90)等文件中。[转换器](../../apps/jj2lsj/jj2lsj_conversion.f90) 匹配记录中的量子数，再将整数域 `coefficient_prefactor`、`ratio_numerator`、`ratio_denominator` 分别作为倍率 $a$、分子 $n$、分母 $d$ 还原实数系数。
 
 $$
-C_{\mathrm{LS},jj}=\texttt{factor}\sqrt{\frac{\texttt{nom}}{\texttt{denom}}}.
+C_{\mathrm{LS},jj}=a\sqrt{\frac{n}{d}}.
 $$
 
 例如记录 $(-1,2,3)$ 对应 $-\sqrt{2/3}$。$f^7$ 分支先分别对分子和分母开平方，再相除。

@@ -1,6 +1,6 @@
 APP_NAME = spin-angular_mpi
 EXE = $(GRASP)/bin/$(APP_NAME)
-APP_LIBRARIES = rangular_support spin_angular breit_angular_support grasp_mpi core grasp_shared
+APP_LIBRARIES = rangular_support spin_angular breit_angular_support mpi_module core grasp_shared
 APP_FC = $(FC_MPI)
 APP_FFLAGS = $(FC_MPIFLAGS)
 APP_LDFLAGS = $(FC_MPILD)

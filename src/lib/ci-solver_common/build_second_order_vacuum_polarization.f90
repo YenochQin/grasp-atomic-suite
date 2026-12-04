@@ -9,7 +9,6 @@ contains
 
     ! Use Fullerton and Rinker, Phys. Rev. A 13, 1283–1287 (1976), Eqs. (1) and (4).
     ! Return the tabulated potential in radial_workspace_b.
-    ! Written by Farid A Parpia, at Oxford. Last update: 09 Oct 1992
     subroutine build_second_order_vacuum_polarization
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -27,53 +26,60 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer :: i, k
-        real(real64) :: epsi, twocv, factor, ri, x, tbi, rk, xk, xi, xm, xp
+        integer :: source_grid_index
+        real(real64) :: finite_nucleus_prefactor, finite_nucleus_potential_value
+        integer :: point_nucleus_grid_index, target_grid_index
+        real(real64) :: epsi, twocv, point_nucleus_prefactor, point_nucleus_radius, point_kernel_argument, &
+            point_nucleus_potential_value, target_radius, scaled_target_radius, scaled_source_radius, &
+            kernel_radius_difference, kernel_radius_sum
         ! Overall initialization
         epsi = machine_precision*machine_precision
         twocv = vacuum_speed_of_light_au + vacuum_speed_of_light_au
         ! Potential for a point nucleus: equation (1)
         ! This is also the asymptotic form for a finite nucleus.
-        factor = -(2.0_real64*nuclear_charge)/(3.0_real64*pi*vacuum_speed_of_light_au)
+        point_nucleus_prefactor = -(2.0_real64*nuclear_charge)/(3.0_real64*pi*vacuum_speed_of_light_au)
         radial_workspace_b(1) = 0.0_real64
-        i = 1
+        point_nucleus_grid_index = 1
         do
-            i = i + 1
-            ri = radial_grid(i)
-            x = twocv*ri
-            tbi = (factor/ri)*fullerton_rinker_k_function(x,1)
-            if (abs(tbi) >= epsi) then
-                radial_workspace_b(i) = tbi
-                if (i >= radial_point_count) exit
+            point_nucleus_grid_index = point_nucleus_grid_index + 1
+            point_nucleus_radius = radial_grid(point_nucleus_grid_index)
+            point_kernel_argument = twocv*point_nucleus_radius
+            point_nucleus_potential_value = (point_nucleus_prefactor/point_nucleus_radius)*fullerton_rinker_k_function &
+                (point_kernel_argument,1)
+            if (abs(point_nucleus_potential_value) >= epsi) then
+                radial_workspace_b(point_nucleus_grid_index) = point_nucleus_potential_value
+                if (point_nucleus_grid_index >= radial_point_count) exit
             else
-                radial_workspace_b(i:radial_point_count) = 0.0_real64
+                radial_workspace_b(point_nucleus_grid_index:radial_point_count) = 0.0_real64
                 exit
             end if
         end do
         ! Potential for a finite nucleus: equation (4)
         if (nuclear_model_parameter_count == 2) then
-            factor = -2.0_real64/(3.0_real64*vacuum_speed_of_light_au**2)
+            finite_nucleus_prefactor = -2.0_real64/(3.0_real64*vacuum_speed_of_light_au**2)
             ! Set up integrand
             radial_workspace_b(1) = 0.0_real64
-            k = 1
+            target_grid_index = 1
             do
-                k = k + 1
-                rk = radial_grid(k)
-                xk = twocv*rk
+                target_grid_index = target_grid_index + 1
+                target_radius = radial_grid(target_grid_index)
+                scaled_target_radius = twocv*target_radius
                 radial_workspace_a(1) = 0.0_real64
-                do i = 2, integration_last_index
-                    xi = twocv*radial_grid(i)
-                    xm = abs(xk - xi)
-                    xp = xk + xi
-                    radial_workspace_a(i) = (fullerton_rinker_k_function(xm,0) - fullerton_rinker_k_function(xp,0))*zdist(i)
+                do source_grid_index = 2, integration_last_index
+                    scaled_source_radius = twocv*radial_grid(source_grid_index)
+                    kernel_radius_difference = abs(scaled_target_radius - scaled_source_radius)
+                    kernel_radius_sum = scaled_target_radius + scaled_source_radius
+                    radial_workspace_a(source_grid_index) = (fullerton_rinker_k_function(kernel_radius_difference, &
+                        0) - fullerton_rinker_k_function(kernel_radius_sum,0))*zdist(source_grid_index)
                 end do
-                call integrate_radial_grid (x)
-                x = x*factor/rk
+                call integrate_radial_grid (finite_nucleus_potential_value)
+                finite_nucleus_potential_value = finite_nucleus_potential_value*finite_nucleus_prefactor/target_radius
                 ! Get out of loop if the asymptotic value has been attained
-                if (abs(x) >= epsi) then
-                    if (abs((x - radial_workspace_b(k))/x) > 1.0e-5_real64) then
-                        radial_workspace_b(k) = x
-                        if (k < radial_point_count) cycle
+                if (abs(finite_nucleus_potential_value) >= epsi) then
+                    if (abs((finite_nucleus_potential_value - radial_workspace_b(target_grid_index))/ &
+                        finite_nucleus_potential_value) > 1.0e-5_real64) then
+                        radial_workspace_b(target_grid_index) = finite_nucleus_potential_value
+                        if (target_grid_index < radial_point_count) cycle
                     end if
                 end if
                 exit

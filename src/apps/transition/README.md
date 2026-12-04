@@ -25,9 +25,9 @@
 
 ## 计算流程
 
-普通串行和 phase 入口共用同一驱动，相位开关控制 CSV 的矩阵元列和文件名。[串行驱动](../../lib/transition_serial/transition_serial_driver.f90)
+普通串行和 phase 入口共用同一驱动，相位开关控制 CSV 的矩阵元列和文件名。跨态计算在加载轨道前校验交接清单，并持有读锁直至报告写完。[串行驱动](../../lib/transition_serial/transition_serial_driver.f90)
 
-1. 将初、末态描述符基组映射到共同轨道顺序，读入双正交轨道和变换后的混合向量，再按请求的电或磁多极生成允许的 CSF 对角系数。[基组合并](../../lib/transition_serial/merge_transition_csf_bases.f90) · [多极角系数](../../lib/transition_common/transition_angular_generation.f90)
+1. 将初、末态描述符基组映射到共同轨道顺序，读入径向轨道，并按请求的电或磁多极准备各 CSF 块对的角系数。[基组合并](../../lib/transition_serial/merge_transition_csf_bases.f90) · [多极角系数](../../lib/transition_common/transition_angular_generation.f90)
 2. 对每对选定能级恢复各自的块能量偏移，求跃迁频率并据此制备球 Bessel 核。对一组规范或磁算符，振幅是 $\sum_{I,F}c_F^fc_I^i\sum_{ab}A_{FI,ab}\,R_{ab}(\omega)$，其中 $A$ 是单电子角系数，$R$ 是相应径向积分。[径向矩阵元](../../lib/transition_common/single_particle_transition_element.f90) · [态间收缩](../../lib/transition_common/transition_csf_contraction.f90)
 3. 平方振幅并将它与多极阶、频率及简并度因子结合，将得到的 `A`、`gf` 和 `S` 写入 CSV。[辐射参数](../../lib/transition_common/radiative_line_strengths.f90) · [CSV 输出](../../lib/transition_common/transition_line_report.f90)
 
@@ -42,12 +42,12 @@
 | [`map_merged_orbitals.f90`](../../lib/transition_common/map_merged_orbitals.f90) | 对合并后的轨道表逐项匹配原初、末态轨道，建立公共索引到两套径向数组槽位的映射。 |
 | [`merge_transition_basis_records.f90`](../../lib/transition_serial/merge_transition_basis_records.f90) | 调用共享基组合并器，在内存中统一轨道、重映射占据与耦合。无法合并时打印两态名和错误原因并终止。 |
 | [`merge_transition_csf_bases.f90`](../../lib/transition_serial/merge_transition_csf_bases.f90) | 依次加载两套描述符基组并连接基组归并例程，让后续张量角计算按共同轨道顺序访问两套态。 |
-| [`transition_final_wavefunction_input.f90`](../../lib/transition_common/transition_final_wavefunction_input.f90) | 读取末态 轨道文件 的径向数组及量子数，以末态索引保存匹配记录供跨态积分使用。 |
-| [`transition_initial_wavefunction_input.f90`](../../lib/transition_common/transition_initial_wavefunction_input.f90) | 打开初态 轨道文件，验证二进制标记并按 $n,\kappa$ 匹配网格记录，载入初态轨道的分量、能量和原点参数。 |
-| [`read_multipole_options.f90`](../../lib/transition_serial/read_multipole_options.f90) | 把 `E1`、`M2` 等词元解析成同时编码阶数和宇称的整数，拒绝不可识别的输入，并读取 M1/E2 是否限于异 $J$ 态。 |
+| [`transition_final_wavefunction_input.f90`](../../lib/transition_common/transition_final_wavefunction_input.f90) | 按 $(n,\kappa)$ 匹配末态 RAD--WFN 记录，将 $P,Q$ 按文件中的格点索引复制到末态数组，并保存能量、原点参数及有效末格点。 |
+| [`transition_initial_wavefunction_input.f90`](../../lib/transition_common/transition_initial_wavefunction_input.f90) | 校验初态 RAD--WFN 头，按 $(n,\kappa)$ 匹配记录。复制 $P,Q$ 样本并保存能量、原点参数及有效末格点。 |
+| [`read_multipole_options.f90`](../../lib/transition_serial/read_multipole_options.f90) | 读取由空格、逗号或分号分隔的电／磁多极词元。整数的绝对值给出阶数，符号给出算符宇称，并可将 M1/E2 限于异 $J$ 态。 |
 | [`calculation_state_files.f90`](../../lib/core/calculation_state_files.f90) | 读取初态与末态状态名，按顺序交给文件加载和跨态输出路径解析。 |
 | [`read_transition_mixing_coefficients.f90`](../../lib/transition_common/read_transition_mixing_coefficients.f90) | 读取已定位的初、末态混合块，分别提取各级编号、对称性、平均能量、本征值和 CSF 向量。 |
-| [`read_transition_options.f90`](../../lib/transition_serial/read_transition_options.f90) | 设置核和径向网格，选择电／磁多极，装入两态双正交轨道并检查跨态径向重叠。 |
+| [`read_transition_options.f90`](../../lib/transition_serial/read_transition_options.f90) | 读入核参数与电／磁多极选项，初始化共同径向网格，再装入两态轨道并打印同 $\kappa$ 轨道对的径向重叠。 |
 | [`rtransition_main.f90`](../transition/rtransition_main.f90) | 调用共享串行驱动，选择常规的 18 列跃迁 CSV。 |
 
 ### 矩阵与角向系数
@@ -61,7 +61,7 @@
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`build_transition_bessel_functions.f90`](../../lib/transition_common/build_transition_bessel_functions.f90) | 根据跃迁频率、多极阶和径向长度准备球 Bessel 函数表，对不同自变量范围用适合的级数或递推，保存供规范积分使用的阶次。 |
+| [`build_transition_bessel_functions.f90`](../../lib/transition_common/build_transition_bessel_functions.f90) | 在共同网格计算球 Bessel 函数。电多极用 $L-1,L,L+1$，磁多极用 $L$。小自变量用幂级数，超出适用区间后用正弦、余弦展开。 |
 | [`calculate_biorthogonal_overlap.f90`](../../lib/transition_serial/calculate_biorthogonal_overlap.f90) | 对每对同 `κ` 的初末轨道，在共同有效的径向区间计算重叠并逐对打印。 |
 | [`single_particle_transition_element.f90`](../../lib/transition_common/single_particle_transition_element.f90) | 由合并轨道索引定位初末 $P,Q$，与需要的球 Bessel 阶次及相对论角因子组合后求积。电多极返回 Coulomb 和 Babushkin 振幅，磁多极返回相应磁振幅。 |
 
@@ -87,11 +87,11 @@
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`resize_transition_coefficient_arrays.f90`](../../lib/transition_common/resize_transition_coefficient_arrays.f90) | 按所选操作为角系数和相关 CSF 记录数组分配、扩容或释放，维持同一容量边界。 |
-| [`resize_transition_integral_arrays.f90`](../../lib/transition_common/resize_transition_integral_arrays.f90) | 为不同积分的轨道标签、起止偏移等数组同步扩容或释放，保留已有分组记录供继续读取。 |
+| [`resize_transition_integral_arrays.f90`](../../lib/transition_common/resize_transition_integral_arrays.f90) | 同步分配、扩容或释放角系数与配对的初、末态块内 CSF 索引数组。 |
 | [`resize_transition_label_arrays.f90`](../../lib/transition_common/resize_transition_label_arrays.f90) | 管理角系数排序时的打包标签及关联索引缓冲容量。 |
-| [`resize_transition_matrix_arrays.f90`](../../lib/transition_common/resize_transition_matrix_arrays.f90) | 同步分配或调整跃迁矩阵贡献数组的空间，供读取角记录和收缩振幅使用。 |
-| [`right_csf_intermediate_coupling.f90`](../../lib/transition_common/right_csf_intermediate_coupling.f90) | 通过当前跨态配对状态的中间耦合查询，按子壳层位置与 CSF 序号返回耦合编码。 |
-| [`right_csf_parity.f90`](../../lib/transition_common/right_csf_parity.f90) | 按 CSF 序号返回对应工作数组中的宇称标记，供跃迁角动量选择。 |
+| [`resize_transition_matrix_arrays.f90`](../../lib/transition_common/resize_transition_matrix_arrays.f90) | 同步管理打包轨道对标签、系数偏移及矩阵工作数组。偏移存放每个积分组之前的系数数目，末尾偏移给出总数。 |
+| [`right_csf_intermediate_coupling.f90`](../../lib/transition_common/right_csf_intermediate_coupling.f90) | 从配对的 left 基组查询指定 CSF 的开壳层中间耦合编码。 |
+| [`right_csf_parity.f90`](../../lib/transition_common/right_csf_parity.f90) | 从配对的 left 基组角编码记录读取指定 CSF 的宇称。 |
 | [`right_csf_subshell_occupation.f90`](../../lib/transition_common/right_csf_subshell_occupation.f90) | 以合并轨道和 CSF 序号读取指定子壳层占据，为一电子算符判断可连接的 CSF 对。 |
-| [`right_csf_subshell_quantum_number.f90`](../../lib/transition_common/right_csf_subshell_quantum_number.f90) | 按子壳层、量子数槽及 CSF 序号从工作基组读取相应的占据态量子数。 |
-| [`right_csf_two_j_plus_one.f90`](../../lib/transition_common/right_csf_two_j_plus_one.f90) | 获取工作基组中对应 CSF 的 $2J+1$ 编码，为块与多极三角选择提供输入。 |
+| [`right_csf_subshell_quantum_number.f90`](../../lib/transition_common/right_csf_subshell_quantum_number.f90) | 从配对的 left 基组读取指定子壳层和 CSF 的量子数。槽 1、2、3 依次是 seniority、$w$ 和 $2J+1$。 |
+| [`right_csf_two_j_plus_one.f90`](../../lib/transition_common/right_csf_two_j_plus_one.f90) | 从配对的 left 基组角编码记录读取指定 CSF 的总 $2J+1$。 |

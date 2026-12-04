@@ -6,7 +6,6 @@ module fill_vector_interface
     public :: fill_vector
 contains
 
-    ! VECTOR (*) = VALUE
     subroutine fill_vector(vector, value, ndim)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

@@ -19,7 +19,7 @@ contains
         use ci_root_phase, only: orient_ci_root
         use atomic_calculation_state, only: requested_level_indices
         use mixing_file_format, only: write_mixing_block
-        use debug_output_settings, only: ldbpg
+        use debug_output_settings, only: general_debug_flags
         use eigenstate_expansions, only: hamiltonian_energy_shift, shifted_eigenvalues, csf_mixing_coefficients
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, eigenvector_counts_by_block, symmetry_block_count
         use sparse_hamiltonian_storage, only: stored_matrix_element_count, hamiltonian_values, stored_segment_end_offsets, &
@@ -160,7 +160,7 @@ contains
 
             ! Compute and store eigenpairs
 
-            call diagonalize_hamiltonian_block (first_davidson_solve, ldbpg(3),                      &
+            call diagonalize_hamiltonian_block (first_davidson_solve, general_debug_flags(3),                      &
                 symmetry_block_index, block_csf_offset, block_eigenvalue_offset, block_mixing_offset, total_csf_count)
 
             ! Damp and Schmidt orthogonalise eigenvectors for OL calculations

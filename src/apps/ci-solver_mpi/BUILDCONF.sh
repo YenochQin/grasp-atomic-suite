@@ -1,5 +1,5 @@
 EXE=ci-solver_mpi
-LIBRARIES="rci_common grasp_mpi spin_angular breit_angular_support davidson_eigensolver core grasp_shared"
+LIBRARIES="rci_common mpi_module spin_angular breit_angular_support davidson_eigensolver core grasp_shared"
 LAPACK=true
 ISMPI=true
 FILES="

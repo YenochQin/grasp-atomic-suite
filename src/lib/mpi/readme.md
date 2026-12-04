@@ -1,6 +1,6 @@
 # GRASP MPI 支持库
 
-这里的 Fortran 模块为 GRASP 的 MPI 程序提供运行状态、输入广播、工作目录管理和稀疏本征求解所需的操作。CMake 目标为 `grasp_mpi`。以下公式对应当前源码，径向插值和正交化的公共例程也附有源码链接。
+这里的 Fortran 模块为 GRASP 的 MPI 程序提供运行状态、输入广播、工作目录管理和稀疏本征求解所需的操作。CMake 目标为 `mpi_module`。以下公式对应当前源码，径向插值和正交化的公共例程也附有源码链接。
 
 | 功能 | 源码 |
 | --- | --- |
@@ -9,7 +9,8 @@
 | MPI 主机、目录与 CSF 进度 | [mpi_run_logging.f90](mpi_run_logging.f90) |
 | 工作目录与输入错误 | [mpi_work_paths.f90](mpi_work_paths.f90)、[mpi_change_directory.f90](mpi_change_directory.f90)、[mpi_current_directory.f90](mpi_current_directory.f90)、[mpi_make_directory.f90](mpi_make_directory.f90)、[mpi_io_errors.f90](mpi_io_errors.f90) |
 | 组态状态函数（CSF）完整基组、RCI 分块读取和 RMCDHF 输入 | [mpi_csf_basis_input.f90](mpi_csf_basis_input.f90)、[mpi_csf_block_input.f90](mpi_csf_block_input.f90)、[mpi_rmcdhf_csf_input.f90](mpi_rmcdhf_csf_input.f90)、[mpi_csf_collectives.f90](mpi_csf_collectives.f90) |
-| 同位素与径向波函数输入 | [mpi_nucleus_input.f90](mpi_nucleus_input.f90)、[mpi_radial_wavefunction_file.f90](mpi_radial_wavefunction_file.f90)、[mpi_radial_wavefunction_reader.f90](mpi_radial_wavefunction_reader.f90) |
+| 核参数与径向波函数输入 | [mpi_nucleus_input.f90](mpi_nucleus_input.f90)、[mpi_radial_wavefunction_file.f90](mpi_radial_wavefunction_file.f90)、[mpi_radial_wavefunction_reader.f90](mpi_radial_wavefunction_reader.f90) |
+| 角系数分片与 RCI 复用校验 | [mpi_indexed_mcp.f90](mpi_indexed_mcp.f90)、[mpi_mcp_calculation_input.f90](mpi_mcp_calculation_input.f90)、[mpi_reuse_checksum.f90](mpi_reuse_checksum.f90) |
 | 稀疏矩阵乘法和 Davidson 初始向量 | [mpi_sparse_matrix_product.f90](mpi_sparse_matrix_product.f90)、[mpi_initial_eigenvectors.f90](mpi_initial_eigenvectors.f90) |
 
 ## MPI 运行日志
@@ -21,11 +22,13 @@
 
 `Participating nodes:` 汇总主机数、MPI rank 总数和每台主机上的 rank 数。配置 rank 本地工作目录的程序还会报告
 启动目录、rank 0 的串行 I/O 目录和并行 I/O 根目录。所有 rank 的路径值相同时显示一行，多个路径按相同值归并并标注
-适用的 rank，例如 `0-2,4`。各 rank 的并行 I/O 文件位于对应根目录下的编号子目录中。
+适用的 rank，例如 `0-2,4`。排序临时文件和 RCI 续算分片等使用对应根目录下的编号子目录，当前角系数索引分片直接发布到临时根目录。
 
-`csf_progress_reporter` 供 `spin-angular_mpi`、`ci-solver_mpi` 和其他按 CSF 顺序处理对称性块的 MPI 应用复用。
-每个块创建一个新的报告器，由 rank 0 在进入本地 CSF 行或列时调用
-`report(phase, block_index, csf_index, csf_count)`。首次调用立即打印，后续调用按该块的 CSF 总数和本地墙钟时间节流。
+[`csf_progress_reporter`](../core/csf_progress.f90) 供按 CSF 顺序计算的串行和 MPI 应用复用。
+每个块或块对创建一个新的报告器，在进入本地 CSF 行或列时调用 `report(phase, block_index, csf_index, csf_count)`。
+MPI 版本仅在 rank 0 调用并传入 `distributed=.true.`。跃迁计算还传入 `final_block_index`，输出初态块到末态块的配对。
+`gj`、`hyperfine` 和 `isotope` 遍历整个基组，可省略 `block_index`，按基组总数报告。
+首次调用立即打印，后续调用按该块的 CSF 总数和本地墙钟时间节流。
 
 | 块内 CSF 总数 | 两次进度输出的最短间隔 |
 | --- | --- |
@@ -34,9 +37,15 @@
 | 10,000–99,999 | 10 秒 |
 | 100,000 及以上 | 20 秒 |
 
+## 角系数分片与 RCI 复用校验
+
+每个 rank 以临时文件写 `GMCPIDX1` 分片，其中按块保存本地列的稀疏结构和 T/V 通道。写完目录与头部后，各 rank 依次同步、写完成尾标并关闭文件，再同步并各自重命名为 `mpi_RRR.spin-angular-index`。读取时通过集合通信选择路径布局并检查生成批次、基组摘要和块分区。只要存在任一平铺分片，所有 rank 都从平铺布局读取。全部 rank 都没有平铺分片时才使用调用方提供的旧路径。[文件布局与诊断](../../../docs/implemented/design-0020-rmcdhf-mcp-io.md)
+
+跨基组 RCI 复用时，rank 0 核对整个矩阵块的摘要，再向各 rank 分发对应行的摘要。各工作进程读取分给自己的行并独立复核。
+
 ## 对称稀疏哈密顿量乘法
 
-`spicmvmpi` 用一个实对称稀疏哈密顿量 $H\in\mathbb{R}^{N\times N}$ 作用于一批向量 $B\in\mathbb{R}^{N\times M}$，得到 $C=HB$。设进程数为 $P$，Fortran 列号 $j$ 从 1 开始，则第 $j$ 列分配给编号从 0 开始的 rank $(j-1)\bmod P$。每个 rank 按列连续存放上三角非零元。第 $j$ 列的末位置 $e_j$ 由 `stored_segment_end_offsets(j)` 给出，并存放 $H_{jj}$。该列在本地数组中的起始位置为
+`multiply_mpi_sparse_matrix` 用一个实对称稀疏哈密顿量 $H\in\mathbb{R}^{N\times N}$ 作用于一批向量 $B\in\mathbb{R}^{N\times M}$，得到 $C=HB$。设进程数为 $P$，Fortran 列号 $j$ 从 1 开始，则第 $j$ 列分配给编号从 0 开始的 rank $(j-1)\bmod P$。每个 rank 按列连续存放上三角非零元。第 $j$ 列的末位置 $e_j$ 由 `stored_segment_end_offsets(j)` 给出，并存放 $H_{jj}$。该列在本地数组中的起始位置为
 
 $$
 s_j=
@@ -46,7 +55,7 @@ e_{j-P}+1, & j>P.
 \end{cases}
 $$
 
-每个 rank 的局部结果 $C^{(p)}$ 从零开始。对所属列 $j$ 和每个输入向量 $k$，先累加对角元。对同列每个已存的非对角元 $H_{ij}$（$i<j$），`dmerge` 同时累加两个对称贡献。
+每个 rank 的局部结果 $C^{(p)}$ 从零开始。对所属列 $j$ 和每个输入向量 $k$，先累加对角元。对同列每个已存的非对角元 $H_{ij}$（$i<j$），`sparse_dot_scatter` 同时累加两个对称贡献。
 
 $$
 \begin{aligned}
@@ -58,18 +67,18 @@ C^{(p)}_{ik} &\gets C^{(p)}_{ik}+H_{ij}B_{jk}
 \end{aligned}
 $$
 
-`gdsummpi` 用 `MPI_Allreduce` 将 $NM$ 个元素逐项求和，每个 rank 得到完整的乘积。
+`allreduce_mpi_real_sum` 用 `MPI_Allreduce` 将 $NM$ 个元素逐项求和，每个 rank 得到完整的乘积。
 
 $$
 C_{ik}=\sum_{p=0}^{P-1} C^{(p)}_{ik}
       =\sum_{j=1}^{N} H_{ij}B_{jk}.
 $$
 
-`gisummpi` 将同样的逐元素求和用于整数。`gdrsummpi_root` 和 `gdmaxmpi_root` 用 `MPI_Reduce` 在 rank 0 接收逐元素求和或 $\max_p x^{(p)}_i$。[非对角元累加实现](../core/sparse_dot_and_scatter.f90)
+`allreduce_mpi_integer_sum` 将同样的逐元素求和用于整数。`reduce_mpi_real_sum_to_root` 和 `reduce_mpi_real_max_to_root` 用 `MPI_Reduce` 在 rank 0 接收逐元素求和或 $\max_p x^{(p)}_i$。[非对角元累加实现](../core/sparse_dot_and_scatter.f90)
 
 ## Davidson 初始本征向量
 
-`iniestmpi` 取 $H$ 的左上主子矩阵 $A=H_{1:n,1:n}$，其中 $n=\min(N,n_{\mathrm{limit}})$。各 rank 将所负责列的元素写入长度为 $n(n+1)/2$ 的打包数组。上三角列内第 $i$ 行的一基索引为
+`estimate_mpi_initial_eigenvectors` 取 $H$ 的左上主子矩阵 $A=H_{1:n,1:n}$，其中 $n=\min(N,n_{\mathrm{limit}})$。各 rank 将所负责列的元素写入长度为 $n(n+1)/2$ 的打包数组。上三角列内第 $i$ 行的一基索引为
 
 $$
 \operatorname{idx}(i,j)=\frac{j(j-1)}{2}+i,\qquad 1\le i\le j\le n.
@@ -106,19 +115,15 @@ $$
 
 ## CSF 私有数组分批广播
 
-`broadcast_descriptor_arrays` 先校验各 rank 的数组维度和可选数组。设每列包含 $n_o$ 个轨道槽位，$\ell$ 是可选的 `csf_batch_limit`。占据数和耦合编码每列各有 $n_o$ 个元素。若携带子壳层量子数编码，该数组每列有 $3n_o$ 个元素。用最大单列宽度 $w$ 限制每次 MPI 广播的元素数，其中 $I_{\max}=\operatorname{huge}(0)$ 为默认整型的最大值。
+`broadcast_descriptor_arrays` 先校验各 rank 的数组维度和可选数组。设每列包含 $n_o$ 个轨道槽位，$\ell$ 是可选的 `csf_batch_limit`。占据数每列有 $n_o$ 个元素。若携带子壳层量子数编码，每列有 $3n_o$ 个元素。若携带角编码，每列有 $n_a$ 个元素，对应 `csf_angular_code_count`。用已存在数组中最大的单列宽度 $w$ 限制每次 MPI 广播的元素数，其中 $I_{\max}$ 取 Fortran 默认整数和 C `int` 的上限中较小者。
 
 $$
-w=
-\begin{cases}
-3n_o,& \text{with subshell quantum codes},\\
-n_o, & \text{otherwise},
-\end{cases}
+w=\max(n_o,w_q,w_a),
 \qquad
 b=\min\!\left(8192,\left\lfloor\frac{I_{\max}}{w}\right\rfloor,\ell\right).
 $$
 
-未指定 $\ell$ 时，最小值只取前两项。所有 rank 核对 $b$ 为同一个正整数。设总列数为 $n_{\mathrm{CSF}}$，从第 $a$ 列起，每批末列 $z$ 和调用采用的 MPI 元素数为
+$w_q$ 和 $w_a$ 分别是可选子壳层量子数编码与角编码的列宽。相应数组缺省时取零。未指定 $\ell$ 时，最小值只取前两项。所有 rank 核对 $b$ 为同一个正整数。设总列数为 $n_{\mathrm{CSF}}$，从第 $a$ 列起，每批末列 $z$ 和调用采用的 MPI 元素数为
 
 $$
 \begin{aligned}
@@ -126,13 +131,13 @@ z&=\min(n_{\mathrm{CSF}},a+b-1),&
 n_{\mathrm{batch}}&=z-a+1,\\
 c_{\mathrm{occ}}&=n_o n_{\mathrm{batch}},&
 c_{\mathrm{quantum}}&=3n_o n_{\mathrm{batch}},&
-c_{\mathrm{coupling}}&=n_o n_{\mathrm{batch}}.
+c_{\mathrm{angular}}&=n_a n_{\mathrm{batch}}.
 \end{aligned}
 $$
 
 ## 径向波函数的近原点指数、插值与正交化
 
-`lodrwfmpi` 按主量子数 $n$ 和相对论角量子数 $\kappa$ 匹配广播的轨道记录。设核电荷数为 $Z$，原子单位下的光速为 $c$。`orbital_origin_exponents` 用以下公式，点核分支在根号内为负时调用 `stopmpi`。
+`read_mpi_radial_wavefunction_records` 按主量子数 $n$ 和相对论角量子数 $\kappa$ 匹配广播的轨道记录。设核电荷数为 $Z$，原子单位下的光速为 $c$。`orbital_origin_exponents` 用以下公式，点核分支在根号内为负时调用 `finalize_mpi_runtime`。
 
 $$
 \gamma_\kappa=
@@ -142,7 +147,7 @@ $$
 \end{cases}
 $$
 
-随后，每个 rank 调用 `intrpq` 将径向大分量 $P(r)$ 和小分量 $Q(r)$ 插值到当前网格。对目标半径 $r$，记按插值程序选取的源节点为 $x_1,x_2,\ldots$。对任一分量 $f$，Aitken 插值表以 $T_{m,1}(r)=f(x_m)$ 起始，递推式为
+随后，每个 rank 调用 `interpolate_radial_orbital` 将径向大分量 $P(r)$ 和小分量 $Q(r)$ 插值到当前网格。对目标半径 $r$，记按插值程序选取的源节点为 $x_1,x_2,\ldots$。对任一分量 $f$，Aitken 插值表以 $T_{m,1}(r)=f(x_m)$ 起始，递推式为
 
 $$
 T_{m,j}(r)=
@@ -151,7 +156,7 @@ T_{m,j}(r)=
 }{x_m-x_{j-1}},\qquad 2\le j\le m.
 $$
 
-第 $m$ 轮估计取 $f_m=T_{m,m}(r)$。两分量均非零时，分别计算相对改变量 $|(f_m-f_{mathrm{prev}})/f_m|$，其中 $f_{mathrm{prev}}$ 为上次保存的估计，初值为零。两者均小于 `accy` 时接受结果。插值最多使用 13 个节点。随后 `intrpq` 用 `rint` 的径向积分归一化两个分量。
+第 $m$ 轮估计取 $f_m=T_{m,m}(r)$。两分量均非零时，分别计算相对改变量 $|(f_m-f_{mathrm{prev}})/f_m|$，其中 $f_{mathrm{prev}}$ 为上次保存的估计，初值为零。两者均小于 `working_tolerance` 时接受结果。插值最多使用 13 个节点，节点总数不足时以源网格长度为限。随后 `interpolate_radial_orbital` 用 `integrate_weighted_radial_overlap` 的径向积分归一化两个分量。
 
 $$
 \begin{aligned}
@@ -161,7 +166,7 @@ $$
 \end{aligned}
 $$
 
-积分在源码中用离散求积实现，两个轨道的积分上限取它们当前记录的末网格索引的较小值。所有轨道都加载后，`orthsc` 按原有顺序逐一去掉当前轨道在先前同 $\kappa$ 轨道上的投影。每次用刚更新的当前轨道重新计算重叠。相同的投影系数也用于原点系数 $a_i$。
+积分在源码中用离散求积实现，两个轨道的积分上限取它们当前记录的末网格索引的较小值。所有轨道都加载后，`orthogonalize_radial_orbitals` 按原有顺序逐一去掉当前轨道在先前同 $\kappa$ 轨道上的投影。每次用刚更新的当前轨道重新计算重叠。相同的投影系数也用于原点系数 $a_i$。
 
 $$
 (P_i,Q_i,a_i)

@@ -6,17 +6,8 @@ module final_state_radial_integral_interface
     public :: final_state_radial_integral
 contains
 
-    !   The value of RINT is an approximation to:
-    !
-    !              k
-    !         I ( r  *  ( P (r)*P (r) + Q (r)*Q (r) ; 0 to infinity)
-    !                      i     j       i     j
-    !
-    !   where   I ( G(r) ; range )  denotes  the  integral  of G(r) over
-    !   range.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last updated: 05 Oct 1992
-    real(real64) function final_state_radial_integral (first_orbital, second_orbital, k)
+    ! Integrate r**k * (P_i*P_j + Q_i*Q_j) over the two final-state orbitals' common radial support.
+    real(real64) function final_state_radial_integral (first_orbital, second_orbital, radius_power)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use radial_grid_state, only: radial_grid, radial_grid_derivative
@@ -28,24 +19,24 @@ contains
         ! Arguments
         integer, intent(in) :: first_orbital
         integer, intent(in) :: second_orbital
-        integer, intent(in) :: k
+        integer, intent(in) :: radius_power
 
         ! Local declarations
-        integer :: l
-        real(real64) :: result
+        integer :: radial_index
+        real(real64) :: radial_integral
         ! Limit the integral to the supported radial grid points.
         integration_last_index = min(final_orbital_last_grid_index(first_orbital),final_orbital_last_grid_index(second_orbital))
-        ! Tabulate the weighted integrand for radial quadrature. The first grid value is unused.
+        ! Include the radial grid Jacobian and set the integrand at the origin to zero.
         radial_workspace_a(1) = 0.0_real64
-        do l = 2, integration_last_index
-            radial_workspace_a(l) = radial_grid(l)**k*(final_radial_large_components(l,first_orbital)* &
-                final_radial_large_components(l,second_orbital) + final_radial_small_components(l, &
-                first_orbital)*final_radial_small_components(l, &
-                & second_orbital))*radial_grid_derivative(l)
+        do radial_index = 2, integration_last_index
+            radial_workspace_a(radial_index) = radial_grid(radial_index)**radius_power*(final_radial_large_components &
+                (radial_index,first_orbital)* &
+                final_radial_large_components(radial_index,second_orbital) + final_radial_small_components(radial_index, &
+                first_orbital)*final_radial_small_components(radial_index, &
+                & second_orbital))*radial_grid_derivative(radial_index)
         end do
-        ! Integrate the tabulated radial integrand.
-        call integrate_radial_grid (result)
-        final_state_radial_integral = result
+        call integrate_radial_grid (radial_integral)
+        final_state_radial_integral = radial_integral
         return
     end function final_state_radial_integral
 end module final_state_radial_integral_interface

@@ -54,7 +54,6 @@ program rtransition_mpi_main
         & start_clock_count,           &
         startup_directory, permanent_directory, scratch_directory, "RTRANSITION_MPI", banner=transition_banner, &
             startup=transition_startup)
-    print*, scratch_directory , " = tmpdir"
 
 
     ntest = 1001
@@ -106,20 +105,34 @@ program rtransition_mpi_main
     call read_mpi_nucleus_data(trim(startup_directory)//"/"//nucleus_data_filename)
 
     ! Use the validated state-pair paths for both radial inputs.
-    call read_transition_options (state_pair%sides)
+    call read_transition_options (state_pair%transition_files)
     ! Initialize the log-factorial table for angular algebra.
     call initialize_log_factorial_table
     ! Sum the rank-local amplitudes before forming strengths and let rank zero write the CSV.
     if (mpi_rank == 0) call write_run_stage("Transition")
-    call calculate_oscillator_strengths(state_names, state_pair%sides, signed_elements=.false., &
+    call calculate_oscillator_strengths(state_names, state_pair%transition_files, signed_elements=.false., &
         process_layout=[mpi_process_count, mpi_rank], reduce_amplitudes=sum_transition_amplitudes, &
-        report_directory=startup_directory)
+        report_directory=startup_directory, reduce_angular_counts=collect_angular_sort_counts)
 
     call merged_pool%release()
     call finish_mpi_application (mpi_rank, start_clock_count, "RTRANSITION_MPI")
     if (mpi_rank == 0) call release_biorthogonal_lock(state_pair)
 
 contains
+    subroutine collect_angular_sort_counts(counts)
+        use mpi_f08, only: mpi_comm_world, mpi_integer8, mpi_reduce, mpi_success, mpi_sum
+        use mpi_io_errors, only: fail_input_io_mpi
+
+        integer(int64), intent(inout) :: counts(2)
+        integer(int64) :: global_counts(2)
+        integer :: reduction_status
+
+        call mpi_reduce(counts, global_counts, size(counts), mpi_integer8, mpi_sum, 0, mpi_comm_world, reduction_status)
+        if (reduction_status /= mpi_success) call fail_input_io_mpi(reduction_status, 0, &
+            "transition angular sort summary reduction")
+        if (mpi_rank == 0) counts = global_counts
+    end subroutine collect_angular_sort_counts
+
     subroutine sum_transition_amplitudes(primary_amplitude, babushkin_amplitude)
         use, intrinsic :: iso_fortran_env, only: real64
         use mpi_state, only: mpi_allreduce, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_sum

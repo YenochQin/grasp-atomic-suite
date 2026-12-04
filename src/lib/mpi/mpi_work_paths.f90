@@ -5,8 +5,8 @@ module mpi_work_paths
     private
     public :: prepare_mpi_work_directories
 contains
-    ! Select rank-local scratch directories and a serial I/O directory for rank 0.
-    ! Return each rank's startup directory and the scratch root above its numbered subdirectory.
+    ! Preserve the startup directory and select rank zero's serial I/O path.
+    ! Enter each rank's numbered subdirectory and return the scratch root above it.
     subroutine prepare_mpi_work_directories (startup_directory, serial_io_directory, rank_scratch_root)
         ! Module dependencies
         use mpi_state, only: mpi_abort, mpi_allreduce, mpi_barrier, mpi_character, mpi_comm_world, mpi_error_code, &
@@ -20,7 +20,7 @@ contains
         integer :: disk_configuration_unit
         character(len=*), intent(out):: startup_directory, serial_io_directory, rank_scratch_root
         integer :: directory_status_sum, mpi_return_code
-        ! The rank subdirectory width matches the I3.3 format used below.
+        ! Workers receive scratch roots in a fixed-width field. Rank subdirectories use I3.3 below.
         integer, parameter:: scratch_path_capacity = 128, rank_directory_name_width = 3
         character(len=scratch_path_capacity) :: scratch_path
         character(len=rank_directory_name_width) :: rank_directory_name
@@ -89,7 +89,7 @@ contains
             if (mpi_error_code /= 0) print *, " error183 cannot enter MPI rank directory ", rank_directory_name
         end if
 
-        ! Use the sum of directory statuses to select the collective error path.
+        ! Count ranks that could not enter their work directories and abort collectively on any failure.
         directory_status_sum = merge(1, 0, mpi_error_code /= 0)
         call mpi_barrier(mpi_comm_world, mpi_return_code)
         call mpi_allreduce (mpi_in_place,directory_status_sum,1, &
@@ -108,17 +108,17 @@ contains
     contains
 
         ! A successful chdir consumes a relative path. Retry only while still in the original directory.
-        subroutine enter_or_create(path, status)
-            character(*), intent(in) :: path
-            integer, intent(out) :: status
-            integer :: attempt
+        subroutine enter_or_create(directory_path, directory_operation_status)
+            character(*), intent(in) :: directory_path
+            integer, intent(out) :: directory_operation_status
+            integer :: retry_attempt
 
-            call change_mpi_directory(path, len(path), status)
-            do attempt = 1, 3
-                if (status == 0) return
-                call create_mpi_directory(path, len(path), status)
+            call change_mpi_directory(directory_path, len(directory_path), directory_operation_status)
+            do retry_attempt = 1, 3
+                if (directory_operation_status == 0) return
+                call create_mpi_directory(directory_path, len(directory_path), directory_operation_status)
                 ! Another rank may have created the same root concurrently.
-                call change_mpi_directory(path, len(path), status)
+                call change_mpi_directory(directory_path, len(directory_path), directory_operation_status)
             end do
         end subroutine enter_or_create
 

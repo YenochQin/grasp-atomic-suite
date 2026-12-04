@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "purpose": "Pin the reviewed references to renamed grasp_shared variables in the imported MCDHF sources.",
+  "previous_manifest_sha256": "7431e0f53d0de8f05a41697896762894fdd93c6776dbce26bd4e391bde3b422e",
+  "files": {
+    "src/appl/rmcdhf/matrix.f90": {
+      "before_suite_sha256": "18f3c7d22639b3cacb1476214efe69aa9ad06d421c9e9819508d3447e0cf9b3c",
+      "after_suite_sha256": "04e20588e4ba8538c2f270125b896b5290353a3c1bd87a55ec77f7a2d6f07793"
+    },
+    "src/appl/rmcdhf/newco.f90": {
+      "before_suite_sha256": "07f9e57a568ef9eb41fc75ee41a5c9d914b3f943541002214f42bd6133fd33c2",
+      "after_suite_sha256": "da20df415825a60b666cf5cc7b53648309f599449f012f2c0bd589095d393b9b"
+    },
+    "src/appl/rmcdhf/setdbg.f90": {
+      "before_suite_sha256": "b7d1d82245d4944af084304f0b137fc9de7839bbc19c92ac8755b17b902bc74b",
+      "after_suite_sha256": "80f2713ef8703424911ff20c1a161c4a4597f6bfa12bdaeaf090f080b1d66a4f"
+    },
+    "src/appl/rmcdhf_mpi/matrixmpi.f90": {
+      "before_suite_sha256": "0b24751cea7c9c48f50a72fca4dc5e274cdd08f4efdaea42432020f612dda71d",
+      "after_suite_sha256": "4778490cd108130088b8a2892b5172e1cc77ae5a22d9cea7b6d546ecac72acdd"
+    },
+    "src/appl/rmcdhf_mpi/newcompi.f90": {
+      "before_suite_sha256": "ac1708cd0bc212104485b8a8c24e4623dfd35441e8490d20c336729d7d3218d3",
+      "after_suite_sha256": "0ae9dc8f8c497508e1c265e6d48ffe3ce6962954ec294d39266144b4585311b1"
+    },
+    "src/appl/rmcdhf_mpi/setdbg.f90": {
+      "before_suite_sha256": "e22fcc9f1322140401dddb623b90f4774cc705d4604462746233f294524d4787",
+      "after_suite_sha256": "0d8ce72e5c2aadeb3295cc901bfa949e45684bc7990db736da5819ee9f5dba0d"
+    },
+    "src/appl/rmcdhf_mpi/setdbgmpi.f90": {
+      "before_suite_sha256": "0d6b40c56731930e91e2c0ac65bc4f602fafe34ba5578aeb14c171263d90bc9e",
+      "after_suite_sha256": "6d16d00d0ad843ed0529a2dd262626084f4c825c388607d892758d004c5fa843"
+    }
+  }
+}

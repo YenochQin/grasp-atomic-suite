@@ -10,6 +10,7 @@ contains
     ! Calculate local two-electron contributions for cyclically assigned CSF columns.
     subroutine calculate_specific_mass_shift_mpi(angular_cache_write_mode,vinti_integrals,recoil_corrected_vinti_integrals)
         ! Module dependencies
+        use csf_progress, only: csf_progress_reporter
         use calculation_file_units, only: two_body_cache_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: orbital_index_radix, max_orbitals
@@ -24,7 +25,6 @@ contains
         use mpi_state,            only: mpi_rank, mpi_process_count
         use angular_coefficient_buffer, only: manage_angular_coefficient_buffer
         use csf_quantum_queries, only: csf_occupation, csf_parity_code, csf_total_j_code
-        use integer_format, only: format_integer
         use two_electron_angular_coefficients, only: calculate_two_electron_angular_coefficients
         use closed_shell_mcp, only: calculate_closed_shell_mcp
         implicit none (type, external)
@@ -37,24 +37,22 @@ contains
         ! Local constants
 
         ! Local declarations
-        character(len=11) :: column_number_text
+        type(csf_progress_reporter) :: progress
         real(real64) :: weighted_mixing_product(active_level_count)
         real(real64) :: total_sms_contribution, leading_sms_contribution, angular_coefficient, leading_radial_product, &
             & recoil_radial_product, &
             csf_pair_weight, leading_sms_element, total_sms_element
         integer :: level_index,coefficient_index,level_coefficient_offset,column_csf_index,row_csf_index, &
             & column_two_j_plus_one,include_closed_shell_terms, &
-            & column_number_length, orbital_a, orbital_b, orbital_c, orbital_d
+            & orbital_a, orbital_b, orbital_c, orbital_d
         integer :: occupation_orbital_index, column_orbital_occupation, row_orbital_occupation, differing_subshell_count
 
         include_closed_shell_terms = 1
         call manage_angular_coefficient_buffer (1)
 
         do column_csf_index = mpi_rank + 1, csf_count, mpi_process_count
-            if (mpi_rank == 0 .and. mod(column_csf_index,100) == 1) then
-                call format_integer (column_csf_index,column_number_text,column_number_length)
-                print *, "Column "//column_number_text(1:column_number_length)//" complete on root;"
-            end if
+            if (mpi_rank == 0) call progress%report("Isotope specific mass shift", csf_index=column_csf_index, &
+                csf_count=csf_count, distributed=.true.)
 
             column_two_j_plus_one = csf_total_j_code (column_csf_index)
             do row_csf_index = column_csf_index,csf_count

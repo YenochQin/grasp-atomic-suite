@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "source_revision": "c147c19437a2cb70b618da2d490ddc4d47c73387",
+  "purpose": "Record scoped naming decisions for the Fortran source compiled directly into nucleus. Imported definitions, including the shared NAMELIST fields, belong to their defining modules.",
+  "out_of_build": [],
+  "counts": {
+    "files": 1,
+    "scopes": 2,
+    "original_entities": 9,
+    "renamed": 6,
+    "retained": 3,
+    "changed_files": 1
+  },
+  "files": {
+    "src/apps/nucleus/nucleus_main.f90": {
+      "target": "nucleus",
+      "before_sha256": "86a64e2fe9502bd0ace03cc0e3658b59f92cacd194c9478c8beb42d90caaae44",
+      "after_sha256": "a96f10d768e86e18ea3859c1458242c8967388b5d09c9e6447af66471dc4e595",
+      "scopes": {
+        "nucleus_main": {
+          "meaning": "Read nuclear input, validate the typed record, and write the &isodata NAMELIST.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "nucleus": "nuclear_parameters",
+            "file_unit": "namelist_unit",
+            "io_status": "namelist_io_status",
+            "io_message": "namelist_io_message"
+          },
+          "retained": [
+            "validation_error"
+          ],
+          "entity_meanings": {
+            "nuclear_parameters": "The user's nuclear data in the shared nucleus_data type, with charge in elementary charges, dimensionless mass number, Fermi lengths in fm, nuclear mass in u, spin in units of hbar, dipole moment in nuclear magnetons, and quadrupole moment in barns. Passed to nucleus_data_error and transfer_nucleus_namelist.",
+            "namelist_unit": "Fortran logical unit allocated by OPEN(NEWUNIT=) for nucleus.nml, then passed to the NAMELIST writer and CLOSE.",
+            "namelist_io_status": "Fortran I/O status from opening, writing, or closing the NAMELIST. Zero means the last operation succeeded.",
+            "namelist_io_message": "Fortran IOMSG buffer for the most recent failed NAMELIST I/O operation. The failure branch includes it in the diagnostic.",
+            "validation_error": "Message returned by nucleus_data_error. An empty string indicates valid input."
+          }
+        },
+        "ask_for_number": {
+          "meaning": "Read one response to a field prompt, parse it, and return a finite real value.",
+          "arguments": [
+            "prompt"
+          ],
+          "callers": [
+            "nucleus_main"
+          ],
+          "renamed": {
+            "value": "parsed_number",
+            "line": "input_line"
+          },
+          "retained": [
+            "prompt",
+            "read_status"
+          ],
+          "entity_meanings": {
+            "prompt": "Displayed field prompt supplied by nucleus_main and reused in diagnostics.",
+            "parsed_number": "Numeric response in the units stated by the prompt. The NaN sentinel detects list-directed null input before the result is returned.",
+            "read_status": "Fortran IOSTAT for reading the response from standard input and then parsing it with an internal READ. Both operations check the status immediately.",
+            "input_line": "Fixed-length character record read from standard input and used as the source of the list-directed internal READ."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-! Evaluate Hamiltonian corrections that are deferred until after diagonalization.
+! Form finite-difference deferred corrections for the radial integration source.
 module calculate_deferred_corrections_interface
     implicit none (type, external)
 
@@ -7,9 +7,6 @@ module calculate_deferred_corrections_interface
     public :: calculate_deferred_corrections
 contains
 
-    !   Compute the deferred corrections for orbital J .
-    !
-    !                                          Last updated: 18 Dec 1992
     subroutine calculate_deferred_corrections(orbital_index)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -32,11 +29,7 @@ contains
 
         ! Initial values
         data first/ .true./
-        ! The deferred corrections for the first two points are
-        ! unnecessary, because the integration always commences
-        ! from the fourth point of the grid; this requires the
-        ! deferred correction at the third and subsequent points
-        ! only
+        ! Outward integration starts at point four and first consumes the source at point three.
         if (first) then
             large_deferred_correction(:2) = 0.0_real64
             small_deferred_correction(:2) = 0.0_real64
@@ -60,8 +53,7 @@ contains
                 central_stencil_weight*(radial_small_components(radial_index + 1,orbital_index) - &
                     & radial_small_components(radial_index,orbital_index))
         end do
-        ! Set remaining deferred corrections to zero: slopes are
-        ! small in this region
+        ! Zero the tail where the centered stencil would extend beyond the orbital samples.
         last_orbital_grid_index_minus_two = orbital_last_grid_index(orbital_index) - 2
         large_deferred_correction(last_orbital_grid_index_minus_two:radial_point_count) = 0.0_real64
         small_deferred_correction(last_orbital_grid_index_minus_two:radial_point_count) = 0.0_real64

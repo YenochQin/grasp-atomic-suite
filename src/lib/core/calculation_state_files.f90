@@ -164,28 +164,28 @@ contains
         character(*), intent(in) :: initial_state, final_state, suffix
         character(*), optional, intent(in) :: directory, prefix
         logical, optional, intent(in) :: create_directory
-        character(:), allocatable :: path, root
+        character(:), allocatable :: path, output_directory_prefix
         integer, parameter :: filename_limit = 255
-        integer :: status
-        logical :: create
+        integer :: directory_creation_status
+        logical :: ensure_output_directory
 
-        root = ""
-        if (present(directory)) root = trim(directory)//"/"
+        output_directory_prefix = ""
+        if (present(directory)) output_directory_prefix = trim(directory)//"/"
         path = trim(initial_state)//"."//trim(final_state)//suffix
         if (present(prefix)) path = prefix//path
         if (len(path) <= filename_limit) then
-            path = root//path
+            path = output_directory_prefix//path
             return
         end if
 
-        root = root//"state-pairs/"//trim(initial_state)
-        create = .true.
-        if (present(create_directory)) create = create_directory
-        if (create) then
-            call make_directory(root, status)
-            if (status /= 0) error stop "Cannot create state pair directory: "//root
+        output_directory_prefix = output_directory_prefix//"state-pairs/"//trim(initial_state)
+        ensure_output_directory = .true.
+        if (present(create_directory)) ensure_output_directory = create_directory
+        if (ensure_output_directory) then
+            call make_directory(output_directory_prefix, directory_creation_status)
+            if (directory_creation_status /= 0) error stop "Cannot create state pair directory: "//output_directory_prefix
         end if
-        path = root//"/"//trim(final_state)//suffix
+        path = output_directory_prefix//"/"//trim(final_state)//suffix
     end function state_pair_output_path
 
     function transition_csv_path(initial_state, final_state, from_ci, with_phase, directory) result(path)
@@ -243,11 +243,11 @@ contains
 
         ! Local declarations
         logical :: exists, has_scf, has_ci
-        integer :: suffix, status, basename_start
+        integer :: suffix_start, state_validation_status, basename_start
         path = entry
-        suffix = index(path, ".", back=.true.)
-        if (suffix > 0) then
-            select case (path(suffix:))
+        suffix_start = index(path, ".", back=.true.)
+        if (suffix_start > 0) then
+            select case (path(suffix_start:))
             case (".m", ".M", ".cm", ".cM", ".Cm", ".CM")
                 error stop "Use a .mix or .cimix mixing file: "//path
             end select
@@ -255,8 +255,8 @@ contains
         inquire(file=path, exist=exists)
         if (exists) return
         basename_start = scan(path, "/"//achar(92), back=.true.) + 1
-        call validate_state_name(path(basename_start:), state_name_length, status)
-        if (status /= 0) error stop "Invalid state name or missing mixing file: "//entry
+        call validate_state_name(path(basename_start:), state_name_length, state_validation_status)
+        if (state_validation_status /= 0) error stop "Invalid state name or missing mixing file: "//entry
         scf_path = mixing_input_path(entry, .false.)
         ci_path = mixing_input_path(entry, .true.)
         inquire(file=scf_path, exist=has_scf)
@@ -277,20 +277,20 @@ contains
         logical, intent(in) :: writing_initial
 
         ! Local declarations
-        character(:), allocatable :: peer
-        integer :: stem_length
-        logical :: exists, peer_header, peer_descriptors
-        stem_length = len_trim(path) - len(initial_orbital_suffix)
-        if (stem_length < 1) return
-        if (path(stem_length+1:) /= initial_orbital_suffix) return
-        inquire(file=path, exist=exists)
-        if (.not. exists) return
-        peer = path(:stem_length)
-        if (writing_initial) peer = peer//".initial"
-        inquire(file=peer//"_header.toml", exist=peer_header)
-        inquire(file=descriptor_input_path(peer), exist=peer_descriptors)
-        if (peer_header .or. peer_descriptors) then
-            write(error_unit,"(A)") "Orbital path also belongs to state "//peer//": "//trim(path)
+        character(:), allocatable :: conflicting_state_prefix
+        integer :: state_stem_length
+        logical :: orbital_path_exists, conflicting_header_exists, conflicting_descriptors_exist
+        state_stem_length = len_trim(path) - len(initial_orbital_suffix)
+        if (state_stem_length < 1) return
+        if (path(state_stem_length+1:) /= initial_orbital_suffix) return
+        inquire(file=path, exist=orbital_path_exists)
+        if (.not. orbital_path_exists) return
+        conflicting_state_prefix = path(:state_stem_length)
+        if (writing_initial) conflicting_state_prefix = conflicting_state_prefix//".initial"
+        inquire(file=conflicting_state_prefix//"_header.toml", exist=conflicting_header_exists)
+        inquire(file=descriptor_input_path(conflicting_state_prefix), exist=conflicting_descriptors_exist)
+        if (conflicting_header_exists .or. conflicting_descriptors_exist) then
+            write(error_unit,"(A)") "Orbital path also belongs to state "//conflicting_state_prefix//": "//trim(path)
             error stop "Use separate calculation directories for these states"
         end if
     end subroutine
@@ -348,13 +348,13 @@ contains
 
         ! Local declarations
         character(:), allocatable :: stem, channel
-        integer :: dot
+        integer :: suffix_separator_index
         named_angular_output = .false.
-        dot = index(basename, ".", back=.true.)
-        if (dot == 0) return
-        stem = basename(:dot-1)
+        suffix_separator_index = index(basename, ".", back=.true.)
+        if (suffix_separator_index == 0) return
+        stem = basename(:suffix_separator_index-1)
         channel = stem(index(stem, ".", back=.true.)+1:)
-        select case (basename(dot+1:))
+        select case (basename(suffix_separator_index+1:))
         case ("spin-angular-index", "mcpidx")
             named_angular_output = .true.
         case ("lbl-source")
@@ -362,11 +362,13 @@ contains
         case ("log", "dbg")
             named_angular_output = channel == "rangular"
         case default
-            if ((channel == "spin-angular-index" .or. channel == "mcpidx") .and. index(basename(dot+1:), "part-") == 1) then
+            if ((channel == "spin-angular-index" .or. channel == "mcpidx") .and. index(basename(suffix_separator_index+1:), &
+                "part-") == 1) then
                 named_angular_output = .true.
                 return
             end if
-            if (len(basename)-dot /= 2 .or. verify(basename(dot+1:), "0123456789") /= 0) return
+            if (len(basename)-suffix_separator_index /= 2 .or. verify(basename(suffix_separator_index+1:), "0123456789") /= 0) &
+                return
             if (len(channel) == 6) then
                 if (verify(channel(4:), "0123456789") == 0) channel = channel(:3)
             end if
@@ -374,8 +376,8 @@ contains
         end select
     end function
 
-    ! Read a complete record before applying the destination's name limit. RLEVELS
-    ! also accepts explicit, arbitrarily long paths and uses blank or EOF to finish.
+    ! Read a complete record before applying the destination's name limit.
+    ! The energy-levels command accepts explicit paths and uses blank input or EOF to finish.
     subroutine read_state_entry(record, status, role, message)
         ! Arguments
         character(:), allocatable, intent(out) :: record
@@ -384,15 +386,15 @@ contains
         character(*), optional, intent(out) :: message
 
         ! Local declarations
-        character(256) :: chunk, io_message
-        integer :: count
+        character(256) :: input_chunk, io_message
+        integer :: chunk_length
         if (present(role)) write(error_unit,"(A)",advance="no") trim(role)//" - "
         write(error_unit,"(A)") "Name of state:"
         flush(error_unit)
         record = ""
         do
-            read(input_unit,"(A)",advance="no",size=count,iostat=status,iomsg=io_message) chunk
-            if (count > 0) record = record//chunk(:count)
+            read(input_unit,"(A)",advance="no",size=chunk_length,iostat=status,iomsg=io_message) input_chunk
+            if (chunk_length > 0) record = record//input_chunk(:chunk_length)
             if (status /= 0) exit
         end do
         if (status == iostat_eor .or. (status == iostat_end .and. len(record) > 0)) write(error_unit,"(A)") ""
@@ -407,13 +409,13 @@ contains
         integer, intent(out) :: status
 
         ! Local declarations
-        integer :: i, code
+        integer :: character_index, character_code
         status = 2
         if (len(name) == 0 .or. len(name) > limit) return
         if (scan(name, "./"//achar(92)) /= 0) return
-        do i = 1, len(name)
-            code = iachar(name(i:i))
-            if (code <= 32 .or. code == 127) return
+        do character_index = 1, len(name)
+            character_code = iachar(name(character_index:character_index))
+            if (character_code <= 32 .or. character_code == 127) return
         end do
         status = 0
     end subroutine
@@ -445,20 +447,21 @@ contains
         integer, optional, intent(out) :: status
 
         ! Local declarations
-        character(:), allocatable :: record
+        character(:), allocatable :: state_input_record
         character(256) :: io_message
-        integer :: ios
-        call read_state_entry(record, ios, role, io_message)
-        if (ios == 0 .or. (ios == iostat_end .and. len(record) > 0)) then
-            call assign_state_name(record, name, ios)
+        integer :: state_input_status
+        integer :: entry_read_status
+        call read_state_entry(state_input_record, entry_read_status, role, io_message)
+        if (entry_read_status == 0 .or. (entry_read_status == iostat_end .and. len(state_input_record) > 0)) then
+            call assign_state_name(state_input_record, name, state_input_status)
         else
             name = ""
             write(error_unit,"(A)") "Cannot read state name: "//trim(io_message)
-            ios = 2
+            state_input_status = 2
         end if
         if (present(status)) then
-            status = ios
-        else if (ios /= 0) then
+            status = state_input_status
+        else if (state_input_status /= 0) then
             error stop 1
         end if
     end subroutine
@@ -473,16 +476,16 @@ contains
         character(*), parameter :: default_roles(2) = [character(13) :: "Initial state", "Final state"]
         character(len(first)) :: first_name
         character(len(second)) :: second_name
-        integer :: ios
+        integer :: pair_input_status
 
         if (present(roles)) then
-            call read_state_name(first_name, roles(1), ios)
-            if (ios == 0) call read_state_name(second_name, roles(2), ios)
+            call read_state_name(first_name, roles(1), pair_input_status)
+            if (pair_input_status == 0) call read_state_name(second_name, roles(2), pair_input_status)
         else
-            call read_state_name(first_name, default_roles(1), ios)
-            if (ios == 0) call read_state_name(second_name, default_roles(2), ios)
+            call read_state_name(first_name, default_roles(1), pair_input_status)
+            if (pair_input_status == 0) call read_state_name(second_name, default_roles(2), pair_input_status)
         end if
-        if (ios == 0) then
+        if (pair_input_status == 0) then
             first = first_name
             second = second_name
         else
@@ -490,8 +493,8 @@ contains
             second = ""
         end if
         if (present(status)) then
-            status = ios
-        else if (ios /= 0) then
+            status = pair_input_status
+        else if (pair_input_status /= 0) then
             error stop 1
         end if
     end subroutine
@@ -515,19 +518,19 @@ contains
         integer, optional, intent(inout) :: ordering
 
         ! Local declarations
-        character(:), allocatable :: arg, usage
-        integer :: i, length, ios
+        character(:), allocatable :: argument_value, usage_message
+        integer :: argument_index, argument_length, argument_read_status
         name = ""
         status = 0
-        do i = 1, command_argument_count()
-            call get_command_argument(i, length=length)
-            allocate(character(length) :: arg)
-            call get_command_argument(i, value=arg, status=ios)
-            if (ios /= 0 .or. length == 0) then
+        do argument_index = 1, command_argument_count()
+            call get_command_argument(argument_index, length=argument_length)
+            allocate(character(argument_length) :: argument_value)
+            call get_command_argument(argument_index, value=argument_value, status=argument_read_status)
+            if (argument_read_status /= 0 .or. argument_length == 0) then
                 status = 2
                 exit
             end if
-            select case (arg)
+            select case (argument_value)
             case ("-h", "--help")
                 status = 1
             case ("--ci")
@@ -536,26 +539,26 @@ contains
                 mixing_file_kind = 1
             case ("--order=1", "--order=2")
                 if (present(ordering)) then
-                    ordering = merge(1, 2, arg == "--order=1")
+                    ordering = merge(1, 2, argument_value == "--order=1")
                 else
                     status = 2
                 end if
             case default
-                if (i == 1 .and. index(arg,"--") /= 1) then
-                    call assign_state_name(arg, name, status)
+                if (argument_index == 1 .and. index(argument_value,"--") /= 1) then
+                    call assign_state_name(argument_value, name, status)
                 else
-                    write(error_unit,"(A)") "Unrecognized argument: "//arg
+                    write(error_unit,"(A)") "Unrecognized argument: "//argument_value
                     status = 2
                 end if
             end select
             if (status /= 0) exit
-            deallocate(arg)
+            deallocate(argument_value)
         end do
         if (status == 0 .and. name == "") status = 2
         if (status /= 0) then
-            usage = "Usage: "//program//" name [--ci|--nonci]"
-            if (present(ordering)) usage = usage//" [--order=1|--order=2]"
-            write(error_unit,"(A)") usage
+            usage_message = "Usage: "//program//" name [--ci|--nonci]"
+            if (present(ordering)) usage_message = usage_message//" [--order=1|--order=2]"
+            write(error_unit,"(A)") usage_message
         end if
     end subroutine
 end module calculation_state_files

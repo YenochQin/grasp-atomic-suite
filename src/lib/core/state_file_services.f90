@@ -57,28 +57,28 @@ contains
         integer(c_int64_t), allocatable, intent(in) :: offsets(:)
         integer, intent(in) :: entry_bytes
         procedure(verify_block_rows), optional :: verify_rows
-        character(64) :: expected, actual
+        character(64) :: expected_digest, computed_digest
 
-        expected = ""
-        if (header_valid) expected = block_checksum(path)
+        expected_digest = ""
+        if (header_valid) expected_digest = block_checksum(path)
         valid = .false.
         if (present(verify_rows)) then
-            valid = verify_rows(path//".bin", position-1, offsets, entry_bytes, expected)
-        else if (expected /= "") then
-            if (file_sha256(path//".bin"//c_null_char, actual) == 0) valid = actual == expected
+            valid = verify_rows(path//".bin", position-1, offsets, entry_bytes, expected_digest)
+        else if (expected_digest /= "") then
+            if (file_sha256(path//".bin"//c_null_char, computed_digest) == 0) valid = computed_digest == expected_digest
         end if
     end function
 
-    function block_checksum(path) result(expected)
+    function block_checksum(path) result(stored_digest)
         character(*), intent(in) :: path
-        character(64) :: expected
-        integer :: unit, status
-        expected = ""
-        open(newunit=unit,file=path//".sha256",action="read",status="old",iostat=status)
-        if (status /= 0) return
-        read(unit,'(a)',iostat=status) expected
-        close(unit)
-        if (status /= 0) expected = ""
-        if (verify(expected,"0123456789abcdef") /= 0) expected = ""
+        character(64) :: stored_digest
+        integer :: checksum_input_unit, checksum_io_status
+        stored_digest = ""
+        open(newunit=checksum_input_unit,file=path//".sha256",action="read",status="old",iostat=checksum_io_status)
+        if (checksum_io_status /= 0) return
+        read(checksum_input_unit,'(a)',iostat=checksum_io_status) stored_digest
+        close(checksum_input_unit)
+        if (checksum_io_status /= 0) stored_digest = ""
+        if (verify(stored_digest,"0123456789abcdef") /= 0) stored_digest = ""
     end function
 end module state_file_services

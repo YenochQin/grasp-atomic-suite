@@ -20,30 +20,34 @@ contains
 
     subroutine read_serial_mcp_header(unit, channel, blocks, rank, ranks)
         integer, intent(in) :: unit, channel, blocks, rank, ranks
-        integer :: status, file_blocks, file_rank, file_ranks, file_channel, dimensions(3)
-        character(3) :: tag
-        character(len(serial_mcp_basis_id)) :: basis_id
-        character(*), parameter :: context = "spin-angular input "
+        integer :: header_read_status, stored_block_count, stored_rank, stored_process_count, stored_channel, &
+            stored_basis_dimensions(3)
+        character(3) :: file_signature
+        character(len(serial_mcp_basis_id)) :: stored_basis_id
+        character(*), parameter :: input_context = "spin-angular input "
 
-        read(unit, iostat=status) tag, file_blocks, file_rank, file_ranks
-        if (status /= 0) call fail_input_io(status, unit, context//"channel header")
-        if (tag /= signature) call fail_input_io(0, unit, context//"unsupported channel header; regenerate with rangular")
-        if (file_rank /= rank .or. file_ranks /= ranks) call fail_input_io(0, unit, context//"incompatible rank layout")
-        if (file_blocks /= blocks) call fail_input_io(0, unit, context//"channel block count differs from .30")
+        read(unit, iostat=header_read_status) file_signature, stored_block_count, stored_rank, stored_process_count
+        if (header_read_status /= 0) call fail_input_io(header_read_status, unit, input_context//"channel header")
+        if (file_signature /= signature) call fail_input_io(0, unit, &
+            input_context//"unsupported channel header; regenerate with rangular")
+        if (stored_rank /= rank .or. stored_process_count /= ranks) call fail_input_io(0, unit, &
+            input_context//"incompatible rank layout")
+        if (stored_block_count /= blocks) call fail_input_io(0, unit, input_context//"channel block count differs from .30")
 
-        read(unit, iostat=status) dimensions, file_channel, basis_id
-        if (status /= 0) call fail_input_io(status, unit, context//"basis dimensions and identifier")
-        if (file_channel /= channel) call fail_input_io(0, unit, context//"incorrect channel number")
-        if (verify(basis_id, "0123456789abcdef") /= 0) call fail_input_io(0, unit, context//"invalid basis identifier")
+        read(unit, iostat=header_read_status) stored_basis_dimensions, stored_channel, stored_basis_id
+        if (header_read_status /= 0) call fail_input_io(header_read_status, unit, input_context//"basis dimensions and identifier")
+        if (stored_channel /= channel) call fail_input_io(0, unit, input_context//"incorrect channel number")
+        if (verify(stored_basis_id, "0123456789abcdef") /= 0) call fail_input_io(0, unit, input_context//"invalid basis identifier")
         if (channel == 30) then
-            serial_mcp_basis_id = basis_id
-            electron_count = dimensions(1)
-            csf_count = dimensions(2)
-            orbital_count = dimensions(3)
+            serial_mcp_basis_id = stored_basis_id
+            electron_count = stored_basis_dimensions(1)
+            csf_count = stored_basis_dimensions(2)
+            orbital_count = stored_basis_dimensions(3)
         else
-            if (basis_id /= serial_mcp_basis_id) call fail_input_io(0, unit, context//"basis identifier differs from .30")
-            if (any(dimensions /= [electron_count, csf_count, orbital_count])) &
-                call fail_input_io(0, unit, context//"basis dimensions differ from .30")
+            if (stored_basis_id /= serial_mcp_basis_id) call fail_input_io(0, unit, &
+                input_context//"basis identifier differs from .30")
+            if (any(stored_basis_dimensions /= [electron_count, csf_count, orbital_count])) &
+                call fail_input_io(0, unit, input_context//"basis dimensions differ from .30")
         end if
     end subroutine read_serial_mcp_header
 end module serial_mcp_header

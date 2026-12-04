@@ -53,8 +53,8 @@ contains
 
         ! Local declarations
         integer :: inquiry_status
-        logical :: opened, named
-        character(1024) :: filename
+        logical :: unit_is_open, unit_has_name
+        character(1024) :: input_file_path
 
         ! A zero status identifies a caller-reported validation failure.
         if (status == 0) then
@@ -66,10 +66,10 @@ contains
         end if
         ! A failed OPEN has no unit to inquire about.
         if (unit /= -1) then
-            inquire(unit=unit, opened=opened, named=named, name=filename, iostat=inquiry_status)
+            inquire(unit=unit, opened=unit_is_open, named=unit_has_name, name=input_file_path, iostat=inquiry_status)
             if (inquiry_status == 0) then
-                if (opened) then
-                    if (named) write(error_unit, "(a,a)") "Input file: ", trim(filename)
+                if (unit_is_open) then
+                    if (unit_has_name) write(error_unit, "(a,a)") "Input file: ", trim(input_file_path)
                 end if
             end if
         end if

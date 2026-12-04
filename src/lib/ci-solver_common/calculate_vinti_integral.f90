@@ -7,14 +7,7 @@ module calculate_vinti_integral_interface
     public :: calculate_vinti_integral
 contains
 
-    !   This routine returns Vinti integrals.
-    !      A list of previously computed integrals is maintained. If the
-    !   required  integral is not already  available it is computed  and
-    !   stored in the list.
-    !
-    ! Written by Farid A Parpia. Last revision: 06 Jun 1992
-    !
-    !   Converted by CFF
+    ! Cache the Vinti integral for the ordered orbital pair.
     subroutine calculate_vinti_integral (first_orbital,second_orbital,radial_integral_value)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -36,17 +29,14 @@ contains
         ! Local declarations
         logical :: found
         integer :: packed_integral_index, table_position, search_upper_index, search_lower_index, search_midpoint_index, &
-            & new_integral_capacity, i
-        ! Pack the orbital indices and radial order into the integral label.
+            & new_integral_capacity, shifted_entry_index
+        ! Pack the two orbital indices in base orbital_index_radix.
         packed_integral_index = first_orbital*orbital_index_radix+second_orbital
         if (.not. first_vinti_lookup) then
-            ! This branch is executed on all entries except the first
             if (packed_integral_index > vinti_integral_indices(vinti_integral_count)) then
-                ! The index is greater than the largest stored
                 found = .false.
                 table_position = vinti_integral_count
             else if (packed_integral_index < vinti_integral_indices(1)) then
-                ! The index is less than the smallest stored
                 found = .false.
                 table_position = 0
             else
@@ -61,7 +51,6 @@ contains
                         search_lower_index = search_midpoint_index
                     end if
                 end do
-                ! The range is bracketed to the extent possible
                 if (packed_integral_index == vinti_integral_indices(search_upper_index)) then
                     found = .true.
                     table_position = search_upper_index
@@ -75,13 +64,10 @@ contains
 
             end if
             if (found) then
-                ! Found the index in the list; return the value of the integral
-                ! from storage
                 radial_integral_value = vinti_integral_values(table_position)
             else
                 ! Index not found; compute the integral
                 radial_integral_value = vinti_radial_integral (first_orbital,second_orbital)
-                ! Reserve the next entry in the integral table.
                 vinti_integral_count = vinti_integral_count+1
                 ! Grow the table by half its current capacity when another pair will not fit.
                 if (vinti_integral_count > vinti_integral_capacity) then
@@ -90,27 +76,20 @@ contains
                     call ralloc (vinti_integral_values,new_integral_capacity, "vinti_integral_values", "calculate_vinti_integral")
                     vinti_integral_capacity = new_integral_capacity
                 end if
-                do i = vinti_integral_count,table_position+2,-1
-                    vinti_integral_indices(i) = vinti_integral_indices(i-1)
-                    vinti_integral_values(i) = vinti_integral_values(i-1)
+                do shifted_entry_index = vinti_integral_count,table_position+2,-1
+                    vinti_integral_indices(shifted_entry_index) = vinti_integral_indices(shifted_entry_index-1)
+                    vinti_integral_values(shifted_entry_index) = vinti_integral_values(shifted_entry_index-1)
                 end do
-                ! Cache the new packed label and its integral.
                 vinti_integral_indices(table_position+1) = packed_integral_index
                 vinti_integral_values(table_position+1) = radial_integral_value
             end if
         else
-            ! This branch is executed only once
             first_vinti_lookup = .false.
-            ! Allocate the initial storage for arrays INDTEI and VALTEI;
-            ! NDVIN stores the array dimension
             vinti_integral_capacity = 2
             call alloc (vinti_integral_indices,vinti_integral_capacity, "vinti_integral_indices", "calculate_vinti_integral")
             call alloc (vinti_integral_values,vinti_integral_capacity, "vinti_integral_values", "calculate_vinti_integral")
-            ! Compute the integral's value
             radial_integral_value = vinti_radial_integral (first_orbital,second_orbital)
-            ! Initialise the integral counter
             vinti_integral_count = 1
-            ! Save the integral and its packed label.
             vinti_integral_indices(1) = packed_integral_index
             vinti_integral_values(1) = radial_integral_value
         end if

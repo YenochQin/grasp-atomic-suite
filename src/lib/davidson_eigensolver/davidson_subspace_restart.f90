@@ -26,7 +26,7 @@ contains
         real(real64) , intent(in) :: ritz_values(subspace_size)
 
         ! Local declarations
-        integer :: packed_column_offset, coefficient_column_offset, pair_index
+        integer :: packed_projection_offset, coefficient_column_offset, retained_pair_index
         call transform_davidson_basis (matrix_order, subspace_size, retained_vector_count, ritz_coefficients, row_workspace, &
             basis_vectors)
         call transform_davidson_basis (matrix_order, subspace_size, retained_vector_count, ritz_coefficients, row_workspace, &
@@ -34,13 +34,13 @@ contains
         ! In the restarted basis the projection is diagonal and its coefficient matrix is the identity.
         call initialize_real_vector ((retained_vector_count*(retained_vector_count + 1))/2, 0.0_real64, projected_matrix, 1)
         call initialize_real_vector (retained_vector_count*retained_vector_count, 0.0_real64, ritz_coefficients, 1)
-        packed_column_offset = 0
+        packed_projection_offset = 0
         coefficient_column_offset = 0
-        do pair_index = 1, retained_vector_count
-            projected_matrix(packed_column_offset+pair_index) = ritz_values(pair_index)
-            ritz_coefficients(coefficient_column_offset+pair_index) = 1
+        do retained_pair_index = 1, retained_vector_count
+            projected_matrix(packed_projection_offset+retained_pair_index) = ritz_values(retained_pair_index)
+            ritz_coefficients(coefficient_column_offset+retained_pair_index) = 1
             coefficient_column_offset = coefficient_column_offset + retained_vector_count
-            packed_column_offset = packed_column_offset + pair_index
+            packed_projection_offset = packed_projection_offset + retained_pair_index
         end do
 
         subspace_size = retained_vector_count

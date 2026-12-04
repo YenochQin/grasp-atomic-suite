@@ -22,7 +22,7 @@ contains
         use atomic_calculation_state, only: requested_level_indices
         use mixing_file_format, only: write_mixing_block
         use mpi_io_errors, only: abort_input_mpi
-        use debug_output_settings, only: ldbpg
+        use debug_output_settings, only: general_debug_flags
         use eigenstate_expansions, only: hamiltonian_energy_shift, shifted_eigenvalues, csf_mixing_coefficients
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, eigenvector_counts_by_block, symmetry_block_count, &
             highest_selected_level_by_block
@@ -138,7 +138,7 @@ contains
             end do
 
             ! Compute and store eigenpairs
-            call diagonalize_hamiltonian_block_mpi (first_davidson_solve, ldbpg(3),                      &
+            call diagonalize_hamiltonian_block_mpi (first_davidson_solve, general_debug_flags(3),                      &
                 symmetry_block_index, block_csf_offset, block_eigenvalue_offset, block_mixing_offset, total_csf_count)
 
             ! Damp and Schmidt orthogonalise eigenvectors for OL calculations

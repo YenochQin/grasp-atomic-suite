@@ -81,29 +81,30 @@ contains
         return
     end subroutine orthonormalize_davidson_vectors
 
-    subroutine complete_orthogonal_basis(vector_length, basis_count, basis, vector)
+    subroutine complete_orthogonal_basis(vector_length, basis_vector_count, orthonormal_basis, replacement_vector)
         use, intrinsic :: iso_fortran_env, only: real64
         use blas_lapack_interfaces, only: daxpy, ddot
         implicit none (type, external)
-        integer, intent(in) :: vector_length, basis_count
-        real(real64), intent(in) :: basis(vector_length,basis_count)
-        real(real64), intent(out) :: vector(vector_length)
-        integer :: column, coordinate, pass_index
-        real(real64) :: projection
+        integer, intent(in) :: vector_length, basis_vector_count
+        real(real64), intent(in) :: orthonormal_basis(vector_length,basis_vector_count)
+        real(real64), intent(out) :: replacement_vector(vector_length)
+        integer :: basis_column_index, selected_coordinate_index, pass_index
+        real(real64) :: projection_coefficient
 
         ! The coordinate with the smallest diagonal of Q Q^T has the largest
         ! orthogonal complement. Reuse the output column to accumulate this diagonal.
-        vector = 0.0_real64
-        do column = 1, basis_count
-            vector = vector + basis(:,column)**2
+        replacement_vector = 0.0_real64
+        do basis_column_index = 1, basis_vector_count
+            replacement_vector = replacement_vector + orthonormal_basis(:,basis_column_index)**2
         end do
-        coordinate = minloc(vector,dim=1)
-        vector = 0.0_real64
-        vector(coordinate) = 1.0_real64
+        selected_coordinate_index = minloc(replacement_vector,dim=1)
+        replacement_vector = 0.0_real64
+        replacement_vector(selected_coordinate_index) = 1.0_real64
         do pass_index = 1, 2
-            do column = 1, basis_count
-                projection = ddot(vector_length, basis(:,column), 1, vector, 1)
-                call daxpy(vector_length, -projection, basis(:,column), 1, vector, 1)
+            do basis_column_index = 1, basis_vector_count
+                projection_coefficient = ddot(vector_length, orthonormal_basis(:,basis_column_index), 1, replacement_vector, 1)
+                call daxpy(vector_length, -projection_coefficient, orthonormal_basis(:,basis_column_index), 1, &
+                    replacement_vector, 1)
             end do
         end do
     end subroutine complete_orthogonal_basis

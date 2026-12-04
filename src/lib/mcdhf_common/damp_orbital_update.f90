@@ -7,10 +7,8 @@ module damp_orbital_update_interface
     public :: damp_orbital_update
 contains
 
-    !   This subroutine damps the orbital wave function with index J. it
-    !   also  stores  the  previous  determination  of this orbital.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 22 Dec 1992
+    ! Use the supplied damping factor as the weight of the old orbital.
+    ! Keep the old radial components and last index in the trial workspace after the update.
     subroutine damp_orbital_update(orbital_index, orbital_sign_reversal_count, orbital_damping_factor)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -36,21 +34,9 @@ contains
         real(real64) :: damping_threshold, trial_weight, old_large_component, old_small_component, original_norm_squared, &
             & normalization_factor, first_extremum_sign
         logical :: allow_sign_reversal
-        !    Initialization
-        !
-        ! EPS = 0.1D 00*ACCY
         damping_threshold = 0.01_real64*working_tolerance
         allow_sign_reversal = .not.suppress_radial_inversion(orbital_index)
-        !    Damp orbital J using the damping factor  ABS (ODAMP(J)):  ODAMP(J)
-        !    is restricted to the open interval (-1,1) by  DATSCF ; the meaning
-        !    of a  negative  ODAMP(J)  is that  ABS (ODAMP(J))  is the constant
-        !    damping factor;  a positive  ODAMP(J)  can be reset by  subroutine
-        !    dampck
-        !
-        !    Store previous determination of this orbital in arrays P, Q
-        !
-        ! XHH odampj goes to the argument
-        !       ODAMPJ = ABS (ODAMP(J))
+        ! The damped branch mixes and renormalizes the spinor. The other branch takes the trial spinor directly.
         if (orbital_damping_factor > damping_threshold) then
             trial_weight = 1.0_real64 - orbital_damping_factor
             orbital_origin_parameters(orbital_index) = trial_weight*trial_large_origin_parameter + orbital_damping_factor* &
@@ -91,7 +77,7 @@ contains
                 & radial_large_components(:common_last_grid_index,orbital_index)
             radial_small_components(:common_last_grid_index,orbital_index) = normalization_factor* &
                 & radial_small_components(:common_last_grid_index,orbital_index)
-            ! Find new MF(J)
+            ! Trim the damped tail using the large-component threshold.
             last_radial_index = common_last_grid_index + 1
             do
                 last_radial_index = last_radial_index - 1

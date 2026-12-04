@@ -1,4 +1,4 @@
-! Map each state's orbital indices into the common orbital order.
+! Map the merged (n, kappa) order to each state's radial orbital indices.
 module map_merged_orbitals_interface
     implicit none (type, external)
 
@@ -7,10 +7,6 @@ module map_merged_orbitals_interface
     public :: map_merged_orbitals
 contains
 
-    !   The position of an orbital in the merged list is connected to
-    !   the positions in the initial and final state lists
-    !
-    ! Written by Per Jonsson
     subroutine map_merged_orbitals
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -21,23 +17,21 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer :: orbital_index, j
-        ! INTEGER PNTRIQ
-        !
-        !      Initialize
+        integer :: final_orbital_index
+        integer :: orbital_index, initial_orbital_index
+        ! Zero denotes an orbital absent from that state.
         merged_to_initial_orbital_index(:orbital_count) = 0.0_real64
         merged_to_final_orbital_index(:orbital_count) = 0.0_real64
-        ! Loop over the orbitals in the merged list
         do orbital_index = 1, orbital_count
-            do j = 1, initial_orbital_count
-                if (orbital_principal_n(orbital_index)/=initial_orbital_principal_n(j) .or. &
-                    orbital_kappa(orbital_index)/=initial_orbital_kappa(j)) cycle
-                merged_to_initial_orbital_index(orbital_index) = j
+            do initial_orbital_index = 1, initial_orbital_count
+                if (orbital_principal_n(orbital_index)/=initial_orbital_principal_n(initial_orbital_index) .or. &
+                    orbital_kappa(orbital_index)/=initial_orbital_kappa(initial_orbital_index)) cycle
+                merged_to_initial_orbital_index(orbital_index) = initial_orbital_index
             end do
-            do j = 1, final_orbital_count
-                if (orbital_principal_n(orbital_index)/=final_orbital_principal_n(j) .or. &
-                    orbital_kappa(orbital_index)/=final_orbital_kappa(j)) cycle
-                merged_to_final_orbital_index(orbital_index) = j
+            do final_orbital_index = 1, final_orbital_count
+                if (orbital_principal_n(orbital_index)/=final_orbital_principal_n(final_orbital_index) .or. &
+                    orbital_kappa(orbital_index)/=final_orbital_kappa(final_orbital_index)) cycle
+                merged_to_final_orbital_index(orbital_index) = final_orbital_index
             end do
         end do
 

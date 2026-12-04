@@ -1,5 +1,21 @@
 # GRASP 共享库命名
 
+## grasp_shared 变量命名
+
+`grasp_shared` 的变量核定及调用方迁移记录在 [Plan 0009](../plans/plan-0009-fortran-variable-naming.md#grasp_shared-批次)。
+编译 Suite 外的 Fortran 调用方时，按[命名清单](../reference/grasp_shared_variable_names_snapshot.json)更新以下接口的引用，并使用现行模块文件。
+计算标题、旧调试选项、SMS 核参量、库编译参数和跃迁缓存的 19 处旧字段在同一清单的
+`legacy_fields_followup` 中列出。按关键字调用 `resize_transition_matrix_arrays` 时使用现行的缓存形参名。
+
+| 接口 | 现行命名 |
+| --- | --- |
+| 双正交 J 筛选 | `restrict_j_symmetries_flag`、`selected_initial_j_count`、`selected_final_j_count` 及对应的 `selected_*_two_j_plus_one` 数组。 |
+| 共享调试 | `closed_shell_breit_debug_flag`、`angular_debug_flags`、`general_debug_flags`。 |
+| jj 子壳层查表 | `term_counts_by_row`、`term_offsets_by_row`、`term_quantum_triples`、`term_table_row_count`。 |
+| LS–jj 系数 | `subshell_term_ls%term_index` 和 `ls_jj_me` 中按 LS 项及低、高 $j$ 伙伴区分的量子数域，系数表示使用 `coefficient_prefactor`、`ratio_numerator`、`ratio_denominator`。 |
+
+## 模块和文件迁移
+
 命名迁移基于 2026-11-20 的 suite 工作树，Git 基点为 `2d4c721`。
 
 | 项目 | 原名 | 现名 |

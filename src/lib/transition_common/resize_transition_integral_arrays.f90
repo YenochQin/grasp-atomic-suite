@@ -6,11 +6,8 @@ module resize_transition_integral_arrays_interface
     public :: resize_transition_integral_arrays
 contains
 
-    ! This  subprogram allocates (IMODE = 1), reallocates (IMODE = 2),
-    ! and deallocates (IMODE = 3) storage for  certain arrays that are
-    ! used in OSCL.
-    !
-    ! Farid A. Parpia.. Last revision: 28 Dec 1992
+    ! Resize the parallel arrays of block-relative bra and ket CSF indices and their angular coefficients.
+    ! resize_mode 1 allocates, 2 doubles capacity while preserving values, and 3 deallocates.
     subroutine resize_transition_integral_arrays(transition_bra_csf_indices, transition_ket_csf_indices, &
         & transition_angular_coefficients, &
         & integral_capacity, resize_mode)
@@ -31,9 +28,7 @@ contains
 
         select case (resize_mode)
         case (1)
-            ! Initial array dimension
             integral_capacity = 1
-            ! Allocate storage for arrays
             call alloc (transition_bra_csf_indices, integral_capacity, "transition_bra_csf_indices", &
                 "resize_transition_integral_arrays" )
             call alloc (transition_ket_csf_indices, integral_capacity,"transition_ket_csf_indices", &
@@ -41,7 +36,6 @@ contains
             call alloc (transition_angular_coefficients, integral_capacity, "transition_angular_coefficients", &
                 "resize_transition_integral_arrays" )
         case (2)
-            ! Double the allocation of storage for the arrays
             new_capacity = 2*integral_capacity
             call ralloc (transition_bra_csf_indices, new_capacity, "transition_bra_csf_indices", &
                 "resize_transition_integral_arrays" )
@@ -51,7 +45,6 @@ contains
                 "resize_transition_integral_arrays" )
             integral_capacity = new_capacity
         case (3)
-            ! Deallocate the storage for the arrays
             call dalloc (transition_bra_csf_indices, "transition_bra_csf_indices", "resize_transition_integral_arrays" )
             call dalloc (transition_ket_csf_indices, "transition_ket_csf_indices", "resize_transition_integral_arrays" )
             call dalloc (transition_angular_coefficients,  "transition_angular_coefficients", "resize_transition_integral_arrays" )

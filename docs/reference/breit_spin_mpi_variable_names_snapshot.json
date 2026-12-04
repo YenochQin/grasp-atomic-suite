@@ -1,0 +1,5237 @@
+{
+  "schema_version": 1,
+  "source_revision": "c147c19437a2cb70b618da2d490ddc4d47c73387",
+  "source_state": "Baseline Suite revision with the existing working tree, after the Davidson naming batch. File digests pin the compared sources.",
+  "purpose": "Verify the current scoped variables against historical migrations and trace the MPI library target rename.",
+  "library_counts": {
+    "breit_angular_support": {
+      "source_files": 3,
+      "scopes": 7,
+      "scoped_declarations_before": 62,
+      "renamed": 3,
+      "retained": 59,
+      "split": 0,
+      "logical_statements_before": 251,
+      "changed_sources": 1
+    },
+    "spin_angular": {
+      "source_files": 89,
+      "scopes": 89,
+      "scoped_declarations_before": 1823,
+      "renamed": 2,
+      "retained": 1821,
+      "split": 0,
+      "logical_statements_before": 7155,
+      "changed_sources": 2
+    },
+    "mpi_module": {
+      "source_files": 23,
+      "scopes": 69,
+      "scoped_declarations_before": 430,
+      "renamed": 57,
+      "retained": 373,
+      "split": 5,
+      "logical_statements_before": 1523,
+      "changed_sources": 5
+    }
+  },
+  "mpi_library_rename": {
+    "source_directory": "src/lib/mpi",
+    "previous_target": "grasp_mpi",
+    "target": "mpi_module",
+    "archive": "libmpi_module.a",
+    "module_directory": "lib/mpi_module/",
+    "public_fortran_names": "Existing module names, public procedures, keywords and public data members."
+  },
+  "files": {
+    "src/lib/breit_angular_support/breit_angular_coefficient_buffer.f90": {
+      "target_before": "breit_angular_support",
+      "historical_design": "docs/implemented/design-0015-breit-angular-support-migration.md",
+      "before_sha256": "4c2a4a3f6eaf3d2dff2ab9abb2c8254239d1b8c46982d7635bb3cb7334d9030f",
+      "scopes": [
+        {
+          "scope": "breit_angular_coefficient_buffer",
+          "retained": [
+            "collect_breit_angular_coefficient"
+          ]
+        },
+        {
+          "scope": "breit_angular_coefficient_buffer::store_breit_angular_coefficient",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "radial_integral_order",
+            "bra_orbital_1",
+            "bra_orbital_2",
+            "ket_orbital_1",
+            "ket_orbital_2",
+            "integral_type_code",
+            "coefficient"
+          ]
+        }
+      ],
+      "logical_statements_before": 34,
+      "after_sha256": "4c2a4a3f6eaf3d2dff2ab9abb2c8254239d1b8c46982d7635bb3cb7334d9030f",
+      "target": "breit_angular_support",
+      "importing_sources": [
+        "src/lib/breit_angular_support/collect_breit_angular_coefficient.f90",
+        "src/lib/ci-solver_common/accumulate_closed_shell_breit.f90",
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90",
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90",
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90",
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90",
+        "src/lib/spin_angular/two_electron_pair_transfer.f90",
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90",
+        "test/f2018/breit_procedure_hooks.f90",
+        "test/f2018/rci_breit_cutoff.f90"
+      ]
+    },
+    "src/lib/breit_angular_support/breit_radial_integral_coefficients.f90": {
+      "target_before": "breit_angular_support",
+      "historical_design": "docs/implemented/design-0015-breit-angular-support-migration.md",
+      "before_sha256": "93b1535023d9ba7d22648a30e06ce5c66a33a65cae50a3cbb56949ce5ebea1bc",
+      "scopes": [
+        {
+          "scope": "breit_radial_integral_coefficients",
+          "retained": [
+            "breit_abort_handler"
+          ]
+        },
+        {
+          "scope": "breit_radial_integral_coefficients::set_breit_abort_handler",
+          "retained": [
+            "handler"
+          ]
+        },
+        {
+          "scope": "breit_radial_integral_coefficients::calculate_breit_radial_integral_coefficients",
+          "retained": [
+            "radial_integral_order",
+            "tensor_rank",
+            "radial_integral_case",
+            "direct_exchange_code",
+            "orbital_indices",
+            "twice_orbital_kappa",
+            "radial_integral_coefficients",
+            "orbital_a",
+            "orbital_b",
+            "orbital_c",
+            "orbital_d",
+            "kappa_a",
+            "kappa_b",
+            "kappa_c",
+            "kappa_d",
+            "kappa_swap",
+            "orbital_swap",
+            "phase_exponent",
+            "two_rank_plus_one",
+            "reduced_angular_product",
+            "first_kappa_difference",
+            "second_kappa_difference",
+            "leading_prefactor",
+            "mixed_prefactor",
+            "exchange_kappa_difference",
+            "first_kappa_difference_minus_rank",
+            "first_kappa_difference_plus_rank",
+            "second_kappa_difference_minus_rank",
+            "second_kappa_difference_plus_rank",
+            "first_kappa_difference_minus_next_rank",
+            "first_kappa_difference_plus_next_rank",
+            "second_kappa_difference_minus_next_rank",
+            "second_kappa_difference_plus_next_rank",
+            "exchange_kappa_difference_plus_rank",
+            "exchange_kappa_difference_minus_rank",
+            "exchange_kappa_difference_plus_next_rank",
+            "exchange_kappa_difference_minus_next_rank"
+          ],
+          "renamed": {
+            "rank_norm": "tensor_rank_product",
+            "rank": "real_tensor_rank",
+            "next_rank": "real_next_tensor_rank"
+          }
+        },
+        {
+          "scope": "breit_radial_integral_coefficients::calculate_breit_radial_integral_coefficients::stop_invalid_orbital_combination",
+          "retained": [
+            "reason"
+          ]
+        }
+      ],
+      "logical_statements_before": 208,
+      "after_sha256": "572972dd85bd1c3a28043f693069c501a06a3f587d70a0b2c308a265dc5e50d1",
+      "target": "breit_angular_support",
+      "importing_sources": [
+        "src/apps/ci-solver_mpi/rci_mpi_main.f90",
+        "src/lib/ci-solver_common/accumulate_closed_shell_breit.f90",
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90",
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90",
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90",
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90",
+        "src/lib/spin_angular/two_electron_pair_transfer.f90",
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90",
+        "test/f2018/breit_radial_contracts.F90"
+      ],
+      "conventions": {
+        "tensor_rank_product": "K(K+1) in the kernel denominator.",
+        "real_tensor_rank": "Real-valued copy of tensor_rank K, used in real factors.",
+        "real_next_tensor_rank": "Real-valued K+1, used to shift the signed kappa differences."
+      }
+    },
+    "src/lib/breit_angular_support/collect_breit_angular_coefficient.f90": {
+      "target_before": "breit_angular_support",
+      "historical_design": "docs/implemented/design-0015-breit-angular-support-migration.md",
+      "before_sha256": "a6477cc5da27d70272ae6bfdf964ca7cbd56da53905dea527a3631492437a7a9",
+      "scopes": [
+        {
+          "scope": "collect_breit_angular_coefficient",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "radial_integral_order",
+            "bra_orbital_1",
+            "bra_orbital_2",
+            "ket_orbital_1",
+            "ket_orbital_2",
+            "integral_type_code",
+            "coefficient"
+          ]
+        }
+      ],
+      "logical_statements_before": 9,
+      "after_sha256": "a6477cc5da27d70272ae6bfdf964ca7cbd56da53905dea527a3631492437a7a9",
+      "target": "breit_angular_support",
+      "importing_sources": []
+    },
+    "src/lib/spin_angular/angular_triangle_and_parity.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "1a95baf12422a8affdb510d31f426880f062b97941ce3e99ce984decb5ac7d21",
+      "scopes": [
+        {
+          "scope": "angular_triangle_and_parity::satisfies_angular_triangle_and_parity",
+          "retained": [
+            "triangle_allowed",
+            "first_angular_label",
+            "second_angular_label",
+            "third_angular_label"
+          ]
+        }
+      ],
+      "logical_statements_before": 16,
+      "after_sha256": "1a95baf12422a8affdb510d31f426880f062b97941ce3e99ce984decb5ac7d21",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/apps/jj2lsj/jj2lsj_conversion.f90",
+        "src/lib/spin_angular/coulomb_angular_factor.f90",
+        "src/lib/spin_angular/jj_intermediate_terms_bra_parity.f90",
+        "src/lib/spin_angular/jj_intermediate_terms_ket_parity.f90",
+        "src/lib/spin_angular/jj_intermediate_terms_same_parity.f90",
+        "src/lib/spin_angular/jj_w_matrix_element_high_j.f90",
+        "src/lib/spin_angular/one_electron_tensor_recoupling_selection.f90",
+        "src/lib/spin_angular/pair_tensor_recoupling.f90",
+        "src/lib/spin_angular/quasispin_cg_rank_half.f90",
+        "src/lib/spin_angular/quasispin_cg_rank_one_unit_projection.f90",
+        "src/lib/spin_angular/quasispin_cg_rank_one_zero_projection.f90",
+        "src/lib/spin_angular/quasispin_cg_zero_projection.f90",
+        "src/lib/spin_angular/wigner_6j_triangle_selection.f90",
+        "src/lib/spin_angular/wigner_9j.f90"
+      ]
+    },
+    "src/lib/spin_angular/breit_radial_rank_ranges.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "75084b3364bd61fcc4435393d1e2c2f163011fb0108bb2fb181e417ec3ec1be0",
+      "scopes": [
+        {
+          "scope": "breit_radial_rank_ranges::breit_rank_bounds",
+          "retained": [
+            "first_direct_nu",
+            "direct_nu_count",
+            "first_exchange_nu",
+            "exchange_nu_count",
+            "direct_integral_type",
+            "exchange_integral_type",
+            "integral_orbitals",
+            "two_kappas",
+            "two_j_plus_one",
+            "relative_kappa_sign_1",
+            "relative_kappa_sign_2",
+            "second_direct_lower_nu",
+            "second_direct_upper_nu",
+            "second_exchange_lower_nu",
+            "second_exchange_upper_nu"
+          ]
+        }
+      ],
+      "logical_statements_before": 74,
+      "after_sha256": "75084b3364bd61fcc4435393d1e2c2f163011fb0108bb2fb181e417ec3ec1be0",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/ci-solver_common/accumulate_closed_shell_breit.f90",
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90",
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90",
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90",
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90",
+        "src/lib/spin_angular/two_electron_pair_transfer.f90",
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90"
+      ]
+    },
+    "src/lib/spin_angular/coulomb_angular_factor.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "8b636cfc3cdd72f8302951221fbcf106aa0f6741fcc1880fdbdf931ee4e82d47",
+      "scopes": [
+        {
+          "scope": "coulomb_angular_factor::coulomb_angular_factor_value",
+          "retained": [
+            "abs_kappa_a",
+            "abs_kappa_b",
+            "abs_kappa_c",
+            "abs_kappa_d",
+            "orbital_l_a",
+            "orbital_l_b",
+            "orbital_l_c",
+            "orbital_l_d",
+            "multipole_rank",
+            "coulomb_angular_factor",
+            "harmonic_rank",
+            "twice_phase_exponent"
+          ]
+        }
+      ],
+      "logical_statements_before": 27,
+      "after_sha256": "8b636cfc3cdd72f8302951221fbcf106aa0f6741fcc1880fdbdf931ee4e82d47",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90",
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90",
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90",
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90",
+        "src/lib/spin_angular/two_electron_pair_transfer.f90",
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90"
+      ]
+    },
+    "src/lib/spin_angular/final_shell_recoupling.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "6fc97d743364dfb9db4cc58f5e8ad884a398fe73b9edd857ea42aded35116b8f",
+      "scopes": [
+        {
+          "scope": "final_shell_recoupling::recouple_final_shell",
+          "retained": [
+            "coupled_shell_count",
+            "first_shell_position",
+            "two_tensor_rank",
+            "evaluate_coefficient",
+            "coupling_allowed",
+            "recoupling_coefficient",
+            "two_bra_coupled_j",
+            "two_ket_coupled_j",
+            "last_orbital",
+            "two_bra_input_j",
+            "two_ket_input_j",
+            "two_spectator_j",
+            "diagram_factor"
+          ]
+        }
+      ],
+      "logical_statements_before": 43,
+      "after_sha256": "6fc97d743364dfb9db4cc58f5e8ad884a398fe73b9edd857ea42aded35116b8f",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/one_electron_same_subshell_recoupling.f90",
+        "src/lib/spin_angular/one_electron_two_subshell_recoupling.f90"
+      ]
+    },
+    "src/lib/spin_angular/first_active_shell_recoupling.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "c90bbd0486cc3a21d4f5ea221d8718ee808879bd90be1be8475f381512e236f1",
+      "scopes": [
+        {
+          "scope": "first_active_shell_recoupling::recouple_first_active_shell",
+          "retained": [
+            "first_shell_position",
+            "two_tensor_rank",
+            "evaluate_coefficient",
+            "coupling_allowed",
+            "recoupling_coefficient",
+            "orbital_index",
+            "two_bra_subshell_j",
+            "two_ket_subshell_j",
+            "coupling_position",
+            "two_spectator_j",
+            "two_bra_coupled_j",
+            "two_ket_coupled_j",
+            "phase_sum",
+            "spectator_orbital",
+            "diagram_factor"
+          ]
+        }
+      ],
+      "logical_statements_before": 51,
+      "after_sha256": "c90bbd0486cc3a21d4f5ea221d8718ee808879bd90be1be8475f381512e236f1",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/four_subshell_recoupling.f90",
+        "src/lib/spin_angular/one_electron_same_subshell_recoupling.f90",
+        "src/lib/spin_angular/one_electron_two_subshell_recoupling.f90",
+        "src/lib/spin_angular/three_subshell_recoupling.f90",
+        "src/lib/spin_angular/two_subshell_recoupling.f90"
+      ]
+    },
+    "src/lib/spin_angular/four_shell_transfer_12_34.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "a1b450d8d7ccaf53139957fb898796f831314ff9d27d86d627621fa64f8108e3",
+      "scopes": [
+        {
+          "scope": "four_shell_transfer_12_34::accumulate_four_shell_transfer_12_34",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "shell_position_a",
+            "shell_position_b",
+            "shell_position_c",
+            "shell_position_d",
+            "orbital_order_case",
+            "interaction_type",
+            "orbital_a",
+            "orbital_b",
+            "orbital_c",
+            "orbital_d",
+            "direct_integral_type",
+            "exchange_integral_type",
+            "work_index",
+            "first_coupling_rank_weight",
+            "first_interaction_rank_weight",
+            "last_coupling_rank_weight",
+            "last_interaction_rank_weight",
+            "two_rank_range_size",
+            "two_multipole_rank_plus_one",
+            "two_coupled_rank_plus_one",
+            "two_table_rank_plus_one",
+            "phase_sum",
+            "permutation_sign",
+            "subshell_order_sign",
+            "phase_orbital",
+            "coupling_allowed",
+            "multipole_rank",
+            "rank_table_position",
+            "abs_kappa_1",
+            "abs_kappa_2",
+            "abs_kappa_3",
+            "abs_kappa_4",
+            "coupled_rank",
+            "phase_end_before_b",
+            "phase_end_before_d",
+            "first_direct_nu",
+            "direct_nu_count",
+            "first_exchange_nu",
+            "exchange_nu_count",
+            "breit_rank_index",
+            "intervening_electron_count",
+            "breit_radial_rank",
+            "next_breit_radial_rank",
+            "breit_component",
+            "two_orbital_j",
+            "integral_orbitals",
+            "two_kappas",
+            "two_j_plus_one",
+            "coupled_term",
+            "angular_sum",
+            "coulomb_angular_factor",
+            "angular_coefficient",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "subshell_matrix_element",
+            "recoupling_factor",
+            "six_j_value",
+            "breit_factors",
+            "recoupling_by_rank",
+            "direct_breit_coefficients",
+            "exchange_breit_coefficients"
+          ]
+        }
+      ],
+      "logical_statements_before": 350,
+      "after_sha256": "a1b450d8d7ccaf53139957fb898796f831314ff9d27d86d627621fa64f8108e3",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_four_shell_transfer.f90"
+      ]
+    },
+    "src/lib/spin_angular/four_shell_transfer_13_24.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "4f7fd03cdc17cf3c02a19254de1dc4fc301f96ac80abf3402b5ccc2b6429843e",
+      "scopes": [
+        {
+          "scope": "four_shell_transfer_13_24::accumulate_four_shell_transfer_13_24",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "shell_position_a",
+            "shell_position_b",
+            "shell_position_c",
+            "shell_position_d",
+            "orbital_order_case",
+            "interaction_type",
+            "orbital_a",
+            "orbital_b",
+            "orbital_c",
+            "orbital_d",
+            "direct_integral_type",
+            "exchange_integral_type",
+            "work_index",
+            "first_coupling_rank_weight",
+            "first_interaction_rank_weight",
+            "last_coupling_rank_weight",
+            "last_interaction_rank_weight",
+            "two_rank_range_size",
+            "two_multipole_rank_plus_one",
+            "two_coupled_rank_plus_one",
+            "two_table_rank_plus_one",
+            "phase_sum",
+            "permutation_sign",
+            "subshell_order_sign",
+            "phase_orbital",
+            "coupling_allowed",
+            "multipole_rank",
+            "rank_table_position",
+            "abs_kappa_1",
+            "abs_kappa_2",
+            "abs_kappa_3",
+            "abs_kappa_4",
+            "coupled_rank",
+            "phase_end_before_b",
+            "phase_end_before_d",
+            "first_direct_nu",
+            "direct_nu_count",
+            "first_exchange_nu",
+            "exchange_nu_count",
+            "breit_rank_index",
+            "intervening_electron_count",
+            "breit_radial_rank",
+            "next_breit_radial_rank",
+            "breit_component",
+            "two_orbital_j",
+            "integral_orbitals",
+            "two_kappas",
+            "two_j_plus_one",
+            "coupled_term",
+            "angular_sum",
+            "coulomb_angular_factor",
+            "angular_coefficient",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "subshell_matrix_element",
+            "recoupling_factor",
+            "six_j_value",
+            "breit_factors",
+            "recoupling_by_rank",
+            "direct_breit_coefficients",
+            "exchange_breit_coefficients"
+          ]
+        }
+      ],
+      "logical_statements_before": 337,
+      "after_sha256": "4f7fd03cdc17cf3c02a19254de1dc4fc301f96ac80abf3402b5ccc2b6429843e",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_four_shell_transfer.f90"
+      ]
+    },
+    "src/lib/spin_angular/four_shell_transfer_14_23.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "43e65d7958606ebc446114d9f1b096c4de268e28bcdedc70831299d76f440de3",
+      "scopes": [
+        {
+          "scope": "four_shell_transfer_14_23::accumulate_four_shell_transfer_14_23",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "shell_position_a",
+            "shell_position_b",
+            "shell_position_c",
+            "shell_position_d",
+            "orbital_order_case",
+            "interaction_type",
+            "orbital_a",
+            "orbital_b",
+            "orbital_c",
+            "orbital_d",
+            "direct_integral_type",
+            "exchange_integral_type",
+            "work_index",
+            "first_coupling_rank_weight",
+            "first_interaction_rank_weight",
+            "last_coupling_rank_weight",
+            "last_interaction_rank_weight",
+            "two_rank_range_size",
+            "two_multipole_rank_plus_one",
+            "two_coupled_rank_plus_one",
+            "two_table_rank_plus_one",
+            "phase_sum",
+            "permutation_sign",
+            "subshell_order_sign",
+            "phase_orbital",
+            "coupling_allowed",
+            "multipole_rank",
+            "rank_table_position",
+            "abs_kappa_1",
+            "abs_kappa_2",
+            "abs_kappa_3",
+            "abs_kappa_4",
+            "coupled_rank",
+            "phase_end_before_b",
+            "phase_end_before_d",
+            "first_direct_nu",
+            "direct_nu_count",
+            "first_exchange_nu",
+            "exchange_nu_count",
+            "breit_rank_index",
+            "intervening_electron_count",
+            "breit_radial_rank",
+            "next_breit_radial_rank",
+            "breit_component",
+            "two_orbital_j",
+            "integral_orbitals",
+            "two_kappas",
+            "two_j_plus_one",
+            "coupled_term",
+            "angular_sum",
+            "coulomb_angular_factor",
+            "angular_coefficient",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "subshell_matrix_element",
+            "recoupling_factor",
+            "six_j_value",
+            "breit_factors",
+            "recoupling_by_rank",
+            "direct_breit_coefficients",
+            "exchange_breit_coefficients"
+          ]
+        }
+      ],
+      "logical_statements_before": 336,
+      "after_sha256": "43e65d7958606ebc446114d9f1b096c4de268e28bcdedc70831299d76f440de3",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_four_shell_transfer.f90"
+      ]
+    },
+    "src/lib/spin_angular/four_subshell_recoupling.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "dcdb7b8f150920edf818ba957a9392b6f9ecb04a35019a149adffa4eb3a30ca3",
+      "scopes": [
+        {
+          "scope": "four_subshell_recoupling::recouple_four_subshells",
+          "retained": [
+            "first_shell_position",
+            "second_shell_position",
+            "third_shell_position",
+            "fourth_shell_position",
+            "two_rank_1",
+            "two_rank_2",
+            "two_rank_3",
+            "two_second_pair_rank",
+            "two_first_pair_rank",
+            "evaluate_coefficient",
+            "coupling_allowed",
+            "recoupling_coefficient",
+            "two_bra_shell_j_4",
+            "two_ket_shell_j_4",
+            "orbital_index_1",
+            "orbital_index_2",
+            "orbital_index_3",
+            "orbital_index_4",
+            "coupling_step_count",
+            "bra_j_weight_product",
+            "bra_j_weight_1",
+            "bra_j_weight_2",
+            "bra_j_weight_3",
+            "bra_j_weight_4",
+            "diagram_factor"
+          ]
+        }
+      ],
+      "logical_statements_before": 72,
+      "after_sha256": "dcdb7b8f150920edf818ba957a9392b6f9ecb04a35019a149adffa4eb3a30ca3",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90",
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90",
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_a_matrix_element_few_electrons.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "c0fc5534b8fa3d15aa360373b34fc59b115ed749c8d28bcb2499c26cb3902231",
+      "scopes": [
+        {
+          "scope": "jj_a_matrix_element_few_electrons::evaluate_jj_a_few_electrons",
+          "retained": [
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "bra_shell_values",
+            "ket_shell_values",
+            "operator_q_projection_1",
+            "a_matrix_element",
+            "twice_phase_exponent",
+            "integer_norm_squared",
+            "norm_squared"
+          ]
+        }
+      ],
+      "logical_statements_before": 31,
+      "after_sha256": "c0fc5534b8fa3d15aa360373b34fc59b115ed749c8d28bcb2499c26cb3902231",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_aw_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_w_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element_high_j.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_active_subshell_states.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "6b4e87472dcc59e4e77c9a80b7a176b10f8cc3024efb5d5f2656beaef566c6a2",
+      "scopes": [
+        {
+          "scope": "jj_active_subshell_states::prepare_jj_active_subshell_states",
+          "retained": [
+            "first_shell_position",
+            "second_shell_position",
+            "third_shell_position",
+            "fourth_shell_position",
+            "active_shell_count"
+          ]
+        }
+      ],
+      "logical_statements_before": 20,
+      "after_sha256": "6b4e87472dcc59e4e77c9a80b7a176b10f8cc3024efb5d5f2656beaef566c6a2",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90",
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90",
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90",
+        "src/lib/spin_angular/one_electron_scalar_between_subshells.f90",
+        "src/lib/spin_angular/one_electron_scalar_same_subshell.f90",
+        "src/lib/spin_angular/one_electron_tensor_between_subshells.f90",
+        "src/lib/spin_angular/one_electron_tensor_same_subshell.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90",
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90",
+        "src/lib/spin_angular/two_electron_pair_transfer.f90",
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_aw_matrix_element.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "dff20dcecbdb8a302292bab683e2f960911ceb85624eaef77e386edca81b77b0",
+      "scopes": [
+        {
+          "scope": "jj_aw_matrix_element::evaluate_jj_aw",
+          "retained": [
+            "w_angular_rank",
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "total_angular_rank",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "bra_shell_values",
+            "ket_shell_values",
+            "aw_matrix_element",
+            "two_w_rank",
+            "two_total_rank",
+            "twice_phase_exponent",
+            "intermediate_occupation_change",
+            "occupation_change_2",
+            "occupation_change_3",
+            "two_abs_intermediate_projection",
+            "intermediate_term_index",
+            "first_intermediate_term",
+            "last_intermediate_term",
+            "two_intermediate_seniority",
+            "intermediate_shell_codes",
+            "sum_over_terms",
+            "a_matrix_element_term",
+            "reduced_cfp",
+            "six_j_value",
+            "w_matrix_element",
+            "intermediate_shell_values"
+          ]
+        }
+      ],
+      "logical_statements_before": 76,
+      "after_sha256": "dff20dcecbdb8a302292bab683e2f960911ceb85624eaef77e386edca81b77b0",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/subshell_product_a_aw.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_aw_matrix_element_high_j.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "f38a747e84ec08b6fea731cdcdd5d111dcca600c0871282736e0e43d5bdb6204",
+      "scopes": [
+        {
+          "scope": "jj_aw_matrix_element_high_j::evaluate_high_j_aw",
+          "retained": [
+            "w_angular_rank",
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "total_angular_rank",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "bra_shell_values",
+            "ket_shell_values",
+            "aw_matrix_element",
+            "two_w_rank",
+            "two_total_rank",
+            "twice_phase_exponent",
+            "intermediate_occupation_change",
+            "occupation_change_2",
+            "occupation_change_3",
+            "two_abs_intermediate_projection",
+            "intermediate_term_index",
+            "first_intermediate_term",
+            "last_intermediate_term",
+            "two_intermediate_seniority",
+            "intermediate_shell_codes",
+            "sum_over_terms",
+            "a_matrix_element_term",
+            "six_j_value",
+            "w_matrix_element",
+            "intermediate_shell_values"
+          ]
+        }
+      ],
+      "logical_statements_before": 61,
+      "after_sha256": "f38a747e84ec08b6fea731cdcdd5d111dcca600c0871282736e0e43d5bdb6204",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_aw_matrix_element.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_intermediate_terms_bra_parity.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "5403be06ae3ffa17e9560e4856205f0860f0040b25f8bf081e9159ac797a8c8e",
+      "scopes": [
+        {
+          "scope": "jj_intermediate_terms_bra_parity::select_bra_parity_intermediate_terms",
+          "retained": [
+            "coupling_allowed",
+            "two_tensor_rank",
+            "occupation_change",
+            "first_intermediate_term",
+            "last_intermediate_term",
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "intermediate_shell_codes",
+            "bra_shell_values",
+            "ket_shell_values",
+            "intermediate_shell_values",
+            "bra_term_lookup_index",
+            "ket_term_lookup_index",
+            "first_bra_range_term",
+            "last_bra_range_term"
+          ]
+        }
+      ],
+      "logical_statements_before": 66,
+      "after_sha256": "5403be06ae3ffa17e9560e4856205f0860f0040b25f8bf081e9159ac797a8c8e",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_wa_matrix_element.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element_high_j.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_intermediate_terms_ket_parity.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "cc60c452e733ee04182d273c2a057447d365b1c96c72308f3f03e2cb7e73eafc",
+      "scopes": [
+        {
+          "scope": "jj_intermediate_terms_ket_parity::select_ket_parity_intermediate_terms",
+          "retained": [
+            "coupling_allowed",
+            "two_tensor_rank",
+            "occupation_change",
+            "first_intermediate_term",
+            "last_intermediate_term",
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "intermediate_shell_codes",
+            "bra_shell_values",
+            "ket_shell_values",
+            "intermediate_shell_values",
+            "bra_term_lookup_index",
+            "ket_term_lookup_index",
+            "first_bra_range_term",
+            "last_bra_range_term"
+          ]
+        }
+      ],
+      "logical_statements_before": 66,
+      "after_sha256": "cc60c452e733ee04182d273c2a057447d365b1c96c72308f3f03e2cb7e73eafc",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_aw_matrix_element.f90",
+        "src/lib/spin_angular/jj_aw_matrix_element_high_j.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_intermediate_terms_same_parity.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "da2842a6d88936eb498c3c66c9d3e4d6c0a391c02e9db426b80ba040260c7cbe",
+      "scopes": [
+        {
+          "scope": "jj_intermediate_terms_same_parity::select_same_parity_intermediate_terms",
+          "retained": [
+            "coupling_allowed",
+            "tensor_rank",
+            "occupation_change",
+            "two_tensor_rank",
+            "first_intermediate_term",
+            "last_intermediate_term",
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "intermediate_shell_codes",
+            "bra_shell_values",
+            "ket_shell_values",
+            "intermediate_shell_values",
+            "bra_term_lookup_index",
+            "ket_term_lookup_index",
+            "first_bra_range_term",
+            "last_bra_range_term"
+          ]
+        }
+      ],
+      "logical_statements_before": 67,
+      "after_sha256": "da2842a6d88936eb498c3c66c9d3e4d6c0a391c02e9db426b80ba040260c7cbe",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_ww_scalar_matrix_element.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_reduced_cfp.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "4f96c3449a877f78f387b02f30add6d9a6c4220c03b6664136be757ec689f307",
+      "scopes": [
+        {
+          "scope": "jj_reduced_cfp::evaluate_jj_reduced_cfp",
+          "retained": [
+            "two_orbital_j",
+            "bra_term_index",
+            "two_bra_q",
+            "two_bra_term_j",
+            "ket_term_index",
+            "two_ket_q",
+            "two_ket_term_j",
+            "reduced_cfp",
+            "cfp_row",
+            "cfp_column",
+            "twice_phase_exponent",
+            "lower_term_index",
+            "upper_term_index",
+            "cfp_numerators_two_j_3",
+            "cfp_denominators_two_j_3",
+            "cfp_numerators_two_j_5",
+            "cfp_denominators_two_j_5",
+            "cfp_numerators_two_j_7",
+            "cfp_denominators_two_j_7"
+          ]
+        }
+      ],
+      "logical_statements_before": 99,
+      "after_sha256": "4f96c3449a877f78f387b02f30add6d9a6c4220c03b6664136be757ec689f307",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_aw_matrix_element.f90",
+        "src/lib/spin_angular/jj_reduced_w_from_cfp.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element.f90",
+        "src/lib/spin_angular/one_electron_tensor_between_subshells.f90",
+        "src/lib/spin_angular/subshell_product_a_a.f90",
+        "src/lib/spin_angular/subshell_product_a_a_a_a.f90",
+        "src/lib/spin_angular/subshell_product_a_a_w.f90",
+        "src/lib/spin_angular/subshell_product_a_aw.f90",
+        "src/lib/spin_angular/subshell_product_wa_a.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_reduced_cfp_j_nine_halves.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "0ff0f11c417d058bfc016888bdc72ea0c5841594eaddc00f41a6e67b34588e6d",
+      "scopes": [
+        {
+          "scope": "jj_reduced_cfp_j_nine_halves::evaluate_reduced_cfp_j_nine_halves",
+          "retained": [
+            "bra_term_index",
+            "two_bra_q",
+            "two_bra_term_j",
+            "ket_term_index",
+            "two_ket_q",
+            "two_ket_term_j",
+            "reduced_cfp",
+            "cfp_row",
+            "cfp_column",
+            "cfp_numerators_col_3",
+            "cfp_numerators_col_4",
+            "cfp_numerators_col_5",
+            "cfp_numerators_col_6",
+            "cfp_numerators_col_7",
+            "cfp_denominators_col_7",
+            "cfp_numerators_col_8",
+            "cfp_denominators_col_8",
+            "cfp_numerators_col_9",
+            "cfp_numerators_col_10",
+            "cfp_numerators_col_11",
+            "cfp_denominators_col_11",
+            "cfp_numerators_col_12",
+            "cfp_denominators_col_12",
+            "cfp_numerators_col_13",
+            "cfp_denominators_col_13",
+            "cfp_numerators_col_14",
+            "cfp_numerators_col_15",
+            "cfp_denominators_col_15",
+            "cfp_numerators_col_16",
+            "cfp_denominators_col_16",
+            "cfp_numerators_col_17",
+            "cfp_denominators_col_17",
+            "cfp_numerators_col_18",
+            "cfp_denominators_col_18"
+          ]
+        }
+      ],
+      "logical_statements_before": 152,
+      "after_sha256": "0ff0f11c417d058bfc016888bdc72ea0c5841594eaddc00f41a6e67b34588e6d",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_reduced_cfp.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_reduced_cfp_two_electron_terms.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "05f0f6080f5564ba50bf57267b3cb149a694d48a2b4c3cc1776be9d719c0ac2a",
+      "scopes": [
+        {
+          "scope": "jj_reduced_cfp_two_electron_terms::evaluate_two_electron_reduced_cfp",
+          "retained": [
+            "two_orbital_j",
+            "two_electron_term_index",
+            "one_electron_term_index",
+            "reduced_cfp",
+            "two_bra_q",
+            "two_bra_seniority",
+            "two_ket_q",
+            "two_ket_seniority",
+            "two_bra_term_j",
+            "two_ket_term_j",
+            "bra_occupation",
+            "phase_exponent",
+            "normalization_squared",
+            "cg_coefficient",
+            "bra_q",
+            "operator_q_projection",
+            "ket_q",
+            "bra_q_projection",
+            "ket_q_projection"
+          ]
+        }
+      ],
+      "logical_statements_before": 33,
+      "after_sha256": "05f0f6080f5564ba50bf57267b3cb149a694d48a2b4c3cc1776be9d719c0ac2a",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_reduced_cfp.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_reduced_w.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "3c02bdcbefac13d3c36801c6b1c47d099ea267c28afbaa674fdecfbf5fcea43a",
+      "scopes": [
+        {
+          "scope": "jj_reduced_w::evaluate_jj_reduced_w",
+          "retained": [
+            "two_orbital_j",
+            "bra_term_index",
+            "ket_term_index",
+            "quasispin_rank",
+            "angular_rank",
+            "reduced_w_element"
+          ]
+        }
+      ],
+      "logical_statements_before": 30,
+      "after_sha256": "3c02bdcbefac13d3c36801c6b1c47d099ea267c28afbaa674fdecfbf5fcea43a",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_w_matrix_element.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_reduced_w_from_cfp.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "8983f2e505ecdf0f8451327c4b3486b7f23322adda81368886dceca9393e3a8f",
+      "scopes": [
+        {
+          "scope": "jj_reduced_w_from_cfp::evaluate_reduced_w_from_cfp",
+          "retained": [
+            "quasispin_rank",
+            "angular_rank",
+            "bra_term_index",
+            "ket_term_index",
+            "two_orbital_j",
+            "reduced_w_element",
+            "two_quasispin_rank",
+            "two_angular_rank",
+            "intermediate_term_index",
+            "first_intermediate_term",
+            "last_intermediate_term",
+            "two_bra_q",
+            "two_bra_seniority",
+            "two_bra_term_j",
+            "two_ket_q",
+            "two_ket_seniority",
+            "two_ket_term_j",
+            "two_intermediate_q",
+            "two_intermediate_seniority",
+            "two_intermediate_term_j",
+            "bra_reduced_cfp",
+            "ket_reduced_cfp",
+            "sum_over_terms",
+            "angular_six_j",
+            "quasispin_six_j"
+          ]
+        }
+      ],
+      "logical_statements_before": 49,
+      "after_sha256": "8983f2e505ecdf0f8451327c4b3486b7f23322adda81368886dceca9393e3a8f",
+      "target": "spin_angular",
+      "importing_sources": []
+    },
+    "src/lib/spin_angular/jj_reduced_w_j_five_halves.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "abced0346b8c1efc2ed736c4f367921bfc4ca5894dea89de4b6ada10c1b2f2f1",
+      "scopes": [
+        {
+          "scope": "jj_reduced_w_j_five_halves::evaluate_reduced_w_j_five_halves",
+          "retained": [
+            "bra_term_index",
+            "ket_term_index",
+            "quasispin_rank",
+            "angular_rank",
+            "reduced_w_element",
+            "bra_table_index",
+            "ket_table_index",
+            "w_numerators_0_0",
+            "w_numerators_0_1",
+            "w_numerators_1_2_group_1",
+            "w_numerators_1_2_group_2",
+            "w_numerators_0_3_group_1",
+            "w_numerators_0_3_group_2",
+            "w_numerators_1_4_group_1",
+            "w_numerators_1_4_group_2",
+            "w_numerators_0_5_group_1",
+            "w_numerators_0_5_group_2"
+          ]
+        }
+      ],
+      "logical_statements_before": 126,
+      "after_sha256": "abced0346b8c1efc2ed736c4f367921bfc4ca5894dea89de4b6ada10c1b2f2f1",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_reduced_w.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_reduced_w_j_one_half.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "61d4674d33e3995e40afc18ea7200fa220415a4e2b841dda2bd87d7354b3604b",
+      "scopes": [
+        {
+          "scope": "jj_reduced_w_j_one_half::evaluate_reduced_w_j_one_half",
+          "retained": [
+            "bra_term_index",
+            "ket_term_index",
+            "quasispin_rank",
+            "angular_rank",
+            "reduced_w_element",
+            "w_numerators_1_0",
+            "w_numerators_0_1"
+          ]
+        }
+      ],
+      "logical_statements_before": 33,
+      "after_sha256": "61d4674d33e3995e40afc18ea7200fa220415a4e2b841dda2bd87d7354b3604b",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_reduced_w.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_reduced_w_j_seven_halves.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "ffab5ccff159d7f72e0af1fc2329e59632c08c8efa88182f651c4746517a60f4",
+      "scopes": [
+        {
+          "scope": "jj_reduced_w_j_seven_halves::evaluate_reduced_w_j_seven_halves",
+          "retained": [
+            "bra_term_index",
+            "ket_term_index",
+            "quasispin_rank",
+            "angular_rank",
+            "reduced_w_element",
+            "w_numerators_0_0",
+            "w_numerators_1_0",
+            "w_numerators_0_1"
+          ]
+        }
+      ],
+      "logical_statements_before": 35,
+      "after_sha256": "ffab5ccff159d7f72e0af1fc2329e59632c08c8efa88182f651c4746517a60f4",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_reduced_w.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_reduced_w_j_seven_halves_higher_ranks.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "2eb163b649eb281402fe00f21b153fd29518c98afca883465bba58954f76257a",
+      "scopes": [
+        {
+          "scope": "jj_reduced_w_j_seven_halves_higher_ranks::evaluate_reduced_w_j_seven_halves_high_rank",
+          "retained": [
+            "bra_term_index",
+            "ket_term_index",
+            "quasispin_rank",
+            "angular_rank",
+            "reduced_w_element",
+            "two_orbital_j",
+            "two_bra_q",
+            "two_bra_seniority",
+            "two_bra_term_j",
+            "two_ket_q",
+            "two_ket_seniority",
+            "two_ket_term_j",
+            "lower_table_index",
+            "upper_table_index",
+            "twice_phase_exponent",
+            "packed_pair_index",
+            "term_group",
+            "first_group_row_offsets",
+            "second_group_row_offsets",
+            "w_numerators_1_2_group_1",
+            "w_denominators_1_2_group_1",
+            "w_numerators_0_3_group_1",
+            "w_denominators_0_3_group_1",
+            "w_numerators_1_4_group_1",
+            "w_denominators_1_4_group_1",
+            "w_numerators_0_5_group_1",
+            "w_denominators_0_5_group_1",
+            "w_numerators_1_6_group_1",
+            "w_denominators_1_6_group_1",
+            "w_numerators_0_7_group_1",
+            "w_denominators_0_7_group_1",
+            "w_numerators_1_2_group_2",
+            "w_denominators_1_2_group_2",
+            "w_numerators_0_3_group_2",
+            "w_denominators_0_3_group_2",
+            "w_numerators_1_4_group_2",
+            "w_denominators_1_4_group_2",
+            "w_numerators_0_5_group_2",
+            "w_denominators_0_5_group_2",
+            "w_numerators_1_6_group_2",
+            "w_denominators_1_6_group_2",
+            "w_numerators_0_7_group_2",
+            "w_denominators_0_7_group_2"
+          ]
+        }
+      ],
+      "logical_statements_before": 161,
+      "after_sha256": "2eb163b649eb281402fe00f21b153fd29518c98afca883465bba58954f76257a",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_reduced_w_j_seven_halves.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_reduced_w_j_three_halves.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "5a8459c185293b142fd13dcc4ed52f648eba24878dbbddfb1f04afd00e5883f8",
+      "scopes": [
+        {
+          "scope": "jj_reduced_w_j_three_halves::evaluate_reduced_w_j_three_halves",
+          "retained": [
+            "bra_term_index",
+            "ket_term_index",
+            "quasispin_rank",
+            "angular_rank",
+            "reduced_w_element",
+            "bra_table_index",
+            "w_numerators_0_0",
+            "w_numerators_1_0",
+            "w_numerators_0_1"
+          ]
+        }
+      ],
+      "logical_statements_before": 53,
+      "after_sha256": "5a8459c185293b142fd13dcc4ed52f648eba24878dbbddfb1f04afd00e5883f8",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_reduced_w.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_subshell_state_packing.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "b538256615030b7f3c9cb5949a4e561c84adf4c8a558d1bed8576356ec8af456",
+      "scopes": [
+        {
+          "scope": "jj_subshell_state_packing::pack_jj_subshell_state",
+          "retained": [
+            "shell_position",
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "bra_shell_values",
+            "ket_shell_values",
+            "orbital_index"
+          ]
+        }
+      ],
+      "logical_statements_before": 40,
+      "after_sha256": "b538256615030b7f3c9cb5949a4e561c84adf4c8a558d1bed8576356ec8af456",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_active_subshell_states.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_subshell_term_decoding.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "a3a26eb696e64659c6000db15c64ee24a69c425d4b79e8a9785a5f46f2850ead",
+      "scopes": [
+        {
+          "scope": "jj_subshell_term_decoding::decode_jj_subshell_term",
+          "retained": [
+            "two_orbital_j",
+            "term_index",
+            "two_q",
+            "two_seniority",
+            "two_term_j",
+            "packed_term_code",
+            "unoffset_term_index"
+          ]
+        }
+      ],
+      "logical_statements_before": 32,
+      "after_sha256": "a3a26eb696e64659c6000db15c64ee24a69c425d4b79e8a9785a5f46f2850ead",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_aw_matrix_element.f90",
+        "src/lib/spin_angular/jj_aw_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_reduced_cfp_two_electron_terms.f90",
+        "src/lib/spin_angular/jj_reduced_w_from_cfp.f90",
+        "src/lib/spin_angular/jj_reduced_w_j_seven_halves_higher_ranks.f90",
+        "src/lib/spin_angular/jj_w_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_ww_scalar_matrix_element.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_subshell_term_lookup.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "3bf8dd0175ed21b08e412fd5aa8b6925d9151c350f8f4ffaa4bfbade98f4eb52",
+      "scopes": [
+        {
+          "scope": "jj_subshell_term_lookup::lookup_jj_subshell_term",
+          "retained": [
+            "term_index",
+            "two_q",
+            "two_term_j",
+            "two_orbital_j",
+            "ket_occupation",
+            "bra_occupation",
+            "two_seniority",
+            "packed_term_code",
+            "high_j_range_index",
+            "first_term_index",
+            "last_term_index",
+            "table_index",
+            "low_j_first_terms",
+            "low_j_last_terms",
+            "high_j_first_terms",
+            "high_j_last_terms"
+          ]
+        }
+      ],
+      "logical_statements_before": 62,
+      "after_sha256": "3bf8dd0175ed21b08e412fd5aa8b6925d9151c350f8f4ffaa4bfbade98f4eb52",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_subshell_state_packing.f90",
+        "test/f2018/nmtejj_probe.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_w_matrix_element.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "eb014140c604cc789bac714eddeeb2d80455a5f47792b03c9f4a6d5e1732399d",
+      "scopes": [
+        {
+          "scope": "jj_w_matrix_element::evaluate_jj_w",
+          "retained": [
+            "w_angular_rank",
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "q_projection_1",
+            "q_projection_2",
+            "bra_shell_values",
+            "ket_shell_values",
+            "w_matrix_element",
+            "w_quasispin_rank",
+            "net_q_projection",
+            "occupation_change_2",
+            "matrix_element_factor",
+            "combined_q_projection",
+            "reduced_w_element",
+            "real_quasispin_rank"
+          ]
+        }
+      ],
+      "logical_statements_before": 74,
+      "after_sha256": "eb014140c604cc789bac714eddeeb2d80455a5f47792b03c9f4a6d5e1732399d",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_aw_matrix_element.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element.f90",
+        "src/lib/spin_angular/jj_ww_scalar_matrix_element.f90",
+        "src/lib/spin_angular/one_electron_scalar_same_subshell.f90",
+        "src/lib/spin_angular/one_electron_tensor_between_subshells.f90",
+        "src/lib/spin_angular/one_electron_tensor_same_subshell.f90",
+        "src/lib/spin_angular/subshell_product_a_a_w.f90",
+        "src/lib/spin_angular/subshell_product_w_w.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_w_matrix_element_high_j.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "d7ab248352ff285bdcb3272fed6a9da07f9f93353f0a7cc828e56f77e2922598",
+      "scopes": [
+        {
+          "scope": "jj_w_matrix_element_high_j::evaluate_high_j_w",
+          "retained": [
+            "w_angular_rank",
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "q_projection_1",
+            "q_projection_2",
+            "bra_shell_values",
+            "ket_shell_values",
+            "w_matrix_element",
+            "two_w_rank",
+            "occupation_change_2",
+            "two_abs_intermediate_projection",
+            "twice_phase_exponent",
+            "intermediate_term_index",
+            "bra_term_lookup_index",
+            "ket_term_lookup_index",
+            "first_intermediate_term",
+            "first_bra_range_term",
+            "last_intermediate_term",
+            "last_bra_range_term",
+            "two_intermediate_seniority",
+            "intermediate_shell_codes",
+            "sum_over_terms",
+            "bra_a_matrix_element",
+            "six_j_value",
+            "ket_a_matrix_element",
+            "intermediate_shell_values"
+          ]
+        }
+      ],
+      "logical_statements_before": 86,
+      "after_sha256": "d7ab248352ff285bdcb3272fed6a9da07f9f93353f0a7cc828e56f77e2922598",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_aw_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_w_matrix_element.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element_high_j.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_wa_matrix_element.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "7fe4b4e3c2d3661772deb0a557eab2d44dbf36de2003445230314fd0efed1ef3",
+      "scopes": [
+        {
+          "scope": "jj_wa_matrix_element::evaluate_jj_wa",
+          "retained": [
+            "w_angular_rank",
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "total_angular_rank",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "bra_shell_values",
+            "ket_shell_values",
+            "wa_matrix_element",
+            "two_w_rank",
+            "two_total_rank",
+            "twice_phase_exponent",
+            "occupation_change_3",
+            "two_abs_intermediate_projection",
+            "intermediate_term_index",
+            "first_intermediate_term",
+            "last_intermediate_term",
+            "two_intermediate_seniority",
+            "intermediate_shell_codes",
+            "sum_over_terms",
+            "a_matrix_element_term",
+            "reduced_cfp",
+            "six_j_value",
+            "w_matrix_element",
+            "intermediate_shell_values"
+          ]
+        }
+      ],
+      "logical_statements_before": 72,
+      "after_sha256": "7fe4b4e3c2d3661772deb0a557eab2d44dbf36de2003445230314fd0efed1ef3",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/subshell_product_wa_a.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_wa_matrix_element_high_j.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "ffd6b773dc1ea8965ccc996da8094b14c4c538a6340edfa6c692ea5b8395d322",
+      "scopes": [
+        {
+          "scope": "jj_wa_matrix_element_high_j::evaluate_high_j_wa",
+          "retained": [
+            "w_angular_rank",
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "total_angular_rank",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "bra_shell_values",
+            "ket_shell_values",
+            "wa_matrix_element",
+            "two_w_rank",
+            "two_total_rank",
+            "twice_phase_exponent",
+            "occupation_change_3",
+            "two_abs_intermediate_projection",
+            "intermediate_term_index",
+            "first_intermediate_term",
+            "last_intermediate_term",
+            "two_intermediate_seniority",
+            "intermediate_shell_codes",
+            "sum_over_terms",
+            "a_matrix_element_term",
+            "six_j_value",
+            "w_matrix_element",
+            "intermediate_shell_values"
+          ]
+        }
+      ],
+      "logical_statements_before": 55,
+      "after_sha256": "ffd6b773dc1ea8965ccc996da8094b14c4c538a6340edfa6c692ea5b8395d322",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_wa_matrix_element.f90"
+      ]
+    },
+    "src/lib/spin_angular/jj_ww_scalar_matrix_element.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "af9c1ad303b5c4e1ce261c84cbcde74591409ab2fab175638375322b80ed811c",
+      "scopes": [
+        {
+          "scope": "jj_ww_scalar_matrix_element::evaluate_jj_scalar_ww",
+          "retained": [
+            "w_angular_rank",
+            "bra_shell_codes",
+            "ket_shell_codes",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "bra_shell_values",
+            "ket_shell_values",
+            "ww_scalar_matrix_element",
+            "two_w_rank",
+            "two_total_rank",
+            "intermediate_occupation_change",
+            "two_abs_intermediate_projection",
+            "occupation_change_3",
+            "occupation_change_4",
+            "twice_phase_exponent",
+            "partial_phase_sum",
+            "intermediate_term_index",
+            "first_intermediate_term",
+            "last_intermediate_term",
+            "two_intermediate_seniority",
+            "intermediate_shell_codes",
+            "sum_over_terms",
+            "bra_w_matrix_element",
+            "ket_w_matrix_element",
+            "intermediate_shell_values"
+          ]
+        }
+      ],
+      "logical_statements_before": 54,
+      "after_sha256": "af9c1ad303b5c4e1ce261c84cbcde74591409ab2fab175638375322b80ed811c",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90"
+      ]
+    },
+    "src/lib/spin_angular/later_active_shell_recoupling.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "2053f2aa080a5065dde588568b2c5148b2bcdf02511ceb24d2ecea8c0d1679c4",
+      "scopes": [
+        {
+          "scope": "later_active_shell_recoupling::recouple_later_active_shell",
+          "retained": [
+            "first_shell_position",
+            "second_shell_position",
+            "two_tensor_rank",
+            "evaluate_coefficient",
+            "coupling_allowed",
+            "recoupling_coefficient",
+            "orbital_index_1",
+            "orbital_index_2",
+            "two_bra_shell_j_1",
+            "two_bra_shell_j_2",
+            "two_ket_shell_j_1",
+            "two_ket_shell_j_2",
+            "coupled_position",
+            "preceding_coupling_position",
+            "two_bra_coupled_j",
+            "two_bra_prefix_j",
+            "two_ket_prefix_j",
+            "phase_sum",
+            "six_j_value"
+          ]
+        }
+      ],
+      "logical_statements_before": 48,
+      "after_sha256": "2053f2aa080a5065dde588568b2c5148b2bcdf02511ceb24d2ecea8c0d1679c4",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/four_subshell_recoupling.f90",
+        "src/lib/spin_angular/three_subshell_recoupling.f90",
+        "src/lib/spin_angular/two_subshell_recoupling.f90"
+      ]
+    },
+    "src/lib/spin_angular/one_electron_same_subshell_recoupling.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "668adee4a801b9db075548d9395d07627815f97f7d0a3ae917760f156f24f09f",
+      "scopes": [
+        {
+          "scope": "one_electron_same_subshell_recoupling::recouple_one_electron_same_subshell",
+          "retained": [
+            "active_shell_count",
+            "first_shell_position",
+            "tensor_rank",
+            "evaluate_coefficient",
+            "coupling_allowed",
+            "recoupling_coefficient",
+            "orbital_index",
+            "coupling_step_count",
+            "coupled_shell_count",
+            "bra_subshell_j_weight",
+            "diagram_factor"
+          ]
+        }
+      ],
+      "logical_statements_before": 58,
+      "after_sha256": "668adee4a801b9db075548d9395d07627815f97f7d0a3ae917760f156f24f09f",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/one_electron_tensor_same_subshell.f90"
+      ]
+    },
+    "src/lib/spin_angular/one_electron_scalar_between_subshells.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "2fe9003233a80b75362d693ead850f711b16abaa2ca28a1b1e883b45f221258e",
+      "scopes": [
+        {
+          "scope": "one_electron_scalar_between_subshells::calculate_scalar_transfer_coefficient",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_shell_position",
+            "ket_shell_position",
+            "angular_coefficient",
+            "coupling_allowed",
+            "first_shell_position",
+            "last_shell_position",
+            "intervening_electron_count",
+            "last_phase_shell",
+            "shell_position",
+            "orbital_index",
+            "phase_sum",
+            "q_projection_1",
+            "q_projection_2",
+            "recoupling_factor",
+            "subshell_matrix_element"
+          ]
+        }
+      ],
+      "logical_statements_before": 54,
+      "after_sha256": "2fe9003233a80b75362d693ead850f711b16abaa2ca28a1b1e883b45f221258e",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/one_electron_scalar_coefficients.f90"
+      ]
+    },
+    "src/lib/spin_angular/one_electron_scalar_coefficients.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "c515f42b3629b4cf71e4f8c5c35376b876771a0e0436d316e05cedde681ba9d8",
+      "scopes": [
+        {
+          "scope": "one_electron_scalar_coefficients::calculate_one_electron_scalar_coefficients",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_orbital_index",
+            "ket_orbital_index",
+            "shell_coefficients",
+            "two_rank_plus_one",
+            "operator_parity",
+            "orbital_index",
+            "total_occupation_difference",
+            "bra_shell_position",
+            "ket_shell_position",
+            "occupation_difference",
+            "active_shell_count",
+            "diagonal_orbital",
+            "shell_position",
+            "shift_step",
+            "first_orbital",
+            "shift_count",
+            "peel_position",
+            "two_bra_j_plus_one",
+            "two_ket_j_plus_one",
+            "orbital_difference",
+            "peel_coupling_count",
+            "angular_coefficient"
+          ],
+          "renamed": {
+            "subshell_occupation": "diagonal_occupation_class"
+          }
+        }
+      ],
+      "logical_statements_before": 138,
+      "after_sha256": "6d4babb1427b5b26f191dcc6c845d81e5b6070e335998084d279e521fd5c0d52",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/apps/biorthtransform/write_biorthogonal_mcp.f90",
+        "src/apps/biorthtransform_mpi/write_biorthogonal_mcp.f90",
+        "src/apps/ci-solver/assemble_hamiltonian_block.f90",
+        "src/apps/ci-solver_mpi/assemble_hamiltonian_block.f90",
+        "src/apps/isotope/calculate_field_shift_factors.f90",
+        "src/apps/isotope/calculate_field_shift_factors_mpi.f90",
+        "src/apps/isotope/calculate_seltzer_field_shift_factors.f90",
+        "src/apps/isotope/calculate_seltzer_field_shift_factors_mpi.f90",
+        "src/apps/rdensity/density_calculation.f90",
+        "src/apps/spin-angular/compute_mcp_angular_coefficients.f90",
+        "src/apps/spin-angular/rangular_reuse.f90",
+        "src/apps/spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90"
+      ],
+      "conventions": {
+        "diagonal_occupation_class": "Classification for the diagonal orbital in the bra CSF: -1 empty, 0 partly occupied, +1 full."
+      }
+    },
+    "src/lib/spin_angular/one_electron_scalar_recoupling_selection.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "7638807db235141ac092064eb5d5036f608cb135f147edbd1f544eac2b2ba75b",
+      "scopes": [
+        {
+          "scope": "one_electron_scalar_recoupling_selection::select_one_electron_scalar_recoupling",
+          "retained": [
+            "active_shell_count",
+            "first_shell_position",
+            "second_shell_position",
+            "third_shell_position",
+            "fourth_shell_position",
+            "interaction_case",
+            "coupling_allowed",
+            "shell_position",
+            "first_skipped_coupling",
+            "coupling_skip_end",
+            "orbital_index",
+            "orbital_index_1",
+            "orbital_index_2",
+            "shell_code_slot",
+            "coupled_shell_count"
+          ]
+        }
+      ],
+      "logical_statements_before": 58,
+      "after_sha256": "7638807db235141ac092064eb5d5036f608cb135f147edbd1f544eac2b2ba75b",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/one_electron_scalar_between_subshells.f90",
+        "src/lib/spin_angular/one_electron_scalar_same_subshell.f90"
+      ]
+    },
+    "src/lib/spin_angular/one_electron_scalar_same_subshell.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "7fc91a415f1ad671f707a74488ad64c2c5c0f5a1c1196f3e4c1328c0c8055ee1",
+      "scopes": [
+        {
+          "scope": "one_electron_scalar_same_subshell::calculate_scalar_same_subshell_coefficient",
+          "retained": [
+            "active_shell_count",
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_shell_position",
+            "ket_shell_position",
+            "angular_coefficient",
+            "coupling_allowed",
+            "w_matrix_element",
+            "q_projection_1",
+            "q_projection_2",
+            "recoupling_factor"
+          ]
+        }
+      ],
+      "logical_statements_before": 36,
+      "after_sha256": "7fc91a415f1ad671f707a74488ad64c2c5c0f5a1c1196f3e4c1328c0c8055ee1",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/one_electron_scalar_coefficients.f90"
+      ]
+    },
+    "src/lib/spin_angular/one_electron_tensor_between_subshells.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "5380735501d2a71bd1c45425221c11ca60037368083022f791575d99a61f7466",
+      "scopes": [
+        {
+          "scope": "one_electron_tensor_between_subshells::calculate_tensor_transfer_coefficient",
+          "retained": [
+            "active_shell_count",
+            "tensor_rank",
+            "bra_shell_position",
+            "ket_shell_position",
+            "angular_coefficient",
+            "shell_position",
+            "first_shell_position",
+            "last_shell_position",
+            "coupling_allowed",
+            "orbital_index",
+            "phase_sum",
+            "occupation_change_1",
+            "occupation_change_2",
+            "last_phase_shell",
+            "two_first_orbital_j",
+            "two_last_orbital_j",
+            "recoupling_factor",
+            "subshell_matrix_element",
+            "first_cg_factor",
+            "second_cg_factor",
+            "first_reduced_cfp",
+            "second_reduced_cfp",
+            "q_projection_1",
+            "q_projection_2"
+          ]
+        }
+      ],
+      "logical_statements_before": 67,
+      "after_sha256": "5380735501d2a71bd1c45425221c11ca60037368083022f791575d99a61f7466",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/one_electron_tensor_coefficients.f90"
+      ]
+    },
+    "src/lib/spin_angular/one_electron_tensor_coefficients.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "3897fe8caff17f242de77caa1bef7b64606245f8907ae72ce461ac627d9f0f60",
+      "scopes": [
+        {
+          "scope": "one_electron_tensor_coefficients::calculate_one_electron_tensor_coefficients",
+          "retained": [
+            "tensor_rank",
+            "operator_parity",
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_orbital_index",
+            "ket_orbital_index",
+            "shell_coefficients",
+            "two_rank_plus_one",
+            "orbital_index",
+            "total_occupation_difference",
+            "bra_shell_position",
+            "ket_shell_position",
+            "peel_position",
+            "occupation_difference",
+            "active_shell_count",
+            "diagonal_orbital",
+            "shell_position",
+            "shift_step",
+            "first_orbital",
+            "shift_count",
+            "two_bra_j_plus_one",
+            "two_ket_j_plus_one",
+            "orbital_difference",
+            "peel_coupling_count",
+            "angular_coefficient"
+          ],
+          "renamed": {
+            "subshell_occupation": "diagonal_occupation_class"
+          }
+        }
+      ],
+      "logical_statements_before": 133,
+      "after_sha256": "c0de6497238c10a40a4b14c93d3eaf6e7258e30bf743dff59f83a120d45b10d8",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/apps/gj/compute_gj_only.f90",
+        "src/apps/gj/compute_gj_only_mpi.f90",
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90",
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90",
+        "src/lib/transition_common/transition_angular_generation.f90",
+        "test/single_subshell_tensor.f90"
+      ],
+      "conventions": {
+        "diagonal_occupation_class": "Classification for the diagonal orbital in the bra CSF: -1 empty, 0 partly occupied, +1 full."
+      }
+    },
+    "src/lib/spin_angular/one_electron_tensor_recoupling_selection.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "60c2499be1995c9426d1dd160512ff2da9bdf4cbb992357b5a11900d1453508f",
+      "scopes": [
+        {
+          "scope": "one_electron_tensor_recoupling_selection::select_one_electron_tensor_recoupling",
+          "retained": [
+            "active_shell_count",
+            "first_shell_position",
+            "second_shell_position",
+            "tensor_rank",
+            "coupling_allowed",
+            "shell_position",
+            "coupling_step_count",
+            "orbital_index",
+            "prefix_shell_position",
+            "suffix_step",
+            "prefix_coupling_position",
+            "coupled_shell_count",
+            "suffix_coupling_position",
+            "two_bra_chain_j",
+            "two_ket_chain_j"
+          ]
+        }
+      ],
+      "logical_statements_before": 65,
+      "after_sha256": "60c2499be1995c9426d1dd160512ff2da9bdf4cbb992357b5a11900d1453508f",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/one_electron_tensor_between_subshells.f90",
+        "src/lib/spin_angular/one_electron_tensor_same_subshell.f90"
+      ]
+    },
+    "src/lib/spin_angular/one_electron_tensor_same_subshell.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "3d61a2fc56200e8f0c1828dd7f474790cdcbb55bafc144a6e11c4d61614d98a4",
+      "scopes": [
+        {
+          "scope": "one_electron_tensor_same_subshell::calculate_tensor_same_subshell_coefficient",
+          "retained": [
+            "active_shell_count",
+            "tensor_rank",
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_shell_position",
+            "ket_shell_position",
+            "angular_coefficient",
+            "coupling_allowed",
+            "recoupling_factor",
+            "w_matrix_element",
+            "q_projection_1",
+            "q_projection_2"
+          ]
+        }
+      ],
+      "logical_statements_before": 40,
+      "after_sha256": "3d61a2fc56200e8f0c1828dd7f474790cdcbb55bafc144a6e11c4d61614d98a4",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/one_electron_tensor_coefficients.f90"
+      ]
+    },
+    "src/lib/spin_angular/one_electron_two_subshell_recoupling.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "bb53b5593c454155a0ef2711e0cf1d2d5475281b7d456bbc252cb020e16dcf94",
+      "scopes": [
+        {
+          "scope": "one_electron_two_subshell_recoupling::recouple_one_electron_two_subshells",
+          "retained": [
+            "active_shell_count",
+            "first_shell_position",
+            "second_shell_position",
+            "two_rank_1",
+            "two_rank_2",
+            "tensor_rank",
+            "evaluate_coefficient",
+            "coupling_allowed",
+            "recoupling_coefficient",
+            "orbital_index",
+            "coupling_step_count",
+            "coupled_shell_count",
+            "first_bra_j_weight",
+            "bra_j_weight_product",
+            "diagram_factor"
+          ]
+        }
+      ],
+      "logical_statements_before": 64,
+      "after_sha256": "bb53b5593c454155a0ef2711e0cf1d2d5475281b7d456bbc252cb020e16dcf94",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/one_electron_tensor_between_subshells.f90",
+        "src/lib/spin_angular/one_electron_tensor_same_subshell.f90"
+      ]
+    },
+    "src/lib/spin_angular/packed_integer_digit.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "7a4da1dab4f1a0a09319923a1429853294045189fa2cf15524b50a8454aee64f",
+      "scopes": [
+        {
+          "scope": "packed_integer_digit::extract_packed_integer_digit",
+          "retained": [
+            "digit_value",
+            "radix",
+            "digit_position",
+            "packed_value"
+          ]
+        }
+      ],
+      "logical_statements_before": 26,
+      "after_sha256": "7a4da1dab4f1a0a09319923a1429853294045189fa2cf15524b50a8454aee64f",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_subshell_term_decoding.f90"
+      ]
+    },
+    "src/lib/spin_angular/pair_tensor_recoupling.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "57b96c072ea302e3b04463316d8a1e7a5aefe9a2f04e5a8671b9dfbf890e4411",
+      "scopes": [
+        {
+          "scope": "pair_tensor_recoupling::recouple_pair_tensor",
+          "retained": [
+            "first_shell_position",
+            "second_shell_position",
+            "two_rank_1",
+            "two_rank_2",
+            "two_tensor_rank",
+            "evaluate_coefficient",
+            "coupling_allowed",
+            "recoupling_coefficient",
+            "orbital_index_1",
+            "orbital_index_2",
+            "two_bra_shell_j_1",
+            "two_bra_shell_j_2",
+            "two_ket_shell_j_1",
+            "two_ket_shell_j_2",
+            "coupled_position",
+            "preceding_coupling_position",
+            "two_bra_coupled_j",
+            "two_ket_coupled_j",
+            "two_bra_prefix_j",
+            "two_ket_prefix_j",
+            "nine_j_value"
+          ]
+        }
+      ],
+      "logical_statements_before": 53,
+      "after_sha256": "57b96c072ea302e3b04463316d8a1e7a5aefe9a2f04e5a8671b9dfbf890e4411",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/four_subshell_recoupling.f90",
+        "src/lib/spin_angular/one_electron_two_subshell_recoupling.f90",
+        "src/lib/spin_angular/three_subshell_recoupling.f90"
+      ]
+    },
+    "src/lib/spin_angular/permuted_three_subshell_recoupling.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "b6cd2756194ac7929fb8dd1605373a4dd27f7eb96047d32ad3cbdc7795ab2c68",
+      "scopes": [
+        {
+          "scope": "permuted_three_subshell_recoupling::recouple_permuted_three_subshells",
+          "retained": [
+            "first_shell_position",
+            "second_shell_position",
+            "third_shell_position",
+            "two_rank_1",
+            "two_rank_2",
+            "two_rank_3",
+            "evaluate_coefficient",
+            "coupling_allowed",
+            "recoupling_coefficient",
+            "phase_sum"
+          ]
+        }
+      ],
+      "logical_statements_before": 49,
+      "after_sha256": "b6cd2756194ac7929fb8dd1605373a4dd27f7eb96047d32ad3cbdc7795ab2c68",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90"
+      ]
+    },
+    "src/lib/spin_angular/quasispin_cg_rank_half.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "939f75ab70ef6335543495e33fe263193a3531a095d8c30bf9d64622ae4b9a87",
+      "scopes": [
+        {
+          "scope": "quasispin_cg_rank_half::evaluate_quasispin_cg_rank_half",
+          "retained": [
+            "ket_q",
+            "ket_q_projection",
+            "operator_q_projection",
+            "bra_q",
+            "bra_q_projection",
+            "cg_coefficient",
+            "two_ket_q",
+            "two_bra_q",
+            "projection_sign_index",
+            "projection_signs"
+          ]
+        }
+      ],
+      "logical_statements_before": 34,
+      "after_sha256": "939f75ab70ef6335543495e33fe263193a3531a095d8c30bf9d64622ae4b9a87",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_aw_matrix_element.f90",
+        "src/lib/spin_angular/jj_reduced_cfp_two_electron_terms.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element.f90",
+        "src/lib/spin_angular/one_electron_tensor_between_subshells.f90",
+        "src/lib/spin_angular/subshell_product_a_a.f90",
+        "src/lib/spin_angular/subshell_product_a_a_a_a.f90",
+        "src/lib/spin_angular/subshell_product_a_a_w.f90",
+        "src/lib/spin_angular/subshell_product_a_aw.f90",
+        "src/lib/spin_angular/subshell_product_wa_a.f90"
+      ]
+    },
+    "src/lib/spin_angular/quasispin_cg_rank_one_unit_projection.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "8a526b7e29d1f75c2c5c1210b536ec73863ffad63fcba21617a5d0184be34d46",
+      "scopes": [
+        {
+          "scope": "quasispin_cg_rank_one_unit_projection::evaluate_quasispin_cg_rank_one_unit_projection",
+          "retained": [
+            "ket_q",
+            "ket_q_projection",
+            "operator_q_projection",
+            "bra_q",
+            "bra_q_projection",
+            "cg_coefficient",
+            "projection_sign_index",
+            "two_ket_q",
+            "two_bra_q",
+            "projection_signs"
+          ]
+        }
+      ],
+      "logical_statements_before": 39,
+      "after_sha256": "8a526b7e29d1f75c2c5c1210b536ec73863ffad63fcba21617a5d0184be34d46",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_w_matrix_element.f90"
+      ]
+    },
+    "src/lib/spin_angular/quasispin_cg_rank_one_zero_projection.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "aa16e1c6f176ff8c388591da04f2c75e3f5bb73e5c4ecc2e8055b7387106f862",
+      "scopes": [
+        {
+          "scope": "quasispin_cg_rank_one_zero_projection::evaluate_quasispin_cg_rank_one_zero_projection",
+          "retained": [
+            "ket_q",
+            "ket_q_projection",
+            "bra_q",
+            "bra_q_projection",
+            "cg_coefficient",
+            "two_ket_q",
+            "two_bra_q",
+            "zero_projection_parity_sum",
+            "rank_one_coupling_case"
+          ]
+        }
+      ],
+      "logical_statements_before": 37,
+      "after_sha256": "aa16e1c6f176ff8c388591da04f2c75e3f5bb73e5c4ecc2e8055b7387106f862",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/quasispin_cg_zero_projection.f90"
+      ]
+    },
+    "src/lib/spin_angular/quasispin_cg_zero_projection.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "cef8fd4c030a27085f56a345ae8bce19032ef7bbd2d354a9bc5e16b0dd2611dc",
+      "scopes": [
+        {
+          "scope": "quasispin_cg_zero_projection::evaluate_quasispin_cg_zero_projection",
+          "retained": [
+            "ket_q",
+            "ket_q_projection",
+            "quasispin_rank",
+            "bra_q",
+            "bra_q_projection",
+            "cg_coefficient",
+            "two_ket_q",
+            "two_bra_q",
+            "two_quasispin_rank"
+          ]
+        }
+      ],
+      "logical_statements_before": 31,
+      "after_sha256": "cef8fd4c030a27085f56a345ae8bce19032ef7bbd2d354a9bc5e16b0dd2611dc",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_w_matrix_element.f90"
+      ]
+    },
+    "src/lib/spin_angular/quasispin_projection_selection.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "00a893105224b8643e57adb7dcba062cd50c3421fb41df206597b0bee700704f",
+      "scopes": [
+        {
+          "scope": "quasispin_projection_selection::allows_quasispin_projection",
+          "retained": [
+            "projections_allowed",
+            "two_ket_q",
+            "two_bra_q",
+            "ket_q_projection",
+            "bra_q_projection",
+            "two_abs_ket_projection",
+            "two_abs_bra_projection"
+          ]
+        }
+      ],
+      "logical_statements_before": 23,
+      "after_sha256": "00a893105224b8643e57adb7dcba062cd50c3421fb41df206597b0bee700704f",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_aw_matrix_element.f90",
+        "src/lib/spin_angular/jj_aw_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_w_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_ww_scalar_matrix_element.f90"
+      ]
+    },
+    "src/lib/spin_angular/racah_coefficients.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "cff3f8aeea2a1c618f165252630bd376e5b7b6c9c096be9aee720709182448e5",
+      "scopes": [
+        {
+          "scope": "racah_coefficients::evaluate_racah_coefficient",
+          "retained": [
+            "two_j_1",
+            "two_j_2",
+            "two_j_3",
+            "two_j_4",
+            "two_j_5",
+            "two_j_6",
+            "racah_coefficient",
+            "triangle_sum_1",
+            "triangle_sum_2",
+            "triangle_sum_3",
+            "triangle_sum_4",
+            "quadrangle_sum_1",
+            "quadrangle_sum_2",
+            "quadrangle_sum_3",
+            "sum_start",
+            "sum_end",
+            "terms_evaluated",
+            "term_iteration",
+            "descending_term_index"
+          ]
+        }
+      ],
+      "logical_statements_before": 50,
+      "after_sha256": "cff3f8aeea2a1c618f165252630bd376e5b7b6c9c096be9aee720709182448e5",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/apps/isotope/first_spin_angular_factor.f90",
+        "src/apps/isotope/second_spin_angular_factor.f90",
+        "src/lib/spin_angular/wigner_6j.f90",
+        "src/lib/spin_angular/wigner_6j_with_j_four.f90"
+      ]
+    },
+    "src/lib/spin_angular/racah_coefficients_scott_fischer.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "182a493e709d8f3023180485a880aaf8b297ac17b6ff84444c5ed92438f6ed01",
+      "scopes": [
+        {
+          "scope": "racah_coefficients_scott_fischer::scott_fischer_racah_coefficient",
+          "retained": [
+            "two_j_1",
+            "two_j_2",
+            "two_j_3",
+            "two_j_4",
+            "two_j_5",
+            "two_j_6",
+            "racah_coefficient",
+            "triangle_sum_1",
+            "triangle_sum_2",
+            "triangle_sum_3",
+            "triangle_sum_4",
+            "quadrangle_sum_1",
+            "quadrangle_sum_2",
+            "quadrangle_sum_3",
+            "sum_start",
+            "sum_end",
+            "terms_evaluated",
+            "term_iteration",
+            "descending_term_index"
+          ]
+        }
+      ],
+      "logical_statements_before": 51,
+      "after_sha256": "182a493e709d8f3023180485a880aaf8b297ac17b6ff84444c5ed92438f6ed01",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90",
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90"
+      ]
+    },
+    "src/lib/spin_angular/scalar_interaction_recoupling_selection.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "25edd1eac3a74442c31f461647609873bc641f1f7f0683691d0340c017e803b8",
+      "scopes": [
+        {
+          "scope": "scalar_interaction_recoupling_selection::select_scalar_interaction_recoupling",
+          "retained": [
+            "first_shell_position",
+            "second_shell_position",
+            "third_shell_position",
+            "fourth_shell_position",
+            "interaction_case",
+            "coupling_allowed",
+            "shell_position",
+            "orbital_index_1",
+            "orbital_index_2",
+            "orbital_index",
+            "shell_code_slot",
+            "first_skipped_coupling",
+            "coupling_skip_end"
+          ]
+        }
+      ],
+      "logical_statements_before": 54,
+      "after_sha256": "25edd1eac3a74442c31f461647609873bc641f1f7f0683691d0340c017e803b8",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90",
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90",
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90",
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90",
+        "src/lib/spin_angular/two_electron_pair_transfer.f90",
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90"
+      ]
+    },
+    "src/lib/spin_angular/shared_tensor_rank_range.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "c9f6ecb41bb40d6ff1e52251d91f8616597dab289d609e9464b6b2f4cd68d54b",
+      "scopes": [
+        {
+          "scope": "shared_tensor_rank_range::shared_tensor_rank_bounds",
+          "retained": [
+            "min_two_rank",
+            "two_j_1",
+            "two_j_2",
+            "two_j_3",
+            "two_j_4",
+            "two_rank_range_size",
+            "lower_two_rank"
+          ]
+        }
+      ],
+      "logical_statements_before": 16,
+      "after_sha256": "c9f6ecb41bb40d6ff1e52251d91f8616597dab289d609e9464b6b2f4cd68d54b",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90",
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90",
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90",
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90",
+        "src/lib/spin_angular/two_electron_pair_transfer.f90",
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90"
+      ]
+    },
+    "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "d642bc000ffa419b41084cc1486c37a9f9ac2567be6201fd0cc8bd5a377961f4",
+      "scopes": [
+        {
+          "scope": "single_transfer_triple_on_first_shell::accumulate_single_transfer_triple_on_first_shell",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "shell_position_a",
+            "shell_position_b",
+            "bra_integral_shell_1",
+            "bra_integral_shell_2",
+            "ket_integral_shell_1",
+            "ket_integral_shell_2",
+            "interaction_type",
+            "orbital_a",
+            "orbital_b",
+            "work_index",
+            "two_multipole_rank_plus_one",
+            "two_coupled_rank_plus_one",
+            "coupling_allowed",
+            "bra_integral_orbital_1",
+            "bra_integral_orbital_2",
+            "ket_integral_orbital_1",
+            "ket_integral_orbital_2",
+            "two_rank_range_size",
+            "first_coupling_rank_weight",
+            "last_coupling_rank_weight",
+            "direct_integral_type",
+            "exchange_integral_type",
+            "phase_sum",
+            "subshell_order_sign",
+            "phase_orbital",
+            "first_ordered_shell",
+            "last_ordered_shell",
+            "phase_end_position",
+            "coupled_rank",
+            "abs_kappa_1",
+            "abs_kappa_2",
+            "multipole_rank",
+            "first_direct_nu",
+            "direct_nu_count",
+            "first_exchange_nu",
+            "exchange_nu_count",
+            "breit_rank_index",
+            "intervening_electron_count",
+            "two_orbital_j",
+            "integral_orbitals",
+            "two_kappas",
+            "two_j_plus_one",
+            "coupled_term",
+            "angular_sum",
+            "coulomb_angular_factor",
+            "angular_coefficient",
+            "six_j_value",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "recoupling_factor",
+            "breit_factors"
+          ]
+        }
+      ],
+      "logical_statements_before": 127,
+      "after_sha256": "d642bc000ffa419b41084cc1486c37a9f9ac2567be6201fd0cc8bd5a377961f4",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_single_transfer.f90"
+      ]
+    },
+    "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "58b6f6912b8ce47432669e425376247b821c3f3e8be23d06bbc0b670f177442c",
+      "scopes": [
+        {
+          "scope": "single_transfer_triple_on_second_shell::accumulate_single_transfer_triple_on_second_shell",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "shell_position_a",
+            "shell_position_b",
+            "bra_integral_shell_1",
+            "bra_integral_shell_2",
+            "ket_integral_shell_1",
+            "ket_integral_shell_2",
+            "interaction_type",
+            "bra_integral_orbital_1",
+            "bra_integral_orbital_2",
+            "ket_integral_orbital_1",
+            "ket_integral_orbital_2",
+            "first_coupling_rank_weight",
+            "last_coupling_rank_weight",
+            "work_index",
+            "two_multipole_rank_plus_one",
+            "two_coupled_rank_plus_one",
+            "direct_integral_type",
+            "exchange_integral_type",
+            "orbital_a",
+            "orbital_b",
+            "coupling_allowed",
+            "phase_sum",
+            "subshell_order_sign",
+            "two_rank_range_size",
+            "phase_orbital",
+            "phase_end_position",
+            "first_ordered_shell",
+            "last_ordered_shell",
+            "coupled_rank",
+            "multipole_rank",
+            "abs_kappa_1",
+            "abs_kappa_2",
+            "breit_rank_index",
+            "intervening_electron_count",
+            "first_direct_nu",
+            "direct_nu_count",
+            "first_exchange_nu",
+            "exchange_nu_count",
+            "two_orbital_j",
+            "integral_orbitals",
+            "two_kappas",
+            "two_j_plus_one",
+            "coupled_term",
+            "angular_sum",
+            "coulomb_angular_factor",
+            "angular_coefficient",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "six_j_value",
+            "recoupling_factor",
+            "breit_factors"
+          ]
+        }
+      ],
+      "logical_statements_before": 127,
+      "after_sha256": "58b6f6912b8ce47432669e425376247b821c3f3e8be23d06bbc0b670f177442c",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_single_transfer.f90"
+      ]
+    },
+    "src/lib/spin_angular/single_transfer_with_spectator_shell.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "929e5db584ccf187352a65b6908f027b556b80926003a08b69c06a0c363c6fef",
+      "scopes": [
+        {
+          "scope": "single_transfer_with_spectator_shell::accumulate_single_transfer_with_spectator_shell",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "shell_position_a",
+            "shell_position_b",
+            "shell_position_c",
+            "orbital_order_case",
+            "bra_integral_shell_1",
+            "bra_integral_shell_2",
+            "ket_integral_shell_1",
+            "ket_integral_shell_2",
+            "interaction_type",
+            "orbital_a",
+            "orbital_b",
+            "orbital_c",
+            "coupling_allowed",
+            "work_index",
+            "bra_integral_orbital_1",
+            "bra_integral_orbital_2",
+            "ket_integral_orbital_1",
+            "ket_integral_orbital_2",
+            "first_coupling_rank_weight",
+            "first_interaction_rank_weight",
+            "last_coupling_rank_weight",
+            "last_interaction_rank_weight",
+            "two_rank_range_size",
+            "phase_orbital",
+            "two_direct_rank_plus_one",
+            "two_multipole_rank_plus_one",
+            "two_coupled_rank_plus_one",
+            "two_precomputed_rank_plus_one",
+            "direct_integral_type",
+            "exchange_integral_type",
+            "phase_sum",
+            "permutation_sign",
+            "subshell_order_sign",
+            "first_ordered_shell",
+            "second_ordered_shell",
+            "third_ordered_shell",
+            "phase_end_before_b",
+            "coupled_rank",
+            "multipole_rank",
+            "rank_table_position",
+            "abs_kappa_1",
+            "abs_kappa_2",
+            "abs_kappa_3",
+            "first_direct_nu",
+            "direct_nu_count",
+            "first_exchange_nu",
+            "exchange_nu_count",
+            "breit_rank_index",
+            "intervening_electron_count",
+            "breit_radial_rank",
+            "next_breit_radial_rank",
+            "breit_component",
+            "two_orbital_j",
+            "integral_orbitals",
+            "two_kappas",
+            "two_j_plus_one",
+            "pairing_pass",
+            "direct_pairing_pass",
+            "coulomb_angular_factor",
+            "coupled_term",
+            "angular_sum",
+            "angular_coefficient",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "subshell_matrix_element",
+            "recoupling_factor",
+            "six_j_value",
+            "breit_factors",
+            "recoupling_by_rank",
+            "subshell_element_by_rank",
+            "exchange_breit_coefficients"
+          ]
+        }
+      ],
+      "logical_statements_before": 256,
+      "after_sha256": "929e5db584ccf187352a65b6908f027b556b80926003a08b69c06a0c363c6fef",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_single_transfer.f90"
+      ],
+      "conventions": {
+        "pairing_pass": "Enumerates the two original evaluations of a pairing.",
+        "direct_pairing_pass": "Pass index for the direct pairing. The orbital order determines whether it is the first or second pass."
+      }
+    },
+    "src/lib/spin_angular/spectator_shell_chain_recoupling.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "a6e51b891472e9386c69dedda1d31d87c4b4e4cfeb6d8c35decf6b9a3baac460",
+      "scopes": [
+        {
+          "scope": "spectator_shell_chain_recoupling::recouple_spectator_shell_chain",
+          "retained": [
+            "first_shell_position",
+            "second_shell_position",
+            "two_tensor_rank",
+            "evaluate_coefficient",
+            "coupling_allowed",
+            "recoupling_coefficient",
+            "shell_position",
+            "orbital_index",
+            "two_spectator_j",
+            "coupled_position",
+            "preceding_coupling_position",
+            "two_bra_input_j",
+            "two_bra_coupled_j",
+            "two_ket_input_j",
+            "two_ket_coupled_j",
+            "phase_sum",
+            "diagram_product",
+            "diagram_factor"
+          ]
+        }
+      ],
+      "logical_statements_before": 65,
+      "after_sha256": "a6e51b891472e9386c69dedda1d31d87c4b4e4cfeb6d8c35decf6b9a3baac460",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/four_subshell_recoupling.f90",
+        "src/lib/spin_angular/one_electron_same_subshell_recoupling.f90",
+        "src/lib/spin_angular/one_electron_two_subshell_recoupling.f90",
+        "src/lib/spin_angular/three_subshell_recoupling.f90",
+        "src/lib/spin_angular/two_subshell_recoupling.f90"
+      ]
+    },
+    "src/lib/spin_angular/subshell_permutation_sign.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "a27c2140d8b69113d5c5b14ce3edb44fde4af2e3619cbe65b5033f06f19c02ed",
+      "scopes": [
+        {
+          "scope": "subshell_permutation_sign::subshell_permutation_phase",
+          "retained": [
+            "permutation_sign",
+            "first_shell_position",
+            "second_shell_position",
+            "third_shell_position",
+            "fourth_shell_position"
+          ]
+        }
+      ],
+      "logical_statements_before": 18,
+      "after_sha256": "a27c2140d8b69113d5c5b14ce3edb44fde4af2e3619cbe65b5033f06f19c02ed",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90"
+      ]
+    },
+    "src/lib/spin_angular/subshell_product_a_a.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "952e1a1f93c306ad6d09357ffd82372d32e5fa57e883a6a9d5c4584d389e7224",
+      "scopes": [
+        {
+          "scope": "subshell_product_a_a::evaluate_subshell_product_a_a",
+          "retained": [
+            "bra_shell_codes_1",
+            "bra_shell_codes_2",
+            "ket_shell_codes_1",
+            "ket_shell_codes_2",
+            "q_projection_1",
+            "q_projection_2",
+            "bra_shell_values_1",
+            "bra_shell_values_2",
+            "ket_shell_values_1",
+            "ket_shell_values_2",
+            "subshell_matrix_element",
+            "occupation_change_1",
+            "occupation_change_2",
+            "cg_product",
+            "second_reduced_cfp",
+            "second_cg_factor",
+            "first_reduced_cfp"
+          ]
+        }
+      ],
+      "logical_statements_before": 44,
+      "after_sha256": "952e1a1f93c306ad6d09357ffd82372d32e5fa57e883a6a9d5c4584d389e7224",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/one_electron_scalar_between_subshells.f90"
+      ]
+    },
+    "src/lib/spin_angular/subshell_product_a_a_a_a.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "28d53fb6e919068f95b1cddf59f264f9be4f7cbb642f673b17f562cad745b2cc",
+      "scopes": [
+        {
+          "scope": "subshell_product_a_a_a_a::evaluate_subshell_product_a_a_a_a",
+          "retained": [
+            "bra_shell_codes_1",
+            "bra_shell_codes_2",
+            "bra_shell_codes_3",
+            "bra_shell_codes_4",
+            "ket_shell_codes_1",
+            "ket_shell_codes_2",
+            "ket_shell_codes_3",
+            "ket_shell_codes_4",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "bra_shell_values_1",
+            "bra_shell_values_2",
+            "bra_shell_values_3",
+            "bra_shell_values_4",
+            "ket_shell_values_1",
+            "ket_shell_values_2",
+            "ket_shell_values_3",
+            "ket_shell_values_4",
+            "subshell_matrix_element",
+            "occupation_change_1",
+            "occupation_change_2",
+            "occupation_change_3",
+            "occupation_change_4",
+            "cg_product",
+            "second_reduced_cfp",
+            "next_cg_factor",
+            "first_reduced_cfp",
+            "third_reduced_cfp",
+            "fourth_reduced_cfp"
+          ]
+        }
+      ],
+      "logical_statements_before": 66,
+      "after_sha256": "28d53fb6e919068f95b1cddf59f264f9be4f7cbb642f673b17f562cad745b2cc",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90",
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90",
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90"
+      ]
+    },
+    "src/lib/spin_angular/subshell_product_a_a_w.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "c940e66cab69afcd7f20aaa3fde8f2f7bdc7316e648282d095e51dcaafd976a8",
+      "scopes": [
+        {
+          "scope": "subshell_product_a_a_w::evaluate_subshell_product_a_a_w",
+          "retained": [
+            "w_angular_rank",
+            "bra_shell_codes_1",
+            "bra_shell_codes_2",
+            "bra_shell_codes_3",
+            "ket_shell_codes_1",
+            "ket_shell_codes_2",
+            "ket_shell_codes_3",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "bra_shell_values_1",
+            "bra_shell_values_2",
+            "bra_shell_values_3",
+            "ket_shell_values_1",
+            "ket_shell_values_2",
+            "ket_shell_values_3",
+            "subshell_matrix_element",
+            "occupation_change_1",
+            "occupation_change_2",
+            "occupation_change_3",
+            "occupation_change_4",
+            "last_shell_occupation_change",
+            "cg_product",
+            "second_reduced_cfp",
+            "next_cg_factor",
+            "first_reduced_cfp",
+            "last_w_matrix_element"
+          ]
+        }
+      ],
+      "logical_statements_before": 56,
+      "after_sha256": "c940e66cab69afcd7f20aaa3fde8f2f7bdc7316e648282d095e51dcaafd976a8",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90"
+      ]
+    },
+    "src/lib/spin_angular/subshell_product_a_aw.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "cbddc1e9b842419b91790ab52e21aed8f077658bd87848bfd496f7f9d6dda821",
+      "scopes": [
+        {
+          "scope": "subshell_product_a_aw::evaluate_subshell_product_a_aw",
+          "retained": [
+            "w_angular_rank",
+            "bra_shell_codes_1",
+            "bra_shell_codes_2",
+            "ket_shell_codes_1",
+            "ket_shell_codes_2",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "bra_shell_values_1",
+            "bra_shell_values_2",
+            "ket_shell_values_1",
+            "ket_shell_values_2",
+            "subshell_matrix_element",
+            "occupation_change_1",
+            "occupation_change_2",
+            "occupation_change_3",
+            "occupation_change_4",
+            "last_shell_occupation_change",
+            "two_w_rank",
+            "cg_factor",
+            "reduced_cfp",
+            "three_operator_rank",
+            "aw_matrix_element"
+          ]
+        }
+      ],
+      "logical_statements_before": 48,
+      "after_sha256": "cbddc1e9b842419b91790ab52e21aed8f077658bd87848bfd496f7f9d6dda821",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90"
+      ]
+    },
+    "src/lib/spin_angular/subshell_product_w_w.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "2b64071ccd5fee8ceb546794784ec601211069985c2dc54e6987efb0c59050d5",
+      "scopes": [
+        {
+          "scope": "subshell_product_w_w::evaluate_subshell_product_w_w",
+          "retained": [
+            "first_w_rank",
+            "second_w_rank",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "subshell_matrix_element",
+            "occupation_change_1",
+            "occupation_change_2",
+            "occupation_change_3",
+            "occupation_change_4",
+            "first_shell_occupation_change",
+            "last_shell_occupation_change",
+            "first_w_matrix_element",
+            "second_w_matrix_element"
+          ]
+        }
+      ],
+      "logical_statements_before": 42,
+      "after_sha256": "2b64071ccd5fee8ceb546794784ec601211069985c2dc54e6987efb0c59050d5",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_pair_transfer.f90",
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90"
+      ]
+    },
+    "src/lib/spin_angular/subshell_product_wa_a.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "88c5e512c4830065a4879c36bbe7da72eb14a47b6dbc9526bcaa32f28a12878c",
+      "scopes": [
+        {
+          "scope": "subshell_product_wa_a::evaluate_subshell_product_wa_a",
+          "retained": [
+            "w_angular_rank",
+            "bra_shell_codes_1",
+            "bra_shell_codes_2",
+            "ket_shell_codes_1",
+            "ket_shell_codes_2",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "bra_shell_values_1",
+            "bra_shell_values_2",
+            "ket_shell_values_1",
+            "ket_shell_values_2",
+            "subshell_matrix_element",
+            "occupation_change_1",
+            "occupation_change_2",
+            "occupation_change_3",
+            "occupation_change_4",
+            "first_shell_occupation_change",
+            "two_w_rank",
+            "cg_factor",
+            "reduced_cfp",
+            "three_operator_rank",
+            "wa_matrix_element"
+          ]
+        }
+      ],
+      "logical_statements_before": 48,
+      "after_sha256": "88c5e512c4830065a4879c36bbe7da72eb14a47b6dbc9526bcaa32f28a12878c",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90"
+      ]
+    },
+    "src/lib/spin_angular/subshell_tensor_diagnostics.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "443053cad4fdfb171b09a0cf28c7d6f89a1971ccfd421a804d0af7b46da836e2",
+      "scopes": [
+        {
+          "scope": "subshell_tensor_diagnostics::report_subshell_tensor_error",
+          "retained": [
+            "diagnostic_code",
+            "message_index",
+            "routine_names"
+          ]
+        }
+      ],
+      "logical_statements_before": 50,
+      "after_sha256": "443053cad4fdfb171b09a0cf28c7d6f89a1971ccfd421a804d0af7b46da836e2",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/jj_aw_matrix_element.f90",
+        "src/lib/spin_angular/jj_intermediate_terms_bra_parity.f90",
+        "src/lib/spin_angular/jj_intermediate_terms_ket_parity.f90",
+        "src/lib/spin_angular/jj_intermediate_terms_same_parity.f90",
+        "src/lib/spin_angular/jj_w_matrix_element.f90",
+        "src/lib/spin_angular/jj_w_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element.f90",
+        "src/lib/spin_angular/subshell_product_a_a.f90",
+        "src/lib/spin_angular/subshell_product_a_a_a_a.f90",
+        "src/lib/spin_angular/subshell_product_a_a_w.f90",
+        "src/lib/spin_angular/subshell_product_a_aw.f90",
+        "src/lib/spin_angular/subshell_product_w_w.f90",
+        "src/lib/spin_angular/subshell_product_wa_a.f90"
+      ]
+    },
+    "src/lib/spin_angular/three_shell_pair_split_or_join.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "023ba23ea1fa39bdb667899f62f6c5ae8c0c529dde113b28ee436333978c1ee0",
+      "scopes": [
+        {
+          "scope": "three_shell_pair_split_or_join::accumulate_three_shell_pair_split_or_join",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "shell_position_a",
+            "shell_position_b",
+            "shell_position_c",
+            "orbital_order_case",
+            "bra_integral_shell_1",
+            "bra_integral_shell_2",
+            "ket_integral_shell_1",
+            "ket_integral_shell_2",
+            "interaction_type",
+            "orbital_a",
+            "orbital_b",
+            "orbital_c",
+            "work_index",
+            "bra_integral_orbital_1",
+            "bra_integral_orbital_2",
+            "ket_integral_orbital_1",
+            "direct_integral_type",
+            "exchange_integral_type",
+            "first_coupling_rank_weight",
+            "last_coupling_rank_weight",
+            "first_interaction_rank_weight",
+            "last_interaction_rank_weight",
+            "coupling_allowed",
+            "ket_integral_orbital_2",
+            "two_rank_range_size",
+            "phase_sum",
+            "permutation_sign",
+            "subshell_order_sign",
+            "phase_orbital",
+            "two_multipole_rank_plus_one",
+            "two_coupled_rank_plus_one",
+            "phase_end_before_b",
+            "first_ordered_shell",
+            "second_ordered_shell",
+            "third_ordered_shell",
+            "coupled_rank",
+            "multipole_rank",
+            "abs_kappa_1",
+            "abs_kappa_2",
+            "abs_kappa_3",
+            "first_direct_nu",
+            "direct_nu_count",
+            "first_exchange_nu",
+            "exchange_nu_count",
+            "breit_rank_index",
+            "intervening_electron_count",
+            "breit_radial_rank",
+            "next_breit_radial_rank",
+            "breit_component",
+            "two_orbital_j",
+            "integral_orbitals",
+            "two_kappas",
+            "two_j_plus_one",
+            "coupled_term",
+            "angular_sum",
+            "coulomb_angular_factor",
+            "angular_coefficient",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "six_j_value",
+            "recoupling_factor",
+            "breit_factors",
+            "direct_breit_coefficients"
+          ]
+        }
+      ],
+      "logical_statements_before": 215,
+      "after_sha256": "023ba23ea1fa39bdb667899f62f6c5ae8c0c529dde113b28ee436333978c1ee0",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_three_shell_transfer.f90"
+      ]
+    },
+    "src/lib/spin_angular/three_subshell_ordering.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "9c6de1bc56c3bc96f817f5f29dafaff9246e82119d0d30679bcafbc25bbef944",
+      "scopes": [
+        {
+          "scope": "three_subshell_ordering::order_three_subshells",
+          "retained": [
+            "shell_position_a",
+            "shell_position_b",
+            "shell_position_c",
+            "first_sorted_shell",
+            "middle_sorted_shell",
+            "last_sorted_shell"
+          ]
+        }
+      ],
+      "logical_statements_before": 21,
+      "after_sha256": "9c6de1bc56c3bc96f817f5f29dafaff9246e82119d0d30679bcafbc25bbef944",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90"
+      ]
+    },
+    "src/lib/spin_angular/three_subshell_recoupling.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "d070f844ff3b74c59d553a711db3ba528058a01740c2dfa73fa4b967ffa1b105",
+      "scopes": [
+        {
+          "scope": "three_subshell_recoupling::recouple_three_subshells",
+          "retained": [
+            "first_shell_position",
+            "second_shell_position",
+            "third_shell_position",
+            "two_rank_1",
+            "two_rank_2",
+            "two_tensor_rank",
+            "evaluate_coefficient",
+            "coupling_allowed",
+            "recoupling_coefficient",
+            "two_bra_shell_j_3",
+            "two_ket_shell_j_3",
+            "orbital_index_1",
+            "orbital_index_2",
+            "orbital_index_3",
+            "coupling_step_count",
+            "bra_j_weight_product",
+            "bra_j_weight_1",
+            "bra_j_weight_2",
+            "bra_j_weight_3",
+            "diagram_factor"
+          ]
+        }
+      ],
+      "logical_statements_before": 59,
+      "after_sha256": "d070f844ff3b74c59d553a711db3ba528058a01740c2dfa73fa4b967ffa1b105",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/permuted_three_subshell_recoupling.f90"
+      ]
+    },
+    "src/lib/spin_angular/two_electron_angular_coefficients.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "edde67055412597cfd5f9e5eb15723d808e323c009b7c6b55c9726b912aa4088",
+      "scopes": [
+        {
+          "scope": "two_electron_angular_coefficients::calculate_two_electron_angular_coefficients",
+          "retained": [
+            "coefficient_consumer",
+            "bra_csf_index",
+            "ket_csf_index",
+            "include_closed_shell_terms",
+            "interaction_type",
+            "shell_position",
+            "bra_orbital",
+            "ket_orbital",
+            "total_occupation_difference",
+            "occupation_pattern_code",
+            "shift_step",
+            "first_orbital",
+            "orbital_index",
+            "core_orbital",
+            "shift_count",
+            "orbital_list_selector",
+            "first_bra_orbital",
+            "first_ket_orbital",
+            "bra_shell_1",
+            "bra_shell_2",
+            "ket_shell_1",
+            "ket_shell_2",
+            "peel_orbital",
+            "peel_position",
+            "saved_bra_shell_1",
+            "saved_ket_shell_1",
+            "swap_shell_position",
+            "occupation_difference",
+            "last_outer_position",
+            "partner_shell_position",
+            "outer_peel_position",
+            "partner_orbital",
+            "second_shell_position",
+            "first_shell_position",
+            "peel_coupling_count"
+          ]
+        }
+      ],
+      "logical_statements_before": 276,
+      "after_sha256": "edde67055412597cfd5f9e5eb15723d808e323c009b7c6b55c9726b912aa4088",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/apps/ci-solver/assemble_hamiltonian_block.f90",
+        "src/apps/ci-solver_mpi/assemble_hamiltonian_block.f90",
+        "src/apps/isotope/calculate_specific_mass_shift.f90",
+        "src/apps/isotope/calculate_specific_mass_shift_mpi.f90",
+        "src/apps/spin-angular/compute_mcp_angular_coefficients.f90",
+        "src/apps/spin-angular/rangular_reuse.f90",
+        "src/apps/spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90"
+      ]
+    },
+    "src/lib/spin_angular/two_electron_four_shell_transfer.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "fc0555020c78b72acb5f167b9f3c71cd70fd65ff7d43fbde584e1309eca44331",
+      "scopes": [
+        {
+          "scope": "two_electron_four_shell_transfer::accumulate_four_shell_transfers",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_shell_1",
+            "bra_shell_2",
+            "ket_shell_1",
+            "ket_shell_2",
+            "interaction_type"
+          ]
+        }
+      ],
+      "logical_statements_before": 34,
+      "after_sha256": "fc0555020c78b72acb5f167b9f3c71cd70fd65ff7d43fbde584e1309eca44331",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_angular_coefficients.f90"
+      ]
+    },
+    "src/lib/spin_angular/two_electron_pair_transfer.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "be92d651ac5ef64e49337c0f45e83b104762a837ad850aa32d8f8719625554f3",
+      "scopes": [
+        {
+          "scope": "two_electron_pair_transfer::accumulate_two_electron_pair_transfer",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "shell_position_a",
+            "shell_position_b",
+            "interaction_type",
+            "coupling_allowed",
+            "orbital_a",
+            "orbital_b",
+            "direct_integral_type",
+            "exchange_integral_type",
+            "first_coupling_rank_weight",
+            "first_interaction_rank_weight",
+            "last_coupling_rank_weight",
+            "last_interaction_rank_weight",
+            "two_rank_range_size",
+            "work_index",
+            "two_multipole_rank_plus_one",
+            "two_coupled_rank_plus_one",
+            "phase_sum",
+            "orbital_phase_sum",
+            "subshell_order_sign",
+            "coupled_rank",
+            "first_ordered_shell",
+            "last_ordered_shell",
+            "multipole_rank",
+            "abs_kappa_1",
+            "abs_kappa_2",
+            "breit_rank_index",
+            "first_direct_nu",
+            "direct_nu_count",
+            "first_exchange_nu",
+            "exchange_nu_count",
+            "next_breit_radial_rank",
+            "breit_radial_rank",
+            "breit_component",
+            "two_orbital_j",
+            "integral_orbitals",
+            "two_kappas",
+            "two_j_plus_one",
+            "coupled_term",
+            "coulomb_angular_factor",
+            "angular_sum",
+            "angular_coefficient",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "recoupling_factor",
+            "six_j_value",
+            "breit_factors",
+            "direct_breit_coefficients"
+          ]
+        }
+      ],
+      "logical_statements_before": 184,
+      "after_sha256": "be92d651ac5ef64e49337c0f45e83b104762a837ad850aa32d8f8719625554f3",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_angular_coefficients.f90"
+      ]
+    },
+    "src/lib/spin_angular/two_electron_single_transfer.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "541125fb9c318a83685d5a7679f93ff2856fa293e714389a671986b1ea9055f7",
+      "scopes": [
+        {
+          "scope": "two_electron_single_transfer::accumulate_two_electron_single_transfer",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_shell_1",
+            "bra_shell_2",
+            "ket_shell_1",
+            "ket_shell_2",
+            "interaction_type"
+          ]
+        }
+      ],
+      "logical_statements_before": 72,
+      "after_sha256": "541125fb9c318a83685d5a7679f93ff2856fa293e714389a671986b1ea9055f7",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_angular_coefficients.f90"
+      ]
+    },
+    "src/lib/spin_angular/two_electron_three_shell_transfer.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "9dbd55975c167a0f2e0abf5154b822f43c9ebc8b87ac935b7ac3fb15e3a10e97",
+      "scopes": [
+        {
+          "scope": "two_electron_three_shell_transfer::accumulate_three_shell_transfers",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_shell_1",
+            "bra_shell_2",
+            "ket_shell_1",
+            "ket_shell_2",
+            "interaction_type"
+          ]
+        }
+      ],
+      "logical_statements_before": 24,
+      "after_sha256": "9dbd55975c167a0f2e0abf5154b822f43c9ebc8b87ac935b7ac3fb15e3a10e97",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_angular_coefficients.f90"
+      ]
+    },
+    "src/lib/spin_angular/two_electron_unchanged_occupations.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "11d3301c8c36ac21d7ee71f9076079f5217c90b952fd71c1c23f063184d9cedc",
+      "scopes": [
+        {
+          "scope": "two_electron_unchanged_occupations::accumulate_two_electron_unchanged_occupations",
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "shell_position_a",
+            "shell_position_b",
+            "check_recoupling",
+            "interaction_type",
+            "work_index",
+            "orbital_a",
+            "orbital_b",
+            "coupling_allowed",
+            "first_direct_rank_weight",
+            "first_interaction_rank_weight",
+            "first_saved_rank_weight",
+            "last_direct_rank_weight",
+            "last_interaction_rank_weight",
+            "last_saved_rank_weight",
+            "two_rank_range_size",
+            "two_direct_rank_plus_one",
+            "two_multipole_rank_plus_one",
+            "two_coupled_rank_plus_one",
+            "two_precomputed_rank_plus_one",
+            "phase_sum",
+            "coupled_rank",
+            "direct_integral_type",
+            "exchange_integral_type",
+            "multipole_rank",
+            "rank_table_position",
+            "abs_kappa_1",
+            "abs_kappa_2",
+            "breit_component",
+            "breit_rank_index",
+            "breit_radial_rank",
+            "first_direct_nu",
+            "direct_nu_count",
+            "first_exchange_nu",
+            "exchange_nu_count",
+            "next_breit_radial_rank",
+            "two_orbital_j",
+            "integral_orbitals",
+            "two_kappas",
+            "two_j_plus_one",
+            "q_projection_1",
+            "q_projection_2",
+            "q_projection_3",
+            "q_projection_4",
+            "coupled_term",
+            "angular_sum",
+            "coulomb_angular_factor",
+            "angular_coefficient",
+            "six_j_value",
+            "recoupling_factor",
+            "subshell_matrix_element",
+            "breit_factors",
+            "recoupling_by_rank",
+            "subshell_element_by_rank",
+            "exchange_breit_coefficients"
+          ]
+        }
+      ],
+      "logical_statements_before": 282,
+      "after_sha256": "11d3301c8c36ac21d7ee71f9076079f5217c90b952fd71c1c23f063184d9cedc",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/two_electron_angular_coefficients.f90"
+      ]
+    },
+    "src/lib/spin_angular/two_subshell_recoupling.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "4d384da4e9398ef47045c2992ca3d55b9e39893b3a548d335fe035f5046842be",
+      "scopes": [
+        {
+          "scope": "two_subshell_recoupling::recouple_two_subshells",
+          "retained": [
+            "first_shell_position",
+            "second_shell_position",
+            "two_tensor_rank",
+            "evaluate_coefficient",
+            "coupling_allowed",
+            "recoupling_coefficient",
+            "two_bra_shell_j_1",
+            "two_bra_shell_j_2",
+            "two_ket_shell_j_1",
+            "two_ket_shell_j_2",
+            "orbital_index_1",
+            "orbital_index_2",
+            "coupling_step_count",
+            "first_bra_j_weight",
+            "bra_j_weight_product",
+            "diagram_factor"
+          ]
+        }
+      ],
+      "logical_statements_before": 54,
+      "after_sha256": "4d384da4e9398ef47045c2992ca3d55b9e39893b3a548d335fe035f5046842be",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/one_electron_scalar_between_subshells.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90",
+        "src/lib/spin_angular/two_electron_pair_transfer.f90",
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90"
+      ]
+    },
+    "src/lib/spin_angular/wigner_6j.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "54fea68ebdcadcfcd37e22ce25ce2b340baf362306f178469074068626f06073",
+      "scopes": [
+        {
+          "scope": "wigner_6j::wigner_6j_value",
+          "retained": [
+            "two_j_1",
+            "two_j_2",
+            "two_j_3",
+            "two_j_4",
+            "two_j_5",
+            "two_j_6",
+            "check_triangle_conditions",
+            "six_j_value",
+            "twice_phase_exponent",
+            "small_six_j_cache",
+            "uncached_six_j_sentinel",
+            "normalization_squared",
+            "store_in_six_j_cache"
+          ]
+        }
+      ],
+      "logical_statements_before": 163,
+      "after_sha256": "54fea68ebdcadcfcd37e22ce25ce2b340baf362306f178469074068626f06073",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/apps/jj2lsj/jj2lsj_conversion.f90",
+        "src/lib/spin_angular/final_shell_recoupling.f90",
+        "src/lib/spin_angular/first_active_shell_recoupling.f90",
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90",
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90",
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90",
+        "src/lib/spin_angular/jj_aw_matrix_element.f90",
+        "src/lib/spin_angular/jj_aw_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_reduced_w_from_cfp.f90",
+        "src/lib/spin_angular/jj_w_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element_high_j.f90",
+        "src/lib/spin_angular/later_active_shell_recoupling.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90",
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/spectator_shell_chain_recoupling.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90",
+        "src/lib/spin_angular/two_electron_pair_transfer.f90",
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90",
+        "src/lib/spin_angular/wigner_9j.f90",
+        "src/lib/spin_angular/wigner_9j_with_zero.f90"
+      ]
+    },
+    "src/lib/spin_angular/wigner_6j_triangle_selection.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "3d581614ba7fca0a1c0fa0d61f0b842c453d3b6254686bc0899be7a73d107e46",
+      "scopes": [
+        {
+          "scope": "wigner_6j_triangle_selection::allows_wigner_6j_triangles",
+          "retained": [
+            "triangles_allowed",
+            "two_j_1",
+            "two_j_2",
+            "two_j_3",
+            "two_j_4",
+            "two_j_5",
+            "two_j_6"
+          ]
+        }
+      ],
+      "logical_statements_before": 18,
+      "after_sha256": "3d581614ba7fca0a1c0fa0d61f0b842c453d3b6254686bc0899be7a73d107e46",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/apps/jj2lsj/jj2lsj_conversion.f90",
+        "src/lib/spin_angular/final_shell_recoupling.f90",
+        "src/lib/spin_angular/first_active_shell_recoupling.f90",
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90",
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90",
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90",
+        "src/lib/spin_angular/jj_aw_matrix_element.f90",
+        "src/lib/spin_angular/jj_aw_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_reduced_w_from_cfp.f90",
+        "src/lib/spin_angular/jj_w_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element.f90",
+        "src/lib/spin_angular/jj_wa_matrix_element_high_j.f90",
+        "src/lib/spin_angular/jj_ww_scalar_matrix_element.f90",
+        "src/lib/spin_angular/later_active_shell_recoupling.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_first_shell.f90",
+        "src/lib/spin_angular/single_transfer_triple_on_second_shell.f90",
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90",
+        "src/lib/spin_angular/spectator_shell_chain_recoupling.f90",
+        "src/lib/spin_angular/three_shell_pair_split_or_join.f90",
+        "src/lib/spin_angular/two_electron_pair_transfer.f90",
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90",
+        "src/lib/spin_angular/wigner_6j.f90",
+        "src/lib/spin_angular/wigner_6j_with_j_four.f90",
+        "src/lib/spin_angular/wigner_6j_with_j_one.f90",
+        "src/lib/spin_angular/wigner_6j_with_j_one_half.f90",
+        "src/lib/spin_angular/wigner_6j_with_j_three.f90",
+        "src/lib/spin_angular/wigner_6j_with_j_three_halves.f90",
+        "src/lib/spin_angular/wigner_6j_with_j_two.f90"
+      ]
+    },
+    "src/lib/spin_angular/wigner_6j_with_j_four.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "2ec6b843f92f809482d96d06691eaef08ca14ed9ce07c4c9d695e1e2d2375cc7",
+      "scopes": [
+        {
+          "scope": "wigner_6j_with_j_four::wigner_6j_j_four",
+          "retained": [
+            "two_j_1",
+            "two_j_2",
+            "two_j_3",
+            "two_j_4",
+            "two_j_5",
+            "check_triangle_conditions",
+            "six_j_value",
+            "j6_for_rank_3",
+            "j1",
+            "j2",
+            "j3",
+            "j4",
+            "j5",
+            "rank_4_weight",
+            "rank_2_weight",
+            "rank_3_weight",
+            "rank_2_six_j",
+            "rank_3_six_j"
+          ]
+        }
+      ],
+      "logical_statements_before": 49,
+      "after_sha256": "2ec6b843f92f809482d96d06691eaef08ca14ed9ce07c4c9d695e1e2d2375cc7",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/wigner_6j.f90"
+      ]
+    },
+    "src/lib/spin_angular/wigner_6j_with_j_one.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "2c6a4c0e07bdf134e11763da2cd37315bd50efb10bf706452138a6d9d4a2e4d8",
+      "scopes": [
+        {
+          "scope": "wigner_6j_with_j_one::wigner_6j_j_one",
+          "retained": [
+            "two_j_1",
+            "two_j_2",
+            "two_j_3",
+            "two_j_4",
+            "two_j_5",
+            "check_triangle_conditions",
+            "six_j_value",
+            "triangle_sum",
+            "real_triangle_sum",
+            "phase_sign",
+            "two_j_3_real",
+            "two_j_2_real",
+            "two_j_1_real"
+          ]
+        }
+      ],
+      "logical_statements_before": 54,
+      "after_sha256": "2c6a4c0e07bdf134e11763da2cd37315bd50efb10bf706452138a6d9d4a2e4d8",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/wigner_6j.f90"
+      ]
+    },
+    "src/lib/spin_angular/wigner_6j_with_j_one_half.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "44bd80b24ef87b9b9fdc7ebcee1f7675cca8101bfbaff7386102557a29e4bec9",
+      "scopes": [
+        {
+          "scope": "wigner_6j_with_j_one_half::wigner_6j_j_one_half",
+          "retained": [
+            "two_j_1",
+            "two_j_2",
+            "two_j_3",
+            "two_j_4",
+            "two_j_5",
+            "check_triangle_conditions",
+            "six_j_value",
+            "triangle_sum",
+            "real_triangle_sum",
+            "two_j_3_real",
+            "two_j_2_real",
+            "two_j_1_real",
+            "phase_sign"
+          ]
+        }
+      ],
+      "logical_statements_before": 42,
+      "after_sha256": "44bd80b24ef87b9b9fdc7ebcee1f7675cca8101bfbaff7386102557a29e4bec9",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/wigner_6j.f90"
+      ]
+    },
+    "src/lib/spin_angular/wigner_6j_with_j_three.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "c3d03dcf1391fcbe36076c787b80ff533743df3b16fbf1f9780013d91e7a9e13",
+      "scopes": [
+        {
+          "scope": "wigner_6j_with_j_three::wigner_6j_j_three",
+          "retained": [
+            "two_j_1",
+            "two_j_2",
+            "two_j_3",
+            "two_j_4",
+            "two_j_5",
+            "check_triangle_conditions",
+            "six_j_value",
+            "triangle_sum",
+            "real_triangle_sum",
+            "two_j_3_real",
+            "two_j_1_real",
+            "two_j_2_real",
+            "phase_sign"
+          ]
+        }
+      ],
+      "logical_statements_before": 191,
+      "after_sha256": "c3d03dcf1391fcbe36076c787b80ff533743df3b16fbf1f9780013d91e7a9e13",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/wigner_6j.f90",
+        "src/lib/spin_angular/wigner_6j_with_j_four.f90"
+      ]
+    },
+    "src/lib/spin_angular/wigner_6j_with_j_three_halves.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "c616604d6bd07b4738ad17ee3cc41eda3f256cf2116aa8dcbb0d0937132cc23f",
+      "scopes": [
+        {
+          "scope": "wigner_6j_with_j_three_halves::wigner_6j_j_three_halves",
+          "retained": [
+            "two_j_1",
+            "two_j_2",
+            "two_j_3",
+            "two_j_4",
+            "two_j_5",
+            "check_triangle_conditions",
+            "six_j_value",
+            "triangle_sum",
+            "real_triangle_sum",
+            "two_j_3_real",
+            "two_j_1_real",
+            "two_j_2_real",
+            "phase_sign"
+          ]
+        }
+      ],
+      "logical_statements_before": 70,
+      "after_sha256": "c616604d6bd07b4738ad17ee3cc41eda3f256cf2116aa8dcbb0d0937132cc23f",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/wigner_6j.f90"
+      ]
+    },
+    "src/lib/spin_angular/wigner_6j_with_j_two.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "3fbb678e48f7b760ef17ede4bb471d9cb596e0b7b86d357f81738968ff7e9512",
+      "scopes": [
+        {
+          "scope": "wigner_6j_with_j_two::wigner_6j_j_two",
+          "retained": [
+            "two_j_1",
+            "two_j_2",
+            "two_j_3",
+            "two_j_4",
+            "two_j_5",
+            "check_triangle_conditions",
+            "six_j_value",
+            "triangle_sum",
+            "real_triangle_sum",
+            "two_j_3_real",
+            "two_j_1_real",
+            "two_j_2_real",
+            "phase_sign",
+            "first_numerator_term",
+            "second_numerator_term",
+            "third_numerator_term"
+          ]
+        }
+      ],
+      "logical_statements_before": 117,
+      "after_sha256": "3fbb678e48f7b760ef17ede4bb471d9cb596e0b7b86d357f81738968ff7e9512",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/wigner_6j.f90",
+        "src/lib/spin_angular/wigner_6j_with_j_four.f90"
+      ]
+    },
+    "src/lib/spin_angular/wigner_9j.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "f2db64d0e9570ce7a388a76163fd6829006a3e806b89df5519e1d08b3294ee18",
+      "scopes": [
+        {
+          "scope": "wigner_9j::wigner_9j_value",
+          "retained": [
+            "two_j_11",
+            "two_j_12",
+            "two_j_13",
+            "two_j_21",
+            "two_j_22",
+            "two_j_23",
+            "two_j_31",
+            "two_j_32",
+            "two_j_33",
+            "check_triangles_only",
+            "evaluation_status",
+            "nine_j_value",
+            "triangle_bound_1",
+            "triangle_bound_2",
+            "triangle_bound_3",
+            "triangle_bound_4",
+            "triangle_bound_5",
+            "triangle_bound_6",
+            "min_two_intermediate_j",
+            "max_two_intermediate_j",
+            "two_intermediate_j",
+            "first_six_j",
+            "second_six_j",
+            "third_six_j",
+            "weighted_six_j_product"
+          ]
+        }
+      ],
+      "logical_statements_before": 61,
+      "after_sha256": "f2db64d0e9570ce7a388a76163fd6829006a3e806b89df5519e1d08b3294ee18",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/apps/jj2lsj/jj2lsj_conversion.f90",
+        "src/lib/spin_angular/pair_tensor_recoupling.f90"
+      ]
+    },
+    "src/lib/spin_angular/wigner_9j_with_zero.f90": {
+      "target_before": "spin_angular",
+      "historical_design": "docs/implemented/design-0013-spin-angular-variable-migration.md",
+      "before_sha256": "92ff2aa9b2c84b6998f284401df6a0658c09c05466e196de38e9f4ba39e68262",
+      "scopes": [
+        {
+          "scope": "wigner_9j_with_zero::wigner_9j_j_zero",
+          "retained": [
+            "two_j_11",
+            "two_j_12",
+            "two_j_13",
+            "two_j_21",
+            "two_j_22",
+            "two_j_23",
+            "two_j_31",
+            "two_j_32",
+            "two_j_33",
+            "nine_j_value",
+            "twice_phase_exponent",
+            "six_j_value",
+            "normalization_squared"
+          ]
+        }
+      ],
+      "logical_statements_before": 59,
+      "after_sha256": "92ff2aa9b2c84b6998f284401df6a0658c09c05466e196de38e9f4ba39e68262",
+      "target": "spin_angular",
+      "importing_sources": [
+        "src/lib/spin_angular/wigner_9j.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_calculation_state.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "7c42ec329f8844b470069210c918eeff6cf9ad6b3e2bafefc6e9885dea6772fc",
+      "scopes": [
+        {
+          "scope": "mpi_calculation_state::read_mpi_state_name",
+          "retained": [
+            "name"
+          ],
+          "renamed": {
+            "status": "state_input_status"
+          },
+          "split_from": {
+            "mpi_return_code": "status"
+          }
+        },
+        {
+          "scope": "mpi_calculation_state::read_mpi_state_pair",
+          "retained": [
+            "names"
+          ],
+          "renamed": {
+            "status": "state_input_status"
+          },
+          "split_from": {
+            "mpi_return_code": "status"
+          }
+        },
+        {
+          "scope": "mpi_calculation_state::read_mpi_state_settings",
+          "retained": [
+            "question",
+            "answer"
+          ],
+          "renamed": {
+            "status": "mpi_return_code"
+          }
+        }
+      ],
+      "logical_statements_before": 34,
+      "after_sha256": "fc0afd5e3ae0840445bd45cfa8a4cd83e2bf5df9f79bed2511c653a0a42e8223",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90",
+        "src/apps/ci-solver_mpi/rci_mpi_main.f90",
+        "src/apps/mcdhf_mpi/rmcdhf_mpi_main.f90",
+        "src/apps/spin-angular_mpi/rangular_mpi_main.f90",
+        "src/apps/transition_mpi/rtransition_mpi_main.f90"
+      ],
+      "conventions": {
+        "state_input_status": "Fortran state-name or state-pair reader status on rank zero.",
+        "mpi_return_code": "Return code of MPI_Bcast for the fixed-width name or the logical choice."
+      }
+    },
+    "src/lib/mpi/mpi_change_directory.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "85567e24ede3041455a8a9598d5f585c1a9885667ad437956996941c67a2949a",
+      "scopes": [
+        {
+          "scope": "mpi_change_directory::change_mpi_directory",
+          "retained": [
+            "directory_path",
+            "path_length",
+            "directory_status"
+          ]
+        }
+      ],
+      "logical_statements_before": 15,
+      "after_sha256": "85567e24ede3041455a8a9598d5f585c1a9885667ad437956996941c67a2949a",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90",
+        "src/lib/mpi/mpi_work_paths.f90",
+        "test/f2018/cpath_io.f90",
+        "test/f2018/system_paths.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_csf_basis_input.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "ccb8cb54667566ecd0a497457659789f3438e73d865cb8e9882c07b30d5e372c",
+      "scopes": [
+        {
+          "scope": "mpi_csf_basis_input::load_csf_basis_mpi",
+          "retained": [
+            "descriptor_path",
+            "core_subshell_count",
+            "descriptor_status",
+            "mpi_return_code",
+            "basis_counts"
+          ]
+        }
+      ],
+      "logical_statements_before": 45,
+      "after_sha256": "ccb8cb54667566ecd0a497457659789f3438e73d865cb8e9882c07b30d5e372c",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/biorthtransform_mpi/load_biorthogonal_csf_basis_mpi.f90",
+        "src/apps/biorthtransform_mpi/load_merged_csf_basis.f90",
+        "src/apps/gj/gj_mpi.f90",
+        "src/apps/hyperfine/hyperfine_mpi_main.f90",
+        "src/apps/isotope/isotope_mpi_main.f90",
+        "src/apps/rdensity/density_parallel_mpi.f90",
+        "src/apps/transition_mpi/load_final_transition_basis.f90",
+        "src/apps/transition_mpi/load_initial_transition_basis.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_csf_block_input.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "c05c55cb0423dac684831ce5fa247bc338e27678afa64f1478d191d67bb8fc0f",
+      "scopes": [
+        {
+          "scope": "mpi_csf_block_input::open_csf_blocks_mpi",
+          "retained": [
+            "descriptor_path",
+            "core_subshell_count",
+            "block_labels",
+            "descriptor_status",
+            "mpi_return_code",
+            "basis_counts"
+          ]
+        },
+        {
+          "scope": "mpi_csf_block_input::load_csf_block_mpi",
+          "retained": [
+            "block_index",
+            "descriptor_status"
+          ]
+        }
+      ],
+      "logical_statements_before": 56,
+      "after_sha256": "c05c55cb0423dac684831ce5fa247bc338e27678afa64f1478d191d67bb8fc0f",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/ci-solver_mpi/rci_mpi_main.f90",
+        "src/apps/ci-solver_mpi/solve_hamiltonian_blocks.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_csf_collectives.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "7324c9149b6fbdfea45195b4a781b99b6b134beaef44cf56bfa2a145a5dccc9b",
+      "scopes": [
+        {
+          "scope": "mpi_csf_collectives::require_collective_success",
+          "retained": [
+            "status",
+            "rank_failed",
+            "any_rank_failed",
+            "mpi_return_code"
+          ]
+        },
+        {
+          "scope": "mpi_csf_collectives::allocate_descriptor_arrays",
+          "retained": [
+            "csf_count",
+            "subshell_occupations",
+            "subshell_quantum_codes",
+            "angular_codes",
+            "allocation_status"
+          ]
+        },
+        {
+          "scope": "mpi_csf_collectives::broadcast_descriptor_arrays",
+          "retained": [
+            "subshell_occupations",
+            "subshell_quantum_codes",
+            "angular_codes",
+            "csf_batch_limit",
+            "local_array_layout",
+            "root_array_layout",
+            "layout_status",
+            "first_csf_index",
+            "last_csf_index",
+            "csfs_per_batch",
+            "mpi_return_code",
+            "max_elements_per_csf"
+          ]
+        }
+      ],
+      "logical_statements_before": 76,
+      "after_sha256": "7324c9149b6fbdfea45195b4a781b99b6b134beaef44cf56bfa2a145a5dccc9b",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/ci-solver_mpi/read_ci_options.f90",
+        "src/apps/ci-solver_mpi/solve_hamiltonian_blocks.f90",
+        "src/apps/spin-angular_mpi/open_mcp_outputs_mpi.f90",
+        "src/apps/spin-angular_mpi/rangular_mpi_input.f90",
+        "src/apps/spin-angular_mpi/rangular_mpi_main.f90",
+        "src/apps/transition_mpi/load_initial_transition_basis.f90",
+        "src/apps/transition_mpi/merge_transition_basis_records.f90",
+        "src/lib/mpi/mpi_csf_basis_input.f90",
+        "src/lib/mpi/mpi_csf_block_input.f90",
+        "src/lib/mpi/mpi_rmcdhf_csf_input.f90",
+        "test/descriptor_collectives.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_current_directory.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "32f31656c4c5f47ff96b771da783fc4789910f9108b08799dfea97127645367b",
+      "scopes": [
+        {
+          "scope": "mpi_current_directory::get_mpi_working_directory",
+          "retained": [
+            "directory_path",
+            "path_length",
+            "getcwd_status"
+          ]
+        }
+      ],
+      "logical_statements_before": 21,
+      "after_sha256": "32f31656c4c5f47ff96b771da783fc4789910f9108b08799dfea97127645367b",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/lib/mpi/mpi_work_paths.f90",
+        "test/f2018/cpath_io.f90",
+        "test/f2018/system_paths.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_element_counts.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "cf2c236f3b59d71738b33ee88825e463c4437acb055c2cb501dbb3aa2b1c7767",
+      "scopes": [
+        {
+          "scope": "mpi_element_counts",
+          "retained": [
+            "max_mpi_count"
+          ]
+        },
+        {
+          "scope": "mpi_element_counts::checked_mpi_count",
+          "retained": [
+            "narrow_count",
+            "count",
+            "operation"
+          ]
+        },
+        {
+          "scope": "mpi_element_counts::mpi_gather_displacements",
+          "retained": [
+            "counts",
+            "displacements",
+            "total_count",
+            "rank_index",
+            "offset"
+          ]
+        }
+      ],
+      "logical_statements_before": 31,
+      "after_sha256": "cf2c236f3b59d71738b33ee88825e463c4437acb055c2cb501dbb3aa2b1c7767",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/biorthtransform_mpi/apply_occupation_factor.f90",
+        "src/apps/biorthtransform_mpi/transform_ci_coefficients.f90",
+        "src/apps/ci-solver_mpi/multiply_restart_hamiltonian.f90",
+        "src/apps/ci-solver_mpi/multiply_sparse_hamiltonian.f90",
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90",
+        "src/apps/mcdhf_mpi/improve_orbital_mpi.f90",
+        "src/apps/rdensity/density_parallel_mpi.f90",
+        "src/lib/mpi/mpi_csf_collectives.f90",
+        "src/lib/mpi/mpi_sparse_matrix_product.f90",
+        "test/f2018/mpi_contracts.f90"
+      ],
+      "conventions": {
+        "offset": "Zero-based displacement in elements, accumulated at MPI_COUNT_KIND."
+      }
+    },
+    "src/lib/mpi/mpi_indexed_mcp.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "b81fc7da2423374a4feb441e6426afd64d0d13c67bd7d05640401796aaf318db",
+      "scopes": [
+        {
+          "scope": "mpi_indexed_mcp",
+          "retained": [
+            "magic",
+            "complete_magic",
+            "index_suffix",
+            "layout",
+            "header_bytes",
+            "block_entry_bytes",
+            "channel_entry_bytes",
+            "footer_bytes",
+            "mcp_group_directory_bytes",
+            "contribution_bytes",
+            "mcp_segment_size"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::mcp_group",
+          "retained": [
+            "position",
+            "bytes",
+            "label",
+            "count"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::indexed_mcp",
+          "retained": [
+            "unit",
+            "scratch",
+            "core_count",
+            "block_count",
+            "max_rank",
+            "electron_count",
+            "csf_count",
+            "orbital_count",
+            "interaction_flags",
+            "basis_id",
+            "output_path",
+            "staging_path",
+            "block_labels",
+            "block_sizes",
+            "cutoffs",
+            "sparse_positions",
+            "row_counts",
+            "column_counts",
+            "group_counts",
+            "first_groups",
+            "channel_counts",
+            "group_count",
+            "directory",
+            "generation",
+            "next_position",
+            "block",
+            "channel"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::rename_shard",
+          "retained": [
+            "source",
+            "destination",
+            "status"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::mpi_spin_angular_prefix",
+          "retained": [
+            "startup_directory",
+            "scratch_root",
+            "prefix",
+            "rank_text"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::check_format",
+          "retained": [
+            "unit"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::verify",
+          "retained": [
+            "condition",
+            "file",
+            "context",
+            "status"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::table_end",
+          "retained": [
+            "file"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::allocate_block_tables",
+          "retained": [
+            "file"
+          ],
+          "renamed": {
+            "blocks": "block_count",
+            "channels": "channel_count",
+            "status": "allocation_status"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::write_header",
+          "retained": [
+            "file"
+          ],
+          "renamed": {
+            "block": "block_index",
+            "status": "write_status"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::open_indexed_mcp_writer",
+          "retained": [
+            "file",
+            "prefix",
+            "labels",
+            "basis_id",
+            "core",
+            "max_rank",
+            "electrons",
+            "orbitals",
+            "sizes",
+            "cutoffs",
+            "flags"
+          ],
+          "renamed": {
+            "status": "open_status",
+            "total_csf": "total_csf_count",
+            "suffix": "generation_text"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::indexed_column_count",
+          "retained": [
+            "csf_count",
+            "rank",
+            "ranks"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::write_indexed_sparse",
+          "retained": [
+            "file",
+            "block",
+            "ends",
+            "rows"
+          ],
+          "renamed": {
+            "status": "write_status"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::start_indexed_channel",
+          "retained": [
+            "file",
+            "channel"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::write_indexed_group",
+          "retained": [
+            "file",
+            "label",
+            "columns",
+            "positions",
+            "coefficients"
+          ],
+          "renamed": {
+            "status": "write_status",
+            "channel": "channel_index",
+            "block": "block_index",
+            "i": "contribution_index",
+            "count": "contribution_count",
+            "bytes": "payload_byte_count",
+            "first": "first_segment_entry",
+            "last": "last_segment_entry"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::finish_indexed_mcp",
+          "retained": [
+            "file"
+          ],
+          "renamed": {
+            "first": "first_directory_entry",
+            "status": "io_status",
+            "entries": "segment_entry_count",
+            "buffer": "directory_buffer"
+          },
+          "split_from": {
+            "publish_status": "status"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::close_indexed_mcp",
+          "retained": [
+            "file"
+          ],
+          "renamed": {
+            "status": "close_status"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::open_indexed_mcp_reader",
+          "retained": [
+            "file",
+            "prefix",
+            "maximum_blocks",
+            "legacy_prefix",
+            "file_layout",
+            "file_size",
+            "footer",
+            "root_partitions",
+            "root_basis_id",
+            "flat_shards_exist",
+            "selected_prefix"
+          ],
+          "renamed": {
+            "tag": "stream_magic",
+            "fields": "header_fields",
+            "status": "io_status",
+            "block": "block_index",
+            "channel": "channel_index",
+            "identity": "root_shard_identity",
+            "expected_group": "expected_group_index",
+            "expected_position": "expected_data_position",
+            "remaining": "group_directory_byte_count",
+            "exists": "local_shard_exists",
+            "root_labels": "root_block_labels"
+          },
+          "split_from": {
+            "allocation_status": "status",
+            "mpi_return_code": "status"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::read_indexed_sparse",
+          "retained": [
+            "file",
+            "block",
+            "ends",
+            "rows"
+          ],
+          "renamed": {
+            "status": "read_status"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::check_sparse_structure",
+          "retained": [
+            "ends",
+            "rows",
+            "unit",
+            "context"
+          ],
+          "renamed": {
+            "i": "local_column_index",
+            "previous": "preceding_column_end",
+            "column": "block_column_index"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::read_indexed_directory",
+          "retained": [
+            "file",
+            "index",
+            "entries"
+          ],
+          "renamed": {
+            "status": "read_status"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::read_indexed_group",
+          "retained": [
+            "file",
+            "index",
+            "position",
+            "available",
+            "previous_label",
+            "group",
+            "one_electron",
+            "entry"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::validate_indexed_group",
+          "retained": [
+            "file",
+            "position",
+            "available",
+            "previous_label",
+            "group",
+            "one_electron",
+            "orbitals"
+          ]
+        },
+        {
+          "scope": "mpi_indexed_mcp::read_indexed_contributions",
+          "retained": [
+            "file",
+            "group",
+            "first",
+            "columns",
+            "positions",
+            "coefficients"
+          ],
+          "renamed": {
+            "status": "read_status",
+            "i": "segment_entry_index"
+          }
+        },
+        {
+          "scope": "mpi_indexed_mcp::decode_mcp_label",
+          "retained": [
+            "label",
+            "one_electron",
+            "orbitals"
+          ],
+          "renamed": {
+            "high": "remaining_label_digits"
+          }
+        }
+      ],
+      "logical_statements_before": 393,
+      "after_sha256": "49eac9a0f1c9eae866fc33e39442f8974ce55d466c4ab20ab1d6866cb3a6cd1a",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/mcdhf_mpi/assemble_hamiltonian_block.f90",
+        "src/apps/mcdhf_mpi/assemble_orbital_potential_coefficients.f90",
+        "src/apps/mcdhf_mpi/mcp_density_contractions.f90",
+        "src/apps/mcdhf_mpi/rmcdhf_mcp_io.f90",
+        "src/apps/mcdhf_mpi/rmcdhf_mpi_main.f90",
+        "src/apps/spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90",
+        "src/apps/spin-angular_mpi/open_mcp_outputs_mpi.f90",
+        "src/apps/spin-angular_mpi/rangular_mpi_main.f90",
+        "src/apps/spin-angular_mpi/sort_mcp_coefficients.f90",
+        "src/apps/spin-angular_mpi/write_mcp_sparsity.f90",
+        "src/lib/mpi/mpi_mcp_calculation_input.f90",
+        "test/f2018/indexed_mcp_roundtrip.f90",
+        "test/f2018/sparse_empty_rank.f90"
+      ],
+      "conventions": {
+        "block_column_index": "One-based full block column computed from the local column and MPI rank.",
+        "local_column_index": "One-based index into the rank-local sparse column table.",
+        "preceding_column_end": "Last stored row position of the previous rank-local column.",
+        "expected_data_position": "One-based stream byte position for the next sparse block or coefficient payload.",
+        "group_directory_byte_count": "Number of directory bytes between the first directory entry and the footer.",
+        "root_shard_identity": "Rank-zero generation and common metadata broadcast for the comparison.",
+        "mpi_return_code": "Return code of the collective that checks whether any flat shard exists.",
+        "publish_status": "POSIX rename return code when publishing a completed shard."
+      }
+    },
+    "src/lib/mpi/mpi_initial_eigenvectors.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "f4ea08ff995b001e6cd4e9d003a2b1e0260db8eaf66a033e1435ae4afc78df90",
+      "scopes": [
+        {
+          "scope": "mpi_initial_eigenvectors::estimate_mpi_initial_eigenvectors",
+          "retained": [
+            "submatrix_order_limit",
+            "csf_count",
+            "initial_vector_count",
+            "stored_segment_end_offsets",
+            "matrix_partner_indices",
+            "basis_vectors",
+            "hamiltonian_values",
+            "sparse_segment_offset",
+            "stored_element_index",
+            "submatrix_order",
+            "column_index",
+            "packed_column_offset",
+            "computed_pair_count",
+            "lapack_status",
+            "lapack_integer_workspace",
+            "failed_vector_indices",
+            "packed_submatrix",
+            "initial_eigenvalues",
+            "submatrix_eigenvectors",
+            "lapack_real_workspace",
+            "lapack_abs_tolerance"
+          ]
+        }
+      ],
+      "logical_statements_before": 61,
+      "after_sha256": "f4ea08ff995b001e6cd4e9d003a2b1e0260db8eaf66a033e1435ae4afc78df90",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90",
+        "src/apps/mcdhf_mpi/diagonalize_hamiltonian_block_mpi.f90",
+        "test/mpi_module_local_sparse.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_io_errors.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "bea93d31559f8ada80a04beddeca2890a464366d3507e6b14aba37fff475eb7f",
+      "scopes": [
+        {
+          "scope": "mpi_io_errors::fail_input_io_mpi",
+          "retained": [
+            "io_status",
+            "io_unit",
+            "context"
+          ]
+        },
+        {
+          "scope": "mpi_io_errors::abort_input_mpi",
+          "retained": [
+            "mpi_return_code",
+            "mpi_is_initialized",
+            "mpi_is_finalized"
+          ]
+        }
+      ],
+      "logical_statements_before": 21,
+      "after_sha256": "bea93d31559f8ada80a04beddeca2890a464366d3507e6b14aba37fff475eb7f",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90",
+        "src/apps/biorthtransform_mpi/prepare_biorthogonal_subshells.f90",
+        "src/apps/biorthtransform_mpi/read_biorthogonal_mcp.f90",
+        "src/apps/biorthtransform_mpi/select_biorthogonal_symmetries.f90",
+        "src/apps/biorthtransform_mpi/transform_orbital_sets.f90",
+        "src/apps/ci-solver_mpi/assemble_ci_matrix.f90",
+        "src/apps/ci-solver_mpi/connect_ci_restart_file.f90",
+        "src/apps/ci-solver_mpi/open_mixing_output_mpi.f90",
+        "src/apps/ci-solver_mpi/rci_mpi_main.f90",
+        "src/apps/ci-solver_mpi/read_ci_mixing_coefficients_mpi.f90",
+        "src/apps/ci-solver_mpi/read_ci_options.f90",
+        "src/apps/ci-solver_mpi/read_ci_restart.f90",
+        "src/apps/ci-solver_mpi/solve_hamiltonian_blocks.f90",
+        "src/apps/isotope/calculate_isotope_shifts_mpi.f90",
+        "src/apps/isotope/isotope_mpi_main.f90",
+        "src/apps/mcdhf_mpi/diagonalize_hamiltonian_block_mpi.f90",
+        "src/apps/mcdhf_mpi/mcp_density_contractions.f90",
+        "src/apps/mcdhf_mpi/open_mixing_output.f90",
+        "src/apps/mcdhf_mpi/read_eol_average_options_mpi.f90",
+        "src/apps/mcdhf_mpi/rmcdhf_mcp_io.f90",
+        "src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90",
+        "src/apps/mcdhf_mpi/solve_hamiltonian_blocks_mpi.f90",
+        "src/apps/rdensity/density_parallel_mpi.f90",
+        "src/apps/spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90",
+        "src/apps/spin-angular_mpi/connect_mcp_files.f90",
+        "src/apps/transition_mpi/rtransition_mpi_main.f90",
+        "src/lib/mpi/mpi_calculation_state.f90",
+        "src/lib/mpi/mpi_element_counts.f90",
+        "src/lib/mpi/mpi_indexed_mcp.f90",
+        "src/lib/mpi/mpi_nucleus_input.f90",
+        "src/lib/mpi/mpi_radial_wavefunction_file.f90",
+        "src/lib/mpi/mpi_radial_wavefunction_reader.f90",
+        "test/descriptor_oracle/biorthtransform_mpi/lodcslBio.f90",
+        "test/f2018/breit_radial_contracts.F90",
+        "test/f2018/ci_damping.F90",
+        "test/f2018/mixing_output_contracts.F90",
+        "test/ris4/cache_io.F90"
+      ]
+    },
+    "src/lib/mpi/mpi_make_directory.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "2a0efe5998f1188b67e2d63a0a8857bca5c04347559b3c17983f28061eb91352",
+      "scopes": [
+        {
+          "scope": "mpi_make_directory::create_mpi_directory",
+          "retained": [
+            "directory_path",
+            "path_length",
+            "directory_status",
+            "mkdir_error_message"
+          ]
+        }
+      ],
+      "logical_statements_before": 21,
+      "after_sha256": "2a0efe5998f1188b67e2d63a0a8857bca5c04347559b3c17983f28061eb91352",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/lib/mpi/mpi_work_paths.f90",
+        "test/f2018/system_paths.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_mcp_calculation_input.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "baea47eb0b24d7e3ff827f05ff0ed6fb0735e8b56ab5734d158950bd3b619c19",
+      "scopes": [
+        {
+          "scope": "mpi_mcp_calculation_input",
+          "retained": [
+            "indexed_input"
+          ]
+        },
+        {
+          "scope": "mpi_mcp_calculation_input::open_calculation_mcp",
+          "retained": [
+            "core_subshell_count",
+            "maximum_blocks",
+            "block_labels",
+            "prefix",
+            "legacy_prefix"
+          ]
+        }
+      ],
+      "logical_statements_before": 37,
+      "after_sha256": "baea47eb0b24d7e3ff827f05ff0ed6fb0735e8b56ab5734d158950bd3b619c19",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/mcdhf_mpi/connect_mcp_files.f90",
+        "src/apps/mcdhf_mpi/load_csf_basis_data_mpi.f90",
+        "src/apps/mcdhf_mpi/mcp_density_contractions.f90",
+        "src/apps/mcdhf_mpi/rmcdhf_mcp_io.f90",
+        "src/apps/mcdhf_mpi/solve_hamiltonian_blocks_mpi.f90",
+        "test/f2018/ci_damping.F90"
+      ],
+      "conventions": {
+        "indexed_input": "Resulting descriptor for the indexed MCP rank shard."
+      }
+    },
+    "src/lib/mpi/mpi_nucleus_input.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "17622bb9c615d413b46bd20ca3770664a6746f39e437fa229a764845a65303c6",
+      "scopes": [
+        {
+          "scope": "mpi_nucleus_input::read_mpi_nucleus_data",
+          "retained": [
+            "nucleus_file_path"
+          ]
+        }
+      ],
+      "logical_statements_before": 25,
+      "after_sha256": "17622bb9c615d413b46bd20ca3770664a6746f39e437fa229a764845a65303c6",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90",
+        "src/apps/ci-solver_mpi/read_ci_options.f90",
+        "src/apps/gj/gj_mpi.f90",
+        "src/apps/hyperfine/hyperfine_mpi_main.f90",
+        "src/apps/isotope/isotope_mpi_main.f90",
+        "src/apps/mcdhf_mpi/read_scf_options_mpi.f90",
+        "src/apps/rdensity/density_parallel_mpi.f90",
+        "src/apps/transition_mpi/rtransition_mpi_main.f90",
+        "test/f2018/nucleus_data_mpi_probe.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_radial_wavefunction_file.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "d9dadfa055bf1563a0936586207da55d4460249e51c4a149d2051067d9fe3ee9",
+      "scopes": [
+        {
+          "scope": "mpi_radial_wavefunction_file::read_mpi_radial_wavefunction_file",
+          "retained": [
+            "wavefunction_input_unit",
+            "wavefunction_path",
+            "setup_status"
+          ]
+        }
+      ],
+      "logical_statements_before": 32,
+      "after_sha256": "d9dadfa055bf1563a0936586207da55d4460249e51c4a149d2051067d9fe3ee9",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/ci-solver_mpi/read_ci_options.f90",
+        "src/apps/mcdhf_mpi/read_scf_options_mpi.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_radial_wavefunction_reader.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "6c5ae8e112f4251ed9b9f5c168ba9d02911ec099c0e16767d24df783f169053d",
+      "scopes": [
+        {
+          "scope": "mpi_radial_wavefunction_reader::read_mpi_radial_wavefunction_records",
+          "retained": [
+            "wavefunction_input_unit",
+            "load_status",
+            "layout",
+            "orbital_index",
+            "radial_index",
+            "abs_orbital_kappa",
+            "loaded_orbital_count",
+            "read_status",
+            "file_principal_n",
+            "file_kappa",
+            "file_grid_size",
+            "squared_charge_to_light_speed_ratio",
+            "kappa_squared",
+            "file_energy_parameter",
+            "file_origin_coefficient",
+            "original_norm_squared",
+            "file_large_component",
+            "file_small_component",
+            "file_radial_grid"
+          ]
+        }
+      ],
+      "logical_statements_before": 113,
+      "after_sha256": "6c5ae8e112f4251ed9b9f5c168ba9d02911ec099c0e16767d24df783f169053d",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/lib/mpi/mpi_radial_wavefunction_file.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_reuse_checksum.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "62d883d16837515f1f97709a7d881fc5b7762d85c97a42b1774a53f918e53dd9",
+      "scopes": [
+        {
+          "scope": "mpi_reuse_checksum::verify_mpi_block_rows",
+          "retained": [
+            "valid",
+            "path",
+            "expected",
+            "header_bytes",
+            "offsets",
+            "entry_bytes",
+            "owner_digests",
+            "verified_checksum"
+          ],
+          "renamed": {
+            "status": "checksum_status",
+            "mpi_status": "mpi_return_code",
+            "actual": "computed_checksum",
+            "actual_owner": "computed_local_row_digest",
+            "expected_owner": "expected_local_row_digest"
+          }
+        }
+      ],
+      "logical_statements_before": 37,
+      "after_sha256": "ee3c4a816bbd17fb04a466c00968a77af74a976e4039639307728225cc86426d",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/ci-solver_mpi/assemble_ci_matrix.f90",
+        "src/apps/spin-angular_mpi/rangular_mpi_main.f90"
+      ],
+      "conventions": {
+        "owner_digests": "32-byte row digests grouped by rank for MPI_SCATTER.",
+        "checksum_status": "Native row-checksum routine status, distinct from MPI return codes."
+      }
+    },
+    "src/lib/mpi/mpi_rmcdhf_csf_input.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "67726bf7e1c020663d937096f13002bfec87c0e3a20391117c09e4dbfaa90a85",
+      "scopes": [
+        {
+          "scope": "mpi_rmcdhf_csf_input::load_rmcdhf_descriptors_mpi",
+          "retained": [
+            "descriptor_path",
+            "core_subshell_count",
+            "block_labels",
+            "expected_basis_id",
+            "descriptor_status",
+            "mpi_return_code",
+            "basis_counts",
+            "root_csf_counts_by_block",
+            "root_block_labels"
+          ]
+        }
+      ],
+      "logical_statements_before": 52,
+      "after_sha256": "67726bf7e1c020663d937096f13002bfec87c0e3a20391117c09e4dbfaa90a85",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/mcdhf_mpi/load_csf_basis_data_mpi.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_run_logging.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "4adba1484851baffc2a597d65481fb724439f2e36629410915bc674282ec86d3",
+      "scopes": [
+        {
+          "scope": "mpi_run_logging::report_mpi_rank_values",
+          "retained": [
+            "rank",
+            "process_count",
+            "label",
+            "local_value",
+            "as_hosts",
+            "rank_groups",
+            "group_sizes",
+            "group_count",
+            "mpi_return_code"
+          ],
+          "renamed": {
+            "values": "gathered_rank_values",
+            "source": "rank_position",
+            "group": "first_group_rank_position"
+          }
+        },
+        {
+          "scope": "mpi_run_logging::write_rank_ranges",
+          "retained": [
+            "ranks"
+          ],
+          "renamed": {
+            "first": "range_start_index",
+            "last": "range_end_index"
+          }
+        }
+      ],
+      "logical_statements_before": 59,
+      "after_sha256": "72466a0b02047adab945ff2bdf7d98aea443e7dce08b733324b91fb90174b86b",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/lib/mpi/mpi_utilities.f90"
+      ],
+      "conventions": {
+        "first_group_rank_position": "One-based position of the first rank with the same gathered value."
+      }
+    },
+    "src/lib/mpi/mpi_runtime.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "960641418540c35b61deff860b03eca36c493253ca4b2dd276c100b70680203c",
+      "scopes": [
+        {
+          "scope": "mpi_runtime::initialize_mpi_runtime",
+          "retained": [
+            "rank",
+            "process_count",
+            "processor_name_length",
+            "processor_name",
+            "mpi_return_code"
+          ]
+        },
+        {
+          "scope": "mpi_runtime::create_contiguous_mpi_byte_datatype",
+          "retained": [
+            "byte_count",
+            "byte_datatype",
+            "mpi_return_code"
+          ]
+        },
+        {
+          "scope": "mpi_runtime::finalize_mpi_runtime",
+          "retained": [
+            "rank",
+            "message",
+            "mpi_return_code"
+          ]
+        }
+      ],
+      "logical_statements_before": 43,
+      "after_sha256": "960641418540c35b61deff860b03eca36c493253ca4b2dd276c100b70680203c",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/lib/mpi/mpi_current_directory.f90",
+        "src/lib/mpi/mpi_state.f90",
+        "src/lib/mpi/mpi_utilities.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_sparse_matrix_product.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "f6a64a00d610c58f8590bb6855c4b0ec692eeedc7977c1a1b9ad3892b0a5a7ea",
+      "scopes": [
+        {
+          "scope": "mpi_sparse_matrix_product::multiply_mpi_sparse_matrix",
+          "retained": [
+            "matrix_order",
+            "vector_count",
+            "input_vectors",
+            "product_vectors",
+            "value_count",
+            "column_index",
+            "vector_index",
+            "segment_start",
+            "segment_end",
+            "segment_element_count",
+            "partial_product",
+            "off_diagonal_product"
+          ]
+        }
+      ],
+      "logical_statements_before": 40,
+      "after_sha256": "f6a64a00d610c58f8590bb6855c4b0ec692eeedc7977c1a1b9ad3892b0a5a7ea",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90",
+        "src/apps/mcdhf_mpi/diagonalize_hamiltonian_block_mpi.f90",
+        "test/mpi_module_local_sparse.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_state.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "ad141ad292c04917dc6787851c9668c0556fe5cd12553815e2d3eea866f4e39f",
+      "scopes": [
+        {
+          "scope": "mpi_state",
+          "retained": [
+            "processor_name",
+            "mpi_rank",
+            "mpi_process_count",
+            "processor_name_length",
+            "mpi_error_code"
+          ]
+        }
+      ],
+      "logical_statements_before": 8,
+      "after_sha256": "ad141ad292c04917dc6787851c9668c0556fe5cd12553815e2d3eea866f4e39f",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/biorthtransform_mpi/apply_occupation_factor.f90",
+        "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90",
+        "src/apps/biorthtransform_mpi/calculate_orbital_overlap_matrix.f90",
+        "src/apps/biorthtransform_mpi/calculate_subshell_overlap.f90",
+        "src/apps/biorthtransform_mpi/configure_radial_grid.f90",
+        "src/apps/biorthtransform_mpi/open_biorthogonal_angular_cache.f90",
+        "src/apps/biorthtransform_mpi/read_biorthogonal_mcp.f90",
+        "src/apps/biorthtransform_mpi/transform_ci_coefficients.f90",
+        "src/apps/biorthtransform_mpi/write_biorthogonal_mcp.f90",
+        "src/apps/ci-solver_mpi/assemble_ci_matrix.f90",
+        "src/apps/ci-solver_mpi/assemble_ci_matrix_from_restart.f90",
+        "src/apps/ci-solver_mpi/connect_ci_restart_file.f90",
+        "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90",
+        "src/apps/ci-solver_mpi/initialize_dense_eigenvectors.f90",
+        "src/apps/ci-solver_mpi/multiply_restart_hamiltonian.f90",
+        "src/apps/ci-solver_mpi/multiply_sparse_hamiltonian.f90",
+        "src/apps/ci-solver_mpi/open_mixing_output_mpi.f90",
+        "src/apps/ci-solver_mpi/rci_mpi_main.f90",
+        "src/apps/ci-solver_mpi/read_ci_mixing_coefficients_mpi.f90",
+        "src/apps/ci-solver_mpi/read_ci_options.f90",
+        "src/apps/ci-solver_mpi/read_ci_restart.f90",
+        "src/apps/ci-solver_mpi/solve_hamiltonian_blocks.f90",
+        "src/apps/gj/compute_gj_only_mpi.f90",
+        "src/apps/gj/gj_mpi.f90",
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90",
+        "src/apps/hyperfine/hyperfine_mpi_main.f90",
+        "src/apps/isotope/calculate_field_shift_factors_mpi.f90",
+        "src/apps/isotope/calculate_isotope_shifts_mpi.f90",
+        "src/apps/isotope/calculate_seltzer_field_shift_factors_mpi.f90",
+        "src/apps/isotope/calculate_specific_mass_shift_mpi.f90",
+        "src/apps/isotope/isotope_mpi_main.f90",
+        "src/apps/isotope/read_field_shift_factors_mpi.f90",
+        "src/apps/isotope/read_seltzer_field_shift_factors_mpi.f90",
+        "src/apps/isotope/read_specific_mass_shift_mpi.f90",
+        "src/apps/mcdhf_mpi/assemble_orbital_potential_coefficients.f90",
+        "src/apps/mcdhf_mpi/build_direct_radial_potential.f90",
+        "src/apps/mcdhf_mpi/build_orbital_potential_mpi.f90",
+        "src/apps/mcdhf_mpi/calculate_lagrange_multipliers_mpi.f90",
+        "src/apps/mcdhf_mpi/configure_debug_output_mpi.f90",
+        "src/apps/mcdhf_mpi/diagonalize_hamiltonian_block_mpi.f90",
+        "src/apps/mcdhf_mpi/improve_orbital_mpi.f90",
+        "src/apps/mcdhf_mpi/read_al_average_options_mpi.f90",
+        "src/apps/mcdhf_mpi/read_eol_average_options_mpi.f90",
+        "src/apps/mcdhf_mpi/read_scf_options_mpi.f90",
+        "src/apps/mcdhf_mpi/rmcdhf_mcp_io.f90",
+        "src/apps/mcdhf_mpi/rmcdhf_mpi_main.f90",
+        "src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90",
+        "src/apps/mcdhf_mpi/solve_hamiltonian_blocks_mpi.f90",
+        "src/apps/mcdhf_mpi/update_scf_mixing_mpi.f90",
+        "src/apps/rdensity/density_parallel_mpi.f90",
+        "src/apps/spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90",
+        "src/apps/spin-angular_mpi/configure_debug_output_mpi.f90",
+        "src/apps/spin-angular_mpi/open_mcp_outputs_mpi.f90",
+        "src/apps/spin-angular_mpi/rangular_mpi_input.f90",
+        "src/apps/spin-angular_mpi/rangular_mpi_main.f90",
+        "src/apps/spin-angular_mpi/write_mcp_sparsity_summary_mpi.f90",
+        "src/apps/transition_mpi/read_multipole_options.f90",
+        "src/apps/transition_mpi/read_transition_options.f90",
+        "src/apps/transition_mpi/rtransition_mpi_main.f90",
+        "src/lib/mpi/mpi_calculation_state.f90",
+        "src/lib/mpi/mpi_csf_basis_input.f90",
+        "src/lib/mpi/mpi_csf_block_input.f90",
+        "src/lib/mpi/mpi_current_directory.f90",
+        "src/lib/mpi/mpi_indexed_mcp.f90",
+        "src/lib/mpi/mpi_initial_eigenvectors.f90",
+        "src/lib/mpi/mpi_nucleus_input.f90",
+        "src/lib/mpi/mpi_radial_wavefunction_file.f90",
+        "src/lib/mpi/mpi_radial_wavefunction_reader.f90",
+        "src/lib/mpi/mpi_reuse_checksum.f90",
+        "src/lib/mpi/mpi_rmcdhf_csf_input.f90",
+        "src/lib/mpi/mpi_sparse_matrix_product.f90",
+        "src/lib/mpi/mpi_utilities.f90",
+        "src/lib/mpi/mpi_work_paths.f90",
+        "test/descriptor_collectives.f90",
+        "test/descriptor_merge.F90",
+        "test/descriptor_rmcdhf.F90",
+        "test/f2018/breit_radial_contracts.F90",
+        "test/f2018/ci_damping.F90",
+        "test/f2018/cpath_io.f90",
+        "test/f2018/csf_record_io.F90",
+        "test/f2018/indexed_mcp_roundtrip.f90",
+        "test/f2018/mcp_reader_io.F90",
+        "test/f2018/mixing_output_contracts.F90",
+        "test/f2018/mpi_contracts.f90",
+        "test/f2018/nucleus_data_mpi_probe.f90",
+        "test/f2018/rci_storage.F90",
+        "test/f2018/sparse_empty_rank.f90",
+        "test/mpi_module_local_sparse.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_utilities.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "7beb91b84c6a47ff134e25a483bad515bb386d0a7a2a4ff21ae6e68f0dfe13b3",
+      "scopes": [
+        {
+          "scope": "mpi_utilities::start_mpi_application",
+          "retained": [
+            "rank",
+            "process_count",
+            "processor_name_length",
+            "start_ticks",
+            "processor_name",
+            "program_name",
+            "description",
+            "input_file_description",
+            "output_file_description",
+            "quiet_workers",
+            "banner",
+            "output_open_status",
+            "output_message"
+          ]
+        },
+        {
+          "scope": "mpi_utilities::initialize_mpi_runtime_with_status",
+          "retained": [
+            "rank",
+            "process_count",
+            "processor_name_length",
+            "start_ticks",
+            "processor_name",
+            "program_name",
+            "startup_directory",
+            "serial_io_directory",
+            "rank_scratch_root",
+            "banner"
+          ]
+        },
+        {
+          "scope": "mpi_utilities::finish_mpi_application",
+          "retained": [
+            "rank",
+            "start_ticks",
+            "program_name",
+            "mpi_return_code"
+          ]
+        },
+        {
+          "scope": "mpi_utilities::print_mpi_message",
+          "retained": [
+            "rank",
+            "process_count",
+            "message",
+            "source_rank",
+            "mpi_return_code",
+            "message_length"
+          ]
+        },
+        {
+          "scope": "mpi_utilities::check_mpi_checkpoint",
+          "retained": [
+            "rank",
+            "checkpoint_message",
+            "mpi_return_code",
+            "confirmation_character"
+          ]
+        },
+        {
+          "scope": "mpi_utilities::allreduce_mpi_real_sum",
+          "retained": [
+            "value_count",
+            "values",
+            "mpi_return_code",
+            "summed_values"
+          ]
+        },
+        {
+          "scope": "mpi_utilities::reduce_mpi_real_sum_to_root",
+          "retained": [
+            "value_count",
+            "values",
+            "mpi_return_code",
+            "summed_values"
+          ]
+        },
+        {
+          "scope": "mpi_utilities::reduce_mpi_real_max_to_root",
+          "retained": [
+            "value_count",
+            "values",
+            "mpi_return_code",
+            "maximum_values"
+          ]
+        },
+        {
+          "scope": "mpi_utilities::allreduce_mpi_integer_sum",
+          "retained": [
+            "value_count",
+            "values",
+            "mpi_return_code",
+            "summed_values"
+          ]
+        }
+      ],
+      "logical_statements_before": 187,
+      "after_sha256": "7beb91b84c6a47ff134e25a483bad515bb386d0a7a2a4ff21ae6e68f0dfe13b3",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90",
+        "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90",
+        "src/apps/ci-solver_mpi/initialize_dense_eigenvectors.f90",
+        "src/apps/ci-solver_mpi/initialize_sparse_eigenvectors.f90",
+        "src/apps/ci-solver_mpi/multiply_restart_hamiltonian.f90",
+        "src/apps/ci-solver_mpi/multiply_sparse_hamiltonian.f90",
+        "src/apps/ci-solver_mpi/rci_mpi_main.f90",
+        "src/apps/ci-solver_mpi/tabulate_breit_integrals_1_mpi.f90",
+        "src/apps/ci-solver_mpi/tabulate_breit_integrals_2_mpi.f90",
+        "src/apps/ci-solver_mpi/tabulate_slater_integrals_mpi.f90",
+        "src/apps/gj/compute_gj_only_mpi.f90",
+        "src/apps/gj/gj_mpi.f90",
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90",
+        "src/apps/hyperfine/hyperfine_mpi_main.f90",
+        "src/apps/isotope/calculate_isotope_shifts_mpi.f90",
+        "src/apps/isotope/isotope_mpi_main.f90",
+        "src/apps/mcdhf_mpi/rmcdhf_mpi_main.f90",
+        "src/apps/rdensity/density_parallel_mpi.f90",
+        "src/apps/spin-angular_mpi/rangular_mpi_main.f90",
+        "src/apps/transition_mpi/rtransition_mpi_main.f90",
+        "src/lib/mpi/mpi_initial_eigenvectors.f90",
+        "src/lib/mpi/mpi_radial_wavefunction_reader.f90",
+        "src/lib/mpi/mpi_sparse_matrix_product.f90",
+        "test/f2018/cpath_io.f90"
+      ]
+    },
+    "src/lib/mpi/mpi_work_paths.f90": {
+      "target_before": "grasp_mpi",
+      "historical_design": "docs/implemented/design-0011-mpi-variable-migration.md",
+      "before_sha256": "da9e98201d898dbc5975bbfe8bb96e02f0d9704009b9106240e6dc313df33f08",
+      "scopes": [
+        {
+          "scope": "mpi_work_paths::prepare_mpi_work_directories",
+          "retained": [
+            "disk_configuration_unit",
+            "startup_directory",
+            "serial_io_directory",
+            "rank_scratch_root",
+            "directory_status_sum",
+            "mpi_return_code",
+            "scratch_path_capacity",
+            "rank_directory_name_width",
+            "scratch_path",
+            "rank_directory_name",
+            "scratch_path_length",
+            "destination_rank",
+            "startup_directory_length",
+            "disks_file_exists",
+            "scratch_environment_path",
+            "user_name"
+          ]
+        },
+        {
+          "scope": "mpi_work_paths::prepare_mpi_work_directories::enter_or_create",
+          "retained": [],
+          "renamed": {
+            "attempt": "retry_attempt",
+            "status": "directory_operation_status",
+            "path": "directory_path"
+          }
+        },
+        {
+          "scope": "mpi_work_paths::prepare_mpi_work_directories::getenv_allocating",
+          "retained": [
+            "is_defined",
+            "variable_name",
+            "value",
+            "value_length",
+            "environment_status",
+            "probe_value"
+          ]
+        }
+      ],
+      "logical_statements_before": 116,
+      "after_sha256": "ac9b060ac63f349acd86c9396adb8ac6c48c3474018a2ad62d1c84f107584b77",
+      "target": "mpi_module",
+      "importing_sources": [
+        "src/lib/mpi/mpi_utilities.f90"
+      ]
+    }
+  }
+}

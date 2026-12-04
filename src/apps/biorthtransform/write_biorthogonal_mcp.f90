@@ -11,13 +11,14 @@ contains
         ! Module dependencies
         use biorthogonal_subshell_layout, only: kappa_coefficient_units
         use biorthogonal_subshell_layout, only: biorthogonal_angular_unit
-        use, intrinsic :: iso_fortran_env, only: output_unit
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: int64, output_unit, real64
+        use csf_progress, only: csf_progress_reporter
         use grasp_parameters,   only: max_orbitals, orbital_index_radix
         use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes
         use transition_basis_blocks, only: cumulative_csf_counts, transition_block_count
         use orbital_csf_basis,           only: csf_count, orbital_count, orbital_kappa, csf_subshell_occupations
-        use biorthogonal_transition_selection, only: itjqj1, itjqj2, jqj1, jqj2, ntrans
+        use biorthogonal_transition_selection, only: selected_initial_two_j_plus_one, selected_final_two_j_plus_one, &
+            selected_initial_j_count, selected_final_j_count, restrict_j_symmetries_flag
         use biorthogonal_orbital_order, only: final_orbital_order_code, initial_orbital_order_code
         use biorthogonal_subshell_layout,         only: kappa_group_count, max_biorthogonal_kappa_groups, &
             initial_kappa_group_by_orbital, final_kappa_group_by_orbital
@@ -47,18 +48,15 @@ contains
         integer :: coefficient_counts_by_group(max_biorthogonal_kappa_groups)
         character(len=24) :: coefficient_filename
         integer :: kappa_group_by_orbital(max_orbitals)
-        integer :: reported_block_index, local_trace_level, trace_level, operator_rank, operator_parity_sign, &
+        integer :: block_csf_count, local_trace_level, trace_level, operator_rank, operator_parity_sign, &
             & first_block_csf_index, symmetry_block_index, scratch_group_index, &
             bra_csf_index, ket_csf_index, selected_symmetry_index, bra_orbital_index, ket_orbital_index, packed_orbital_pair, &
                 & first_record_csf_index, second_record_csf_index, coefficient_group_index
         integer :: diagonal_orbital_index
         real(real64) :: shell_coefficients(max_orbitals)
         logical   :: include_csf_pair, cache_available
-        ! Locals
-
-        write (output_unit, *) "NBLOCK,(NCFBLK(i),i=1,NBLOCK)"
-        write (output_unit, *) transition_block_count, (cumulative_csf_counts(reported_block_index),reported_block_index=1, &
-            & transition_block_count)
+        type(csf_progress_reporter) :: progress
+        character(48) :: phase
 
         local_trace_level = 0
         trace_level = max(global_trace_level,local_trace_level)
@@ -69,9 +67,9 @@ contains
         operator_parity_sign = 1
         ! Reuse the angular cache when it matches the current calculation.
         call open_biorthogonal_angular_cache(state_name, state_side, cache_key, cache_available)
-        write (output_unit, *) "AVAIL=", cache_available
         if (cache_available) return
 
+        phase = "Biorthogonal "//trim(merge("initial", "final  ", state_side == 1))//" angular coefficients"
         if (state_side == 1) then
             kappa_group_by_orbital(:max_orbitals) = initial_kappa_group_by_orbital(:max_orbitals)
         else
@@ -80,6 +78,8 @@ contains
 
         first_block_csf_index = 1
         do symmetry_block_index = 1, transition_block_count
+            progress = csf_progress_reporter()
+            block_csf_count = cumulative_csf_counts(symmetry_block_index) - first_block_csf_index + 1
             ! Open a scratch file for the angular records of each kappa.
             do scratch_group_index = 1, kappa_group_count
                 write(coefficient_filename, "(A,I0)") "fort.", 80 + scratch_group_index
@@ -89,22 +89,19 @@ contains
             ! Initialize the counters for the total number of T coefficients
             coefficient_counts_by_group(:max_biorthogonal_kappa_groups) = 0
             do bra_csf_index = first_block_csf_index, cumulative_csf_counts(symmetry_block_index)
-                if (mod(bra_csf_index,100)==0 .and. state_side==1) then
-                    write (*, *) " JA1 =", bra_csf_index, bra_csf_index - first_block_csf_index + 1
-                else if (mod(bra_csf_index,100)==0 .and. state_side==2) then
-                    write (*, *) " JA2 =", bra_csf_index, bra_csf_index - first_block_csf_index + 1
-                end if
+                call progress%report(phase, symmetry_block_index, bra_csf_index - first_block_csf_index + 1, block_csf_count)
                 do ket_csf_index = first_block_csf_index, cumulative_csf_counts(symmetry_block_index)
-                    if (ntrans == 1) then
+                    if (restrict_j_symmetries_flag == 1) then
                         include_csf_pair = .false.
                         if (state_side == 1) then
-                            do selected_symmetry_index = 1, jqj1
-                                if (csf_total_j_code(bra_csf_index) /= itjqj1(selected_symmetry_index)) cycle
+                            do selected_symmetry_index = 1, selected_initial_j_count
+                                if (csf_total_j_code(bra_csf_index) /= selected_initial_two_j_plus_one(selected_symmetry_index &
+                                    )) cycle
                                 include_csf_pair = .true.
                             end do
                         else
-                            do selected_symmetry_index = 1, jqj2
-                                if (csf_total_j_code(bra_csf_index) /= itjqj2(selected_symmetry_index)) cycle
+                            do selected_symmetry_index = 1, selected_final_j_count
+                                if (csf_total_j_code(bra_csf_index) /= selected_final_two_j_plus_one(selected_symmetry_index)) cycle
                                 include_csf_pair = .true.
                             end do
                         end if
@@ -173,6 +170,9 @@ contains
                 close(kappa_coefficient_units(coefficient_group_index), status="DELETE")
             end do
             first_block_csf_index = cumulative_csf_counts(symmetry_block_index) + 1
+            write (output_unit, "(2a,i0,a,i0)") trim(phase), " block ", symmetry_block_index, &
+                " sorted: T=", sum(int(coefficient_counts_by_group,int64))
+            flush (output_unit)
         end do
         call finish_cache_file(biorthogonal_angular_unit, cache_key)
         deallocate(csf_subshell_occupations)

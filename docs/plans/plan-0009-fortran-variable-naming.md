@@ -1,8 +1,9 @@
 # 普通 Fortran 变量语义重命名
 
-**状态：应用目标已核定 18 项，另有 6 项待完整核定。全库计划仍在进行。** 2026-12-04 更新。
+**状态：24 个应用目标及本计划所列 Fortran 共享库的逐作用域核定已完成。** 2026-12-04 更新。
+`grasp_shared` 的两个待核字段由 [Plan 0012](plan-0012-grasp-shared-legacy-fields.md) 跟踪。
 
-现行范围以 Suite `14face69` 及当前工作树为基线，含 `wfn-estimator` 和 `nucleus`。
+现行应用范围以 Suite `c147c194` 以及 `isotope-line-shift`、`energy-levels` 的改名为基线。
 本次核对依据顶层与各应用的 CMake 清单，以及开启串行、MPI 和 jj2lsj OpenMP 的新配置所生成的 `f2018-targets.txt`。
 [Suite 构建入口](../../CMakeLists.txt)
 
@@ -32,13 +33,14 @@
 | `rtransition`、`rtransition_phase`、`rtransition_mpi` 及其带 `90` 的早期名称 | `transition`、`transition_phase`、`transition_mpi` | [串行](../../src/apps/transition/CMakeLists.txt) · [phase](../../src/apps/transition_phase/CMakeLists.txt) · [MPI](../../src/apps/transition_mpi/CMakeLists.txt) |
 | `gj90`、`gj90_mpi` | `gj`、`gj_mpi` | [`gj`](../../src/apps/gj/CMakeLists.txt) |
 | `rhfs90`，后为 `rhfs`、`rhfs_mpi` | `hyperfine`、`hyperfine_mpi` | [`hyperfine`](../../src/apps/hyperfine/CMakeLists.txt) |
-| `ris4`、`ris4_mpi` 及旧目录中的 `fical` | `isotope`、`isotope_mpi`、`fical` | [`isotope`](../../src/apps/isotope/CMakeLists.txt) |
+| `ris4`、`ris4_mpi` | `isotope`、`isotope_mpi` | [`isotope`](../../src/apps/isotope/CMakeLists.txt) |
+| `fical` | `isotope-line-shift` | [`isotope`](../../src/apps/isotope/CMakeLists.txt) |
 | `rdensity`，MPI 版为后续新增 | `rdensity`、`rdensity_mpi` | [`rdensity`](../../src/apps/rdensity/CMakeLists.txt) |
 | `jj2lsj90`、`jj2lsj` | `jj2lsj_omp` | [`jj2lsj`](../../src/apps/jj2lsj/CMakeLists.txt) |
-| `rlevels` | `rlevels` | [`rlevels`](../../src/apps/rlevels/CMakeLists.txt) |
+| `rlevels` | `energy-levels` | [`energy-levels`](../../src/apps/energy-levels/CMakeLists.txt) |
 
-- `nucleus`、`rlevels`、`fical` 和 `jj2lsj_omp` 独立于普通串行和 MPI 构建开关。`GRASP_JJ2LSJ_OPENMP=OFF` 时，`jj2lsj_omp` 仍以同名目标提供串行计算路径。
-- `GRASP_BUILD_SERIAL_APPS=ON` 启用表中其余 11 个串行目标，包括 `wfn-estimator` 和 `transition_phase`。配置出 `grasp_mpi` 时启用其余 9 个 MPI 目标。应用局部修改按受影响的目标验证，共享代码修改按实际链接的所有受影响目标验证。
+- `nucleus`、`energy-levels`、`isotope-line-shift` 和 `jj2lsj_omp` 独立于普通串行和 MPI 构建开关。`GRASP_JJ2LSJ_OPENMP=OFF` 时，`jj2lsj_omp` 仍以同名目标提供串行计算路径。
+- `GRASP_BUILD_SERIAL_APPS=ON` 启用表中其余 11 个串行目标，包括 `wfn-estimator` 和 `transition_phase`。配置出 `mpi_module` 时启用其余 9 个 MPI 目标。应用局部修改按受影响的目标验证，共享代码修改按实际链接的所有受影响目标验证。
 - `nucleus` 生成现行核输入 `nucleus.nml`。涉及核输入的变量清单按现行 NAMELIST 字段和读取器对齐。[核输入生成器](../../src/apps/nucleus/README.md)
 - `rmcdhf_mem` 和 `rmcdhf_mem_mpi` 的源码在 `archive/apps/`，退出普通构建。历史 `rmcdhf_orbopt*`、strict/diag 变体、`rangular_omp` 和 CSFG 专用目标均已退役。相关历史条目标记为退役。[RMCDHF 退役范围](../implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md) · [应用迁移记录](../implemented/design-0005-program-naming.md)
 
@@ -46,8 +48,7 @@
 
 | 进度 | 应用目标 |
 | --- | --- |
-| 已完成直接编译源码的逐作用域核定（18 项） | `wfn-estimator`、`spin-angular`、`spin-angular_mpi`、`mcdhf`、`mcdhf_mpi`、`ci-solver`、`ci-solver_mpi`、`biorthtransform`、`biorthtransform_mpi`、`transition`、`transition_phase`、`transition_mpi`、`gj`、`gj_mpi`、`hyperfine`、`hyperfine_mpi`、`isotope`、`isotope_mpi` |
-| 待补齐逐作用域清单和前后对照（6 项） | `nucleus`、`fical`、`rdensity`、`rdensity_mpi`、`jj2lsj_omp`、`rlevels` |
+| 已完成直接编译源码的逐作用域核定（24 项） | `nucleus`、`wfn-estimator`、`spin-angular`、`spin-angular_mpi`、`mcdhf`、`mcdhf_mpi`、`ci-solver`、`ci-solver_mpi`、`biorthtransform`、`biorthtransform_mpi`、`transition`、`transition_phase`、`transition_mpi`、`gj`、`gj_mpi`、`hyperfine`、`hyperfine_mpi`、`isotope`、`isotope_mpi`、`isotope-line-shift`、`rdensity`、`rdensity_mpi`、`jj2lsj_omp`、`energy-levels` |
 
 进度以各目标的逐作用域清单和验证记录为准。已有的局部重命名随相关目标复核，共享库按定义作用域另行跟踪。
 
@@ -62,7 +63,10 @@
 | `libdvd90` | [`src/lib/davidson_eigensolver`](../../src/lib/davidson_eigensolver/CMakeLists.txt) | `davidson_eigensolver` |
 | `libmcp90` | [`src/lib/breit_angular_support`](../../src/lib/breit_angular_support/CMakeLists.txt) | `breit_angular_support` |
 | `librang90` | [`src/lib/spin_angular`](../../src/lib/spin_angular/CMakeLists.txt) | `spin_angular` |
-| `mpi90` | [`src/lib/mpi`](../../src/lib/mpi/CMakeLists.txt) | `grasp_mpi` |
+| `mpi90` | [`src/lib/mpi`](../../src/lib/mpi/CMakeLists.txt) | `mpi_module` |
+
+`grasp_shared` 无法确认历史用途的两个字段转入[独立核定计划](plan-0012-grasp-shared-legacy-fields.md)。
+本计划继续覆盖其余 Fortran 目录。
 
 历史应用副本迁入共享库后，按现行定义作用域登记一次，再列出各变体的消费关系。
 角系数、CI、MCDHF 的共享目录分别为 [`spin-angular_support`](../../src/lib/spin-angular_support/CMakeLists.txt)、
@@ -76,6 +80,210 @@
 [`mcdhf` 轨道势组装](../../src/apps/mcdhf/assemble_orbital_potential_coefficients.f90) 和
 [`mcdhf_mpi` 轨道势组装](../../src/apps/mcdhf_mpi/assemble_orbital_potential_coefficients.f90)，两份实现已随应用批次核定。
 留存但未列入现行 CMake 构建的普通源码另行标注其使用状态。
+
+## grasp_shared 批次
+
+2026-12-04 以 Suite `c147c194` 及当时的工作树为改名前基线。按 CMake 清单核对 85 份 Fortran 源码，
+在 130 个含声明的作用域登记 786 个实体。重命名 58 个，保留 728 个。首轮按旧名保留 21 个缺少
+活跃数值读写或明确语义证据的字段，后续结论见[旧字段复核](#旧字段复核)。备用内存分析源码按构建状态登记。
+[定义作用域和调用方清单](../reference/grasp_shared_variable_names_snapshot.json)
+
+| 位置 | 已处理的命名内容 |
+| --- | --- |
+| [双正交 J 筛选](../../src/lib/grasp_shared/biorthogonal_transition_selection.f90) · [κ 分组](../../src/lib/grasp_shared/biorthogonal_subshell_layout.f90) | 区分初、末态的选择数、`2J+1` 数组和筛选标志，明确未配对 κ 块的轨道及 CI 旋转矩阵。 |
+| [LS–jj 项与系数](../../src/lib/grasp_shared/ls_jj_subshell_terms.f90) · [jj 子壳层项](../../src/lib/grasp_shared/subshell_term_table.f90) | 区分 LS 项和低、高 $j$ 伙伴的双倍量子数，明确整数倍率、分子和分母，以及每行项数、偏移和量子数三元组。 |
+| [调试选项](../../src/lib/grasp_shared/debug_output_settings.f90) · [径向节点诊断](../../src/lib/grasp_shared/radial_node_count_settings.f90) | 区分闭壳层 Breit、角系数和通用日志选项，明确节点诊断的轨道序号及 rank。 |
+| [数组重分配](../../src/lib/grasp_shared/array_memory_management.f90) · [CSF 匹配](../../src/lib/grasp_shared/csf_match_workspace.f90) | 明确扩缩时各维保留的元素数。根据上游参考 CSF 匹配流程核定保留数据的实际角色。 |
+
+同步修订 36 份调用方和测试源码。描述符文本 oracle 通过 `USE` 别名连接现行符号，测试实现沿用其参考变量名。
+7 份受保护的 MCDHF 源文件变更接入来源链，来源检查和篡改负例均通过。
+[MCDHF 来源记录](../reference/rmcdhf_shared_variable_imports_snapshot.json)
+
+核对了库源码的 1,469 条 Fortran 逻辑语句及调用方的受影响引用。GNU Fortran 16.2.1 的 Check、Audit
+在同一串行、MPI 和 OpenMP 配置下各对照了 54 次受影响源码编译，分别复核 94 条和 98 条既有诊断。
+基线迁移 97 个诊断身份，并核对了 4 条改名前就已偏移的告警位置。未登记在旧告警矩阵中的
+`transition_angular_generation.f90` 前后定向编译均通过，未报告告警。
+[诊断基线](../reference/f2018/gfortran16-warning-baseline.json)
+
+启用串行、MPI 和 OpenMP 后，Check 和 Release 在改名前后各通过全部 154 项 CTest。
+两种配置各完成 18 组同配置对照，涵盖串行和 4 线程 LS–jj 带符号系数、串行及 2 进程双正交
+全 J 与限定 J 计算，以及串行及 2 进程的初猜、角系数、MCDHF、CI 状态工作流。
+两种配置共对照 228 份适用文件，系数、轨道、混合流、标签和双正交系数缓存逐字节一致。
+
+### 旧字段复核
+
+2026-12-04 逐项比对 Suite、工作区的 GRASP2018 参考源码，以及 CPC 发布的 GRASP、GRASP92 和 GRASP2K 源码包。
+**19 个字段可以追溯到历史用途，`inumb_int1`、`inumb_int2` 的确切含义仍缺少赋值或消费证据。**
+复核时这 21 个字段均无计算数据流。跃迁的 8 个数组用于分配、扩容和释放，`ibug4` 至
+`ibug6` 另见于三个测试 oracle 的导入列表。下表按历史名列出结论。
+[跃迁工作区分配](../../src/lib/transition_common/resize_transition_matrix_arrays.f90)
+· [现行跃迁振幅收缩](../../src/lib/transition_common/transition_csf_contraction.f90)
+
+| 字段 | 证据支持的含义或编码 |
+| --- | --- |
+| [`inumb_int1`、`inumb_int2`](../../src/lib/grasp_shared/angular_matrix_element_workspace.f90) | GRASP2018 的 `AME_C.f90` 将这两个整数与 `INT1/AINT1`、`INT2/AINT2` 同列声明，两组数组各容纳 2,000 项。与第一、第二组条目数对应只是推测，初值、计数对象和更新规则均缺少证据。 |
+| [`ihed`、`itime`、`idate`](../../src/lib/grasp_shared/calculation_header.f90) | GRASP（1989）的 `/TITL/` 依次保存计算标题（72 字符）、执行时间（8 字符）和执行日期（8 字符）。`CALEN` 按平台生成时间和日期，时间通常为 `hh:mm:ss`。现行三个整数声明的数值编码仍无证据。 |
+| [`ibug4`、`ibug5`、`ibug6`](../../src/lib/grasp_shared/debug_output_settings.f90) | 1989 版依次控制 `VIJOUT` 的 MCT 组态量子数、`TMSOUT` 的允许 jj 耦合项表、`TNSRJJ` 的重耦合诊断，均以 `1` 启用。GRASP92／GRASP2K 的 `TNSRJJ` 对第 4、6 项使用非零判据。 |
+| [`smsi`、`smsd`、`smsq`](../../src/lib/grasp_shared/isotope_properties.f90) | GRASP2K 的 SMS `STRSUM` 把三个名称放在 `/NSMDAT/` 的前三槽。按 `LODISO` 写入顺序，分别对应 `SQN` 核自旋（以 $\hbar$ 为单位）、`DMOMNM` 核磁偶极矩（核磁子）和 `QMOMB` 核电四极矩（barn）。`STRSUM` 只声明这三个别名。2013 版的 Fortran 模块将三者单列为变量，Suite 延续了这种声明。 |
+| [`nplant`](../../src/lib/grasp_shared/legacy_plant_settings.f90) | `LODPLT` 写入供 `CHKPLT` 比对的四个库编译参数。`(1)` 是轨道标签打包基数 `KEYORB`，`(2)` 是径向采样点容量 `NP`，`(3)` 是轨道容量 `NW`，`(4)` 是每组打包占据数或角量子数所需的整数存储单元数 `NWP`。GRASP92 按 `ceil(NW/4)` 或 `ceil(NW/8)` 核对末槽。 |
+| [`lplant`](../../src/lib/grasp_shared/legacy_plant_settings.f90) | 库编译时的 `DB` 精度选项。`.TRUE.` 表示双精度，`.FALSE.` 表示单精度。`CHKPLT` 将它与应用的编译设置比对。 |
+| [`jja`、`jjb`](../../src/lib/grasp_shared/transition_matrix_workspace.f90) | GRASP92 `CSFM` 在 `JA < JB` 时把两个一基轨道编号依次放进缓存。处理反向轨道对时用 `JA == JJB` 且 `JB == JJA` 查找。 |
+| `hb1`、`hb2` | Babushkin 规范的约化单电子跃迁矩阵元，分别对应 `SPME(JA,JB)` 和 `SPME(JB,JA)`。 |
+| `hc1`、`hc2` | Coulomb 规范的约化单电子跃迁矩阵元，轨道对顺序同上。 |
+| `hm1`、`hm2` | 磁多极约化单电子跃迁矩阵元，轨道对顺序同上。 |
+
+- GRASP（1989）发布包 `abjn_v1_0.gz` 中的 `CALEN`、`DATAIN`、`TMSOUT` 和手册的 `/TITL/`、`/DEBUG/` 小节记录了字段格式和调试开关。[CPC 发布包](https://elsevier.digitalcommonsdata.com/datasets/38vdyyfmy2/1)
+- GRASP92 的 `lib92/raw/lodplt.raw`、`lib92/raw/pack.raw` 与 `rci92/raw/chkplt.raw` 给出参数槽位和打包方式。`oscl92/raw/csfm.raw` 第 55–93 行和 `spme.raw` 给出跃迁缓存赋值及反向查找。两个规范的对应关系以 `SPME` 的输出赋值为准。[CPC 发布包](https://elsevier.digitalcommonsdata.com/datasets/ggjs6pgvf9/1)
+- GRASP2K 的 `src/appl/v2/sms2/strsum.f`、`src/lib/lib92/lodiso.f` 和 `src/appl/v1/geniso/geniso.f` 给出 `/NSMDAT/` 位置、读取次序和输入单位。2013 版 `src/appl/v2/jj2lsj/common.f90` 第 587–593 行记录了单列声明的做法。`src/appl/v3/bioscl3/csfm.f` 已在收缩循环直接调用 `SPME`。[2007 发布包](https://elsevier.digitalcommonsdata.com/datasets/mrd4bnjymf/1) · [2013 发布包](https://elsevier.digitalcommonsdata.com/datasets/2sf4t5tkvm/1)
+- 工作区 GRASP2018 的 `src/lib/libmod/AME_C.f90`、`titl_C.f90`、`npar_C.f90` 与 `osc_C.f90` 对应现行模块的遗留声明。[CompAS 的 `AME_C` 声明](https://compas.github.io/grasp/namespaceame__c.html)
+
+### 已核实旧字段改名
+
+2026-12-04 以 Suite `3a6db53` 和当时的工作树为基线，在 `grasp_shared` 的 5 个模块重命名了 19 个
+历史用途已核实的字段。跃迁工作区按一基轨道对及正反方向命名，标题字段保留整数类型，旧 SMS 核参量使用
+`legacy_sms_` 前缀，库编译参数沿用四槽编码。角矩阵元工作区的两个待核字段见[独立计划](plan-0012-grasp-shared-legacy-fields.md)。
+[逐项改名及文件清单](../reference/grasp_shared_variable_names_snapshot.json)
+
+同步更新 3 份跃迁源码和 3 份描述符测试源码。跃迁分配器参数的类型、顺序和分配诊断字面量保持一致。
+外部调用方若以关键字调用 `resize_transition_matrix_arrays`，相关关键字采用新的缓存名称。
+描述符测试通过 `USE` 别名接入新调试字段。反向对照 1,463 条 Fortran 逻辑语句，
+核对了位置实参、数组形状、操作次序和输出字符串。
+
+GNU Fortran 16.2.1 的 Check、Release 和 Audit 均完成构建，Check 和 Release 各通过 21 项定向 CTest。
+两种配置各对照普通串行、相位串行及双进程 MPI 跃迁，414 份 CSV 和角系数缓存逐字节一致。
+Check 和 Audit 各对照 11 份受影响源码，41 条既有告警均可对应。已同步原有记录中的 9 个源码摘要。
+`transition_angular_generation.f90` 和 `transition_strengths.f90` 在现有告警矩阵之外，前后定向编译均无告警。
+[告警基线](../reference/f2018/gfortran16-warning-baseline.json)
+
+## core 批次
+
+2026-12-04 以 Suite `c147c194` 及完成 `grasp_shared` 批次时的工作树为基线。
+核定 CMake 登记的 77 份 Fortran 源码，在 203 个含声明的作用域登记 1,544 个实体。
+重命名 181 个、保留 1,363 个，另为复用的插值列下标、径向缩放量及输入状态等拆出 16 个变量。
+改动涉及 `core` 的 23 份源码和 5 份直接调用方源码。
+[定义作用域和调用方清单](../reference/core_variable_names_snapshot.json)
+
+| 位置 | 已处理的命名内容 |
+| --- | --- |
+| [混合流](../../src/lib/core/mixing_file_format.f90) · [波函数流](../../src/lib/core/radial_wavefunction_format.f90) | 区分对称块目录、当前块、系数的字节偏移与 Fortran 流位置，以及轨道元数据和径向网格及 P/Q 列。 |
+| [双正交交接](../../src/lib/core/biorthogonal_state_files.f90) · [程序输入](../../src/lib/core/calculation_state_files.f90) | 区分原始文件和跃迁读取文件、保存的校验摘要与当前摘要，以及输入记录读取和状态名校验的返回码。 |
+| [径向插值](../../src/lib/core/radial_orbital_interpolation.f90) · [原点方程](../../src/lib/core/radial_origin_solution.f90) · [库仑初猜](../../src/lib/core/dirac_coulomb_radial_orbital.f90) | 分开候选网格节点与插值表列、直接势系数与径向下标，并区分归一化、阶乘累乘、半径缩放和收敛判断。 |
+| [Vinti 积分](../../src/lib/core/vinti_radial_integral.f90) · [核数据读取](../../src/lib/core/nucleus_data_input.f90) | 明确大、小分量的 κ 差值、导数积分及逆半径修正项，标明核输入中的缺失字段标记。 |
+
+核对 5,475 条 Fortran 逻辑语句，包括声明、操作顺序、C 绑定和 `&isodata` 字段。
+GNU Fortran 16.2.1 的 Check 和 Audit 各对照 30 次受影响源码编译，分别复核 16 条及 19 条既有诊断。
+同步了旧告警基线已登记的 24 份源码与 17 个诊断身份。旧矩阵尚未登记核数据格式与读取、跃迁强度及串行跃迁驱动，
+四份源码均已做本批前后编译对照。
+[告警基线](../reference/f2018/gfortran16-warning-baseline.json)
+
+核对当前 769 份 Fortran 编译输入与前批已验证的 Check 构建摘要一致，沿用该批启用串行、MPI 和 OpenMP 的 Check 和 Release 基线。
+改名前基线与改名后的 Check 和 Release 均通过全部 154 项 CTest。
+两种配置各完成 20 组同布局对照，覆盖 LS–jj 系数、全 J 和限定 J 双正交、MCDHF/CI 状态工作流与同位素位移。
+276 份系数、轨道、混合流、标签、角系数缓存及位移报告逐字节一致。
+
+## davidson_eigensolver 批次
+
+2026-12-04 以 Suite `c147c194` 及完成 `core` 批次时的工作树为基线。核定 CMake 登记的
+11 份 Fortran 源码，在 14 个含声明的作用域登记 278 个实体。重命名 49 个，保留 229 个，
+另从复用的索引、计数、标志和状态码中拆出 7 个变量。
+[形参、局部变量及调用方清单](../reference/davidson_eigensolver_variable_names_snapshot.json)
+
+| 位置 | 已处理的命名内容 |
+| --- | --- |
+| [迭代](../../src/lib/davidson_eigensolver/davidson_iteration.f90) · [收敛筛选](../../src/lib/davidson_eigensolver/davidson_convergence.f90) | 区分收敛筛选的计数、送交残差检查的候选数和跨回调保存的新增基列数。分别记录筛选和残差检查的结果。 |
+| [求解入口](../../src/lib/davidson_eigensolver/davidson_eigensolver.f90) · [反向通信](../../src/lib/davidson_eigensolver/davidson_solver_control.f90) | 区分实际目标数和谱端覆盖数，以及试探基、算子乘积、预条件及待处理本征对索引在工作区中的位置。 |
+| [稀疏初猜](../../src/lib/davidson_eigensolver/davidson_sparse_initial_estimates.f90) · [投影追加](../../src/lib/davidson_eigensolver/davidson_projected_matrix.f90) | 区分全空间列、估计子块列、稀疏条目下标和返回向量偏移，明确打包投影的当前行。 |
+
+`solve_davidson_eigenpairs` 和矩阵–向量回调的关键字、参数顺序及工作区布局沿用现行约定。
+仓库内辅助过程调用使用位置参数，串行与 MPI 的 CI、MCDHF 调用源码无需修改。
+核对改名前的 823 条 Fortran 逻辑语句。新增可执行语句为三处阶段间计数赋值。
+GNU Fortran 16.2.1 的 Check 和 Audit 各对照 11 份库源码的编译，均复核 8 条既有告警。同步告警基线的
+11 个源码摘要和 8 个诊断身份。[告警基线](../reference/f2018/gfortran16-warning-baseline.json)
+
+核对改名前的 769 份 Fortran 编译输入与前批已验证的 Check 构建摘要一致，沿用该批启用串行、MPI 和 OpenMP 的 Check 和 Release 基线。
+改名前基线与改名后的 Check 和 Release 均通过全部 154 项 CTest。
+Check 和 Release 各对照低谱端、高谱端、非连续高端目标、提前收敛、近简并冷启动及复用向量和迭代上限退出。
+同配置下，返回的本征值、向量、本征值变化量、残差、状态及迭代与矩阵–向量乘计数逐位一致。
+两种配置各对照串行和 2 进程 MPI 的初猜、角系数、MCDHF 和 CI 状态工作流，
+共 76 份波函数、混合流和标签文件逐字节一致。
+
+## breit_angular_support、spin_angular 和 mpi_module 批次
+
+2026-12-04 以 Suite `c147c194` 及完成 Davidson 批次时的工作树为基线。对照历史迁移表、现行 CMake 清单、
+定义和调用方，逐作用域核定 115 份 Fortran 源码的 2,315 个原有声明项。重命名 62 个，保留 2,253 个，拆出 5 个状态变量。
+[现行逐作用域清单](../reference/breit_spin_mpi_variable_names_snapshot.json)
+
+| 库 | 源码数 | 原有声明项 | 重命名 | 本批核定内容 |
+| --- | ---: | ---: | ---: | --- |
+| `breit_angular_support` | 3 | 62 | 3 | 区分实数张量秩、下一阶秩和分母中的 $K(K+1)$。默认收集器及 CI 链接时覆盖的收集接口沿用原关键字。 |
+| `spin_angular` | 89 | 1,823 | 2 | 对齐历史表与现行耦合分支，明确对角子壳层占据类别为 −1（空）、0（部分占据）和 +1（满）。 |
+| `mpi_module` | 23 | 430 | 57 | 核对分片流的字节位置、局部列与对称块列、分组计数及行摘要。分别命名 MPI、分配、文件 I/O 和发布状态。 |
+
+CMake 链接目标由 `grasp_mpi` 改为 `mpi_module`，安装产物为 `lib/libmpi_module.a` 与
+`lib/mpi_module/` 下的 23 份模块。源码位于 `src/lib/mpi`。现有 Fortran 模块、过程和公开关键字沿用原名，
+Check 和 Release 中 23 份编译器模块接口前后逐份一致。已同步 MPI 应用、传统 Makefile、测试及 F2018 目标清单。
+3 份 MCDHF MPI 构建文件变更已接入来源校验链。[MPI 构建迁移](../implemented/design-0010-mpi-library-naming.md)
+· [MCDHF 来源记录](../reference/rmcdhf_mpi_module_target_snapshot.json)
+
+新前缀安装的独立 Fortran 程序通过双进程归约验证。关闭 MPI 的 Check 配置单独核对串行目标与验收清单。
+两种配置的完整 CTest 各通过 154 项。最后两处自旋角向局部量改名的目标文件去除调试信息后逐字节一致，
+最终构建的定向回归各通过 18 项。命名批次的串行与双进程 `spin-angular`、MCDHF、CI 状态工作流，
+以及双进程 Coulomb 和 Breit CI 夹具，对照的 80 份计算输出文件逐字节一致。Check、Audit 对照了各 27 份源码，
+分别复核 4 条和 8 条既有告警。[告警基线](../reference/f2018/gfortran16-warning-baseline.json)
+
+验证期间并行开发加入了 `mpi_shared_csf_descriptors.f90` 并修改三个 MPI 描述符读入文件。
+本批逐作用域清单和前后文件对照使用这些变更进入前的源码。合并工作树的独立前缀生成了 `libmpi_module.a`
+和 24 份模块，其中原有 23 份接口与改名前一致。后续 MPI 变更见[应用共享库与 MPI 增量批次](#应用共享库与-mpi-增量批次)。
+
+## 应用共享库与 MPI 增量批次
+
+以 Suite `2ad32df` 及当时的工作树为基线，核对六个应用共享库目录的 173 份现行 Fortran 源码。
+随批复核 MPI 库此前快照形成后新增或变化的 7 份源码。共覆盖 245 个有声明的作用域和 2,244 个原有实体，
+重命名 590 个，另拆出 36 个变量，改动落在 93 份源码中。
+[逐作用域清单](../reference/common_libraries_variable_names_snapshot.json)
+
+| 库 | 源码数 | 重命名 | 主要核定内容 |
+| --- | ---: | ---: | --- |
+| `rangular_support` | 7 | 6 | LBL 列记录计数、当前稀疏行、通道与摘要文件的打开模式。 |
+| `rci_common` 与 `rci_breit_collector` | 66 | 249 | Breit 频率缓存、Slater 积分表、点核与有限核真空极化变量、CI 输出级次和块内序号。 |
+| `rmcdhf_common` | 33 | 100 | 乘子轨道对、径向积分与试探响应、κ 组正交化次序及摘要径向矩。 |
+| `biorthogonal_common` | 30 | 81 | 原基组轨道与 κ 分组后轨道、文件网格列、矩阵打印以及 MCP 堆排序位置。 |
+| `transition_common` | 25 | 125 | 原始系数位置、排序位置、树节点及积分序号，初末态轨道和 CSF 下标。 |
+| `transition_serial` | 12 | 17 | 多极输入标记与多极数组序号、初态 CSF 和轨道编号、初末态重叠。 |
+| `mpi_module` 增量 | 7 | 12 | 共享内存域的 rank、窗口字节数及返回码，分别登记三类 CSF 广播的尺寸槽顺序。 |
+
+按作用域反向对照了 9,603 条 Fortran 逻辑语句。库内和测试调用涉及的已改形参均使用位置实参。
+使用关键字调用共享过程的外部 Fortran 源码按清单更新对应名称。16 份 MCDHF 共享源码的改动以
+31 个历史路径接入现行来源链，来源校验与篡改负例通过。
+[MCDHF 来源快照](../reference/rmcdhf_common_variable_names_snapshot.json)
+
+GNU Fortran 16.2.1 的 Check、Release 和 Audit 均完成构建。Check 和 Audit 各复核了 95 次受影响编译，
+分别有 17 条和 18 条既有告警。已同步 85 个已登记源码摘要和 8 个发生变化的诊断身份。
+旧告警矩阵缺少的 8 份受影响源码均做了同工具链前后编译对照。
+[告警基线](../reference/f2018/gfortran16-warning-baseline.json)
+
+Check 和 Release 的普通串行、相位串行与双进程 MPI 跃迁共对照 414 份 CSV 和角系数缓存。
+串行及双进程 MPI 的初猜、角系数、MCDHF 和 CI 工作流比对了 76 份波函数、混合流及标签文件。
+另对照 4 份双进程 Coulomb／Breit 的 CI 混合流。494 份文件均逐字节一致。
+
+本机默认 MPI 配置下，Check 和 Release 完整 CTest 均通过 153／154 项。
+`cross_basis_interrupted_retry` 在改名前后均复现 MPI 进程提前触发文件大小限制。
+本机切换到 `OMPI_MCA_shmem=sysv` 后，两种构建的该用例均通过，Release 的改名前后中断重试也给出一致结果。
+
+## nucleus 批次
+
+2026-12-04 以 `c147c194` 为改名前基线，核定 `nucleus` 直接编译的 1 份 Fortran 源码。
+`nucleus_main` 和内部函数 `ask_for_number` 共声明 9 个本地实体，重命名 6 个，核定保留 3 个。
+程序入口明确区分核参数记录、NAMELIST 逻辑单元及最近一次文件操作的状态和诊断，内部函数区分输入文本和解析后的值。
+`&isodata` 的字段及单位以共享模块和核输入文档为准。
+[逐作用域命名清单](../reference/nucleus_variable_names_snapshot.json) · [程序源码](../../src/apps/nucleus/nucleus_main.f90) · [核参数字段](../../src/apps/nucleus/README.md)
+
+按作用域反向映射后，52 条 Fortran 逻辑语句一致，包含声明属性、位置实参、语句顺序和格式字面量。
+GNU Fortran 16.2.1 的 Check 构建前后均未产生该源码的编译诊断。
+Check 和 Release 各完成 18 组改名前后对照，覆盖点核、Fermi 有限核、缺失及非法输入、核参数校验和已有文件保护。
+两种配置的退出状态、标准输出、关闭运行时回溯后的标准错误以及适用的 `nucleus.nml` 逐字节一致。
+两种配置均通过 `f2018_nucleus_data_input` 和 `f2018_nucleus_data_input_mpi`。用两个 MPI 进程分别读取改名前后生成的 Ni
+有限核文件，按进程核对后的核参数一致。
 
 ## wfn-estimator 批次
 
@@ -244,7 +452,7 @@ MPI 1、2、4 进程、核自旋 0、1/2、1、Ni 的 MCDHF 和 CI 输入、CI �
 ## isotope 与 isotope_mpi 批次
 
 2026-12-04 以 `00661c0b` 和当时的工作树为改名前基线，核定两个目标直接编译的 33 份 Fortran 源码，
-其中 22 份共用源码按定义文件登记一次。`fical` 对应同目录的独立目标。
+其中 22 份共用源码按定义文件登记一次。`isotope-line-shift` 对应同目录的独立目标。
 37 个含声明的作用域共有 683 个原有声明实体，重命名 285 个、核定保留 398 个，另为原先复用的索引、状态、
 选项和拟合中间变量拆出 13 个变量。`configure_debug_output` 无本地声明。
 [逐作用域命名清单](../reference/isotope_variable_names_snapshot.json)
@@ -268,12 +476,101 @@ MPI 1、2、4 进程、核自旋 0、1/2、1、Ni 的 MCDHF 和 CI 输入、CI �
 随后按新 `.isotope` 文件名重新打开并返回状态 2，改名前后均复现。当前流程未调用的能级格式化例程通过独立驱动
 验证了模式 0 至 3 的输出。旧输入摘要例程中已存在的未初始化截断值记录在命名清单。
 
+## isotope-line-shift 批次
+
+2026-12-04 以 `c147c194` 为改名前基线。原 `fical` 读取两个电子态的 `isotope` 报告与核数据，
+提取谱线的正常质量位移、比质量位移和场位移因子，报告上下能级之差对应的电子因子及重、轻同位素间的谱线位移。
+CMake 目标和安装后的可执行文件名采用 `isotope-line-shift`，报告沿用 `.fi` 和 `.cifi`。
+[程序入口](../../src/apps/isotope/isotope_line_shift_main.f90) · [运行及文件契约](../../src/apps/isotope/README.md#isotope-line-shift)
+
+1 份直接编译的 Fortran 源码含 11 个作用域，共核定 257 个原有声明实体，重命名 233 个，核定保留 24 个。
+从原变量拆出径向矩下标、极角网格下标和已换算的谱线场位移 3 个变量。
+按作用域反向映射，909 条 Fortran 逻辑语句除程序标识外一致，包含声明属性、调用实参、公式和报告格式。
+[逐作用域命名清单](../reference/isotope_line_shift_variable_names_snapshot.json)
+
+GNU Fortran 16.2.1 的 Check、Audit 分别核对了 1 条、8 条既有告警。基线同步了目标、源文件和诊断身份，并移除了
+改名前已不再出现的一条实数相等比较告警。
+[诊断基线](../reference/f2018/evidence-0019-gnu16-warning-baseline.md)
+
+Check 和 Release 的 3 项定向 CTest 均在改名前后通过。两种配置各完成 53 组前后对照，涵盖单位转换、接触密度、
+同态与两态配对、默认设置、CI 与 MCDHF 输入、点核与形变 Fermi 核，以及拒绝损坏报告的路径。
+每种配置中 39 组成功、14 组按预期拒绝，报告逐字节一致。控制台对照归一化了程序名称和计时，关闭了运行时回溯。
+确认关闭串行应用和 MPI 构建开关时仍注册该目标，Release 安装生成 `bin/isotope-line-shift`。
+
+## rdensity 与 rdensity_mpi 批次
+
+2026-12-04 以 `c147c194` 的应用源码为基线，核定了两个目标直接编译的 8 份 Fortran 源码，6 份共用源码按定义文件登记一次。
+20 个含声明的作用域共有 140 个原有声明实体，重命名 81 个、核定保留 59 个。另为初始 CSF 对称性查表和交互式 CI 混合文件选择拆出 2 个变量。
+记录了 6 个无声明的过程，并登记自然轨道源码的回归测试调用方。
+[逐作用域命名清单](../reference/rdensity_variable_names_snapshot.json)
+
+| 位置 | 已处理的命名内容 |
+| --- | --- |
+| [密度组装与自然轨道](../../src/apps/rdensity/density_calculation.f90) | 区分 rank 所有的 CSF 列、能级混合向量偏移、每级一体密度矩阵、径向量 `r²ρ(r)`、按 `2J+1` 加权的 κ 块及自然轨道的占据数和径向旋转。 |
+| [自然轨道求解](../../src/apps/rdensity/natural_orbitals.f90) | 区分 κ 块大小、LAPACK 原列和最终轨道槽位。保留 LAPACK `DSYEV` 的标准接口命名。 |
+| [输入与混合系数](../../src/apps/rdensity/rdensity.f90) · [混合块读取](../../src/apps/rdensity/read_mixing_blocks.f90) | 分开程序输入状态与轨道排序读入状态，明确块内 `2J+1`、宇称、前序块偏移及按 CSF 数加权的能量平移。 |
+| [串行接口](../../src/apps/rdensity/density_parallel_serial.f90) · [MPI 接口](../../src/apps/rdensity/density_parallel_mpi.f90) | 统一基组输入、设置广播和每级密度归约的形参，明确 MPI 的元素计数和返回码。 |
+
+按作用域反向映射后，592 条 Fortran 逻辑语句一致，包含声明属性、调用实参、计算顺序及输出字面量。
+GNU Fortran 16.2.1 的 Check 和 Audit 各核对 15 次应用源码编译，覆盖串行、MPI 及自然轨道测试目标。
+两种配置各复现串行接口的 6 条原有未用形参告警，基线已按核定后的名称和位置更新。
+[诊断基线](../reference/f2018/evidence-0019-gnu16-warning-baseline.md)
+
+GNU Fortran 16.2.1 和 OpenBLAS 下，改名前后的 Check 和 Release 各通过 5 项定向 CTest，覆盖自然轨道本征求解、
+串行流程及 MPI 1、2、4 进程。两种配置各完成 33 组同布局前后对照，覆盖单电子统计加权、轨道主量子数有间隔、
+简并子空间、Ni I 九能级、MCDHF 与 CI 混合输入、交互排序和串行调试。每种配置的 25 组成功算例中，密度报告、
+自然轨道流及适用的调试文件逐字节一致。控制台按进程对照，归一化运行时间和运行时诊断的源码行号。
+另外 8 组均按预期拒绝混合块对称性不匹配或密度报告已存在的输入，前后退出状态一致。
+
+## jj2lsj_omp 与 jj2lsj_conversion 批次
+
+2026-12-04 以 `c147c194` 的应用源码为基线，核定 `jj2lsj_omp` 的 1 份入口源码与
+`jj2lsj_conversion` 的 10 份库源码。54 个含声明的作用域共有 625 个原有声明实体，重命名 382 个，
+核定保留 243 个，另为复用的下标、计数和权重和拆出 14 个变量。p、d、f 壳系数表按壳层、占据数及分段顺序核定保留。
+`jj2lsj_thread_kernels` 复用的源码按 `core` 和 `spin_angular` 的定义作用域跟踪。
+[逐作用域命名清单](../reference/jj2lsj_variable_names_snapshot.json) · [编译目标](../../src/apps/jj2lsj/CMakeLists.txt)
+
+| 位置 | 已处理的命名内容 |
+| --- | --- |
+| [转换与重耦合](../../src/apps/jj2lsj/jj2lsj_conversion.f90) | 区分块内 jj CSF、LS 行及批内行位置，标明占据数、双倍角动量以及前一壳层和当前壳层的累积耦合。按现行变量名同步 OpenMP 的共享及私有变量清单。 |
+| [组分排序](../../src/apps/jj2lsj/jj2lsj_postprocessing.f90) · [计时](../../src/apps/jj2lsj/jj2lsj_profile.f90) | 区分带符号的振幅、平方权重、输出排列、归并区间和各阶段计时。排序测试随 `ls_ranking` 类型的成员名更新。 |
+| [混合块读取](../../src/apps/jj2lsj/read_mixing_blocks.f90) · [紧凑标签](../../src/apps/jj2lsj/pack_ls_subshell_label.f90) | 区分前序块的能级、CSF 与混合向量偏移，以及壳层容量、实际占据数和标签写入位置。 |
+
+逐作用域核对 3,078 条 Fortran 逻辑语句与 8 条 OpenMP 指令或条件语句，验证类型、形状、字面量和计算顺序。
+GNU Fortran 16.2.1 下，OpenMP 开启的 Check、Audit 分别复核 28、34 条既有诊断，OpenMP 关闭的 Check
+复核 29 条。逐项核对前后告警名称及位置后同步诊断基线。
+[诊断基线](../reference/f2018/evidence-0019-gnu16-warning-baseline.md)
+
+Check 和 Release 分别开启及关闭 OpenMP，四种配置在改名前后各通过 7 项定向 CTest。
+同配置的 144 组对照覆盖 1、2、4 线程、串行后端、提前截断、能级选择、MCDHF／CI 报告、唯一标签和转换缓存写入／回读。
+132 组成功算例生成的标签、CSF 列表、展开和适用的缓存逐字节一致。计时 CSV 的阶段、索引及计数一致，耗时字段单独归一化。
+12 组错对称性或损坏缓存输入的退出状态和诊断一致。
+
+## energy-levels 批次
+
+2026-12-04 以 `c147c194` 为改名前基线。原 `rlevels` 合并一个或多个 MCDHF／CI 混合文件中的能级，
+按总能量稳定排序，输出总能量、相对最低能级的激发能和相邻间隔，并附加匹配的 LSJ 标签。
+CMake 目标、安装组件和可执行文件统一为 `energy-levels`。Tools 的常规、CI 及 ML 作业使用这个命令，
+现有 `rlevels` 步骤标识继续用于配置、日志和续算。
+[程序入口](../../src/apps/energy-levels/energy_levels_main.f90) · [运行说明](../implemented/design-0025-rlevels.md)
+
+直接编译的 1 份 Fortran 源码含 9 个作用域，共核定 82 个原有实体，其中含 2 个关联名。重命名 62 个，
+核定保留 20 个。拆出混合块读取状态，明确了 Hartree 能量、cm⁻¹ 差值、混合流根号及 LSJ 文件的块内序号。
+[逐作用域命名清单](../reference/energy_levels_variable_names_snapshot.json)
+
+反向核对了 240 条 Fortran 逻辑语句。GNU Fortran 16.2.1 的 Check 和 Audit 未产生该文件的编译告警，
+基线已同步目标、源码路径及摘要。Check 和 Release 在改名前后均通过能级表定向 CTest。
+两种配置各完成 28 组对照，覆盖 Ni I 九能级、多文件及简并排序、高 J、标签匹配、交互输入和损坏文件。
+标准输出逐字节一致。标准错误中程序名、计时及数组临时量诊断的源码位置做了归一化，退出状态一致。
+安装组件验证生成 `bin/energy-levels`，Tools 用安装后的程序产生并读回了 Ni I 的 9 行能级数据。
+Tools 针对常规作业、CI 作业、ML 脚本、预采样和续算步骤的 544 项测试通过。
+
 ## 完成条件
 
 1. 按当前保留源码重建清单，以文件、作用域和标识符区分实体。对齐已迁移、合并、退役及新增条目。
-2. 为每个保留实体记录数值含义、单位或编码、调用方及核定结论。名称准确的实体可以保留，含义未核实的条目继续列为待办。
+2. 为每个保留实体记录数值含义、单位或编码、调用方及核定结论。名称准确的实体可以保留，含义未核实的条目继续列为待办。Plan 0012 单独核定其所列两个字段。
 3. 分批记录改名前后对应关系。核对声明属性、接口及关键字实参、引用、运算顺序和输出契约。按现行 GNU Fortran 16 构建策略选择 Check 和 Release，固定工具链、构建参数、输入及 MPI 进程数进行前后对照。按现行目标和受影响的回归记录覆盖范围。[构建策略](../implemented/design-0002-fortran-build-profiles.md) · [F2018 验收清单](../../test/f2018/required.json)
-4. 全部保留实体均有“已重命名”或“核定保留”的结论，且相关验证完成后，才结项。源码风格检查覆盖缩进和语句标签，数值回归覆盖结果一致性。语义命名的覆盖率由逐项清单核定。
+4. 本计划覆盖的实体均有“已重命名”或“核定保留”的结论，且相关验证完成后，才结项。源码风格检查覆盖缩进和语句标签，数值回归覆盖结果一致性。语义命名的覆盖率由逐项清单核定。
 [源码风格检查](../../test/f2018/check_fortran_source_style.py)
 
 回归按当前 CTest 注册名称选择，例如 `wfn-estimator_*`、`state_workflow_*` 和 `ci-solver_restart_*`。
