@@ -20,11 +20,9 @@ contains
 
         ! Procedure interfaces
         use write_matrix_interface, only: write_matrix
-        use scale_vector_interface, only: scale_vector
         use apply_occupation_factor_interface, only: apply_occupation_factor
         use apply_subshell_transfer_interface, only: apply_subshell_transfer
         use combine_vectors_interface, only: combine_vectors
-        use copy_vector_interface, only: copy_vector
         implicit none (type, external)
 
         ! Arguments
@@ -68,11 +66,11 @@ contains
             end do
             subshell_capacity = 2*iabs(orbital_kappa(active_orbitals_by_group(kappa_group_index,inactive_subshell_index)))
             inactive_shell_factor = inactive_shell_factor**subshell_capacity
-            call scale_vector (input_mixing_coefficients, inactive_shell_factor, level_count*csf_count)
+            input_mixing_coefficients = input_mixing_coefficients*inactive_shell_factor
         end if
-        if (inactive_subshell_count == subshell_count) call copy_vector (input_mixing_coefficients, &
-                & transformed_mixing_coefficients, &
-            & level_count*csf_count)
+        if (inactive_subshell_count == subshell_count) then
+            transformed_mixing_coefficients = input_mixing_coefficients
+        end if
         do subshell_index = inactive_subshell_count + 1, subshell_count
             if (trace_level >= 100) write (output_unit, *) " Loop I,L = ", subshell_index, kappa_group_index
             ! Apply the diagonal factor for this subshell.
@@ -81,13 +79,13 @@ contains
                 & diagonal_element, &
                 & transformed_mixing_coefficients, global_trace_level)
 
-            call copy_vector (transformed_mixing_coefficients, transfer_power_coefficients, level_count*csf_count)
+            transfer_power_coefficients = transformed_mixing_coefficients
             ! Sum transfer powers through the subshell capacity, weighted by inverse factorials.
             inverse_factorial = 1.0_real64
             do transfer_order = 1, 2*iabs(orbital_kappa(active_orbitals_by_group(kappa_group_index,subshell_index)))
                 if (trace_level >= 100) write (output_unit, *) " Loop N = ", transfer_order
                 ! Apply one more transfer to the previous power.
-                call copy_vector (transfer_power_coefficients, input_mixing_coefficients, level_count*csf_count)
+                input_mixing_coefficients = transfer_power_coefficients
                 call apply_subshell_transfer (input_mixing_coefficients, csf_count, level_count, subshell_index, &
                     & kappa_group_index, &
                 & transformation_matrix(1,subshell_index), subshell_count, &
@@ -98,7 +96,7 @@ contains
                 & transfer_power_coefficients, 1.0_real64, inverse_factorial, &
                     & level_count*csf_count)
             end do
-            call copy_vector (transformed_mixing_coefficients, input_mixing_coefficients, level_count*csf_count)
+            input_mixing_coefficients = transformed_mixing_coefficients
         end do
         if (trace_level >= 100) then
             write (output_unit, *) " Output CI vectors L = ", kappa_group_index

@@ -20,7 +20,6 @@ contains
         use biorthogonal_subshell_mapping, only: active_orbitals_by_group, active_orbital_positions_by_group
 
         ! Procedure interfaces
-        use fill_vector_interface, only: fill_vector
         use write_matrix_interface, only: write_matrix
         implicit none (type, external)
 
@@ -41,7 +40,7 @@ contains
         trace_level = 000
         if(trace_level>=10) write(output_unit,*) " Entering TI1TV"
 
-        call fill_vector(transformed_mixing_coefficients,0.0_real64,level_count*csf_count)
+        transformed_mixing_coefficients = 0.0_real64
         if (mcp_coefficient_count == 0) return
         ! Locate the angular coefficients for each allowed orbital pair.
         coefficient_count = 0

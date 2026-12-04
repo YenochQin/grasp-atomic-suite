@@ -23,9 +23,7 @@ contains
         use mpi_state, only: mpi_allreduce, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_sum
 
         ! Procedure interfaces
-        use fill_vector_interface, only: fill_vector
         use write_matrix_interface, only: write_matrix
-        use copy_vector_interface, only: copy_vector
         implicit none (type, external)
 
         ! Arguments
@@ -52,7 +50,7 @@ contains
 
         if (trace_level >= 10) write (output_unit, *) " Entering TIINI"
 
-        call fill_vector (transformed_mixing_coefficients, 0.0_real64, coefficient_payload_count)
+        transformed_mixing_coefficients = 0.0_real64
         if (mcp_coefficient_count /= 0) then
             ! Find the diagonal angular coefficients for this subshell.
             coefficient_count = 0
@@ -78,7 +76,7 @@ contains
                 & input_mixing_coefficients(bra_csf_index,:level_count)
             end do
         end if
-        call copy_vector(transformed_mixing_coefficients, local_mixing_coefficients, coefficient_payload_count)
+        local_mixing_coefficients = transformed_mixing_coefficients
         call mpi_allreduce(local_mixing_coefficients, transformed_mixing_coefficients, coefficient_payload_count, &
             mpi_double_precision, mpi_sum, mpi_comm_world, mpi_error_code)
         ! The diagonal factor is unity for CSFs with zero occupation in this subshell.

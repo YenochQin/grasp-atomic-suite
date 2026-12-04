@@ -16,7 +16,6 @@ contains
         use ci_restart_units, only: restart_matrix_unit
         use rci_matrix_file_position, only: nposition
         use mpi_state,           only:  mpi_rank, mpi_process_count
-        use real_vector_initialization, only: initialize_real_vector
         use file_positioning, only: position_calculation_file
         use sparse_dot_and_scatter, only: sparse_dot_scatter
         use mpi_f08, only: mpi_count_kind
@@ -44,7 +43,7 @@ contains
         ! Zero the result array before accumulating the symmetric product.
 
         value_count = checked_mpi_count(size(output_vectors,kind=mpi_count_kind), "multiply_restart_hamiltonian")
-        call initialize_real_vector (value_count, 0.0_real64, output_vectors, 1)
+        output_vectors = 0.0_real64
 
         call position_calculation_file (0, restart_matrix_unit, nposition)
 

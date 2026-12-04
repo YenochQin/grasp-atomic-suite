@@ -20,7 +20,6 @@ contains
         use biorthogonal_subshell_mapping, only: active_orbitals_by_group
 
         ! Procedure interfaces
-        use fill_vector_interface, only: fill_vector
         use write_matrix_interface, only: write_matrix
         implicit none (type, external)
 
@@ -44,7 +43,7 @@ contains
 
         if (trace_level >= 10) write (output_unit, *) " Entering TIINI"
 
-        call fill_vector (transformed_mixing_coefficients, 0.0_real64, csf_count*level_count)
+        transformed_mixing_coefficients = 0.0_real64
         ! Find the diagonal angular coefficients for this subshell.
         coefficient_count = 0
         do packed_pair_index = 1, mcp_integral_count

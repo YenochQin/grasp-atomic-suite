@@ -2,7 +2,6 @@
 program davidson_contracts
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     use, intrinsic :: iso_fortran_env, only: real64, int64
-    use real_vector_initialization, only: initialize_real_vector
     use sparse_eigensolver_initial_basis, only: estimate_sparse_initial_basis
     use davidson_eigensolver, only: solve_davidson_eigenpairs
     use sparse_symmetric_matvec, only: multiply_sparse_symmetric_matrix
@@ -15,19 +14,10 @@ program davidson_contracts
     integer :: niv, ilow, ihigh, mblock, maxiter, loops, nmv, ierr, i
     integer :: jcol(0:3), rows(3), selected(lim), iwork(liwork)
     real(real64) :: values(3), basis(8), work(lwork), diag(nd), h(n,n), big(nd,nd)
-    real(real64) :: result(n,2), vectors(n,2), crite, critc, critr, guard(7)
+    real(real64) :: result(n,2), vectors(n,2), crite, critc, critr
     logical :: hiend
     character(16) :: scenario
     real(real64) :: expected
-    guard = -99
-    call initialize_real_vector(3, 2.0_real64, guard(2:6), 2)
-    if (any(guard /= [-99.0_real64,2.0_real64,-99.0_real64,2.0_real64, &
-                     -99.0_real64,2.0_real64,-99.0_real64])) error stop "DINIT stride/guards"
-    call initialize_real_vector(3, 4.0_real64, guard(2:6), -2)
-    if (any(guard(2:6:2) /= 4.0_real64)) error stop "DINIT negative stride"
-    call initialize_real_vector(0, 7.0_real64, guard, 1)
-    if (guard(1) /= -99.0_real64) error stop "DINIT zero count"
-
     values = [1.0_real64,2.0_real64,4.0_real64]
     rows = [1,2,3]
     jcol = [0,1,2,3]

@@ -13,7 +13,6 @@ contains
         use mpi_state, only: mpi_error_code, mpi_process_count, mpi_rank
 
         use blas_lapack_interfaces, only: dcopy, dspevx
-        use real_vector_initialization, only: initialize_real_vector
         use mpi_utilities, only: allreduce_mpi_real_sum
         use blas_lapack_interfaces, only: dlamch
         implicit none (type, external)
@@ -40,7 +39,7 @@ contains
         submatrix_order = min(submatrix_order_limit,csf_count)
         allocate(packed_submatrix((submatrix_order*(submatrix_order + 1))/2), stat=storage_status)
         if (storage_status /= 0) error stop "estimate_mpi_initial_eigenvectors: cannot allocate packed_submatrix"
-        call initialize_real_vector ((submatrix_order*(submatrix_order + 1))/2, 0.0_real64, packed_submatrix, 1)
+        packed_submatrix = 0.0_real64
 
         ! Expand the rank-local column segments into LAPACK upper-triangle packed storage.
         sparse_segment_offset = 0
@@ -78,7 +77,7 @@ contains
 
         ! Zero-pad each starting vector to the full CSF dimension.
         ! Append the selected eigenvalues after the vector columns in basis_vectors.
-        call initialize_real_vector (csf_count*initial_vector_count, 0.0_real64, basis_vectors, 1)
+        basis_vectors(:csf_count*initial_vector_count) = 0.0_real64
 
         do column_index = 1, initial_vector_count
             call dcopy (submatrix_order, &

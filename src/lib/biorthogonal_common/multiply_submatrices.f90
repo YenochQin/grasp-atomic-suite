@@ -16,7 +16,6 @@ contains
 
         ! Procedure interfaces
         use write_matrix_interface, only: write_matrix
-        use fill_vector_interface, only: fill_vector
         implicit none (type, external)
 
         ! Arguments
@@ -46,7 +45,7 @@ contains
             write (output_unit, "(6I6)") product_row_count, product_column_count, left_row_count, left_column_count, &
                 & right_row_count, right_column_count
         end if
-        call fill_vector (product_matrix, 0.0_real64, product_row_count*product_column_count)
+        product_matrix = 0.0_real64
         if (transpose_mode == 0) then
             do product_column = 1, product_column_count
                 do contracted_index = 1, right_row_count

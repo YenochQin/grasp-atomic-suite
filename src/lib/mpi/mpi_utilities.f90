@@ -137,7 +137,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use mpi_f08, only: mpi_allreduce, mpi_comm_world, mpi_double_precision, mpi_sum
         use blas_lapack_interfaces, only: dcopy
-        use real_vector_initialization, only: initialize_real_vector
         implicit none (type, external)
 
         ! Arguments
@@ -148,7 +147,7 @@ contains
         integer                                     :: mpi_return_code
         real(real64)                :: summed_values(1:value_count)
 
-        call initialize_real_vector (value_count, 0.0_real64, summed_values, 1)
+        summed_values = 0.0_real64
         call mpi_allreduce (values, summed_values, value_count, mpi_double_precision, &
             mpi_sum, mpi_comm_world, mpi_return_code)
         call dcopy (value_count, summed_values, 1, values, 1)
@@ -164,7 +163,6 @@ contains
         use mpi_state, only: mpi_rank
         use mpi_f08, only: mpi_comm_world, mpi_double_precision, mpi_reduce, mpi_sum
         use blas_lapack_interfaces, only: dcopy
-        use real_vector_initialization, only: initialize_real_vector
         implicit none (type, external)
 
         ! Arguments
@@ -176,7 +174,7 @@ contains
         real(real64)                 :: summed_values(1:value_count)
 
         if (mpi_rank == 0) then
-            call initialize_real_vector (value_count, 0.0_real64, summed_values, 1)
+            summed_values = 0.0_real64
             call mpi_reduce (values, summed_values, value_count, mpi_double_precision, mpi_sum, 0, &
                 mpi_comm_world, mpi_return_code)
             call dcopy (value_count, summed_values, 1, values, 1)
@@ -222,7 +220,6 @@ contains
     subroutine allreduce_mpi_integer_sum (values, value_count)
         ! Module dependencies
         use mpi_f08, only: mpi_allreduce, mpi_comm_world, mpi_integer, mpi_sum
-        use integer_vector_copy, only: copy_integer_vector
         implicit none (type, external)
 
         ! Arguments
@@ -237,7 +234,7 @@ contains
 
         call mpi_allreduce (values, summed_values, value_count, mpi_integer, mpi_sum, &
             mpi_comm_world, mpi_return_code)
-        call copy_integer_vector (value_count, summed_values, 1, values, 1)
+        values = summed_values
 
         return
     end subroutine allreduce_mpi_integer_sum

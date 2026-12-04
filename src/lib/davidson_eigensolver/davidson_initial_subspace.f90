@@ -11,7 +11,6 @@ contains
         basis_with_constraints, basis_vectors, operator_basis, projected_matrix)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
-        use real_vector_initialization, only: initialize_real_vector
         use davidson_orthonormalization, only: orthonormalize_davidson_vectors
         use davidson_projected_matrix, only: update_davidson_projected_matrix
         use blas_lapack_interfaces, only: dcopy, dscal
@@ -43,7 +42,7 @@ contains
         if (operation_code /= 2) then
             ! Direct calls at this stage can seed a normalized constant column.
             if (initial_vector_count == 0) then
-                call initialize_real_vector (matrix_order, 1.0_real64/sqrt(dble(matrix_order)), basis_vectors, 1)
+                basis_vectors(:matrix_order) = 1.0_real64/sqrt(dble(matrix_order))
                 initial_vector_count = 1
             end if
             first_batch_basis_column = 1

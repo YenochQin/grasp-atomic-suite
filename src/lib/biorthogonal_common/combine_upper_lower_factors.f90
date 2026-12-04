@@ -15,7 +15,6 @@ contains
 
         ! Procedure interfaces
         use factor_lower_upper_interface, only: factor_lower_upper
-        use fill_vector_interface, only: fill_vector
         use write_matrix_interface, only: write_matrix
         implicit none (type, external)
 
@@ -46,8 +45,8 @@ contains
         call factor_lower_upper (workspace(reversed_matrix_start), workspace(packed_lower_start), workspace(packed_upper_start), &
                 & matrix_order)
         ! Reverse and unpack both factors. P*Lp*P is upper triangular and P*Up*P is lower triangular.
-        call fill_vector (upper_factor, 0.0_real64, matrix_order**2)
-        call fill_vector (lower_factor, 0.0_real64, matrix_order**2)
+        upper_factor = 0.0_real64
+        lower_factor = 0.0_real64
         do outer_index = 1, matrix_order
             do inner_index = 1, outer_index
                 upper_factor(inner_index,outer_index) = workspace(packed_lower_start-1+(matrix_order+1-inner_index)* &

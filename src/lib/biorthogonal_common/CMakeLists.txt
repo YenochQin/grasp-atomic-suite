@@ -9,9 +9,7 @@ add_library(biorthogonal_common STATIC
     combine_upper_lower_factors.f90
     combine_vectors.f90
     copy_state_csf_data.f90
-    copy_vector.f90
     factor_lower_upper.f90
-    fill_vector.f90
     final_state_radial_integral.f90
     find_integer_extremum.f90
     initial_state_radial_integral.f90
@@ -22,14 +20,14 @@ add_library(biorthogonal_common STATIC
     mcp_coefficient_storage.f90
     multiply_submatrices.f90
     print_matrix_symmetry.f90
-    scale_vector.f90
     sort_biorthogonal_mcp.f90
-    sum_integer_vector.f90
-    transpose_matrix.f90
-    vector_inner_product.f90
     write_matrix.f90
     write_transformed_radial_wavefunctions.f90
 )
 setup_fortran_modules(biorthogonal_common)
 target_link_libraries_Fortran(biorthogonal_common PRIVATE core grasp_shared)
 install(TARGETS biorthogonal_common DESTINATION lib/)
+retire_fortran_modules("biorthogonal_common"
+    copy_vector_interface fill_vector_interface scale_vector_interface
+    sum_integer_vector_interface transpose_matrix_interface vector_inner_product_interface
+)

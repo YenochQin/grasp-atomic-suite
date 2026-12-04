@@ -17,7 +17,6 @@ contains
         ! Procedure interfaces
         use factor_lower_upper_interface, only: factor_lower_upper
         use input_error_handling, only: abort_input
-        use fill_vector_interface, only: fill_vector
         use write_matrix_interface, only: write_matrix
         use invert_dense_submatrix_interface, only: invert_dense_submatrix
         implicit none (type, external)
@@ -40,7 +39,7 @@ contains
         next_workspace_index = packed_upper_start + orbital_count**2
         call factor_lower_upper (orbital_rotation, workspace(packed_lower_start), workspace(packed_upper_start), orbital_count)
         ! Unpack U before reusing its packed storage as inversion scratch.
-        call fill_vector (ci_transformation, 0.0_real64, orbital_count**2)
+        ci_transformation = 0.0_real64
         do row_index = 1, orbital_count
             do column_index = row_index, orbital_count
                 ci_transformation(row_index,column_index) = workspace(packed_upper_start-1+column_index*(column_index-1)/2+ &

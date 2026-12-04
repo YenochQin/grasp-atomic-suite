@@ -85,11 +85,5 @@
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`combine_vectors.f90`](../../lib/biorthogonal_common/combine_vectors.f90) | 按两个给定比例合并等长实数组，用于累计 CI 转移展开项。 |
-| [`copy_vector.f90`](../../lib/biorthogonal_common/copy_vector.f90) | 将指定长度的矩阵工作区或 CI 向量逐元素复制到目标区。 |
-| [`fill_vector.f90`](../../lib/biorthogonal_common/fill_vector.f90) | 把连续工作向量设成同一输入值，为空矩阵、旋转工作区或向量累计量初始化。 |
 | [`find_integer_extremum.f90`](../../lib/biorthogonal_common/find_integer_extremum.f90) | 根据模式在指定整数向量中返回最大或最小元素，非法模式停止并给出错误。 |
 | [`multiply_submatrices.f90`](../../lib/biorthogonal_common/multiply_submatrices.f90) | 按模式计算两块实矩阵的乘积，支持直接相乘、左矩阵转置或右矩阵转置。 |
-| [`scale_vector.f90`](../../lib/biorthogonal_common/scale_vector.f90) | 将整个输入向量原地乘给定比例，应用满壳归一因子或调整工作区。 |
-| [`sum_integer_vector.f90`](../../lib/biorthogonal_common/sum_integer_vector.f90) | 对给定长度的整数连续片段求和，用于计算组内轨道总数或偏移。 |
-| [`transpose_matrix.f90`](../../lib/biorthogonal_common/transpose_matrix.f90) | 交换输入二维数组的行、列下标，输出新矩阵供初态旋转因子转换。 |
-| [`vector_inner_product.f90`](../../lib/biorthogonal_common/vector_inner_product.f90) | 将同长度实向量的对应分量相乘后求和，返回标量内积。 |

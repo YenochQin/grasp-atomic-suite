@@ -16,7 +16,6 @@ contains
         use blas_lapack_interfaces, only: dcopy, dspevx
 
         ! Module dependencies
-        use real_vector_initialization, only: initialize_real_vector
         use mpi_utilities, only: allreduce_mpi_real_sum
 
         ! Procedure interfaces
@@ -45,7 +44,7 @@ contains
 
         allocate(packed_submatrix((initial_submatrix_order*(initial_submatrix_order+1))/2), stat=storage_status)
         if (storage_status /= 0) error stop "initialize_sparse_eigenvectors: cannot allocate packed_submatrix"
-        call initialize_real_vector ((initial_submatrix_order*(initial_submatrix_order+1))/2, 0.0_real64, packed_submatrix, 1)
+        packed_submatrix = 0.0_real64
 
         allocate(stored_row_values(csf_count), stat=storage_status)
         if (storage_status /= 0) error stop "initialize_sparse_eigenvectors: cannot allocate stored_row_values"
@@ -105,7 +104,7 @@ contains
                 & integer_workspace,failed_eigenvector_indices,lapack_status)
         initialization_status = -abs (lapack_status)
 
-        call initialize_real_vector (csf_count*initial_vector_count, 0.0_real64, trial_basis, 1)
+        trial_basis(:csf_count*initial_vector_count) = 0.0_real64
         ! Embed the trial vectors in the full CSF basis.
         do trial_vector_index = 1, initial_vector_count
             call dcopy (initial_submatrix_order, &

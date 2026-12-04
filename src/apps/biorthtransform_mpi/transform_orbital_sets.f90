@@ -21,16 +21,11 @@ contains
 
         ! Procedure interfaces
         use find_integer_extremum_interface, only: find_integer_extremum
-        use sum_integer_vector_interface, only: sum_integer_vector
-        use copy_vector_interface, only: copy_vector
         use calculate_subshell_overlap_interface, only: calculate_subshell_overlap
         use invert_dense_submatrix_interface, only: invert_dense_submatrix
         use mpi_io_errors, only: abort_input_mpi
         use multiply_submatrices_interface, only: multiply_submatrices
         use build_subshell_transformation_matrix_interface, only: build_subshell_transformation_matrix
-        use scale_vector_interface, only: scale_vector
-        use fill_vector_interface, only: fill_vector
-        use transpose_matrix_interface, only: transpose_matrix
         use combine_upper_lower_factors_interface, only: combine_upper_lower_factors
         use write_matrix_interface, only: write_matrix
         implicit none (type, external)
@@ -44,7 +39,7 @@ contains
                 & final_large_components(radial_point_count, *), final_small_components(radial_point_count, *)
         real(real64)  :: initial_orbital_rotations(*), final_orbital_rotations(*)
         real(real64) :: initial_ci_rotations(*), final_ci_rotations(*)
-        real(real64), intent(inout) :: workspace(*)
+        real(real64), target, intent(inout) :: workspace(*)
 
         ! Local declarations
         integer :: local_trace_level, trace_level, first_initial_orbital, first_final_orbital, max_initial_group_size, &
@@ -58,6 +53,10 @@ contains
                 & smaller_orbital_count, &
                 & larger_rotation_start, smaller_rotation_start, unpaired_orbital_count, rotation_column_index, &
             initial_ci_rotation_start, orbital_index, final_ci_rotation_start
+        integer :: last_initial_orbital, last_final_orbital
+        integer :: paired_matrix_size, correction_size, source_column_start, destination_column_start
+        real(real64), pointer, contiguous :: initial_component_block(:,:), final_component_block(:,:), rotated_component_block(:,:)
+        real(real64), pointer, contiguous :: paired_rotation(:,:), inverse_overlap(:,:), transposed_block(:,:)
         real(real64) :: diagonal_element, inverse_diagonal_element
 
         local_trace_level = 0
@@ -76,8 +75,8 @@ contains
         max_kappa_group_size = max(max_initial_group_size,max_final_group_size)
         if (trace_level >= 10) write (output_unit, *) " NLIMX,NLFMX NLIFMX ", max_initial_group_size, max_final_group_size, &
             max_kappa_group_size
-        total_initial_orbitals = sum_integer_vector(initial_orbital_counts_by_group,kappa_group_count)
-        total_final_orbitals = sum_integer_vector(final_orbital_counts_by_group,kappa_group_count)
+        total_initial_orbitals = sum(initial_orbital_counts_by_group)
+        total_final_orbitals = sum(final_orbital_counts_by_group)
         if (trace_level >= 10) write (output_unit, *) " NLTI NLTF", total_initial_orbitals, total_final_orbitals
         ! Scratch space for orbital rotations
         next_workspace_index = 1
@@ -114,6 +113,13 @@ contains
                 next_workspace_index - 1
             stop "Increase LWORK before call to BIOTR1"
         end if
+        ! View each radial workspace as columns of complete orbitals.
+        initial_component_block(1:radial_point_count,1:max_initial_group_size) => &
+            workspace(initial_components_start:final_components_start-1)
+        final_component_block(1:radial_point_count,1:max_final_group_size) => &
+            workspace(final_components_start:rotated_components_start-1)
+        rotated_component_block(1:radial_point_count,1:max_kappa_group_size) => &
+            workspace(rotated_components_start:full_overlap_start-1)
         call calculate_subshell_overlap (workspace(full_overlap_start), total_initial_orbitals,total_final_orbitals)
 
         do kappa_group_index = 1, kappa_group_count
@@ -172,18 +178,26 @@ contains
                 call write_matrix (workspace(overlap_block_start), paired_orbital_count, paired_orbital_count, &
                 & paired_orbital_count, paired_orbital_count)
             end if
+            paired_matrix_size = paired_orbital_count**2
+            paired_rotation(1:paired_orbital_count,1:paired_orbital_count) => &
+                workspace(initial_rotation_start:initial_rotation_start+paired_matrix_size-1)
+            inverse_overlap(1:paired_orbital_count,1:paired_orbital_count) => &
+                workspace(inverse_overlap_start:inverse_overlap_start+paired_matrix_size-1)
+            transposed_block(1:paired_orbital_count,1:paired_orbital_count) => &
+                workspace(auxiliary_workspace_start:auxiliary_workspace_start+paired_matrix_size-1)
             ! Invert the square overlap block S for the paired orbitals.
-            call copy_vector (workspace(overlap_block_start), workspace(inverse_overlap_start), paired_orbital_count**2)
+            workspace(inverse_overlap_start:inverse_overlap_start+paired_matrix_size-1) = &
+                workspace(overlap_block_start:overlap_block_start+paired_matrix_size-1)
             call invert_dense_submatrix (workspace(inverse_overlap_start), workspace(initial_rotation_start), &
                 & paired_orbital_count, paired_orbital_count, abort_input_mpi)
 
             ! Use the UL factorization of S^(-1) to obtain upper triangular rotations with C_i^T S C_f = I.
-            call copy_vector (workspace(inverse_overlap_start), workspace(overlap_block_start), paired_orbital_count**2)
+            workspace(overlap_block_start:overlap_block_start+paired_matrix_size-1) = &
+                workspace(inverse_overlap_start:inverse_overlap_start+paired_matrix_size-1)
             call combine_upper_lower_factors (workspace(overlap_block_start), workspace(final_rotation_start), &
                 & workspace(initial_rotation_start), paired_orbital_count, workspace(auxiliary_workspace_start))
-            call transpose_matrix (workspace(initial_rotation_start), paired_orbital_count, paired_orbital_count, &
-                & workspace(auxiliary_workspace_start))
-            call copy_vector (workspace(auxiliary_workspace_start), workspace(initial_rotation_start), paired_orbital_count**2)
+            transposed_block = transpose(paired_rotation)
+            paired_rotation = transposed_block
             ! Extend the rotation when one state has extra orbitals of this kappa.
             if (initial_orbital_count/=final_orbital_count .and. initial_orbital_count/=0 .and. final_orbital_count/=0) then
                 if (initial_orbital_count > final_orbital_count) then
@@ -224,76 +238,75 @@ contains
                     end do
                 end if
                 if (initial_orbital_count > final_orbital_count) then
-                    call transpose_matrix (workspace(inverse_overlap_start), smaller_orbital_count, smaller_orbital_count, &
-                & workspace(auxiliary_workspace_start))
-                    call copy_vector (workspace(auxiliary_workspace_start), workspace(inverse_overlap_start), &
-                & smaller_orbital_count**2)
+                    transposed_block = transpose(inverse_overlap)
+                    inverse_overlap = transposed_block
                 end if
                 call multiply_submatrices (workspace(auxiliary_workspace_start), workspace(inverse_overlap_start), &
                 & workspace(overlap_block_start), smaller_orbital_count, unpaired_orbital_count, smaller_orbital_count, &
                     smaller_orbital_count, smaller_orbital_count, unpaired_orbital_count, 0)
-                call scale_vector (workspace(auxiliary_workspace_start), -1.0_real64, smaller_orbital_count* &
-                & unpaired_orbital_count)
-                call copy_vector (workspace(auxiliary_workspace_start), workspace(overlap_block_start), smaller_orbital_count* &
-                & unpaired_orbital_count)
-                ! Assemble the rotation for the larger orbital set.
-                call fill_vector (workspace(auxiliary_workspace_start), 0.0_real64, larger_orbital_count**2)
+                correction_size = smaller_orbital_count*unpaired_orbital_count
+                workspace(overlap_block_start:overlap_block_start+correction_size-1) = &
+                    workspace(auxiliary_workspace_start:auxiliary_workspace_start+correction_size-1)*(-1.0_real64)
+                ! Assemble the rotation for the larger orbital set, column by column.
+                workspace(auxiliary_workspace_start:auxiliary_workspace_start+larger_orbital_count**2-1) = 0.0_real64
                 do rotation_column_index = 1, larger_orbital_count
+                    destination_column_start = auxiliary_workspace_start + (rotation_column_index-1)*larger_orbital_count
                     if (rotation_column_index <= paired_orbital_count) then
-                        call copy_vector (workspace(larger_rotation_start+(rotation_column_index-1)*paired_orbital_count), &
-                & workspace(auxiliary_workspace_start+(rotation_column_index-1)*larger_orbital_count), &
-                            smaller_orbital_count)
+                        source_column_start = larger_rotation_start + (rotation_column_index-1)*paired_orbital_count
                     else
-                        call copy_vector (workspace(overlap_block_start+(rotation_column_index-smaller_orbital_count-1)* &
-                & smaller_orbital_count), workspace(auxiliary_workspace_start+(rotation_column_index-1)*larger_orbital_count), &
-                            smaller_orbital_count)
-                        workspace(auxiliary_workspace_start-1+(rotation_column_index-1)*larger_orbital_count+ &
-                & rotation_column_index) = 1.0_real64
+                        source_column_start = overlap_block_start + &
+                            (rotation_column_index-smaller_orbital_count-1)*smaller_orbital_count
+                        workspace(destination_column_start+rotation_column_index-1) = 1.0_real64
                     end if
+                    workspace(destination_column_start:destination_column_start+smaller_orbital_count-1) = &
+                        workspace(source_column_start:source_column_start+smaller_orbital_count-1)
                 end do
-                call copy_vector (workspace(auxiliary_workspace_start), workspace(larger_rotation_start), larger_orbital_count**2)
+                workspace(larger_rotation_start:larger_rotation_start+larger_orbital_count**2-1) = &
+                    workspace(auxiliary_workspace_start:auxiliary_workspace_start+larger_orbital_count**2-1)
             end if
             ! Store both orbital rotations.
-            call copy_vector (workspace(initial_rotation_start), initial_orbital_rotations(initial_rotation_offset), &
-                & initial_orbital_count**2)
-            call copy_vector (workspace(final_rotation_start), final_orbital_rotations(final_rotation_offset), &
-                & final_orbital_count**2)
+            initial_orbital_rotations(initial_rotation_offset:initial_rotation_offset+initial_orbital_count**2-1) = &
+                workspace(initial_rotation_start:initial_rotation_start+initial_orbital_count**2-1)
+            final_orbital_rotations(final_rotation_offset:final_rotation_offset+final_orbital_count**2-1) = &
+                workspace(final_rotation_start:final_rotation_start+final_orbital_count**2-1)
             ! Rotate the large radial components.
-            call copy_vector (initial_large_components(1,first_initial_orbital), workspace(initial_components_start), &
-                & initial_orbital_count*radial_point_count)
-            call copy_vector (final_large_components(1,first_final_orbital), workspace(final_components_start), &
-                & final_orbital_count*radial_point_count)
+            last_initial_orbital = first_initial_orbital + initial_orbital_count - 1
+            last_final_orbital = first_final_orbital + final_orbital_count - 1
+            initial_component_block(:,:initial_orbital_count) = &
+                initial_large_components(:,first_initial_orbital:last_initial_orbital)
+            final_component_block(:,:final_orbital_count) = &
+                final_large_components(:,first_final_orbital:last_final_orbital)
 
             call multiply_submatrices (workspace(rotated_components_start), workspace(initial_components_start), &
                 & workspace(initial_rotation_start), radial_point_count, initial_orbital_count, radial_point_count, &
                 & initial_orbital_count, &
                 initial_orbital_count, initial_orbital_count, 0)
-            call copy_vector (workspace(rotated_components_start), initial_large_components(1,first_initial_orbital), &
-                & initial_orbital_count*radial_point_count)
+            initial_large_components(:,first_initial_orbital:last_initial_orbital) = &
+                rotated_component_block(:,:initial_orbital_count)
 
             call multiply_submatrices (workspace(rotated_components_start), workspace(final_components_start), &
                 & workspace(final_rotation_start), radial_point_count, final_orbital_count, radial_point_count, &
                 & final_orbital_count, &
                 final_orbital_count, final_orbital_count, 0)
-            call copy_vector (workspace(rotated_components_start), final_large_components(1,first_final_orbital), &
-                & final_orbital_count*radial_point_count)
+            final_large_components(:,first_final_orbital:last_final_orbital) = &
+                rotated_component_block(:,:final_orbital_count)
             ! Rotate the small radial components.
-            call copy_vector (initial_small_components(1,first_initial_orbital), workspace(initial_components_start), &
-                & initial_orbital_count*radial_point_count)
-            call copy_vector (final_small_components(1,first_final_orbital), workspace(final_components_start), &
-                & final_orbital_count*radial_point_count)
+            initial_component_block(:,:initial_orbital_count) = &
+                initial_small_components(:,first_initial_orbital:last_initial_orbital)
+            final_component_block(:,:final_orbital_count) = &
+                final_small_components(:,first_final_orbital:last_final_orbital)
             call multiply_submatrices (workspace(rotated_components_start), workspace(initial_components_start), &
                 & workspace(initial_rotation_start), radial_point_count, initial_orbital_count, radial_point_count, &
                 & initial_orbital_count, &
                 initial_orbital_count, initial_orbital_count, 0)
-            call copy_vector (workspace(rotated_components_start), initial_small_components(1,first_initial_orbital), &
-                & initial_orbital_count*radial_point_count)
+            initial_small_components(:,first_initial_orbital:last_initial_orbital) = &
+                rotated_component_block(:,:initial_orbital_count)
             call multiply_submatrices (workspace(rotated_components_start), workspace(final_components_start), &
                 & workspace(final_rotation_start), radial_point_count, final_orbital_count, radial_point_count, &
                 & final_orbital_count, &
                 final_orbital_count, final_orbital_count, 0)
-            call copy_vector (workspace(rotated_components_start), final_small_components(1,first_final_orbital), &
-                & final_orbital_count*radial_point_count)
+            final_small_components(:,first_final_orbital:last_final_orbital) = &
+                rotated_component_block(:,:final_orbital_count)
             if (trace_level >= 1) then
                 write (output_unit, *) " Test of overlap of biorthonormal functions"
                 ! Rows are initial orbitals and columns are final orbitals.
@@ -333,25 +346,29 @@ contains
             call build_subshell_transformation_matrix (workspace(initial_rotation_start), workspace(initial_ci_rotation_start), &
                 & workspace(auxiliary_workspace_start), initial_orbital_count, abort_input_mpi)
             do orbital_index = 1, initial_orbital_count
-                diagonal_element = workspace(initial_ci_rotation_start-1+(orbital_index-1)*initial_orbital_count+orbital_index)
+                source_column_start = initial_ci_rotation_start + (orbital_index-1)*initial_orbital_count
+                diagonal_element = workspace(source_column_start+orbital_index-1)
                 inverse_diagonal_element = 1.0_real64/diagonal_element
-                call scale_vector (workspace(initial_ci_rotation_start+(orbital_index-1)*initial_orbital_count), &
-                & inverse_diagonal_element, orbital_index - 1)
+                associate (prefix => workspace(source_column_start:source_column_start+orbital_index-2))
+                    prefix = prefix*inverse_diagonal_element
+                end associate
             end do
-            call copy_vector (workspace(initial_ci_rotation_start), initial_ci_rotations(initial_rotation_offset), &
-                & initial_orbital_count*initial_orbital_count)
+            initial_ci_rotations(initial_rotation_offset:initial_rotation_offset+initial_orbital_count**2-1) = &
+                workspace(initial_ci_rotation_start:initial_ci_rotation_start+initial_orbital_count**2-1)
             ! Build the final-state CI counter-rotation.
             final_ci_rotation_start = overlap_block_start
             call build_subshell_transformation_matrix (workspace(final_rotation_start), workspace(final_ci_rotation_start), &
                 & workspace(auxiliary_workspace_start), final_orbital_count, abort_input_mpi)
             do orbital_index = 1, final_orbital_count
-                diagonal_element = workspace(final_ci_rotation_start-1+(orbital_index-1)*final_orbital_count+orbital_index)
+                source_column_start = final_ci_rotation_start + (orbital_index-1)*final_orbital_count
+                diagonal_element = workspace(source_column_start+orbital_index-1)
                 inverse_diagonal_element = 1.0_real64/diagonal_element
-                call scale_vector (workspace(final_ci_rotation_start+(orbital_index-1)*final_orbital_count), &
-                & inverse_diagonal_element, orbital_index - 1)
+                associate (prefix => workspace(source_column_start:source_column_start+orbital_index-2))
+                    prefix = prefix*inverse_diagonal_element
+                end associate
             end do
-            call copy_vector (workspace(final_ci_rotation_start), final_ci_rotations(final_rotation_offset), final_orbital_count* &
-                & final_orbital_count)
+            final_ci_rotations(final_rotation_offset:final_rotation_offset+final_orbital_count**2-1) = &
+                workspace(final_ci_rotation_start:final_ci_rotation_start+final_orbital_count**2-1)
             if (trace_level < 1) cycle
             write (output_unit, *)
             write (output_unit, *) " CI-Rotation matrix for I state"

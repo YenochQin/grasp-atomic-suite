@@ -22,7 +22,7 @@ GNU Fortran 15 的干净 Release 构建启用 MPI 和 OpenMP，110 项 CTest 全
 | --- | --- | --- |
 | `alcbuf.f90` | `alcbuf_i` | `angular_coefficient_buffer` · [angular_coefficient_buffer.f90](../../src/lib/core/angular_coefficient_buffer.f90) |
 | `arctan.f90` | `arctan_i` | `nonnegative_atan2` · [nonnegative_atan2.f90](../../src/lib/core/nonnegative_atan2.f90) |
-| `calen.f90` | `calen_i` | `calendar_clock` · [calendar_clock.f90](../../src/lib/core/calendar_clock.f90) |
+| `calen.f90` | `calen_i` | `calendar_clock` · `calendar_clock.f90`（已从应用库移除） |
 | `cgamma.f90` | `cgamma_i` | `complex_gamma` · [complex_gamma.f90](../../src/lib/core/complex_gamma.f90) |
 | `clrx.f90` | `clrx_i` | `relativistic_three_j` · [relativistic_three_j.f90](../../src/lib/core/relativistic_three_j.f90) |
 | `convrt.f90` | `convrt_i` | `integer_format` · [integer_format.f90](../../src/lib/core/integer_format.f90) |
@@ -38,7 +38,7 @@ GNU Fortran 15 的干净 Release 构建启用 MPI 和 OpenMP，110 项 CTest 全
 | `csf_queries.f90` | `csf_queries` | `csf_quantum_queries` · [csf_quantum_queries.f90](../../src/lib/core/csf_quantum_queries.f90) |
 | `csf_rust_ffi.f90` | `csf_rust_ffi` | `csf_descriptor_c_bindings` · [csf_descriptor_c_bindings.f90](../../src/lib/core/csf_descriptor_c_bindings.f90) |
 | `dcbsrw.f90` | `dcbsrw_i` | `dirac_coulomb_radial_orbital` · [dirac_coulomb_radial_orbital.f90](../../src/lib/core/dirac_coulomb_radial_orbital.f90) |
-| `dinit.f90` | `dinit_i` | `real_vector_initialization` · [real_vector_initialization.f90](../../src/lib/core/real_vector_initialization.f90) |
+| `dinit.f90` | `dinit_i` | `real_vector_initialization` · `real_vector_initialization.f90`（已从应用库移除） |
 | `dmerge.f90` | `dmerge_i` | `sparse_dot_and_scatter` · [sparse_dot_and_scatter.f90](../../src/lib/core/sparse_dot_and_scatter.f90) |
 | `dpbdt.f90` | `dpbdt_i` | `radial_wavefunction_derivatives` · [radial_wavefunction_derivatives.f90](../../src/lib/core/radial_wavefunction_derivatives.f90) |
 | `draw.f90` | `draw_i` | `radial_ascii_plot` · [radial_ascii_plot.f90](../../src/lib/core/radial_ascii_plot.f90) |
@@ -49,7 +49,7 @@ GNU Fortran 15 的干净 Release 构建启用 MPI 和 OpenMP，110 项 CTest 全
 | `ichkq1.f90` | `ichkq1_i` | `one_electron_csf_filter` · [one_electron_csf_filter.f90](../../src/lib/core/one_electron_csf_filter.f90) |
 | `ichkq2.f90` | `ichkq2_i` | `two_electron_csf_filter` · [two_electron_csf_filter.f90](../../src/lib/core/two_electron_csf_filter.f90) |
 | `ichop.f90` | `ichop_i` | `subshell_occupation_class` · [subshell_occupation_class.f90](../../src/lib/core/subshell_occupation_class.f90) |
-| `icopy.f90` | `icopy_i` | `integer_vector_copy` · [integer_vector_copy.f90](../../src/lib/core/integer_vector_copy.f90) |
+| `icopy.f90` | `icopy_i` | `integer_vector_copy` · `integer_vector_copy.f90`（已从应用库移除） |
 | `iniest2.f90` | `iniest2_i` | `sparse_eigensolver_initial_basis` · [sparse_eigensolver_initial_basis.f90](../../src/lib/core/sparse_eigensolver_initial_basis.f90) |
 | `interp.f90` | `interp_i` | `aitken_interpolation` · [aitken_interpolation.f90](../../src/lib/core/aitken_interpolation.f90) |
 | `intrpq.f90` | `intrpq_i` | `radial_orbital_interpolation` · [radial_orbital_interpolation.f90](../../src/lib/core/radial_orbital_interpolation.f90) |

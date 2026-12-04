@@ -13,7 +13,6 @@ add_library(core STATIC
     posix_services.f90
     angular_coefficient_buffer.f90
     nonnegative_atan2.f90
-    calendar_clock.f90
     complex_gamma.f90
     relativistic_three_j.f90
     integer_format.f90
@@ -25,7 +24,6 @@ add_library(core STATIC
     reduced_angular_matrix_element.f90
     file_open.f90
     dirac_coulomb_radial_orbital.f90
-    real_vector_initialization.f90
     sparse_dot_and_scatter.f90
     radial_wavefunction_derivatives.f90
     radial_ascii_plot.f90
@@ -37,7 +35,6 @@ add_library(core STATIC
     one_electron_csf_filter.f90
     two_electron_csf_filter.f90
     subshell_occupation_class.f90
-    integer_vector_copy.f90
     sparse_eigensolver_initial_basis.f90
     aitken_interpolation.f90
     radial_quadrature.f90
@@ -81,5 +78,6 @@ target_link_libraries(core PUBLIC csf_descriptor)
 target_link_libraries_Fortran(core PRIVATE grasp_shared)
 install(TARGETS core DESTINATION lib/)
 retire_fortran_modules("core"
+    calendar_clock integer_vector_copy real_vector_initialization
     angular_recoupling_tables coulomb_tensor_rank_range csf_byte_packing subshell_parent_table
 )

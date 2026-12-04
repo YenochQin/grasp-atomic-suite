@@ -15,7 +15,6 @@ contains
         use csf_block_cutoffs, only: active_csf_cutoffs
         use mcp_generation_options, only: diagonal_only, use_first_order_restriction
         use orbital_csf_basis, only: csf_count, orbital_count
-        use calendar_clock, only: read_calendar_clock
         use integer_format, only: format_integer
         implicit none (type, external)
 
@@ -24,7 +23,7 @@ contains
         character :: time_text*10, date_text*8
         character :: record*256
         ! Write a timestamp in the summary header.
-        call read_calendar_clock (time_text, date_text)
+        call date_and_time(date=date_text, time=time_text)
         call ensure_summary_output()
         write (summary_output_unit, *) "RANGULAR run at ", time_text, " on ", date_text, "."
         ! Report the electron, orbital, and CSF counts.

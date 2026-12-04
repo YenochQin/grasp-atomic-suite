@@ -52,7 +52,7 @@ Plan 0009 的 [core 批次](../plans/plan-0009-fortran-variable-naming.md#core-�
 
 保留 `arctan`。
 
-## [calendar_clock.f90](../../src/lib/core/calendar_clock.f90)
+## `calendar_clock.f90`（已从应用库移除）
 
 ### `calendar_clock → calen`
 
@@ -642,7 +642,7 @@ Plan 0009 的 [core 批次](../plans/plan-0009-fortran-variable-naming.md#core-�
 | `dcbsrw` | `tatb_c::ta` | `ta` | `first_series_coefficients` |
 | `dcbsrw` | `tatb_c::tb` | `tb` | `second_series_coefficients` |
 
-## [real_vector_initialization.f90](../../src/lib/core/real_vector_initialization.f90)
+## `real_vector_initialization.f90`（已从应用库移除）
 
 ### `real_vector_initialization → dinit`
 
@@ -854,7 +854,7 @@ Plan 0009 的 [core 批次](../plans/plan-0009-fortran-variable-naming.md#core-�
 
 保留 `ichop`。
 
-## [integer_vector_copy.f90](../../src/lib/core/integer_vector_copy.f90)
+## `integer_vector_copy.f90`（已从应用库移除）
 
 ### `integer_vector_copy → icopy`
 

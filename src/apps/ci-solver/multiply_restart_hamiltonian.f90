@@ -15,7 +15,6 @@ contains
         use eigenstate_expansions, only: hamiltonian_energy_shift
         use ci_restart_units, only: restart_matrix_unit
         use rci_matrix_file_position, only: nposition
-        use real_vector_initialization, only: initialize_real_vector
         use file_positioning, only: position_calculation_file
         use sparse_dot_and_scatter, only: sparse_dot_scatter
         implicit none (type, external)
@@ -40,7 +39,7 @@ contains
 
         ! Zero the result array before accumulating the symmetric product.
 
-        call initialize_real_vector (matrix_order*vector_count, 0.0_real64, output_vectors, 1)
+        output_vectors = 0.0_real64
 
         call position_calculation_file (0, restart_matrix_unit, nposition)
 

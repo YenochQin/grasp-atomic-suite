@@ -11,7 +11,6 @@ contains
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use davidson_basis_transform, only: transform_davidson_basis
-        use real_vector_initialization, only: initialize_real_vector
         implicit none (type, external)
 
         ! Arguments
@@ -32,8 +31,8 @@ contains
         call transform_davidson_basis (matrix_order, subspace_size, retained_vector_count, ritz_coefficients, row_workspace, &
             operator_basis)
         ! In the restarted basis the projection is diagonal and its coefficient matrix is the identity.
-        call initialize_real_vector ((retained_vector_count*(retained_vector_count + 1))/2, 0.0_real64, projected_matrix, 1)
-        call initialize_real_vector (retained_vector_count*retained_vector_count, 0.0_real64, ritz_coefficients, 1)
+        projected_matrix(:(retained_vector_count*(retained_vector_count + 1))/2) = 0.0_real64
+        ritz_coefficients(:retained_vector_count*retained_vector_count) = 0.0_real64
         packed_projection_offset = 0
         coefficient_column_offset = 0
         do retained_pair_index = 1, retained_vector_count

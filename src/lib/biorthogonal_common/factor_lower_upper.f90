@@ -15,7 +15,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
 
         ! Procedure interfaces
-        use vector_inner_product_interface, only: vector_inner_product
         use print_matrix_symmetry_interface, only: print_matrix_symmetry
         implicit none (type, external)
 
@@ -27,22 +26,24 @@ contains
 
         ! Local declarations
         integer :: pivot_index, column_index, row_index, trace_level
+        integer :: pivot_offset, column_offset, row_offset
         real(real64) :: inverse_upper_pivot
 
         do pivot_index = 1, matrix_order
+            pivot_offset = pivot_index*(pivot_index-1)/2
             do column_index = pivot_index, matrix_order
-                packed_upper_factor(column_index*(column_index-1)/2+pivot_index) = input_matrix(pivot_index,column_index) - &
-                & vector_inner_product(packed_lower_factor(pivot_index*(pivot_index-1)/2+1),packed_upper_factor(column_index* &
-                & (column_index-1)/2+1),pivot_index-1)
+                column_offset = column_index*(column_index-1)/2
+                packed_upper_factor(column_offset+pivot_index) = input_matrix(pivot_index,column_index) - &
+                    dot_product(packed_lower_factor(pivot_offset+1:pivot_offset+pivot_index-1), &
+                                packed_upper_factor(column_offset+1:column_offset+pivot_index-1))
             end do
-            inverse_upper_pivot = 1.0_real64/packed_upper_factor(pivot_index*(pivot_index+ &
-                & 1)/2)
-            packed_lower_factor(pivot_index*(pivot_index+1)/2) = 1.0_real64
+            inverse_upper_pivot = 1.0_real64/packed_upper_factor(pivot_offset+pivot_index)
+            packed_lower_factor(pivot_offset+pivot_index) = 1.0_real64
             do row_index = pivot_index + 1, matrix_order
-                packed_lower_factor(row_index*(row_index-1)/2+pivot_index) = (input_matrix(row_index,pivot_index)- &
-                & vector_inner_product(packed_lower_factor(row_index*(row_index-1)/2+1),packed_upper_factor(pivot_index* &
-                & (pivot_index-1)/2+1),pivot_index-1))&
-                    *inverse_upper_pivot
+                row_offset = row_index*(row_index-1)/2
+                packed_lower_factor(row_offset+pivot_index) = (input_matrix(row_index,pivot_index) - &
+                    dot_product(packed_lower_factor(row_offset+1:row_offset+pivot_index-1), &
+                                packed_upper_factor(pivot_offset+1:pivot_offset+pivot_index-1)))*inverse_upper_pivot
             end do
         end do
         trace_level = 0

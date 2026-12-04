@@ -35,7 +35,6 @@ contains
 
         ! Module dependencies
         use file_positioning, only: position_calculation_file
-        use real_vector_initialization, only: initialize_real_vector
 
         ! Procedure interfaces
         use initialize_sparse_eigenvectors_interface, only: initialize_sparse_eigenvectors
@@ -123,7 +122,7 @@ contains
                 ! Allocate packed triangular storage for LAPACK.
 
                 allocate(hamiltonian_values(packed_element_count))
-                call initialize_real_vector (packed_element_count, 0.0_real64, hamiltonian_values, 1)
+                hamiltonian_values(:packed_element_count) = 0.0_real64
 
 
                 allocate(real_workspace(csf_count), stat=storage_status)
@@ -350,7 +349,7 @@ contains
                 allocate(csf_mixing_coefficients(int(csf_count,int64)*highest_active_level_index))
 
                 initial_eigenvalue_placeholder = 10.0e99_real64
-                call initialize_real_vector (highest_active_level_index, initial_eigenvalue_placeholder, shifted_eigenvalues, 1)
+                shifted_eigenvalues = initial_eigenvalue_placeholder
 
                 ! Compute the eigenpairs in each block
 

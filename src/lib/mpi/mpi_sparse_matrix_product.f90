@@ -12,7 +12,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use mpi_state, only: mpi_process_count, mpi_rank
         use sparse_hamiltonian_storage, only: hamiltonian_values, stored_segment_end_offsets, matrix_partner_indices
-        use real_vector_initialization, only: initialize_real_vector
         use sparse_dot_and_scatter, only: sparse_dot_scatter
         use mpi_f08, only: mpi_count_kind
         use mpi_element_counts, only: checked_mpi_count
@@ -31,7 +30,7 @@ contains
         integer(int64) :: segment_start, segment_end, segment_element_count
         real(real64) :: partial_product, off_diagonal_product
         value_count = checked_mpi_count(size(product_vectors,kind=mpi_count_kind), "multiply_mpi_sparse_matrix")
-        call initialize_real_vector (value_count, 0.0_real64, product_vectors, 1)
+        product_vectors = 0.0_real64
 
         ! Rank p owns columns p+1, p+1+process_count, and so on. Each upper-triangle segment ends with its diagonal.
         ! The end offsets are indexed by global column and point into this rank's contiguous local storage.

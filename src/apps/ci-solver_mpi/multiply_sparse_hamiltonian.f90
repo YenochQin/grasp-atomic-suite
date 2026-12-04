@@ -13,7 +13,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use sparse_hamiltonian_storage,          only: hamiltonian_values
         use mpi_state, only: mpi_process_count, mpi_rank
-        use real_vector_initialization, only: initialize_real_vector
 
         ! Procedure interfaces
         use reduce_sparse_matrix_product_interface, only: reduce_sparse_matrix_product
@@ -39,7 +38,7 @@ contains
         ! Zero the result array before accumulating the symmetric product.
 
         value_count = checked_mpi_count(size(output_vectors,kind=mpi_count_kind), "multiply_sparse_hamiltonian")
-        call initialize_real_vector (value_count, 0.0_real64, output_vectors, 1)
+        output_vectors = 0.0_real64
 
         first_packed_index = 1
         last_packed_index = 0

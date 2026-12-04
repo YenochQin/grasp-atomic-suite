@@ -11,7 +11,6 @@ contains
         & sparse_matrix_values, column_end_offsets, row_indices)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64, int64
-        use real_vector_initialization, only: initialize_real_vector
         use blas_lapack_interfaces, only: dcopy, dspevx
         implicit none (type, external)
 
@@ -37,7 +36,7 @@ contains
         submatrix_order = min(maximum_submatrix_order,csf_count)
         allocate(packed_submatrix((submatrix_order*(submatrix_order + 1))/2), stat=storage_status)
         if (storage_status /= 0) error stop "estimate_sparse_initial_basis: cannot allocate packed_submatrix"
-        call initialize_real_vector ((submatrix_order*(submatrix_order + 1))/2, 0.0_real64, packed_submatrix, 1)
+        packed_submatrix = 0.0_real64
 
         previous_sparse_column_end = 0
         do column_index = 1, submatrix_order
@@ -65,7 +64,7 @@ contains
             lapack_status)
         negative_lapack_status = -abs(lapack_status)
 
-        call initialize_real_vector (csf_count*requested_eigenvector_count, 0.0_real64, start_vectors_and_eigenvalues, 1)
+        start_vectors_and_eigenvalues(:csf_count*requested_eigenvector_count) = 0.0_real64
 
         do column_index = 1, requested_eigenvector_count
             call dcopy (submatrix_order, eigenvectors(submatrix_order*(column_index-1)+1:submatrix_order*(column_index-1)+ &
