@@ -30,6 +30,7 @@ program rtransition_mpi_main
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
     use mpi_nucleus_input, only: read_mpi_nucleus_data
+    use mpi_shared_csf_descriptors, only: shared_csf_pool
     use biorthogonal_state_files, only: biorthogonal_pair, files_for_biorthogonal_pair, &
         validate_biorthogonal_input, release_biorthogonal_lock
     use transition_basis_blocks, only: transition_csf_basis_ids
@@ -44,6 +45,7 @@ program rtransition_mpi_main
     character(len=128) :: startup_directory, permanent_directory, scratch_directory
     character(len(startup_directory)+1+len(state_names)) :: state_path_prefixes(2)
     type(biorthogonal_pair) :: state_pair
+    type(shared_csf_pool), asynchronous :: merged_pool
 
     ! Initialize MPI and set up the I/O and scratch directories.
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
@@ -99,7 +101,7 @@ program rtransition_mpi_main
         print*,"FULLNAME2=",state_path_prefixes(2)
     end if
 
-    call merge_transition_csf_bases (state_path_prefixes)
+    call merge_transition_csf_bases (state_path_prefixes, merged_pool)
     state_pair = files_for_biorthogonal_pair(state_names, input_mixing_file_kind == 0, startup_directory)
     if (mpi_rank == 0) call validate_biorthogonal_input(state_pair, state_names, transition_csf_basis_ids, abort_input_mpi)
     call mpi_barrier(mpi_comm_world, mpi_error_code)
@@ -115,6 +117,7 @@ program rtransition_mpi_main
         process_layout=[mpi_process_count, mpi_rank], reduce_amplitudes=sum_transition_amplitudes, &
         report_directory=startup_directory)
 
+    call merged_pool%release()
     call finish_mpi_application (mpi_rank, start_clock_count, "RTRANSITION_MPI")
     if (mpi_rank == 0) call release_biorthogonal_lock(state_pair)
 

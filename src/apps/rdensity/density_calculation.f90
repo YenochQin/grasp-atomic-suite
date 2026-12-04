@@ -4,7 +4,7 @@ module density_calculation
     ! Module dependencies
     use calculation_state_files, only: natural_orbital_path
     use grasp_parameters, only: max_orbitals
-    use orbital_csf_basis, only: csf_count, csf_subshell_occupations, max_orbitals, orbital_count, &
+    use orbital_csf_basis, only: csf_count, max_orbitals, orbital_count, &
         orbital_kappa, orbital_principal_n
     use radial_wavefunctions, only: max_orbitals, orbital_last_grid_index, orbital_origin_parameters, &
         final_orbital_last_grid_index, final_orbital_origin_parameters, initial_orbital_last_grid_index, &
@@ -19,7 +19,7 @@ module density_calculation
     use density_parallel, only: density_fail, mpi_rank, sum_density, mpi_process_count
     use natural_orbitals, only: diagonalize_density, transform_radial_block
     use one_electron_scalar_coefficients, only: calculate_one_electron_scalar_coefficients
-    use csf_quantum_queries, only: csf_total_j_code, csf_parity_code
+    use csf_quantum_queries, only: csf_occupation, csf_total_j_code, csf_parity_code
     implicit none (type, external)
 
     ! Module interface
@@ -57,8 +57,8 @@ contains
                 ! Keep diagonal CSF pairs and pairs that differ by a one-electron transfer.
                 differing_subshell_count = 0
                 do orbital_index = 1,orbital_count
-                    occupation_difference = int(csf_subshell_occupations(orbital_index,csf_index))- &
-                        & int(csf_subshell_occupations(orbital_index,row_csf_index))
+                    occupation_difference = csf_occupation(orbital_index,csf_index)- &
+                        & csf_occupation(orbital_index,row_csf_index)
                     if (occupation_difference == 0) cycle
                     differing_subshell_count = differing_subshell_count+1
                     if (abs(occupation_difference) > 1 .or. differing_subshell_count > 2) then

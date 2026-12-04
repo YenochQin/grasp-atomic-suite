@@ -31,7 +31,8 @@ contains
         use symmetry_block_offsets, only: total_csf_count, mixing_coefficient_storage_size, csf_offsets_by_block, &
             eigenvalue_offsets_by_block, mixing_offsets_by_block
         use block_mean_energies, only: mean_energy_by_block
-        use orbital_csf_basis, only: csf_count, csf_subshell_occupations, orbital_count
+        use orbital_csf_basis, only: csf_count, orbital_count
+        use mpi_shared_csf_descriptors, only: release_shared_csf
         use scf_orbital_order, only: orbital_update_order
         use scf_iteration_state, only: orbital_self_consistency_errors, direct_coefficient_capacity, &
             exchange_coefficient_capacity, y_potential_coefficient_capacity, direct_coefficients, exchange_coefficients, &
@@ -246,8 +247,8 @@ contains
         if (lagrange_multiplier_count > 0) then
             call dalloc (lagrange_orbital_pair_labels, "lagrange_orbital_pair_labels", "run_scf_iterations_mpi")
             call dalloc (lagrange_multiplier_values, "lagrange_multiplier_values", "run_scf_iterations_mpi")
-            deallocate(csf_subshell_occupations)
         end if
+        call release_shared_csf()
 
         if (direct_coefficient_capacity > 0) then
             call dalloc (direct_coefficients, "direct_coefficients", "run_scf_iterations_mpi")

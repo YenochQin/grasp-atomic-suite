@@ -85,7 +85,15 @@ W_{Nh+k} &= \lambda_k,\qquad 1\le k\le h.
 \end{aligned}
 $$
 
-## CSF 数组分批广播
+## CSF 描述符共享内存
+
+`allocate_shared_csf` 为每个 MPI 共享内存域分配一份数组。同域只有一个 rank 的情况下使用普通进程内存。全局 rank 0 将描述符直接读入数组，`publish_shared_csf` 把内容发送给其他域的代表，再同步域内读者。所有调用者结束读取后调用 `release_shared_csf`，集中解除描述符视图和释放窗口。 [共享内存实现](mpi_shared_csf_descriptors.f90)
+
+`shared_csf_pool` 支持同一进程同时持有独立的窗口实例。每个显式加载的基组保有自己的标识和块边界。绑定切换描述符视图，对应的轨道表和对称块元数据由调用方安装。释放其他池不会改变当前绑定。窗口由调用方在 MPI 结束前集体释放。
+
+`spin-angular_mpi` 和 `ci-solver_mpi` 按对称性块共享三类描述符。`mcdhf_mpi` 在 SCF 中共享全基组的占据数。`gj_mpi`、`hyperfine_mpi`、`isotope_mpi` 和 MPI 电子密度路径共享只读全基组。`transition_mpi` 分别读取初态和末态，rank 0 重排并发布合并后的基组，随后释放两个输入池。`biorthtransform_mpi` 逐侧复用一个池，每侧角系数就绪后释放该池。
+
+## CSF 私有数组分批广播
 
 `broadcast_descriptor_arrays` 先校验各 rank 的数组维度和可选数组。设每列包含 $n_o$ 个轨道槽位，$\ell$ 是可选的 `csf_batch_limit`。占据数和耦合编码每列各有 $n_o$ 个元素。若携带子壳层量子数编码，该数组每列有 $3n_o$ 个元素。用最大单列宽度 $w$ 限制每次 MPI 广播的元素数，其中 $I_{\max}=\operatorname{huge}(0)$ 为默认整型的最大值。
 

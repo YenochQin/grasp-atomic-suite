@@ -323,10 +323,12 @@ add_executable(test.descriptor_lifecycle descriptor_lifecycle.f90)
 target_link_libraries_Fortran(test.descriptor_lifecycle PRIVATE core grasp_shared)
 
 # Also check the production merge source under the F2018 line limit in Release builds.
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/descriptor-merge-syntax")
 add_test(NAME descriptor_merge_f2018 COMMAND "${CMAKE_Fortran_COMPILER}"
     -std=f2018 -ffree-line-length-132 -Werror=line-truncation -fsyntax-only
     -I$<TARGET_PROPERTY:grasp_shared,Fortran_MODULE_DIRECTORY>
     "${PROJECT_SOURCE_DIR}/src/lib/core/csf_basis_merging.f90")
+set_tests_properties(descriptor_merge_f2018 PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/descriptor-merge-syntax")
 
 if(Python3_Interpreter_FOUND)
     if(TARGET gj AND TARGET ci-solver)

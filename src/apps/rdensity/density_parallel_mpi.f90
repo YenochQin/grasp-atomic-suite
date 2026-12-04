@@ -8,6 +8,7 @@ module density_parallel
     use mpi_element_counts, only: checked_mpi_count
     use mpi_nucleus_input, only: read_nucleus_data => read_mpi_nucleus_data
     use mpi_io_errors, only: density_abort => abort_input_mpi
+    use mpi_shared_csf_descriptors, only: release_shared_csf
     use mpi_utilities, only: start_mpi_application, finish_mpi_application
     use mpi_state, only: mpi_rank, mpi_process_count, processor_name, processor_name_length
     implicit none (type, external)
@@ -40,6 +41,7 @@ contains
     end subroutine parallel_start
 
     subroutine parallel_finish
+        call release_shared_csf()
         call finish_mpi_application(mpi_rank, start_count, "RDENSITY_MPI")
     end subroutine parallel_finish
 

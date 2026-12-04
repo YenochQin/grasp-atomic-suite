@@ -42,8 +42,8 @@ contains
         use calculation_input_defaults, only: nondefault_options_flag
         use csf_block_cutoffs,    only: active_csf_cutoffs
         use mcp_generation_options,     only: max_coulomb_multipole_rank, diagonal_only, use_first_order_restriction
-        use orbital_csf_basis,     only: csf_count, csf_subshell_occupations
-        use csf_coupling_data,    only: csf_subshell_quantum_codes, csf_angular_codes
+        use orbital_csf_basis, only: csf_count
+        use mpi_shared_csf_descriptors, only: release_shared_csf
         use one_electron_scalar_coefficients, only: calculate_one_electron_scalar_coefficients
         use closed_shell_mcp, only: calculate_closed_shell_mcp
         implicit none (type, external)
@@ -207,9 +207,7 @@ contains
         call record_stage("pair_generation_and_buffering",symmetry_block_index,stage_start_count, &
             int(one_electron_coefficient_count,int64)+sum(int(two_electron_counts_by_rank,int64)),storage="disk")
         stage_start_count = stage_clock()
-        deallocate(csf_subshell_occupations)
-        deallocate(csf_subshell_quantum_codes)
-        deallocate(csf_angular_codes)
+        call release_shared_csf()
         call manage_angular_coefficient_buffer (3)
         call record_stage("csf_and_pair_buffer_release",symmetry_block_index,stage_start_count)
         if (nondefault_options_flag /= 0 .and. mpi_rank == 0) then

@@ -18,8 +18,7 @@ module orbital_csf_basis
     integer :: csf_count, orbital_count, left_csf_count, left_orbital_count
     ! Occupation storage is indexed by orbital, then by CSF.
     integer(int8), allocatable :: csf_subshell_occupations(:, :)
-    ! The paired left basis uses default-kind occupations in the same index order.
-    integer, allocatable :: left_occupations(:, :)
+    integer(int8), allocatable :: left_occupations(:, :)
     integer :: orbital_principal_n(max_orbitals), orbital_kappa(max_orbitals), left_principal_n(max_orbitals), &
         left_kappa(max_orbitals)
     integer :: orbital_l(max_orbitals), orbital_two_j(max_orbitals)

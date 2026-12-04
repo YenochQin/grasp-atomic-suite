@@ -10,6 +10,8 @@ program descriptor_rmcdhf
 #ifdef DESCRIPTOR_MPI
    use mpi_state, only: mpi_init, mpi_comm_rank, mpi_comm_size, mpi_comm_world, mpi_rank, mpi_process_count, mpi_finalize
    use load_csf_basis_data_mpi_interface, only: load_csf_basis_data_mpi
+   use mpi_shared_csf_descriptors, only: release_shared_csf
+   use csf_quantum_queries, only: shared_csf_occupations, shared_csf_subshell_codes, shared_csf_angular_codes
 #else
    use serial_mpi_context, only: mpi_rank, mpi_process_count
    use load_csf_basis_data_interface, only: load_csf_basis_data
@@ -46,10 +48,16 @@ program descriptor_rmcdhf
       error stop "full coupling allocation in RMCDHF"
    output_path="occupations."//rank_text//".bin"
    open(newunit=occupations_unit,file=trim(output_path),access="stream",form="unformatted",status="replace")
+#ifdef DESCRIPTOR_MPI
+   if (allocated(csf_subshell_occupations) .or. associated(shared_csf_subshell_codes) .or. associated(shared_csf_angular_codes)) &
+      error stop "unexpected MPI descriptor allocation in RMCDHF"
+   write(occupations_unit) shared_csf_occupations(:orbital_count,:)
+   close(occupations_unit)
+   call release_shared_csf()
+   call mpi_finalize(status)
+#else
    write(occupations_unit) csf_subshell_occupations(:orbital_count,:)
    close(occupations_unit)
-#ifdef DESCRIPTOR_MPI
-   call mpi_finalize(status)
 #endif
    print *, "PASS RMCDHF descriptor contract"
 end program descriptor_rmcdhf

@@ -3,13 +3,14 @@
 module rangular_mpi_input
     ! Module dependencies
     use calculation_state_files, only: named_angular_output
-    use mpi_csf_collectives, only: broadcast_descriptor_arrays, require_collective_success
+    use mpi_csf_collectives, only: require_collective_success
+    use mpi_shared_csf_descriptors, only: publish_shared_csf
     use mpi_state, only: mpi_allreduce, mpi_max, mpi_abort
     use mpi_state, only: mpi_rank, mpi_bcast, mpi_integer, mpi_integer1, mpi_character, mpi_comm_world
     use grasp_parameters, only: max_orbitals
-    use orbital_csf_basis, only: csf_count, orbital_count, csf_subshell_occupations, orbital_principal_n, orbital_kappa, &
+    use orbital_csf_basis, only: csf_count, orbital_count, orbital_principal_n, orbital_kappa, &
         orbital_l, orbital_two_j, orbital_symmetry_labels
-    use csf_coupling_data, only: csf_subshell_quantum_codes, csf_angular_codes
+    use csf_quantum_queries, only: shared_csf_occupations, shared_csf_subshell_codes, shared_csf_angular_codes
     use hamiltonian_symmetry_blocks, only: symmetry_block_count, csf_counts_by_block
     use atomic_calculation_state, only: electron_count
     use csf_descriptor_reader, only: descriptor_source, open_descriptor_source, install_descriptor_header, &
@@ -186,9 +187,9 @@ contains
         integer :: input_status
         input_status = 0
         if (mpi_rank == 0) call read_descriptor_block(options%descriptors,symmetry_block_index, &
-            csf_subshell_occupations,csf_subshell_quantum_codes,csf_angular_codes,input_status)
+            shared_csf_occupations,shared_csf_subshell_codes,shared_csf_angular_codes,input_status)
         call require_collective_success(input_status)
-        call broadcast_descriptor_arrays(csf_subshell_occupations,csf_subshell_quantum_codes,csf_angular_codes)
+        call publish_shared_csf()
     end subroutine load_mpi_angular_block
 
     subroutine close_mpi_angular_input(options)

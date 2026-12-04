@@ -1,13 +1,14 @@
 ! Keep the RCI descriptor stream on rank 0 and distribute one symmetry block at a time.
 module mpi_csf_block_input
     ! Module dependencies
-    use rci_csf_block_reader, only: open_csf_blocks, load_csf_block
+    use rci_csf_block_reader, only: open_csf_blocks, read_csf_block
     use csf_descriptor_reader, only: loaded_csf_basis_id
-    use mpi_csf_collectives, only: require_collective_success, broadcast_descriptor_arrays
+    use mpi_csf_collectives, only: require_collective_success
+    use mpi_shared_csf_descriptors, only: allocate_shared_csf, publish_shared_csf
     use mpi_state, only: mpi_rank, mpi_bcast, mpi_integer, mpi_character, mpi_comm_world
     use orbital_csf_basis, only: csf_count, orbital_count, orbital_principal_n, orbital_kappa, orbital_l, orbital_two_j, &
-        orbital_symmetry_labels, csf_subshell_occupations
-    use csf_coupling_data, only: csf_subshell_quantum_codes, csf_angular_codes
+        orbital_symmetry_labels
+    use csf_quantum_queries, only: shared_csf_occupations, shared_csf_subshell_codes, shared_csf_angular_codes
     use atomic_calculation_state, only: electron_count
     use hamiltonian_symmetry_blocks, only: symmetry_block_count, csf_counts_by_block
     implicit none (type, external)
@@ -55,15 +56,18 @@ contains
         call require_collective_success(mpi_return_code)
     end subroutine open_csf_blocks_mpi
 
+    ! Rank zero reads the requested block into its domain's shared arrays.
     subroutine load_csf_block_mpi(block_index)
         ! Arguments
         integer, intent(in) :: block_index
 
         ! Local declarations
         integer :: descriptor_status
+        call allocate_shared_csf(csf_counts_by_block(block_index))
         descriptor_status=0
-        if (mpi_rank == 0) call load_csf_block(block_index,descriptor_status)
+        if (mpi_rank == 0) call read_csf_block(block_index, shared_csf_occupations, shared_csf_subshell_codes, &
+            shared_csf_angular_codes, descriptor_status)
         call require_collective_success(descriptor_status)
-        call broadcast_descriptor_arrays(csf_subshell_occupations,csf_subshell_quantum_codes,csf_angular_codes)
+        call publish_shared_csf()
     end subroutine load_csf_block_mpi
 end module mpi_csf_block_input

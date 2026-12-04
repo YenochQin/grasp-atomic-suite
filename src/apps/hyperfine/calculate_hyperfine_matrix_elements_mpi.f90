@@ -22,7 +22,7 @@ contains
         use angular_symmetry_labels, only: format_j_label, parity_labels
         use mpi_state,           only: mpi_rank, mpi_process_count, mpi_comm_world
         use isotope_properties, only: nuclear_spin
-        use orbital_csf_basis, only: csf_count, csf_subshell_occupations, max_orbitals, orbital_count
+        use orbital_csf_basis, only: csf_count, max_orbitals, orbital_count
         use selected_level_indices, only: active_level_indices, active_level_count
         use level_symmetry_metadata, only: level_parity_signs, level_two_j_plus_one
 
@@ -36,7 +36,7 @@ contains
         use hyperfine_one_electron_element_interface, only: hyperfine_one_electron_element
 
         ! Module dependencies
-        use csf_quantum_queries, only: csf_parity_code, csf_total_j_code
+        use csf_quantum_queries, only: csf_occupation, csf_parity_code, csf_total_j_code
         use angular_momentum_triangle, only: satisfies_angular_triangle
         use one_electron_tensor_coefficients, only: calculate_one_electron_tensor_coefficients
         use racah_coefficients_scott_fischer, only: scott_fischer_racah_coefficient
@@ -174,8 +174,8 @@ contains
                     column_extra_electron_orbital = 0
                     row_extra_electron_orbital = 0
                     do occupation_orbital_index = 1, orbital_count
-                        column_orbital_occupation = csf_subshell_occupations(occupation_orbital_index,column_csf_index)
-                        row_orbital_occupation = csf_subshell_occupations(occupation_orbital_index,row_csf_index)
+                        column_orbital_occupation = csf_occupation(occupation_orbital_index,column_csf_index)
+                        row_orbital_occupation = csf_occupation(occupation_orbital_index,row_csf_index)
                         if (column_orbital_occupation == row_orbital_occupation) cycle
                         differing_occupation_count = differing_occupation_count + 1
                         if (differing_occupation_count > 2) exit

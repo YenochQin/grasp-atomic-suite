@@ -15,7 +15,7 @@ contains
         use grasp_parameters,    only: orbital_index_radix, max_orbitals
         use debug_output_settings, only: matrix_element_screening_cutoff
         use selected_level_indices, only: active_level_count
-        use orbital_csf_basis, only: csf_count, csf_subshell_occupations, max_orbitals, orbital_count
+        use orbital_csf_basis, only: csf_count, max_orbitals, orbital_count
         use angular_coefficient_buffer_state, only: angular_coefficient_count, angular_coefficient_labels, angular_coefficients
         use eigenstate_expansions, only: csf_mixing_coefficients
         use isotope_shift_options, only: contact_density_by_level, total_nms_by_level, radius_by_level, &
@@ -23,7 +23,7 @@ contains
             & leading_sms_by_level, total_sms_by_level
         use mpi_state,            only: mpi_rank, mpi_process_count
         use angular_coefficient_buffer, only: manage_angular_coefficient_buffer
-        use csf_quantum_queries, only: csf_parity_code, csf_total_j_code
+        use csf_quantum_queries, only: csf_occupation, csf_parity_code, csf_total_j_code
         use integer_format, only: format_integer
         use two_electron_angular_coefficients, only: calculate_two_electron_angular_coefficients
         use closed_shell_mcp, only: calculate_closed_shell_mcp
@@ -62,8 +62,8 @@ contains
                     if (csf_parity_code(column_csf_index) /= csf_parity_code(row_csf_index)) cycle
                     differing_subshell_count = 0
                     do occupation_orbital_index = 1,orbital_count
-                        column_orbital_occupation = csf_subshell_occupations(occupation_orbital_index,column_csf_index)
-                        row_orbital_occupation = csf_subshell_occupations(occupation_orbital_index,row_csf_index)
+                        column_orbital_occupation = csf_occupation(occupation_orbital_index,column_csf_index)
+                        row_orbital_occupation = csf_occupation(occupation_orbital_index,row_csf_index)
                         if (column_orbital_occupation == row_orbital_occupation) cycle
                         if (iabs(column_orbital_occupation - row_orbital_occupation) > 2) then
                             differing_subshell_count = 5

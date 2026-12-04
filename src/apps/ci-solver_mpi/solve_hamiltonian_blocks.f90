@@ -13,7 +13,7 @@ contains
         use calculation_file_units, only: mixing_output_unit, summary_output_unit
         use mixing_file_format, only: write_mixing_block, close_mixing_stream
         use, intrinsic :: iso_fortran_env, only: real64, int64
-        use mpi_csf_collectives, only: allocate_descriptor_arrays
+        use mpi_shared_csf_descriptors, only: release_shared_csf
         use grasp_parameters,   only: max_orbitals
         use array_memory_management, only: alloc, dalloc
         use hamiltonian_correction_flags, only: include_normal_mass_shift, estimate_self_energy, include_specific_mass_shift, &
@@ -23,9 +23,8 @@ contains
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, eigenvector_counts_by_block, &
             highest_selected_level_by_block, symmetry_block_count
         use angular_symmetry_labels, only: format_j_label, parity_labels
-        use orbital_csf_basis, only: csf_count, orbital_count, csf_subshell_occupations
+        use orbital_csf_basis, only: csf_count, orbital_count
         use selected_level_indices, only: active_level_indices, active_level_count, highest_active_level_index
-        use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes
         use radial_wavefunctions, only: max_orbitals, radial_large_components, radial_small_components
         use rci_matrix_reuse, only: record_reuse_self_energy
         use ci_restart_units, only: restart_matrix_unit
@@ -119,9 +118,6 @@ contains
                 selected_level_offset = selected_level_offset + active_level_count
             end if
 
-            ! Allocate descriptor data for the current block.
-            call allocate_descriptor_arrays(csf_count,csf_subshell_occupations, &
-                csf_subshell_quantum_codes,csf_angular_codes)
             call alloc (csf_self_energies,csf_count,"csf_self_energies", "solve_hamiltonian_blocks")
             call alloc (orbital_occupation_weights, orbital_count,"orbital_occupation_weights", "solve_hamiltonian_blocks")
             do csf_index=1,csf_count
@@ -261,9 +257,7 @@ contains
 
             end if
 
-            deallocate(csf_subshell_occupations)
-            deallocate(csf_subshell_quantum_codes)
-            deallocate(csf_angular_codes)
+            call release_shared_csf()
             call dalloc (csf_self_energies, "csf_self_energies", "solve_hamiltonian_blocks")
             call dalloc (orbital_occupation_weights, "orbital_occupation_weights", "solve_hamiltonian_blocks")
 

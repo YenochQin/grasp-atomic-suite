@@ -33,6 +33,7 @@ program gj_mpi
 
     ! Module dependencies
     use log_factorial_table, only: initialize_log_factorial_table
+    use mpi_shared_csf_descriptors, only: release_shared_csf
     use mpi_utilities, only: finish_mpi_application
     use program_banners, only: g_factor_banner
     use mpi_utilities, only: start_mpi_application
@@ -110,6 +111,7 @@ program gj_mpi
         & diagonal_anomalous_elements)
     call dalloc(diagonal_magnetic_elements, "lande_g_factors", "GJ_MPI")
     call dalloc(diagonal_anomalous_elements, "lande_g_factor_corrections", "GJ_MPI")
+    call release_shared_csf()
     call finish_mpi_application(mpi_rank, start_clock_count, "GJ_MPI")
     stop
 end program gj_mpi

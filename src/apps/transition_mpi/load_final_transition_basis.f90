@@ -7,9 +7,8 @@ module load_final_transition_basis_interface
     public :: load_final_transition_basis
 contains
 
-    subroutine load_final_transition_basis(final_core_subshell_count, state_path_prefix)
+    subroutine load_final_transition_basis(final_core_subshell_count, state_path_prefix, pool)
         ! Module dependencies
-        use csf_descriptor_reader, only: loaded_csf_basis_id
         use transition_basis_blocks, only: transition_csf_basis_ids
         use atomic_calculation_state, only: electron_count, final_electron_count
         use orbital_csf_basis, only: csf_count, orbital_count, orbital_kappa, orbital_l, orbital_principal_n, &
@@ -18,6 +17,7 @@ contains
             final_orbital_principal_n, final_orbital_kappa, final_orbital_l, final_orbital_two_j
 
         use mpi_csf_basis_input, only: load_csf_basis_mpi
+        use mpi_shared_csf_descriptors, only: shared_csf_pool
         use transition_basis_blocks, only: transition_block_count, cumulative_csf_counts, final_transition_block_count, &
             final_cumulative_csf_counts
         implicit none (type, external)
@@ -25,20 +25,14 @@ contains
         ! Arguments
         integer , intent(out) :: final_core_subshell_count
         character(*), intent(in) :: state_path_prefix
+        type(shared_csf_pool), asynchronous, intent(inout) :: pool
 
-        ! Local declarations
-        integer :: io_status, descriptor_core_subshell_count
-        !
         ! Load the descriptor pair for this state.
-        call load_csf_basis_mpi(trim(state_path_prefix),descriptor_core_subshell_count)
-        io_status=0
-        if (io_status /= 0) error stop "Transition descriptor load failed"
+        call load_csf_basis_mpi(trim(state_path_prefix),final_core_subshell_count,pool)
         if (transition_block_count > size(final_cumulative_csf_counts)) error stop "Transition block capacity exceeded"
         final_transition_block_count=transition_block_count
         final_cumulative_csf_counts=0
         final_cumulative_csf_counts(:transition_block_count)=cumulative_csf_counts(:transition_block_count)
-        ! Keep the closed-core count from the descriptor basis.
-        final_core_subshell_count = descriptor_core_subshell_count
         final_electron_count = electron_count
         final_orbital_count = orbital_count
         final_csf_count = csf_count
@@ -47,7 +41,7 @@ contains
         final_orbital_kappa(:orbital_count) = orbital_kappa(:orbital_count)
         final_orbital_l(:orbital_count) = orbital_l(:orbital_count)
         final_orbital_two_j(:orbital_count) = orbital_two_j(:orbital_count)
-        transition_csf_basis_ids(2) = loaded_csf_basis_id
+        transition_csf_basis_ids(2) = pool%basis_ids(1)
         return
     end subroutine load_final_transition_basis
 end module load_final_transition_basis_interface

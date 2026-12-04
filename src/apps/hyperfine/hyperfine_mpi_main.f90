@@ -38,6 +38,7 @@ program hyperfine_mpi_main
 
     ! Module dependencies
     use mpi_utilities, only: reduce_mpi_real_max_to_root
+    use mpi_shared_csf_descriptors, only: release_shared_csf
     use mpi_utilities, only: finish_mpi_application
     use program_banners, only: hyperfine_banner
     use mpi_utilities, only: start_mpi_application
@@ -147,6 +148,7 @@ program hyperfine_mpi_main
         write (output_unit, "(A, F10.3, A)") "HYPERFINE_MPI hfsgg wall time    (max rank): ", &
             hyperfine_matrix_element_seconds, " s"
     end if
+    call release_shared_csf()
     call finish_mpi_application(mpi_rank, start_clock_count, "HYPERFINE_MPI")
     stop
 end program hyperfine_mpi_main

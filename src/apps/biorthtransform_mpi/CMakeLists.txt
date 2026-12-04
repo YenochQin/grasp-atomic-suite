@@ -8,8 +8,6 @@ add_executable(biorthtransform_mpi
     read_biorthogonal_mcp.f90
     write_biorthogonal_mcp.f90
     configure_radial_grid.f90
-    load_biorthogonal_csf_basis_mpi.f90
-    load_merged_csf_basis.f90
     apply_subshell_transfer.f90
     apply_occupation_factor.f90
     transform_ci_coefficients.f90

@@ -15,8 +15,6 @@ OBJS = \
 	read_biorthogonal_mcp.o \
 	write_biorthogonal_mcp.o \
 	configure_radial_grid.o \
-	load_biorthogonal_csf_basis_mpi.o \
-	load_merged_csf_basis.o \
 	apply_subshell_transfer.o \
 	apply_occupation_factor.o \
 	transform_ci_coefficients.o \

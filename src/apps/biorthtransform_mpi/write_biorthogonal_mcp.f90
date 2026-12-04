@@ -14,9 +14,8 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: max_orbitals, orbital_index_radix
-        use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes
         use transition_basis_blocks, only: cumulative_csf_counts, transition_block_count
-        use orbital_csf_basis,           only: csf_count, orbital_count, orbital_kappa, csf_subshell_occupations
+        use orbital_csf_basis,           only: csf_count, orbital_count, orbital_kappa
         use biorthogonal_transition_selection, only: itjqj1, itjqj2, jqj1, jqj2, ntrans
         use biorthogonal_orbital_order, only: final_orbital_order_code, initial_orbital_order_code
         use biorthogonal_subshell_layout,         only: kappa_group_count, max_biorthogonal_kappa_groups, &
@@ -178,9 +177,6 @@ contains
             first_block_csf_index = cumulative_csf_counts(symmetry_block_index) + 1
         end do
         call finish_cache_file(biorthogonal_angular_unit, cache_key)
-        deallocate(csf_subshell_occupations)
-        deallocate(csf_subshell_quantum_codes)
-        deallocate(csf_angular_codes)
         return
     end subroutine write_biorthogonal_mcp
 end module write_biorthogonal_mcp_interface

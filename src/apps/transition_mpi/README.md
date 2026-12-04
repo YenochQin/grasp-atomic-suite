@@ -23,8 +23,8 @@ rank 0 在启动目录生成唯一的跃迁参数文件 `A.B.mcdhf.transition.cs
 | [`load_final_transition_basis.f90`](../transition_mpi/load_final_transition_basis.f90) | 加载末态描述符，保存电子数、闭核、块前缀和轨道编码。安装用于合并的另一套 CSF 数据。 |
 | [`load_initial_transition_basis.f90`](../transition_mpi/load_initial_transition_basis.f90) | 加载初态描述符，保存其闭核、块前缀、轨道、占据和累计耦合数组，以便载入另一态后仍能访问原始 CSF。 |
 | [`map_merged_orbitals.f90`](../../lib/transition_common/map_merged_orbitals.f90) | 对合并后的轨道表逐项匹配原初、末态轨道，建立公共索引到两套径向数组槽位的映射。 |
-| [`merge_transition_basis_records.f90`](../transition_mpi/merge_transition_basis_records.f90) | 调用共享基组合并器，在内存中统一轨道、重映射占据与耦合。无法合并时打印两态名和错误原因并终止。 |
-| [`merge_transition_csf_bases.f90`](../transition_mpi/merge_transition_csf_bases.f90) | 依次加载两套描述符基组并连接基组归并例程，让后续张量角计算按共同轨道顺序访问两套态。 |
+| [`merge_transition_basis_records.f90`](../transition_mpi/merge_transition_basis_records.f90) | 确定共同轨道顺序，由 rank 0 重排初态和末态的描述符并发布合并后的共享基组。无法合并时打印两态名和错误原因并终止。 |
+| [`merge_transition_csf_bases.f90`](../transition_mpi/merge_transition_csf_bases.f90) | 将两侧描述符读入各自的共享池，发布合并基组后释放两个输入池。 |
 | [`transition_final_wavefunction_input.f90`](../../lib/transition_common/transition_final_wavefunction_input.f90) | 读取末态 轨道文件 的径向数组及量子数，以末态索引保存匹配记录供跨态积分使用。 |
 | [`transition_initial_wavefunction_input.f90`](../../lib/transition_common/transition_initial_wavefunction_input.f90) | 打开初态 轨道文件，验证二进制标记并按 $n,\kappa$ 匹配网格记录，载入初态轨道的分量、能量和原点参数。 |
 | [`read_multipole_options.f90`](../transition_mpi/read_multipole_options.f90) | 把 `E1`、`M2` 等词元解析成同时编码阶数和宇称的整数，拒绝不可识别的输入，并读取 M1/E2 是否限于异 $J$ 态。 |

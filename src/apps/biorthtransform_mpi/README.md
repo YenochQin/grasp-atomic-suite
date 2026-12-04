@@ -6,6 +6,7 @@
 程序读取 `nucleus.nml`，以及两态各自的 `name_desc.parquet`、`name_header.toml`、`name.wfn`
 和 `name.mix` 或 `name.cimix`。变换产物写入 `biorth/<初态>/<末态>/<mcdhf|ci>/`，由两侧轨道和混合流以及完成清单组成。同态跃迁直接用原始轨道和混合流。 [路径与校验规则](../../../docs/reviews/evidence-0033-output-file-formats.md#有序态对交接与跃迁报告)
 各 rank 在各自的工作目录保存可选的 `name.biorth.angular.cache`。rank 0 写出共享产物并发布清单。
+初态与末态依次复用同一个 CSF 共享池。准备轨道时，程序保存两侧的轨道元数据。随后逐侧读取描述符，完成该侧角系数阶段后释放共享池。
 
 [串行版本](../biorthtransform/README.md) · [rtransition_mpi](../transition_mpi/README.md)
 
@@ -25,8 +26,6 @@
 | --- | --- |
 | [`configure_radial_grid.f90`](configure_radial_grid.f90) | 按核模型设置 `RNT`、`H`、`HP`、点数和精度。在非默认模式读取覆盖值，为两套轨道建立共同插值网格。 |
 | [`copy_state_csf_data.f90`](../../lib/biorthogonal_common/copy_state_csf_data.f90) | 把共享基组的电子、CSF、轨道计数和 $n,\kappa,l,2j$ 及标签复制到指定态的专用数组，以便后续加载另一态。 |
-| [`load_biorthogonal_csf_basis_mpi.f90`](load_biorthogonal_csf_basis_mpi.f90) | 根据加载阶段释放之前的占据与耦合数组，再通过 MPI 基组 reader 载入并广播当前态的描述符。 |
-| [`load_merged_csf_basis.f90`](load_merged_csf_basis.f90) | 加载指定状态的原生描述符基组及块信息。按加载阶段释放旧占据／耦合数组或保留相应状态映射，供双正交角系数处理。 |
 | [`biorthtransform_mpi_main.f90`](biorthtransform_mpi_main.f90) | 初始化 MPI，广播状态名和 CI 模式。建立同一网格，读两套轨道并算双正交变换，各 rank 生成局部重耦合记录，再完成态向量变换与输出。 |
 | [`biorthogonal_final_wavefunction_input.f90`](../../lib/biorthogonal_common/biorthogonal_final_wavefunction_input.f90) | 同样验证并扫描末态径向文件，按末态轨道顺序保留成功匹配的记录，对其 $P,Q$ 执行末态插值。 |
 | [`biorthogonal_initial_wavefunction_input.f90`](../../lib/biorthogonal_common/biorthogonal_initial_wavefunction_input.f90) | 读初态 `RAD--WFN`，按量子数匹配轨道，保存能量和原点参数，再把初态大小分量插值至工作网格。 |

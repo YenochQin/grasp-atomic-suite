@@ -6,7 +6,7 @@ program rangular_mpi_main
     use debug_output_settings, only: angular_debug_unit
     use mpi_reuse_checksum, only: verify_mpi_block_rows
     use mpi_indexed_mcp, only: indexed_mcp, finish_indexed_mcp, mpi_spin_angular_prefix
-    use mpi_csf_collectives, only: allocate_descriptor_arrays
+    use mpi_shared_csf_descriptors, only: allocate_shared_csf
     use iso_fortran_env, only: int64
     use rangular_mpi_input, only: mpi_angular_input_options, parse_mpi_angular_options, &
         open_mpi_angular_profile, load_mpi_angular_header, load_mpi_angular_block, close_mpi_angular_input
@@ -15,8 +15,7 @@ program rangular_mpi_main
     use mpi_state, only: mpi_process_count, mpi_rank, processor_name, processor_name_length
     use calculation_input_defaults, only: nondefault_options_flag
     use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
-    use orbital_csf_basis, only: csf_count, csf_subshell_occupations
-    use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes
+    use orbital_csf_basis, only: csf_count
     use mcp_generation_options, only: max_coulomb_multipole_rank
     use calculation_state_files, only: state_files, state_name_length, files_for_state
     use mpi_calculation_state, only: read_mpi_state_name, read_mpi_state_settings
@@ -118,8 +117,7 @@ program rangular_mpi_main
             write (output_unit, *) "Block ", symmetry_block_index, ",  ncf = ", csf_count
         end if
         stage_start_count = stage_clock()
-        call allocate_descriptor_arrays(csf_count,csf_subshell_occupations, &
-            csf_subshell_quantum_codes,csf_angular_codes)
+        call allocate_shared_csf(csf_count)
         call record_stage("csf_allocation",symmetry_block_index,stage_start_count,int(csf_count,int64))
         stage_start_count = stage_clock()
         call load_mpi_angular_block(input_options,core_subshell_count,symmetry_block_index)

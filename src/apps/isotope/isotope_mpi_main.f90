@@ -36,6 +36,7 @@ program isotope_mpi_main
     use calculate_isotope_shifts_mpi_interface, only: calculate_isotope_shifts_mpi
 
     ! Module dependencies
+    use mpi_shared_csf_descriptors, only: release_shared_csf
     use mpi_utilities, only: finish_mpi_application
     use program_banners, only: isotope_shift_banner
     use mpi_utilities, only: start_mpi_application
@@ -116,6 +117,7 @@ program isotope_mpi_main
     call initialize_log_factorial_table
     call calculate_isotope_shifts_mpi(state_name)
 
+    call release_shared_csf()
     call finish_mpi_application(mpi_rank, start_clock_count, "ISOTOPE_MPI")
     stop
 end program isotope_mpi_main

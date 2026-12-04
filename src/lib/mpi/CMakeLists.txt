@@ -1,6 +1,7 @@
 add_library(grasp_mpi STATIC
     mpi_csf_block_input.f90
     mpi_csf_collectives.f90
+    mpi_shared_csf_descriptors.f90
     mpi_csf_basis_input.f90
     mpi_rmcdhf_csf_input.f90
     mpi_io_errors.f90
