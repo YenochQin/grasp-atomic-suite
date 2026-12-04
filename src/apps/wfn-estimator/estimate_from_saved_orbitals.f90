@@ -81,8 +81,8 @@ contains
                     .not. ieee_is_finite(orbital_origin_parameters(orbital_index))) &
                     call fail_input_io(0, wavefunction_input_unit, "Nonfinite saved radial orbital")
                 orbital_energy_parameters(orbital_index) = saved_orbital_energy_parameter
-                call interpolate_radial_orbital (saved_large_component, saved_small_component, saved_grid_point_count, &
-                    & saved_radial_grid, orbital_index, interpolated_norm_squared)
+                call interpolate_radial_orbital (saved_large_component, saved_small_component, saved_radial_grid, &
+                    orbital_index, interpolated_norm_squared)
                 if (rmcdhf_debug_flags(3)) then
                     call ensure_debug_output()
                     write (angular_debug_unit, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') &

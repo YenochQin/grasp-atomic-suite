@@ -10,6 +10,7 @@ module state_file_services
     abstract interface
         logical function verify_block_rows(path, header_bytes, offsets, entry_bytes, expected)
             import :: c_int64_t
+            implicit none (type, external)
             character(*), intent(in) :: path, expected
             integer(c_int64_t), intent(in) :: header_bytes
             integer(c_int64_t), allocatable, intent(in) :: offsets(:)
@@ -20,17 +21,20 @@ module state_file_services
     interface
         integer(c_int) function file_sha256(path, digest) bind(c, name="grasp_file_sha256")
             import :: c_char, c_int
+            implicit none (type, external)
             character(kind=c_char), intent(in) :: path(*)
             character(kind=c_char), intent(out) :: digest(64)
         end function
         integer(c_int) function rci_header_sha256(path, digest) bind(c, name="grasp_rci_header_sha256")
             import :: c_char, c_int
+            implicit none (type, external)
             character(kind=c_char), intent(in) :: path(*)
             character(kind=c_char), intent(out) :: digest(64)
         end function
         integer(c_int) function hash_block_rows(path, header_bytes, offsets, rows, entry_bytes, owners, owner, digests, whole) &
                 bind(c, name="grasp_hash_block_rows")
             import :: c_char, c_int, c_int8_t, c_int64_t
+            implicit none (type, external)
             character(kind=c_char), intent(in) :: path(*)
             integer(c_int64_t), value :: header_bytes
             integer(c_int64_t), intent(in) :: offsets(*)
@@ -40,11 +44,13 @@ module state_file_services
         end function
         integer(c_int) function lock_state_files(path, writing) bind(c, name="grasp_lock_state_files")
             import :: c_char, c_int
+            implicit none (type, external)
             character(kind=c_char), intent(in) :: path(*)
             integer(c_int), value :: writing
         end function
         subroutine unlock_state_files(lock) bind(c, name="grasp_unlock_state_files")
             import :: c_int
+            implicit none (type, external)
             integer(c_int), value :: lock
         end subroutine
     end interface

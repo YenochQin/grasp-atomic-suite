@@ -7,6 +7,7 @@ module transition_level_pairs
     abstract interface
         subroutine sum_amplitudes(primary, babushkin)
             import real64
+            implicit none (type, external)
             real(real64), intent(inout) :: primary, babushkin
         end subroutine sum_amplitudes
     end interface

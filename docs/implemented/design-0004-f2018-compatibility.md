@@ -47,6 +47,17 @@
 `matrix_order`、`determinant`、`singularity_tolerance`、`inversion_status` 和 `leading_dimension`。
 矩阵与工作区的显式形状均为 `(leading_dimension, leading_dimension)`。
 
+### 径向插值接口
+
+`interpolate_radial_orbital`、`interpolate_initial_orbital` 和 `interpolate_final_orbital`
+使用同一组形参 `(source_large_component, source_small_component, source_radial_grid, orbital_index, original_norm_squared)`。
+前三个形参为一维假定形状数组。传入三个等长的有效切片，至少包含两个源网格点。插值过程从
+`size(source_radial_grid)` 获取源长度，并返回插值后、归一化前的范数平方。
+
+使用已安装模块的外部调用方需删除原 `source_grid_size` 实参，使用新版 `.mod` 和库重新编译链接。
+三个数组现在通过 Fortran 数组描述符传递。文件记录长度和 MPI 广播计数仍从文件元数据取得。
+[普通径向插值](../../src/lib/core/radial_orbital_interpolation.f90) · [Plan 0013](../plans/plan-0013-fortran-modernization-follow-up.md)
+
 ## 已实施的输入、数值及接口修复
 
 - `80992a9` 修复 GETALDWT 的读取长度、RCI 积分统计、Davidson 接口/状态和 INTERP 边界。

@@ -104,6 +104,11 @@ add_test(NAME f2018_biorthogonal_origin_exponents COMMAND test.biorthogonal_orig
 set_tests_properties(f2018_biorthogonal_origin_exponents PROPERTIES
     WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/biorthogonal_origin_exponents")
 if(Python3_Interpreter_FOUND)
+    add_executable(test.radial_orbital_interpolation radial_orbital_interpolation_contracts.f90)
+    target_link_libraries_Fortran(test.radial_orbital_interpolation PRIVATE biorthogonal_common core grasp_shared)
+    add_test(NAME f2018_radial_orbital_interpolation COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/check_radial_orbital_interpolation.py $<TARGET_FILE:test.radial_orbital_interpolation>)
+    set_tests_properties(f2018_radial_orbital_interpolation PROPERTIES TIMEOUT 30)
     add_test(NAME f2018_blas_lapack_config
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_blas_lapack_config.py
         "${CMAKE_COMMAND}" "${CMAKE_Fortran_COMPILER}" "${CMAKE_AR}")
@@ -112,6 +117,8 @@ if(Python3_Interpreter_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/check_fortran_source_style.py lib)
     add_test(NAME f2018_application_source_style COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/check_fortran_source_style.py apps)
+    add_test(NAME f2018_source_style_interface_scope COMMAND ${Python3_EXECUTABLE} -B
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_fortran_source_style.py)
     add_test(NAME f2018_numeric_literals COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/check_numeric_literals.py ${CMAKE_Fortran_COMPILER})
     add_test(NAME f2018_bndinv_interfaces COMMAND ${Python3_EXECUTABLE}

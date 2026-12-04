@@ -9,6 +9,7 @@ module transition_angular_generation
     abstract interface
         subroutine sum_angular_sort_counts(counts)
             import :: int64
+            implicit none (type, external)
             integer(int64), intent(inout) :: counts(2)
         end subroutine sum_angular_sort_counts
     end interface

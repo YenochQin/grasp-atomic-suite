@@ -126,7 +126,7 @@ contains
                     initial_orbital_symmetry_labels(group_ordered_orbital_index) = basis_symmetry_labels(basis_orbital_index)
                     initial_orbital_origin_exponents(group_ordered_orbital_index) = basis_origin_exponents(basis_orbital_index)
                     call interpolate_initial_orbital (stored_large_component, stored_small_component, &
-                        stored_radial_point_count, stored_radial_grid, group_ordered_orbital_index, interpolated_norm)
+                        stored_radial_grid, group_ordered_orbital_index, interpolated_norm)
                     if (trace_level >= 100) write (*, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') &
                         initial_orbital_principal_n(group_ordered_orbital_index), &
                             initial_orbital_symmetry_labels(group_ordered_orbital_index), &

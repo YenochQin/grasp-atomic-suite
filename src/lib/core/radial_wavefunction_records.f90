@@ -91,9 +91,8 @@ contains
                     & file_principal_n==orbital_principal_n(orbital_index) .and. file_kappa==orbital_kappa(orbital_index))) cycle
                 orbital_origin_parameters(orbital_index) = file_origin_coefficient
                 orbital_energy_parameters(orbital_index) = file_energy_parameter
-                call interpolate_radial_orbital(file_large_component, file_small_component, file_grid_size, file_radial_grid, &
-                    & orbital_index, &
-                    & original_norm_squared)
+                call interpolate_radial_orbital(file_large_component, file_small_component, file_radial_grid, &
+                    orbital_index, original_norm_squared)
                 if (rmcdhf_debug_flags(3)) then
                     call ensure_debug_output()
                     write (angular_debug_unit, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') &

@@ -48,6 +48,7 @@ module mpi_indexed_mcp
     interface
         function rename_shard(source, destination) bind(C, name="rename") result(status)
             import c_char, c_int
+            implicit none (type, external)
             character(kind=c_char), intent(in) :: source(*), destination(*)
             integer(c_int) :: status
         end function rename_shard

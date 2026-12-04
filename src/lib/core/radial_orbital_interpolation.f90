@@ -6,8 +6,8 @@ module radial_orbital_interpolation
     private
     public :: interpolate_radial_orbital
 contains
-    subroutine interpolate_radial_orbital(source_large_component, source_small_component, source_grid_size, source_radial_grid, &
-        & orbital_index, original_norm_squared)
+    subroutine interpolate_radial_orbital(source_large_component, source_small_component, source_radial_grid, &
+        orbital_index, original_norm_squared)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
@@ -19,13 +19,13 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: source_grid_size
         integer, intent(in) :: orbital_index
         real(real64), intent(out) :: original_norm_squared
-        real(real64), intent(in) :: source_large_component(*), source_small_component(*), source_radial_grid(*)
+        real(real64), intent(in) :: source_large_component(:), source_small_component(:), source_radial_grid(:)
 
         ! Local declarations
         integer, parameter :: maximum_stencil_size = 13
+        integer :: source_grid_size
         integer :: radial_index, last_target_index, lower_bracket_index, unconverged_point_count, stencil_row, stencil_size, &
             & candidate_node_index, upper_bracket_index, search_lower_bound, search_upper_bound, nearest_unused_index, &
             table_cell_index, prior_diagonal_cell_index, preceding_table_cell_index, first_tail_index
@@ -38,8 +38,14 @@ contains
             inverse_node_separation, large_estimate, small_estimate, large_relative_change, small_relative_change, &
             & normalization_factor
         logical :: found_candidate
-        logical :: selected_nodes(source_grid_size)
+        logical :: selected_nodes(size(source_radial_grid))
         integer :: table_column_index
+
+        source_grid_size = size(source_radial_grid)
+        if (size(source_large_component) /= source_grid_size .or. size(source_small_component) /= source_grid_size) &
+            error stop "interpolate_radial_orbital: source arrays must have the same length"
+        if (source_grid_size < 2) error stop "interpolate_radial_orbital: source grid must have at least two points"
+
         source_maximum_radius = source_radial_grid(source_grid_size)
         target_maximum_radius = radial_grid(radial_point_count)
         radial_large_components(1,orbital_index) = 0.0_real64

@@ -119,10 +119,11 @@ contains
                 if (.not.(orbital_energy_parameters(orbital_index) < 0.0_real64 .and. &
                     file_principal_n == orbital_principal_n(orbital_index) .and. &
                     file_kappa == orbital_kappa(orbital_index))) cycle
+                if (file_grid_size < 2) call fail_input_io_mpi(0, wavefunction_input_unit, "Too few radial points")
                 orbital_origin_parameters(orbital_index) = file_origin_coefficient
                 orbital_energy_parameters(orbital_index) = file_energy_parameter
                 ! Interpolate the replicated P and Q samples on each rank's working grid.
-                call interpolate_radial_orbital (file_large_component, file_small_component, file_grid_size, file_radial_grid, &
+                call interpolate_radial_orbital (file_large_component, file_small_component, file_radial_grid, &
                     orbital_index, original_norm_squared)
                 if (rmcdhf_debug_flags(3) .and. mpi_rank == 0) then
                     call ensure_debug_output()

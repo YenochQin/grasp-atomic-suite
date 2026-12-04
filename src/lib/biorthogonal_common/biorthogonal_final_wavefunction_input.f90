@@ -122,7 +122,7 @@ contains
                     final_orbital_principal_n(group_ordered_orbital_index) = basis_principal_n(basis_orbital_index)
                     final_orbital_symmetry_labels(group_ordered_orbital_index) = basis_symmetry_labels(basis_orbital_index)
                     final_orbital_origin_exponents(group_ordered_orbital_index) = basis_origin_exponents(basis_orbital_index)
-                    call interpolate_final_orbital (stored_large_component, stored_small_component, stored_radial_point_count, &
+                    call interpolate_final_orbital (stored_large_component, stored_small_component, &
                         stored_radial_grid, group_ordered_orbital_index, interpolated_norm)
                     if (trace_level >= 100) write (*, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') final_orbital_principal_n &
                         (group_ordered_orbital_index), &

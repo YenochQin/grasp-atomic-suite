@@ -9,13 +9,11 @@ contains
     ! Interpolate both initial-state radial components onto the working grid using Aitken's algorithm.
     ! See F. B. Hildebrand, Introduction to Numerical Analysis, 2nd ed. (1974).
     ! Zero the tail and normalize the interpolated orbital. Return its squared norm before normalization.
-    subroutine interpolate_initial_orbital(source_large_component, source_small_component, source_grid_size, &
-        & source_radial_grid, orbital_index, &
-        & original_norm_squared)
+    subroutine interpolate_initial_orbital(source_large_component, source_small_component, source_radial_grid, &
+        orbital_index, original_norm_squared)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
-        use grasp_parameters,   only: max_radial_points
         use debug_output_settings, only: rmcdhf_debug_flags
         use atomic_calculation_state,           only: working_tolerance
         use radial_grid_state, only: radial_point_count, radial_grid
@@ -27,15 +25,15 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: source_grid_size
         integer, intent(in) :: orbital_index
         real(real64) , intent(out) :: original_norm_squared
-        real(real64) , intent(in) :: source_large_component(*), source_small_component(*), source_radial_grid(*)
+        real(real64), intent(in) :: source_large_component(:), source_small_component(:), source_radial_grid(:)
 
         ! Local constants
         integer, parameter :: maximum_stencil_size = 13
 
         ! Local declarations
+        integer :: source_grid_size, stencil_size
         integer :: radial_index, last_target_index, lower_bracket_index, unconverged_point_count, stencil_row, &
             & search_or_table_index, upper_bracket_index, search_lower_bound, search_upper_bound, nearest_unused_index, &
             current_cell, diagonal_cell, previous_cell, first_tail_index
@@ -47,7 +45,13 @@ contains
             , inverse_node_separation, large_estimate, small_estimate, large_relative_change, small_relative_change, &
                 & normalization_factor
         logical :: found_candidate
-        logical :: selected_nodes(max_radial_points)
+        logical :: selected_nodes(size(source_radial_grid))
+
+        source_grid_size = size(source_radial_grid)
+        if (size(source_large_component) /= source_grid_size .or. size(source_small_component) /= source_grid_size) &
+            error stop "interpolate_initial_orbital: source arrays must have the same length"
+        if (source_grid_size < 2) error stop "interpolate_initial_orbital: source grid must have at least two points"
+
         source_maximum_radius = source_radial_grid(source_grid_size)
         target_maximum_radius = radial_grid(radial_point_count)
         ! Both radial components vanish at the origin.
@@ -68,6 +72,7 @@ contains
         initial_orbital_last_grid_index(orbital_index) = last_target_index
         lower_bracket_index = 0
         unconverged_point_count = 0
+        stencil_size = min(maximum_stencil_size, source_grid_size)
         do radial_index = 2, last_target_index
             target_radius = radial_grid(radial_index)
             stencil_row = 0
@@ -82,8 +87,8 @@ contains
             end do
             upper_bracket_index = search_or_table_index
             ! Clear relevant piece of use-indicator array
-            search_lower_bound = max(lower_bracket_index - maximum_stencil_size,1)
-            search_upper_bound = min(upper_bracket_index + maximum_stencil_size,source_grid_size)
+            search_lower_bound = max(lower_bracket_index - stencil_size,1)
+            search_upper_bound = min(upper_bracket_index + stencil_size,source_grid_size)
             selected_nodes(search_lower_bound:search_upper_bound) = .false.
             ! Determine next-nearest grid point
             do
@@ -133,7 +138,7 @@ contains
                 large_estimate = large_component_table(diagonal_cell)
                 small_estimate = small_component_table(diagonal_cell)
                 if (large_estimate==0.0_real64 .or. small_estimate==0.0_real64) then
-                    if (stencil_row < maximum_stencil_size) cycle
+                    if (stencil_row < stencil_size) cycle
                     initial_radial_large_components(radial_index,orbital_index) = large_estimate
                     initial_radial_small_components(radial_index,orbital_index) = small_estimate
 
@@ -146,7 +151,7 @@ contains
                     else
                         previous_large_estimate = large_estimate
                         previous_small_estimate = small_estimate
-                        if (stencil_row < maximum_stencil_size) cycle
+                        if (stencil_row < stencil_size) cycle
                         initial_radial_large_components(radial_index,orbital_index) = large_estimate
                         initial_radial_small_components(radial_index,orbital_index) = small_estimate
                         unconverged_point_count = unconverged_point_count + 1

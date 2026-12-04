@@ -60,6 +60,7 @@
 | --- | --- |
 | [plan-0009-fortran-variable-naming.md](plans/plan-0009-fortran-variable-naming.md) | 现行应用与共享库的变量命名核定、调用方及数值回归记录。 |
 | [plan-0012-grasp-shared-legacy-fields.md](plans/plan-0012-grasp-shared-legacy-fields.md) | 独立跟踪角矩阵元工作区的 `inumb_int1`、`inumb_int2` 两个旧字段。 |
+| [Plan 0013 · Fortran 接口、数组与共享状态迁移](plans/plan-0013-fortran-modernization-follow-up.md) | 已补齐 21 个接口体声明，迁移三个径向插值入口，并用数组切片更新 Davidson 投影。三步验证已完成，径向波函数所有权待核定。 |
 | [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 复用同服务器作业 47，作业 54 候选版完整收敛耗时减少 32.63%，最终文件哈希相同。作业 53 的 48 个 rank 仍均采到 D，矩阵组装与收缩扫描是后续目标。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
 

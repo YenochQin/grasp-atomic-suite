@@ -1,16 +1,43 @@
-"""Check indentation and label rules in the suite's free-form Fortran."""
+"""Check indentation, labels, and interface bodies in the suite's free-form Fortran."""
 
 import argparse
-from collections.abc import Iterator
-from pathlib import Path
 import re
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+LABEL = re.compile(r"^(?:[0-9]{1,5}(?=\s|$)|[a-z][a-z0-9_]*\s*:(?!:))", re.IGNORECASE)
+LABEL_BRANCH = re.compile(r"(?:^|\))\s*go\s*to(?=\s|\()", re.IGNORECASE)
+LABELED_DO = re.compile(r"^(?:do|assign)\s+[0-9]{1,5}(?=\s|,|$)", re.IGNORECASE)
+IO_STATEMENT = re.compile(
+    r"(?:^|\))\s*(?:read|write|open|close|wait|rewind|backspace|endfile)\s*\(",
+    re.IGNORECASE,
+)
+IO_LABEL = re.compile(
+    r"\b(?:err|end|eor|fmt)\s*=\s*[0-9]{1,5}(?=\s*[,)]|$)", re.IGNORECASE
+)
+INTERFACE = re.compile(
+    r"abstract\s+interface|interface(?:\s+[a-z]\w*(?:\s*\([^)]*\))?)?",
+    re.IGNORECASE,
+)
+END_INTERFACE = re.compile(r"^end\s*interface\b", re.IGNORECASE)
+INTERFACE_PROCEDURE = re.compile(
+    r"\b(?:subroutine|function)\s+([a-z]\w*)\b", re.IGNORECASE
+)
+END_PROCEDURE = re.compile(
+    r"end(?:\s*(?:subroutine|function)(?:\s+\w+)?)?", re.IGNORECASE
+)
+IMPLICIT_NONE = re.compile(
+    r"implicit\s+none\s*\(\s*(?:type\s*,\s*external|external\s*,\s*type)\s*\)",
+    re.IGNORECASE,
+)
 
 
-LABEL = re.compile(r"^(?:[0-9]{1,5}(?=\s|$)|[a-z][a-z0-9_]*\s*:(?!:))", re.I)
-LABEL_BRANCH = re.compile(r"(?:^|\))\s*go\s*to(?=\s|\()", re.I)
-LABELED_DO = re.compile(r"^(?:do|assign)\s+[0-9]{1,5}(?=\s|,|$)", re.I)
-IO_STATEMENT = re.compile(r"(?:^|\))\s*(?:read|write|open|close|wait|rewind|backspace|endfile)\s*\(", re.I)
-IO_LABEL = re.compile(r"\b(?:err|end|eor|fmt)\s*=\s*[0-9]{1,5}(?=\s*[,)]|$)", re.I)
+@dataclass
+class InterfaceBody:
+    line: int
+    name: str
+    has_implicit_none: bool = False
 
 
 def statements(source: str) -> Iterator[tuple[int, str]]:
@@ -57,13 +84,35 @@ def violations(source: str) -> Iterator[tuple[int, str]]:
         indent = line[: len(line) - len(line.lstrip())]
         if indent.strip(" ") or len(indent) % 4:
             yield number, "Indent with groups of four spaces"
+    interfaces: list[InterfaceBody | None] = []
     for number, statement in statements(source):
         if LABEL.match(statement):
             yield number, "Use an unlabeled statement or construct"
         elif LABEL_BRANCH.search(statement):
             yield number, "Use structured control flow instead of GOTO"
-        elif LABELED_DO.match(statement) or (IO_STATEMENT.search(statement) and IO_LABEL.search(statement)):
+        elif LABELED_DO.match(statement) or (
+            IO_STATEMENT.search(statement) and IO_LABEL.search(statement)
+        ):
             yield number, "Use an unlabeled DO or I/O statement"
+
+        if INTERFACE.fullmatch(statement):
+            interfaces.append(None)
+        elif END_INTERFACE.match(statement) and interfaces:
+            interfaces.pop()
+        elif interfaces:
+            body = interfaces[-1]
+            if body is None:
+                if procedure := INTERFACE_PROCEDURE.search(statement):
+                    interfaces[-1] = InterfaceBody(number, procedure[1])
+            elif END_PROCEDURE.fullmatch(statement):
+                if not body.has_implicit_none:
+                    yield (
+                        body.line,
+                        f"Interface body {body.name} requires implicit none (type, external)",
+                    )
+                interfaces[-1] = None
+            elif IMPLICIT_NONE.fullmatch(statement):
+                body.has_implicit_none = True
 
 
 def main() -> None:
@@ -72,16 +121,21 @@ def main() -> None:
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     directory = root / "src" / args.directory
-    sources = sorted(path for path in directory.rglob("*") if path.suffix.lower() == ".f90")
+    sources = sorted(
+        path for path in directory.rglob("*") if path.suffix.lower() == ".f90"
+    )
     if not sources:
         raise SystemExit(f"No Fortran sources found in {directory}")
     errors = [
         f"{path.relative_to(root)}:{line}: {message}"
-        for path in sources for line, message in violations(path.read_text())
+        for path in sources
+        for line, message in violations(path.read_text())
     ]
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"Checked indentation and label rules in {len(sources)} Fortran sources under src/{args.directory}")
+    print(
+        f"Checked indentation, labels, and interface bodies in {len(sources)} Fortran sources under src/{args.directory}"
+    )
 
 
 if __name__ == "__main__":
