@@ -13,14 +13,14 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use hamiltonian_correction_flags, only: use_first_order_csf_perturbation, include_normal_mass_shift, &
             estimate_self_energy, include_specific_mass_shift, include_transverse_interaction, include_vacuum_polarization
-        use atomic_calculation_state, only: electron_count, nuclear_mass_in_electron_masses, nuclear_charge, speed_of_light_au
+        use atomic_calculation_state, only: electron_count, nuclear_mass_in_electron_masses, nuclear_charge, speed_of_light_au, &
+            selected_level_count, requested_level_indices
         use radial_grid_state, only: radial_point_count, radial_grid, radial_grid_scale, transformed_grid_step, &
             asymptotic_grid_step
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count, nuclear_model_parameters
         use nuclear_potential_state, only: first_grid_index_beyond_fermi_c
         use orbital_csf_basis, only: csf_count, orbital_count, orbital_energy_parameters, orbital_origin_exponents, &
             orbital_principal_n, orbital_symmetry_labels
-        use selected_level_indices, only: active_level_indices, active_level_count
         use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters, radial_large_components, &
             radial_small_components
         use breit_frequency_scale, only: transverse_photon_frequency_scale
@@ -33,7 +33,8 @@ contains
         integer   :: formatted_length, symmetry_block_index, first_order_csf_cutoff, orbital_index, last_written_column, &
             & next_output_column
         integer :: selected_level_index
-        character :: summary_line*256, formatted_level_index*2
+        character(len=256) :: summary_line
+        character(len=range(selected_level_count)+2) :: formatted_level_index
 
         ! Write a timestamp in the summary header.
         !
@@ -126,24 +127,19 @@ contains
                 & radial_small_components(2,orbital_index), &
                 orbital_last_grid_index(orbital_index)
         end do
-        ! Write the list of eigenpair indices
+        ! Report the input selection for all blocks before block diagonalization begins.
         write (summary_output_unit, *)
-        if (active_level_count == 1) then
-            call format_integer_with_context (active_level_indices(1), summary_line, formatted_length, &
-                "write_input_summary: active_level_indices(1)")
-            write (summary_output_unit, *) "Level "//summary_line(1:formatted_length)//" will be computed."
+        if (selected_level_count == 1) then
+            write (summary_output_unit, '(1x,"Level ",i0," will be computed.")') requested_level_indices(1)
         else
-            call format_integer_with_context (active_level_count, summary_line, formatted_length, &
-                & "write_input_summary: active_level_count")
-            write (summary_output_unit, *) summary_line(1:formatted_length)//" levels will be computed;"
+            write (summary_output_unit, '(1x,i0," levels will be computed;")') selected_level_count
             summary_line(1:20) = " their indices are: "
             last_written_column = 20
-            do selected_level_index = 1, active_level_count
+            do selected_level_index = 1, selected_level_count
                 next_output_column = last_written_column + 1
-                call format_integer_with_context (active_level_indices(selected_level_index), formatted_level_index, &
-                    & formatted_length, &
-                    "write_input_summary: active_level_indices(i)")
-                if (selected_level_index /= active_level_count) then
+                call format_integer_with_context (requested_level_indices(selected_level_index), formatted_level_index, &
+                    formatted_length, "write_input_summary: requested_level_indices(i)")
+                if (selected_level_index /= selected_level_count) then
                     last_written_column = next_output_column + formatted_length + 1
                     summary_line(next_output_column:last_written_column) = formatted_level_index(1:formatted_length)//", "
                 else
@@ -157,7 +153,5 @@ contains
             end do
             if (last_written_column /= 2) write (summary_output_unit, *) summary_line(1:last_written_column)
         end if
-        return
-        return
     end subroutine write_input_summary
 end module write_input_summary_interface

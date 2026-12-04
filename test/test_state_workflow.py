@@ -92,6 +92,8 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
             "ci-solver" + suffix,
             f"y\n{name}\n" + ("n\n" if launcher else "") + "n\n" * 6 + "1\n",
         )
+        if not launcher and name == "N":
+            assert "Level 1 will be computed." in (permanent / "N.cisum").read_text()
 
         if name in ("N_3s", long_state):
             for source, ci_answer in (("mcdhf", "n"), ("ci", "y")):
@@ -257,6 +259,10 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
     run("ci-solver" + suffix, ci_answers + "1\t2\n1\n")
     path = permanent / "blocks.cimix"
     check_roots(path)
+    if not launcher:
+        lines = [line.strip() for line in (permanent / "blocks.cisum").read_text().splitlines()]
+        count_line = lines.index("3 levels will be computed;")
+        assert lines[count_line + 1] == "their indices are: 1, 2, 1."
     outputs = {item: item.read_bytes() for item in [path, *root.rglob("blocks.rci*.restart")]}
     assert len(outputs) == (3 if launcher else 2)
     run("ci-solver" + suffix, ci_answers + "\n1\n", failure="Missing ASF selection. Block 1 (0+)")
