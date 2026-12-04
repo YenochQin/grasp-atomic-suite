@@ -58,7 +58,6 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [plan-0011-terminal-output-formatting.md](plans/plan-0011-terminal-output-formatting.md) | 已实施 24 个应用的启动块、起止时间、问答留白和计算进度。构建、输出对照和待复验项见实施记录。 |
 | [plan-0010-application-comment-cleanup.md](plans/plan-0010-application-comment-cleanup.md) | 应用注释清理的分批流程、源码等价校验、诊断基线更新和已验证批次。 |
 | [plan-0009-fortran-variable-naming.md](plans/plan-0009-fortran-variable-naming.md) | 现行应用与共享库的变量命名核定、调用方及数值回归记录。 |
 | [plan-0012-grasp-shared-legacy-fields.md](plans/plan-0012-grasp-shared-legacy-fields.md) | 独立跟踪角矩阵元工作区的 `inumb_int1`、`inumb_int2` 两个旧字段。 |
@@ -116,6 +115,7 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
+| [Plan 0011 · Suite 终端输出格式化](archive/plan-0011-terminal-output-formatting.md) | 2026-12-04 结项。覆盖 24 个应用的启动块、起止时间、问答留白和计算进度。独立提交版通过 10 项定向回归。 |
 | [Plan 0008 · LBL 角系数与 ML 筛选 RCI 矩阵元复用](archive/plan-0008-cross-basis-csf-pair-reuse.md) | 2026-12-02 结项。串行/MPI 的中断、重试和后续消费已验证。Ni I 相邻 ML 轮次在本机 XFS 的单次目标端耗时缩短 7.97%，Zn I 小型 LBL 层的准备开销超过生成收益。 |
 | [应用共用 Fortran 过程迁库计划](archive/plan-0007-shared-application-procedures.md) | 五步迁移已完成。覆盖 126 组应用副本，以及跨家族的径向网格、轨道重叠、混合块、调试输出与文件服务。第五步通过 25 项串行和 MPI 回归以及 Rust CTest。排除 `rmcdhf_mem` 和 `rmcdhf_mem_mpi`。 |
 | [CSF 描述符 V3 接入计划](archive/plan-0006-csf-descriptor-v3-integration.md) | 四步接入已完成，2026-11-28 归档。保留逐轨道累计耦合码设计及验收用例。 |

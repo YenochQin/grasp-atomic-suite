@@ -1,4 +1,4 @@
-! UTF-8 program titles for the Suite's command-line output.
+! Program artwork and brief descriptions for the Suite's command-line output.
 ! Keep each artwork row intact so the source shows the alignment.
 module program_banners
     implicit none (type, external)
@@ -24,56 +24,56 @@ module program_banners
         " (different states: manifest, radial orbitals and mixing files)"
 
     type(startup_description), parameter, public :: nucleus_startup = startup_description( &
-        "Nuclear parameters for atomic structure calculations", [character(128) :: &
+        "Write nuclear parameters to nucleus.nml.", [character(128) :: &
         "Input source      stdin (nuclear parameters)", "", "", "", "", "", "", ""])
     type(startup_description), parameter, public :: wfn_estimator_startup = startup_description( &
-        "Initial radial orbitals for MCDHF", [character(128) :: nuclear_input, header_input, &
+        "Estimate initial radial orbitals for MCDHF.", [character(128) :: nuclear_input, header_input, &
         "Radial orbitals   Existing wavefunction file (when reused)", "", "", "", "", ""])
     type(startup_description), parameter, public :: spin_angular_startup = startup_description( &
-        "Spin–angular coefficients for MCDHF", [character(128) :: descriptor_input, header_input, &
+        "Generate spin-angular coefficients for MCDHF.", [character(128) :: descriptor_input, header_input, &
         "LBL prefix data   Directory from --lbl-reuse (optional)", "", "", "", "", ""])
     type(startup_description), parameter, public :: mcdhf_startup = startup_description( &
-        "Multiconfiguration Dirac–Hartree–Fock", [character(128) :: nuclear_input, descriptor_input, &
+        "Optimize radial orbitals and CSF mixing coefficients.", [character(128) :: nuclear_input, descriptor_input, &
         header_input, initial_orbitals, "Angular data      spin-angular.NN", "", "", ""])
     type(startup_description), parameter, public :: mcdhf_mpi_startup = startup_description( &
         mcdhf_startup%title, [character(128) :: nuclear_input, descriptor_input, header_input, &
         initial_orbitals, "Angular data      <scratch>/mpi_<rank>.spin-angular-index", "", "", ""])
     type(startup_description), parameter, public :: ci_solver_startup = startup_description( &
-        "Relativistic configuration interaction", [character(128) :: nuclear_input, descriptor_input, &
+        "Compute relativistic CI energies and mixing coefficients.", [character(128) :: nuclear_input, descriptor_input, &
         header_input, orbital_input, "Restart state     <state>.rci.restart (restart only)", "", "", ""])
     type(startup_description), parameter, public :: ci_solver_mpi_startup = startup_description( &
         ci_solver_startup%title, [character(128) :: nuclear_input, descriptor_input, header_input, &
         orbital_input, "Restart state     <state>.rci.rank<rank>.restart (restart only)", "", "", ""])
     type(startup_description), parameter, public :: biorthtransform_startup = startup_description( &
-        "Biorthogonal orbital sets", [character(128) :: nuclear_input, pair_descriptors, pair_headers, &
-        pair_orbitals, pair_mixing, "Angular cache     <state>.biorth.angular.cache (when reused)", "", ""])
+        "Biorthogonalize orbitals and transform mixing coefficients.", [character(128) :: nuclear_input, pair_descriptors, &
+        pair_headers, pair_orbitals, pair_mixing, "Angular cache     <state>.biorth.angular.cache (when reused)", "", ""])
     type(startup_description), parameter, public :: transition_startup = startup_description( &
-        "Radiative transition rates and line strengths", [character(128) :: nuclear_input, pair_descriptors, &
+        "Compute radiative rates and strengths for atomic transitions.", [character(128) :: nuclear_input, pair_descriptors, &
         pair_headers, pair_orbitals, pair_mixing, biorthogonal_input, lsj_input, &
         "Angular cache     Matching transition angular files (when reused)"])
     type(startup_description), parameter, public :: transition_phase_startup = startup_description( &
-        "Signed radiative transition matrix elements", transition_startup%inputs)
+        "Compute signed radiative transition matrix elements.", transition_startup%inputs)
     type(startup_description), parameter, public :: g_factor_startup = startup_description( &
-        "Landé g factors for atomic levels", [character(128) :: nuclear_input, descriptor_input, header_input, &
-        orbital_input, mixing_input, "", "", ""])
+        "Compute Landé g factors for selected atomic levels.", [character(128) :: nuclear_input, descriptor_input, &
+        header_input, orbital_input, mixing_input, "", "", ""])
     type(startup_description), parameter, public :: hyperfine_startup = startup_description( &
-        "Relativistic hyperfine structure", g_factor_startup%inputs)
+        "Compute hyperfine constants and matrix elements.", g_factor_startup%inputs)
     type(startup_description), parameter, public :: rdensity_startup = startup_description( &
-        "Radial electron densities and natural orbitals", g_factor_startup%inputs)
+        "Compute radial electron densities and natural orbitals.", g_factor_startup%inputs)
     type(startup_description), parameter, public :: isotope_startup = startup_description( &
-        "Mass and field shift factors for atomic levels", [character(128) :: nuclear_input, descriptor_input, &
+        "Compute mass and field shift factors for atomic levels.", [character(128) :: nuclear_input, descriptor_input, &
         header_input, orbital_input, mixing_input, &
         "Angular cache     Matching isotope angular files (when reused)", "", ""])
     type(startup_description), parameter, public :: isotope_line_shift_startup = startup_description( &
-        "Isotope shifts of spectral lines", [character(128) :: nuclear_input, &
+        "Compute isotope shifts of spectral lines from level factors.", [character(128) :: nuclear_input, &
         "Shift reports     <lower> and <upper> .mcdhf.isotope-shift or .ci.isotope-shift files", lsj_input, "", &
         "", "", "", ""])
     type(startup_description), parameter, public :: jj2lsj_startup = startup_description( &
-        "jj-to-LSJ coupling transformation and level labels", [character(128) :: nuclear_input, &
+        "Convert jj-coupled states to LSJ and assign level labels.", [character(128) :: nuclear_input, &
         descriptor_input, header_input, mixing_input, "", "", "", ""])
     type(startup_description), parameter, public :: energy_levels_startup = startup_description( &
-        "Atomic energy levels and level intervals", [character(128) :: mixing_input, lsj_input, "", "", "", "", &
-        "", ""])
+        "List sorted energy levels, excitation energies and intervals.", [character(128) :: mixing_input, lsj_input, &
+        "", "", "", "", "", ""])
 
     public :: angular_startup_files, estimator_startup_files
 

@@ -49,7 +49,7 @@ def check_real_fixture(binary: Path, data: Path, work: Path) -> None:
         assert len(re.findall(rf"^{label} {timestamps}$", result.stderr, re.MULTILINE)) == 1, result.stderr
     assert len(re.findall(r"^Wall time: \d+ seconds$", result.stderr, re.MULTILINE)) == 1, result.stderr
     assert result.stderr.splitlines().count("energy-levels: Execution complete.") == 1, result.stderr
-    startup = ("energy-levels\n\n    Atomic energy levels and level intervals\n\nInput files\n"
+    startup = ("energy-levels\n\n    List sorted energy levels, excitation energies and intervals.\n\nInput files\n"
                f"  Mixing            {mixing}\n  Level labels      Matching .lsj.labels files (optional)\n\n"
                "Start Calculation : ")
     assert startup in result.stderr, result.stderr
