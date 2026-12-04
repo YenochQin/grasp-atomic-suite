@@ -1,7 +1,7 @@
 # 普通 Fortran 变量语义重命名
 
-**状态：24 个应用目标及本计划所列 Fortran 共享库的逐作用域核定已完成。** 2026-12-04 更新。
-`grasp_shared` 的两个待核字段由 [Plan 0012](plan-0012-grasp-shared-legacy-fields.md) 跟踪。
+**24 个应用目标及所列 Fortran 共享库的逐作用域核定已完成。** 2026-12-05 更新。
+角矩阵元工作区已退役。`inumb_int1`、`inumb_int2` 的历史语义待考，核查与迁移记录已随 [Plan 0012 归档](../archive/plan-0012-grasp-shared-legacy-fields.md)。
 
 现行应用范围以 Suite `c147c194` 以及 `isotope-line-shift`、`energy-levels` 的改名为基线。
 本次核对依据顶层与各应用的 CMake 清单，以及开启串行、MPI 和 jj2lsj OpenMP 的新配置所生成的 `f2018-targets.txt`。
@@ -65,8 +65,7 @@
 | `librang90` | [`src/lib/spin_angular`](../../src/lib/spin_angular/CMakeLists.txt) | `spin_angular` |
 | `mpi90` | [`src/lib/mpi`](../../src/lib/mpi/CMakeLists.txt) | `mpi_module` |
 
-`grasp_shared` 无法确认历史用途的两个字段转入[独立核定计划](plan-0012-grasp-shared-legacy-fields.md)。
-本计划继续覆盖其余 Fortran 目录。
+角矩阵元工作区随 `fe0f0984` 退出 `grasp_shared` 的构建和安装。[下游使用范围](../archive/plan-0012-grasp-shared-legacy-fields.md#下游使用范围)
 
 历史应用副本迁入共享库后，按现行定义作用域登记一次，再列出各变体的消费关系。
 角系数、CI、MCDHF 的共享目录分别为 [`spin-angular_support`](../../src/lib/spin-angular_support/CMakeLists.txt)、
@@ -91,9 +90,9 @@
 | 位置 | 已处理的命名内容 |
 | --- | --- |
 | [双正交 J 筛选](../../src/lib/grasp_shared/biorthogonal_transition_selection.f90) · [κ 分组](../../src/lib/grasp_shared/biorthogonal_subshell_layout.f90) | 区分初、末态的选择数、`2J+1` 数组和筛选标志，明确未配对 κ 块的轨道及 CI 旋转矩阵。 |
-| [LS–jj 项与系数](../../src/lib/grasp_shared/ls_jj_subshell_terms.f90) · [jj 子壳层项](../../src/lib/grasp_shared/subshell_term_table.f90) | 区分 LS 项和低、高 $j$ 伙伴的双倍量子数，明确整数倍率、分子和分母，以及每行项数、偏移和量子数三元组。 |
+| [LS–jj 项与系数](../../src/lib/grasp_shared/ls_jj_subshell_terms.f90) · [jj 子壳层项（退役前）](https://github.com/YenochQin/grasp-atomic-suite/blob/30a46d0b3cb05ada2d9c4473d3424307e008430b/src/lib/grasp_shared/subshell_term_table.f90) | 区分 LS 项和低、高 $j$ 伙伴的双倍量子数，明确整数倍率、分子和分母，以及每行项数、偏移和量子数三元组。 |
 | [调试选项](../../src/lib/grasp_shared/debug_output_settings.f90) · [径向节点诊断](../../src/lib/grasp_shared/radial_node_count_settings.f90) | 区分闭壳层 Breit、角系数和通用日志选项，明确节点诊断的轨道序号及 rank。 |
-| [数组重分配](../../src/lib/grasp_shared/array_memory_management.f90) · [CSF 匹配](../../src/lib/grasp_shared/csf_match_workspace.f90) | 明确扩缩时各维保留的元素数。根据上游参考 CSF 匹配流程核定保留数据的实际角色。 |
+| [数组重分配（退役前）](https://github.com/YenochQin/grasp-atomic-suite/blob/30a46d0b3cb05ada2d9c4473d3424307e008430b/src/lib/grasp_shared/array_memory_management.f90) · [CSF 匹配（退役前）](https://github.com/YenochQin/grasp-atomic-suite/blob/30a46d0b3cb05ada2d9c4473d3424307e008430b/src/lib/grasp_shared/csf_match_workspace.f90) | 明确扩缩时各维保留的元素数。根据上游参考 CSF 匹配流程核定保留数据的实际角色。 |
 
 同步修订 36 份调用方和测试源码。描述符文本 oracle 通过 `USE` 别名连接现行符号，测试实现沿用其参考变量名。
 7 份受保护的 MCDHF 源文件变更接入来源链，来源检查和篡改负例均通过。
@@ -121,12 +120,12 @@
 
 | 字段 | 证据支持的含义或编码 |
 | --- | --- |
-| [`inumb_int1`、`inumb_int2`](../../src/lib/grasp_shared/angular_matrix_element_workspace.f90) | GRASP2018 的 `AME_C.f90` 将这两个整数与 `INT1/AINT1`、`INT2/AINT2` 同列声明，两组数组各容纳 2,000 项。与第一、第二组条目数对应只是推测，初值、计数对象和更新规则均缺少证据。 |
-| [`ihed`、`itime`、`idate`](../../src/lib/grasp_shared/calculation_header.f90) | GRASP（1989）的 `/TITL/` 依次保存计算标题（72 字符）、执行时间（8 字符）和执行日期（8 字符）。`CALEN` 按平台生成时间和日期，时间通常为 `hh:mm:ss`。现行三个整数声明的数值编码仍无证据。 |
+| [`inumb_int1`、`inumb_int2`（退役前声明）](https://github.com/YenochQin/grasp-atomic-suite/blob/30a46d0b3cb05ada2d9c4473d3424307e008430b/src/lib/grasp_shared/angular_matrix_element_workspace.f90#L11-L13) | GRASP2018 的 `AME_C.f90` 将这两个整数与 `INT1/AINT1`、`INT2/AINT2` 同列声明，两组数组各容纳 2,000 项。与第一、第二组条目数对应只是推测，初值、计数对象和更新规则均缺少证据。 |
+| [`ihed`、`itime`、`idate`（退役前）](https://github.com/YenochQin/grasp-atomic-suite/blob/30a46d0b3cb05ada2d9c4473d3424307e008430b/src/lib/grasp_shared/calculation_header.f90) | GRASP（1989）的 `/TITL/` 依次保存计算标题（72 字符）、执行时间（8 字符）和执行日期（8 字符）。`CALEN` 按平台生成时间和日期，时间通常为 `hh:mm:ss`。退役前三个整数声明的数值编码仍无证据。 |
 | [`ibug4`、`ibug5`、`ibug6`](../../src/lib/grasp_shared/debug_output_settings.f90) | 1989 版依次控制 `VIJOUT` 的 MCT 组态量子数、`TMSOUT` 的允许 jj 耦合项表、`TNSRJJ` 的重耦合诊断，均以 `1` 启用。GRASP92／GRASP2K 的 `TNSRJJ` 对第 4、6 项使用非零判据。 |
 | [`smsi`、`smsd`、`smsq`](../../src/lib/grasp_shared/isotope_properties.f90) | GRASP2K 的 SMS `STRSUM` 把三个名称放在 `/NSMDAT/` 的前三槽。按 `LODISO` 写入顺序，分别对应 `SQN` 核自旋（以 $\hbar$ 为单位）、`DMOMNM` 核磁偶极矩（核磁子）和 `QMOMB` 核电四极矩（barn）。`STRSUM` 只声明这三个别名。2013 版的 Fortran 模块将三者单列为变量，Suite 延续了这种声明。 |
-| [`nplant`](../../src/lib/grasp_shared/legacy_plant_settings.f90) | `LODPLT` 写入供 `CHKPLT` 比对的四个库编译参数。`(1)` 是轨道标签打包基数 `KEYORB`，`(2)` 是径向采样点容量 `NP`，`(3)` 是轨道容量 `NW`，`(4)` 是每组打包占据数或角量子数所需的整数存储单元数 `NWP`。GRASP92 按 `ceil(NW/4)` 或 `ceil(NW/8)` 核对末槽。 |
-| [`lplant`](../../src/lib/grasp_shared/legacy_plant_settings.f90) | 库编译时的 `DB` 精度选项。`.TRUE.` 表示双精度，`.FALSE.` 表示单精度。`CHKPLT` 将它与应用的编译设置比对。 |
+| [`nplant`（退役前）](https://github.com/YenochQin/grasp-atomic-suite/blob/30a46d0b3cb05ada2d9c4473d3424307e008430b/src/lib/grasp_shared/legacy_plant_settings.f90) | `LODPLT` 写入供 `CHKPLT` 比对的四个库编译参数。`(1)` 是轨道标签打包基数 `KEYORB`，`(2)` 是径向采样点容量 `NP`，`(3)` 是轨道容量 `NW`，`(4)` 是每组打包占据数或角量子数所需的整数存储单元数 `NWP`。GRASP92 按 `ceil(NW/4)` 或 `ceil(NW/8)` 核对末槽。 |
+| [`lplant`（退役前）](https://github.com/YenochQin/grasp-atomic-suite/blob/30a46d0b3cb05ada2d9c4473d3424307e008430b/src/lib/grasp_shared/legacy_plant_settings.f90) | 库编译时的 `DB` 精度选项。`.TRUE.` 表示双精度，`.FALSE.` 表示单精度。`CHKPLT` 将它与应用的编译设置比对。 |
 | [`jja`、`jjb`](../../src/lib/grasp_shared/transition_matrix_workspace.f90) | GRASP92 `CSFM` 在 `JA < JB` 时把两个一基轨道编号依次放进缓存。处理反向轨道对时用 `JA == JJB` 且 `JB == JJA` 查找。 |
 | `hb1`、`hb2` | Babushkin 规范的约化单电子跃迁矩阵元，分别对应 `SPME(JA,JB)` 和 `SPME(JB,JA)`。 |
 | `hc1`、`hc2` | Coulomb 规范的约化单电子跃迁矩阵元，轨道对顺序同上。 |
@@ -135,13 +134,13 @@
 - GRASP（1989）发布包 `abjn_v1_0.gz` 中的 `CALEN`、`DATAIN`、`TMSOUT` 和手册的 `/TITL/`、`/DEBUG/` 小节记录了字段格式和调试开关。[CPC 发布包](https://elsevier.digitalcommonsdata.com/datasets/38vdyyfmy2/1)
 - GRASP92 的 `lib92/raw/lodplt.raw`、`lib92/raw/pack.raw` 与 `rci92/raw/chkplt.raw` 给出参数槽位和打包方式。`oscl92/raw/csfm.raw` 第 55–93 行和 `spme.raw` 给出跃迁缓存赋值及反向查找。两个规范的对应关系以 `SPME` 的输出赋值为准。[CPC 发布包](https://elsevier.digitalcommonsdata.com/datasets/ggjs6pgvf9/1)
 - GRASP2K 的 `src/appl/v2/sms2/strsum.f`、`src/lib/lib92/lodiso.f` 和 `src/appl/v1/geniso/geniso.f` 给出 `/NSMDAT/` 位置、读取次序和输入单位。2013 版 `src/appl/v2/jj2lsj/common.f90` 第 587–593 行记录了单列声明的做法。`src/appl/v3/bioscl3/csfm.f` 已在收缩循环直接调用 `SPME`。[2007 发布包](https://elsevier.digitalcommonsdata.com/datasets/mrd4bnjymf/1) · [2013 发布包](https://elsevier.digitalcommonsdata.com/datasets/2sf4t5tkvm/1)
-- 工作区 GRASP2018 的 `src/lib/libmod/AME_C.f90`、`titl_C.f90`、`npar_C.f90` 与 `osc_C.f90` 对应现行模块的遗留声明。[CompAS 的 `AME_C` 声明](https://compas.github.io/grasp/namespaceame__c.html)
+- 工作区 GRASP2018 的 `src/lib/libmod/AME_C.f90`、`titl_C.f90`、`npar_C.f90` 与 `osc_C.f90` 对应本批核定时的遗留声明。[CompAS 的 `AME_C` 源码](https://github.com/compas/grasp/blob/9006157730a82ac839f2b4ff4e938bcba63a539e/src/lib/libmod/AME_C.f90#L5-L7)
 
 ### 已核实旧字段改名
 
 2026-12-04 以 Suite `3a6db53` 和当时的工作树为基线，在 `grasp_shared` 的 5 个模块重命名了 19 个
 历史用途已核实的字段。跃迁工作区按一基轨道对及正反方向命名，标题字段保留整数类型，旧 SMS 核参量使用
-`legacy_sms_` 前缀，库编译参数沿用四槽编码。角矩阵元工作区的两个待核字段见[独立计划](plan-0012-grasp-shared-legacy-fields.md)。
+`legacy_sms_` 前缀，库编译参数沿用四槽编码。角矩阵元工作区的两个整数当时保留原名，后来随模块退役。[字段证据](../archive/plan-0012-grasp-shared-legacy-fields.md#字段证据)
 [逐项改名及文件清单](../reference/grasp_shared_variable_names_snapshot.json)
 
 同步更新 3 份跃迁源码和 3 份描述符测试源码。跃迁分配器参数的类型、顺序和分配诊断字面量保持一致。
@@ -192,7 +191,7 @@ GNU Fortran 16.2.1 的 Check 和 Audit 各对照 30 次受影响源码编译，�
 | --- | --- |
 | [迭代](../../src/lib/davidson_eigensolver/davidson_iteration.f90) · [收敛筛选](../../src/lib/davidson_eigensolver/davidson_convergence.f90) | 区分收敛筛选的计数、送交残差检查的候选数和跨回调保存的新增基列数。分别记录筛选和残差检查的结果。 |
 | [求解入口](../../src/lib/davidson_eigensolver/davidson_eigensolver.f90) · [反向通信](../../src/lib/davidson_eigensolver/davidson_solver_control.f90) | 区分实际目标数和谱端覆盖数，以及试探基、算子乘积、预条件及待处理本征对索引在工作区中的位置。 |
-| [稀疏初猜](../../src/lib/davidson_eigensolver/davidson_sparse_initial_estimates.f90) · [投影追加](../../src/lib/davidson_eigensolver/davidson_projected_matrix.f90) | 区分全空间列、估计子块列、稀疏条目下标和返回向量偏移，明确打包投影的当前行。 |
+| [稀疏初猜（退役前）](https://github.com/YenochQin/grasp-atomic-suite/blob/30a46d0b3cb05ada2d9c4473d3424307e008430b/src/lib/davidson_eigensolver/davidson_sparse_initial_estimates.f90) · [投影追加](../../src/lib/davidson_eigensolver/davidson_projected_matrix.f90) | 区分全空间列、估计子块列、稀疏条目下标和返回向量偏移，明确打包投影的当前行。 |
 
 `solve_davidson_eigenpairs` 和矩阵–向量回调的关键字、参数顺序及工作区布局沿用现行约定。
 仓库内辅助过程调用使用位置参数，串行与 MPI 的 CI、MCDHF 调用源码无需修改。
@@ -437,7 +436,7 @@ Landé 因子报告、超精细报告及适用的调试文件逐字节一致。�
 | 位置 | 已处理的命名内容 |
 | --- | --- |
 | [串行矩阵元](../../src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90) · [MPI 矩阵元](../../src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90) | 区分建表、对角贡献和占据数筛选的轨道索引，明确 CSF 的 `2J+1`、能级混合系数偏移、普通与反常磁矩贡献、MPI 归约长度及以 Hartree 表示的 F 分辨矩阵元。 |
-| [核因子](../../src/apps/hyperfine/hyperfine_nuclear_factors.f90) · [报告路径](../../src/apps/hyperfine/open_summary_file.f90) · [能级格式化](../../src/apps/hyperfine/write_hyperfine_energies.f90) | 区分 MHz 换算因子、约化核矩、对角与非对角报告路径，以及 Hartree、波数和 eV 的输出值。 |
+| [核因子](../../src/apps/hyperfine/hyperfine_nuclear_factors.f90) · [报告路径](../../src/apps/hyperfine/open_summary_file.f90) · [能级格式化（退役前）](https://github.com/YenochQin/grasp-atomic-suite/blob/30a46d0b3cb05ada2d9c4473d3424307e008430b/src/apps/hyperfine/write_hyperfine_energies.f90) | 区分 MHz 换算因子、约化核矩、对角与非对角报告路径，以及 Hartree、波数和 eV 的输出值。 |
 | [串行入口](../../src/apps/hyperfine/hyperfine_main.f90) · [MPI 入口](../../src/apps/hyperfine/hyperfine_mpi_main.f90) | 区分默认设置与 CI 混合文件选择、命令行解析与交互态名读入状态，以及用于 MPI 最大值归约的计时缓冲区。 |
 
 逐作用域反向映射后，883 条 Fortran 逻辑语句一致。GNU Fortran 16.2.0 的 Check 和 Audit 分别核对了 16 和 18 条已有告警，
@@ -568,7 +567,7 @@ Tools 针对常规作业、CI 作业、ML 脚本、预采样和续算步骤的 5
 ## 完成条件
 
 1. 按当前保留源码重建清单，以文件、作用域和标识符区分实体。对齐已迁移、合并、退役及新增条目。
-2. 为每个保留实体记录数值含义、单位或编码、调用方及核定结论。名称准确的实体可以保留，含义未核实的条目继续列为待办。Plan 0012 单独核定其所列两个字段。
+2. 为每个保留实体记录数值含义、单位或编码、调用方及核定结论。名称准确的实体可以保留，含义未核实的保留实体继续列为待办。已退役的两个角矩阵元字段按历史条目登记。
 3. 分批记录改名前后对应关系。核对声明属性、接口及关键字实参、引用、运算顺序和输出契约。按现行 GNU Fortran 16 构建策略选择 Check 和 Release，固定工具链、构建参数、输入及 MPI 进程数进行前后对照。按现行目标和受影响的回归记录覆盖范围。[构建策略](../implemented/design-0002-fortran-build-profiles.md) · [F2018 验收清单](../../test/f2018/required.json)
 4. 本计划覆盖的实体均有“已重命名”或“核定保留”的结论，且相关验证完成后，才结项。源码风格检查覆盖缩进和语句标签，数值回归覆盖结果一致性。语义命名的覆盖率由逐项清单核定。
 [源码风格检查](../../test/f2018/check_fortran_source_style.py)

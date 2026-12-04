@@ -49,7 +49,7 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 
 | 原文件 | 原模块 | 新模块和源文件 | 职责 |
 | --- | --- | --- | --- |
-| `AME_C.f90` | `ame_c` | `angular_matrix_element_workspace`（已从应用库移除） | Angular matrix element indices and work arrays |
+| `AME_C.f90` | `ame_c` | `angular_matrix_element_workspace` 已从 `grasp_shared` 的构建和安装中移除。[外部调用方迁移](../archive/plan-0012-grasp-shared-legacy-fields.md#外部调用方迁移) | Angular matrix element indices and work arrays |
 | `bcore_C.f90` | `bcore_c` | [`breit_core_occupations`](../../src/lib/ci-solver_common/breit_core_occupations.f90) | Core occupations used for Breit contributions |
 | `bess_C.f90` | `bess_c` | [`bessel_function_workspace`](../../src/lib/grasp_shared/bessel_function_workspace.f90) | Radial Bessel and Neumann function arrays |
 | `bilst_C.f90` | `bilst_c` | [`breit_integral_tables`](../../src/lib/ci-solver_common/breit_integral_tables.f90) | Indices and values for the six Breit integral types |
@@ -93,7 +93,7 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 | `invt_C.f90` | `invt_c` | [`orbital_inversion_flags`](../../src/lib/grasp_shared/orbital_inversion_flags.f90) | Per-orbital flags for inversion of the radial solution |
 | `iounit_C.f90` | `iounit_c` | [`standard_io_units`](../../src/lib/grasp_shared/standard_io_units.f90) | Standard input, output, and error unit numbers |
 | `jj2lsj_C.f90` | `jj2lsj_c` | [`ls_jj_subshell_terms`](../../src/lib/grasp_shared/ls_jj_subshell_terms.f90) | LS subshell terms and LS–jj transformation data types |
-| `jj2lsjbio_C.f90` | `jj2lsjbio_c` | [`transition_lsj_labels`](../../src/lib/transition_common/transition_lsj_labels.f90) | LSJ level labels, energies, and indices for transitions |
+| `jj2lsjbio_C.f90` | `jj2lsjbio_c` | [`transition_lsj_labels`（退役前）](https://github.com/YenochQin/grasp-atomic-suite/blob/79b6ff19ef2d0a1277aad9942a9047a5564b059a/src/lib/transition_common/transition_lsj_labels.f90) | LSJ level labels, energies, and indices for transitions |
 | `jlabl_C.f90` | `jlabl_c` | [`angular_symmetry_labels`](../../src/lib/grasp_shared/angular_symmetry_labels.f90) | Text labels for angular momentum and parity |
 | `jqjc_C.f90` | `jqjc_c` | [`biorthogonal_transition_selection`](../../src/lib/grasp_shared/biorthogonal_transition_selection.f90) | Initial and final angular symmetry selections |
 | `keilst_C.f90` | `keilst_c` | [`kinetic_energy_integral_table`](../../src/lib/ci-solver_common/kinetic_energy_integral_table.f90) | Indices, values, and offsets for kinetic-energy integrals |
