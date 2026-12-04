@@ -18,7 +18,7 @@ contains
         use orbital_lagrange_multipliers, only: lagrange_multiplier_values, lagrange_orbital_pair_labels, lagrange_multiplier_count
         use scf_radial_potentials, only: large_exchange_source, small_exchange_source
         use scf_iteration_state, only: orbital_occupation_weights
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: current_radial_orbitals
         implicit none (type, external)
 
         ! Arguments
@@ -49,13 +49,13 @@ contains
             end if
             scaled_multiplier = lagrange_multiplier_values(multiplier_index)*multiplier_normalization
             if (abs(scaled_multiplier) < eps) cycle
-            partner_last_grid_index = orbital_last_grid_index(partner_orbital_index)
+            partner_last_grid_index = current_radial_orbitals%last_grid_index(partner_orbital_index)
             do radial_index = 1, partner_last_grid_index
                 radius_weighted_multiplier = scaled_multiplier*radial_grid(radial_index)
                 large_exchange_source(radial_index) = large_exchange_source(radial_index) + radius_weighted_multiplier* &
-                    radial_small_components(radial_index,partner_orbital_index)
+                    current_radial_orbitals%small_components(radial_index,partner_orbital_index)
                 small_exchange_source(radial_index) = small_exchange_source(radial_index) - radius_weighted_multiplier* &
-                    radial_large_components(radial_index,partner_orbital_index)
+                    current_radial_orbitals%large_components(radial_index,partner_orbital_index)
             end do
         end do
         return

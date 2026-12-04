@@ -12,6 +12,10 @@ def main(binary: Path) -> None:
         for scenario, diagnostic in (
             ("mismatch-large", "source arrays must have the same length"),
             ("mismatch-small", "source arrays must have the same length"),
+            ("short-support", "fewer than three supported target points"),
+            ("zero-norm", "orbital norm must be positive"),
+            ("nonfinite", "nonfinite source data"),
+            ("repeated-grid", "source grid must increase strictly"),
             ("singleton", "source grid must have at least two points"),
         ):
             result = subprocess.run(

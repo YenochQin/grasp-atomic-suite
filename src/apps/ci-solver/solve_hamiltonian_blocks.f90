@@ -24,7 +24,7 @@ contains
         use orbital_csf_basis, only: csf_count, orbital_count, csf_subshell_occupations
         use selected_level_indices, only: active_level_indices, active_level_count, highest_active_level_index
         use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes, csf_angular_code_count
-        use radial_wavefunctions, only: max_orbitals, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: max_orbitals, current_radial_orbitals
         use rci_matrix_reuse, only: record_reuse_self_energy
         use ci_restart_units, only: restart_matrix_unit
         use rci_prerun_settings, only: prerun_stage
@@ -451,16 +451,7 @@ contains
             end if
         end if
 
-        if (associated(radial_large_components)) then
-            deallocate(radial_large_components)
-        else
-            write(*,'(a)') "solve_hamiltonian_blocks: radial_large_components is not allocated"
-        end if
-        if (associated(radial_small_components)) then
-            deallocate(radial_small_components)
-        else
-            write(*,'(a)') "solve_hamiltonian_blocks: radial_small_components is not allocated"
-        end if
+        deallocate(current_radial_orbitals)
 
         return
 

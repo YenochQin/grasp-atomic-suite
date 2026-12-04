@@ -16,8 +16,7 @@ contains
         use atomic_calculation_state, only: nuclear_charge
         use initial_orbital_selection, only: max_orbitals, orbital_initialized
         use orbital_csf_basis, only: orbital_energy_parameters, orbital_principal_n, orbital_kappa, orbital_symmetry_labels
-        use radial_wavefunctions, only: radial_large_components, radial_small_components, orbital_origin_parameters, &
-            orbital_last_grid_index
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use initial_orbital_source, only: orbital_source_description
         use hydrogenic_screening, only: orbital_screening_constants
         use standard_io_units, only: stderr_unit
@@ -60,8 +59,8 @@ contains
             call evaluate_dirac_coulomb_orbital (orbital_principal_n(orbital_index), orbital_kappa(orbital_index), &
                 & effective_nuclear_charge, &
                 & orbital_energy_parameters(orbital_index), &
-                & orbital_origin_parameters(orbital_index), radial_large_components(:,orbital_index), &
-                radial_small_components(:,orbital_index), orbital_last_grid_index(orbital_index))
+                & orbitals%origin_parameters(orbital_index), orbitals%large_components(:,orbital_index), &
+                orbitals%small_components(:,orbital_index), orbitals%last_grid_index(orbital_index))
             orbital_initialized(orbital_index) = .true.
             write (orbital_source_description(orbital_index), "(A,G0.8,2A)") &
                 "Screened hydrogenic (Z_eff = ", effective_nuclear_charge, trim(custom_shift_description), ")"

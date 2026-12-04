@@ -17,8 +17,7 @@ contains
         use orbital_csf_basis, only: orbital_energy_parameters, orbital_kappa, orbital_principal_n
         use scf_radial_potentials, only: orbital_y_potential
         use radial_quadrature_workspace, only: radial_workspace_a, integration_last_index
-        use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters, radial_large_components, &
-            radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use radial_dirac_coefficients, only: calculate_radial_dirac_coefficients
         use radial_origin_solution, only: solve_radial_origin
 
@@ -120,29 +119,29 @@ contains
             ! Recompute the Dirac coefficients and matching point for each trial energy.
             call calculate_radial_dirac_coefficients (orbital_index, matching_grid_index)
             radial_equation_type = 1
-            call solve_radial_origin (orbital_index, radial_equation_type, orbital_origin_parameters(orbital_index), &
-                & radial_large_components(:, &
+            call solve_radial_origin (orbital_index, radial_equation_type, orbitals%origin_parameters(orbital_index), &
+                & orbitals%large_components(:, &
                 & orbital_index), small_component_origin_coefficient, &
-                & radial_small_components(:,orbital_index))
+                & orbitals%small_components(:,orbital_index))
             segment_start_grid_index = 6
             call integrate_homogeneous_radial_segment (orbital_index, segment_start_grid_index, matching_grid_index, &
-                radial_large_components(:,orbital_index), radial_small_components(:,orbital_index))
-            outward_large_at_match = radial_large_components(matching_grid_index,orbital_index)
-            outward_small_at_match = radial_small_components(matching_grid_index,orbital_index)
-            call integrate_radial_tail (orbital_index, radial_large_components(:,orbital_index), radial_small_components(:, &
+                orbitals%large_components(:,orbital_index), orbitals%small_components(:,orbital_index))
+            outward_large_at_match = orbitals%large_components(matching_grid_index,orbital_index)
+            outward_small_at_match = orbitals%small_components(matching_grid_index,orbital_index)
+            call integrate_radial_tail (orbital_index, orbitals%large_components(:,orbital_index), orbitals%small_components(:, &
                 & orbital_index), matching_grid_index, integration_last_index)
             segment_start_grid_index = integration_last_index
             call integrate_homogeneous_radial_segment (orbital_index, segment_start_grid_index, matching_grid_index, &
-                radial_large_components(:,orbital_index), radial_small_components(:,orbital_index))
-            inward_large_at_match = radial_large_components(matching_grid_index,orbital_index)
-            inward_small_at_match = radial_small_components(matching_grid_index,orbital_index)
+                orbitals%large_components(:,orbital_index), orbitals%small_components(:,orbital_index))
+            inward_large_at_match = orbitals%large_components(matching_grid_index,orbital_index)
+            inward_small_at_match = orbitals%small_components(matching_grid_index,orbital_index)
             ! Scale the inward solution so the large components agree at the matching point.
             inward_solution_scale = outward_large_at_match/inward_large_at_match
-            radial_large_components(matching_grid_index:radial_point_count,orbital_index) = &
-                radial_large_components(matching_grid_index:radial_point_count,orbital_index)*inward_solution_scale
-            radial_small_components(matching_grid_index:radial_point_count,orbital_index) = &
-                radial_small_components(matching_grid_index:radial_point_count,orbital_index)*inward_solution_scale
-            call count_radial_nodes (radial_large_components(:,orbital_index), integration_last_index, &
+            orbitals%large_components(matching_grid_index:radial_point_count,orbital_index) = &
+                orbitals%large_components(matching_grid_index:radial_point_count,orbital_index)*inward_solution_scale
+            orbitals%small_components(matching_grid_index:radial_point_count,orbital_index) = &
+                orbitals%small_components(matching_grid_index:radial_point_count,orbital_index)*inward_solution_scale
+            call count_radial_nodes (orbitals%large_components(:,orbital_index), integration_last_index, &
                 computed_node_count, first_oscillation_sign)
             ! Update the energy bracket until the solution has the target node count.
             if (computed_node_count > target_node_count) then
@@ -156,8 +155,8 @@ contains
             end if
             ! Integrate P² + Q² over radius using the grid Jacobian.
             radial_workspace_a(1) = 0.0_real64
-            radial_workspace_a(2:radial_point_count) = (radial_large_components(2:radial_point_count,orbital_index)**2+ &
-                & radial_small_components(2:radial_point_count,orbital_index)**2)*radial_grid_derivative(2:radial_point_count)
+            radial_workspace_a(2:radial_point_count) = (orbitals%large_components(2:radial_point_count,orbital_index)**2+ &
+                & orbitals%small_components(2:radial_point_count,orbital_index)**2)*radial_grid_derivative(2:radial_point_count)
             integration_last_index = radial_point_count
             call integrate_radial_grid (radial_norm_squared)
             if (.not.ieee_is_finite(radial_norm_squared) .or. radial_norm_squared<=0.0_real64) then
@@ -173,7 +172,7 @@ contains
                 return
             end if
             if (abs(small_component_matching_residual) > radial_matching_tolerance*abs(outward_small_at_match)) then
-                orbital_energy_correction = speed_of_light_au*radial_large_components(matching_grid_index,orbital_index)* &
+                orbital_energy_correction = speed_of_light_au*orbitals%large_components(matching_grid_index,orbital_index)* &
                     & small_component_matching_residual/radial_norm_squared
                 if (.not.ieee_is_finite(orbital_energy_correction)) then
                     solve_failed = .true.
@@ -192,27 +191,27 @@ contains
                         & abs(orbital_energy_correction/ &
                         & orbital_energy_parameters(orbital_index))))
                 end if
-                orbital_origin_parameters(orbital_index) = orbital_origin_parameters(orbital_index)/sqrt(radial_norm_squared)
+                orbitals%origin_parameters(orbital_index) = orbitals%origin_parameters(orbital_index)/sqrt(radial_norm_squared)
                 cycle
             end if
             exit
         end do
         ! Normalize the radial components and the leading coefficient at the origin.
         normalization_factor = 1.0_real64/sqrt(radial_norm_squared)
-        orbital_origin_parameters(orbital_index) = orbital_origin_parameters(orbital_index)*normalization_factor
-        radial_large_components(:radial_point_count,orbital_index) = radial_large_components(:radial_point_count, &
+        orbitals%origin_parameters(orbital_index) = orbitals%origin_parameters(orbital_index)*normalization_factor
+        orbitals%large_components(:radial_point_count,orbital_index) = orbitals%large_components(:radial_point_count, &
             & orbital_index)*normalization_factor
-        radial_small_components(:radial_point_count,orbital_index) = radial_small_components(:radial_point_count, &
+        orbitals%small_components(:radial_point_count,orbital_index) = orbitals%small_components(:radial_point_count, &
             & orbital_index)*normalization_factor
         ! Trim the tail where the large component falls below the matching tolerance.
         tail_grid_index = radial_point_count + 1
         do
             tail_grid_index = tail_grid_index - 1
-            if (abs(radial_large_components(tail_grid_index,orbital_index)) < radial_matching_tolerance) then
-                radial_large_components(tail_grid_index,orbital_index) = 0.0_real64
-                radial_small_components(tail_grid_index,orbital_index) = 0.0_real64
+            if (abs(orbitals%large_components(tail_grid_index,orbital_index)) < radial_matching_tolerance) then
+                orbitals%large_components(tail_grid_index,orbital_index) = 0.0_real64
+                orbitals%small_components(tail_grid_index,orbital_index) = 0.0_real64
             else
-                orbital_last_grid_index(orbital_index) = tail_grid_index
+                orbitals%last_grid_index(orbital_index) = tail_grid_index
                 exit
             end if
         end do

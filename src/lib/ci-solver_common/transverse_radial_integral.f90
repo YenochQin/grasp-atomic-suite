@@ -25,7 +25,7 @@ contains
         use radial_grid_state, only: radial_grid, radial_grid_derivative, radial_derivative_over_radius
         use orbital_csf_basis, only: orbital_principal_n, orbital_symmetry_labels
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a, radial_workspace_b
-        use radial_wavefunctions, only: orbital_last_grid_index
+        use radial_wavefunctions, only: current_radial_orbitals
 
         ! Procedure interfaces
         use evaluate_breit_hartree_z_interface, only: evaluate_breit_hartree_z
@@ -48,8 +48,8 @@ contains
         epsi = 1.0e-10_real64
         photon_wave_number = breit_bessel_frequencies(kernel_frequency_slot)
         two_rank_plus_one_real = dble(multipole_rank + multipole_rank + 1)
-        mxrac = min(orbital_last_grid_index(orbital_a),orbital_last_grid_index(orbital_c))
-        mxrbd = min(orbital_last_grid_index(orbital_b),orbital_last_grid_index(orbital_d))
+        mxrac = min(current_radial_orbitals%last_grid_index(orbital_a),current_radial_orbitals%last_grid_index(orbital_c))
+        mxrbd = min(current_radial_orbitals%last_grid_index(orbital_b),current_radial_orbitals%last_grid_index(orbital_d))
         !          (k-1)
         ! Compute Z     (rho  ; s)
         !                   ac

@@ -23,6 +23,7 @@ program rtransition_mpi_main
 
     ! Procedure interfaces
     use transition_strengths, only: calculate_oscillator_strengths
+    use radial_wavefunctions, only: initial_radial_orbitals, final_radial_orbitals
 
     ! Module dependencies
     use mpi_state, only: mpi_barrier, mpi_bcast, mpi_comm_world, mpi_error_code, mpi_integer, mpi_process_count, mpi_rank, &
@@ -114,6 +115,7 @@ program rtransition_mpi_main
         process_layout=[mpi_process_count, mpi_rank], reduce_amplitudes=sum_transition_amplitudes, &
         report_directory=startup_directory, reduce_angular_counts=collect_angular_sort_counts)
 
+    deallocate(initial_radial_orbitals, final_radial_orbitals)
     call merged_pool%release()
     call finish_mpi_application (mpi_rank, start_clock_count, "RTRANSITION_MPI")
     if (mpi_rank == 0) call release_biorthogonal_lock(state_pair)

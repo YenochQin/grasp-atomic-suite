@@ -87,6 +87,16 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         previous_files.update({path: path.read_bytes() for path in pair})
         run("wfn-estimator", f"{name}\ny\n2\n*\n")
         run("spin-angular" + suffix, name + ("\nn\n" if launcher else "\ny\n"))
+        if name == "N":
+            initial = permanent / "N.initial.wfn"
+            valid = initial.read_bytes()
+            short = bytearray(valid)
+            # Change the first orbital's advertised extent while retaining the
+            # shared grid and the existing fixed-width P/Q columns.
+            struct.pack_into("<i", short, struct.calcsize("<8s4i"), 2)
+            initial.write_bytes(short)
+            run(solver, f"{name}\ny\n1\n1s\n\n1\n", failure="fewer than three supported target points")
+            initial.write_bytes(valid)
         run(solver, f"{name}\ny\n1\n1s\n\n1\n")
         run(
             "ci-solver" + suffix,

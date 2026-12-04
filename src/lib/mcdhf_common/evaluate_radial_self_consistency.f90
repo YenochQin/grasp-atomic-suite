@@ -14,7 +14,7 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use radial_dirac_workspace, only: trial_orbital_last_grid_index, trial_large_component, trial_small_component
         use scf_iteration_state, only: orbital_occupation_weights, orbital_self_consistency_errors
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         implicit none (type, external)
 
         ! Arguments
@@ -25,10 +25,11 @@ contains
         real(real64) :: maximum_component_difference, component_difference
 
         maximum_component_difference = 0.0_real64
-        common_last_grid_index = min(trial_orbital_last_grid_index,orbital_last_grid_index(orbital_index))
+        common_last_grid_index = min(trial_orbital_last_grid_index,orbitals%last_grid_index(orbital_index))
         do radial_index = 1, common_last_grid_index
-            component_difference = abs(trial_large_component(radial_index)-radial_large_components(radial_index,orbital_index)) + &
-                & abs(trial_small_component(radial_index)-radial_small_components(radial_index,orbital_index))
+            component_difference = &
+                abs(trial_large_component(radial_index)-orbitals%large_components(radial_index,orbital_index)) + &
+                & abs(trial_small_component(radial_index)-orbitals%small_components(radial_index,orbital_index))
             maximum_component_difference = dmax1(component_difference,maximum_component_difference)
         end do
         orbital_self_consistency_errors(orbital_index) = maximum_component_difference* &

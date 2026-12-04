@@ -56,6 +56,7 @@ TERMINAL_OUTPUT_SNAPSHOT = Path("docs/reference/rmcdhf_terminal_output_snapshot.
 COMMON_VARIABLE_NAMES_SNAPSHOT = Path("docs/reference/rmcdhf_common_variable_names_snapshot.json")
 UNUSED_PROCEDURES_SNAPSHOT = Path("docs/reference/rmcdhf_unused_procedures_snapshot.json")
 NATIVE_ARRAY_STORAGE_SNAPSHOT = Path("docs/reference/rmcdhf_native_array_storage_snapshot.json")
+RADIAL_ORBITAL_SETS_SNAPSHOT = Path("docs/reference/rmcdhf_radial_orbital_sets_snapshot.json")
 
 
 ACTIVE_SOLVERS = ("rmcdhf", "rmcdhf_mpi")
@@ -782,6 +783,16 @@ def main(root: Path) -> None:
         assert name in expected or name in added, name
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= storage["files"]
+
+    radial_sets = read_snapshot(root / RADIAL_ORBITAL_SETS_SNAPSHOT)
+    assert radial_sets["schema_version"] == 1
+    assert radial_sets["previous_manifest_sha256"] == hashlib.sha256(
+        (root / NATIVE_ARRAY_STORAGE_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    for name, record in radial_sets["files"].items():
+        assert name in expected or name in added, name
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= radial_sets["files"]
 
     actual = {
         path

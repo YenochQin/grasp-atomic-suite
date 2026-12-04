@@ -17,8 +17,7 @@ contains
         use orbital_csf_basis, only: orbital_count, orbital_energy_parameters, orbital_origin_exponents, orbital_principal_n, &
             orbital_symmetry_labels
         use scf_iteration_state, only: orbital_occupation_weights, orbital_self_consistency_errors
-        use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters, radial_large_components, &
-            radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use weighted_radial_overlap, only: integrate_weighted_radial_overlap
 
         ! Procedure interfaces
@@ -38,9 +37,9 @@ contains
             write (summary_output_unit, '(1x,i2,a2,1x,1p,d17.10,1p,d11.3,0p,f6.2,1p,3(d11.3),i5)') &
                 orbital_principal_n(orbital_index),orbital_symmetry_labels(orbital_index),orbital_energy_parameters( &
                 & orbital_index), &
-                & orbital_origin_parameters(orbital_index),orbital_origin_exponents(orbital_index),radial_large_components(2, &
-                & orbital_index),radial_small_components(2,orbital_index), &
-                orbital_self_consistency_errors(orbital_index), orbital_last_grid_index(orbital_index)
+                & orbitals%origin_parameters(orbital_index),orbital_origin_exponents(orbital_index),orbitals%large_components(2, &
+                & orbital_index),orbitals%small_components(2,orbital_index), &
+                orbital_self_consistency_errors(orbital_index), orbitals%last_grid_index(orbital_index)
         end do
         write (summary_output_unit, '(/18x,"-3",14x,"-1",29x,"2",14x,"4",5x,"Generalised"/"Subshell",4x,"<  r  >",8x,"<  r  >",8x,&
             &"<  r  >",8x,"<  r  >",8x,"<  r  >",6x,"occupation"/)')

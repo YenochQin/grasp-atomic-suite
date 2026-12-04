@@ -19,7 +19,7 @@ contains
         use initial_orbital_selection, only: max_orbitals, orbital_initialized
         use orbital_csf_basis, only: orbital_energy_parameters, orbital_principal_n, orbital_kappa, orbital_symmetry_labels
         use radial_grid_state, only: radial_grid, radial_point_count
-        use radial_wavefunctions, only: orbital_origin_parameters
+        use radial_wavefunctions, only: current_radial_orbitals
         use initial_orbital_source, only: orbital_source_description
         use radial_orbital_interpolation, only: interpolate_radial_orbital
         implicit none (type, external)
@@ -65,7 +65,7 @@ contains
                 if (storage_status /= 0) error stop "estimate_from_saved_orbitals: cannot allocate saved_small_component"
                 allocate(saved_radial_grid(saved_grid_point_count), stat=storage_status)
                 if (storage_status /= 0) error stop "estimate_from_saved_orbitals: cannot allocate saved_radial_grid"
-                call read_orbital_payload(saved_wavefunction_layout, orbital_origin_parameters(orbital_index), &
+                call read_orbital_payload(saved_wavefunction_layout, current_radial_orbitals%origin_parameters(orbital_index), &
                     saved_large_component, saved_small_component, saved_radial_grid)
                 if (.not.all(ieee_is_finite(saved_radial_grid))) &
                     call fail_input_io(0, wavefunction_input_unit, "Nonfinite saved radial grid")
@@ -78,7 +78,7 @@ contains
                     call fail_input_io(0, wavefunction_input_unit, "Saved radial table extends beyond the active grid")
                 if (.not. all(ieee_is_finite(saved_large_component)) .or. &
                     .not. all(ieee_is_finite(saved_small_component)) .or. &
-                    .not. ieee_is_finite(orbital_origin_parameters(orbital_index))) &
+                    .not. ieee_is_finite(current_radial_orbitals%origin_parameters(orbital_index))) &
                     call fail_input_io(0, wavefunction_input_unit, "Nonfinite saved radial orbital")
                 orbital_energy_parameters(orbital_index) = saved_orbital_energy_parameter
                 call interpolate_radial_orbital (saved_large_component, saved_small_component, saved_radial_grid, &

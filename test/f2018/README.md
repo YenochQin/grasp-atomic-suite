@@ -185,18 +185,19 @@ capture on an older build, use a fresh directory or rebuild with `--clean-first`
 The launcher adds only diagnostic-format flags, preserving numerical options.
 
 The [GNU 16.2 JSON baseline](../../docs/reference/f2018/gfortran16-warning-baseline.json)
-is the reviewed Suite `2224205d` snapshot from GNU Fortran 16.2.1 on Linux x86-64.
-All 16 strict configurations passed, covering 11,040 compilations.
-[Linux budget verification](../../docs/reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) ·
-[Current per-file index](../../docs/reference/f2018/evidence-0019-gnu16-warning-baseline.md)
-The biorthogonal transform entries use the current `biorthtransform` and
-`biorthtransform_mpi` paths and targets with their recorded warning counts and source hashes.
+records all 16 Check and Audit feature combinations from the Plan 0013 working tree
+based on Suite `5bb4b6a5`, compiled with GNU Fortran 16.2.0 on macOS arm64.
+The [per-file index](../../docs/reference/f2018/evidence-0019-gnu16-warning-baseline.md)
+includes zero-warning compilations. The [previous Linux verification](../../docs/reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验)
+covers Suite `2224205d` with GNU Fortran 16.2.1. The four MPI Audit configurations
+retain its one `column_ends` diagnostic in `test.f2018_ci_mcdhf_mpi` for the same
+source hash and target. The current matrix covers 10,152 compilations and 712 files.
+
 Diagnostic identity includes target, source, position, warning option and message;
 counts are separate for each configuration. A new diagnostic cannot be offset by
 removing another, or by removing it from another target. The default budget
 accepts 16.2 patch releases, including 16.2.1, and applies the same source,
-target, and warning checks on each. The checked-in snapshot is byte-identical
-to the reviewed Linux budget. When reading it at the default path, the checker
+target, and warning checks on each. When reading it at the default path, the checker
 applies the GNU 16.2 patch-series policy. External budgets specify a compatible
 series with `compiler_series` or require their recorded compiler version.
 The runner records the exact compiler version used. Platform-specific diagnostics

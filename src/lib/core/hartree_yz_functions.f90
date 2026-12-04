@@ -15,7 +15,7 @@ contains
         use radial_grid_state, only: radial_workspace_capacity, radial_point_count, radial_grid, radial_grid_derivative
         use radial_quadrature_weights, only: endpoint_weight, odd_interior_weight, middle_weight
         use radial_quadrature_workspace, only: radial_workspace_a, radial_workspace_b, integration_last_index
-        use radial_wavefunctions,          only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         implicit none (type, external)
 
         ! Arguments
@@ -61,15 +61,15 @@ contains
                 inverse_radius(2:radial_point_count) = 1.0_real64/radial_grid(2:radial_point_count)
             end if
         end if
-        integration_last_index = min(orbital_last_grid_index(first_orbital),orbital_last_grid_index(second_orbital))
+        integration_last_index = min(orbitals%last_grid_index(first_orbital),orbitals%last_grid_index(second_orbital))
         first_padding_index = integration_last_index + 1
         last_quadrature_index = integration_last_index + 3
         first_asymptotic_index = integration_last_index + 4
         do radial_index = 2, integration_last_index
             weighted_orbital_product(radial_index) = &
-                & radial_grid_derivative(radial_index)*(radial_large_components(radial_index, &
-                & first_orbital)*radial_large_components(radial_index,second_orbital) + &
-                & radial_small_components(radial_index,first_orbital)*radial_small_components(radial_index,second_orbital))
+                & radial_grid_derivative(radial_index)*(orbitals%large_components(radial_index, &
+                & first_orbital)*orbitals%large_components(radial_index,second_orbital) + &
+                & orbitals%small_components(radial_index,first_orbital)*orbitals%small_components(radial_index,second_orbital))
         end do
         weighted_integrand(1) = 0.0_real64
         if (tensor_rank == 0) then

@@ -9,13 +9,14 @@ contains
 
     ! The orbital counts include inactive and active orbitals in each kappa group.
     ! Rotate the large and small radial components in place and return the corresponding CI counter-rotations.
-    subroutine transform_orbital_sets(initial_large_components, initial_small_components, initial_orbital_counts_by_group, &
-                & unused_initial_inactive_counts, final_large_components, final_small_components, final_orbital_counts_by_group, &
+    subroutine transform_orbital_sets(initial_orbitals, initial_orbital_counts_by_group, &
+                & unused_initial_inactive_counts, final_orbitals, final_orbital_counts_by_group, &
                 & unused_final_inactive_counts, &
         radial_point_count, kappa_group_count, workspace, workspace_size, global_trace_level, initial_orbital_rotations, &
                 & initial_ci_rotations, final_orbital_rotations, final_ci_rotations)
         ! Module dependencies
-        use biorthogonal_subshell_layout, only: set_unpaired_rotations
+        use radial_wavefunctions, only: radial_orbital_set
+        use biorthogonal_subshell_layout, only: set_unpaired_rotations, rotate_orbital_metadata
         use, intrinsic :: iso_fortran_env, only: output_unit
         use, intrinsic :: iso_fortran_env, only: real64
 
@@ -34,8 +35,7 @@ contains
         integer, intent(in) :: workspace_size,  global_trace_level
         integer, intent(in) :: initial_orbital_counts_by_group(kappa_group_count), final_orbital_counts_by_group(kappa_group_count)
         integer :: unused_initial_inactive_counts(kappa_group_count), unused_final_inactive_counts(kappa_group_count)
-        real(real64) :: initial_large_components(radial_point_count, *), initial_small_components(radial_point_count, *), &
-                & final_large_components(radial_point_count, *), final_small_components(radial_point_count, *)
+        type(radial_orbital_set), intent(inout) :: initial_orbitals, final_orbitals
         real(real64)  :: initial_orbital_rotations(*), final_orbital_rotations(*)
         real(real64) :: initial_ci_rotations(*), final_ci_rotations(*)
         real(real64), target, intent(inout) :: workspace(*)
@@ -283,10 +283,14 @@ contains
             ! Rotate the large radial components.
             last_initial_orbital = first_initial_orbital + initial_orbital_count - 1
             last_final_orbital = first_final_orbital + final_orbital_count - 1
+            call rotate_orbital_metadata(initial_orbitals%origin_parameters(first_initial_orbital:last_initial_orbital), &
+                initial_orbitals%last_grid_index(first_initial_orbital:last_initial_orbital), workspace(initial_rotation_start))
+            call rotate_orbital_metadata(final_orbitals%origin_parameters(first_final_orbital:last_final_orbital), &
+                final_orbitals%last_grid_index(first_final_orbital:last_final_orbital), workspace(final_rotation_start))
             initial_component_block(:,:initial_orbital_count) = &
-                initial_large_components(:,first_initial_orbital:last_initial_orbital)
+                initial_orbitals%large_components(:radial_point_count,first_initial_orbital:last_initial_orbital)
             final_component_block(:,:final_orbital_count) = &
-                final_large_components(:,first_final_orbital:last_final_orbital)
+                final_orbitals%large_components(:radial_point_count,first_final_orbital:last_final_orbital)
             write (*, *) "Transformation matrices initial"
             call write_matrix (workspace(initial_rotation_start), initial_orbital_count, initial_orbital_count, &
                 & initial_orbital_count, initial_orbital_count)
@@ -294,7 +298,7 @@ contains
                 & workspace(initial_rotation_start), radial_point_count, initial_orbital_count, radial_point_count, &
                 & initial_orbital_count, &
                 initial_orbital_count, initial_orbital_count, 0)
-            initial_large_components(:,first_initial_orbital:last_initial_orbital) = &
+            initial_orbitals%large_components(:radial_point_count,first_initial_orbital:last_initial_orbital) = &
                 rotated_component_block(:,:initial_orbital_count)
             write (*, *) "Transformation matrices final"
             call write_matrix (workspace(final_rotation_start), final_orbital_count, final_orbital_count, final_orbital_count, &
@@ -303,24 +307,24 @@ contains
                 & workspace(final_rotation_start), radial_point_count, final_orbital_count, radial_point_count, &
                 & final_orbital_count, &
                 final_orbital_count, final_orbital_count, 0)
-            final_large_components(:,first_final_orbital:last_final_orbital) = &
+            final_orbitals%large_components(:radial_point_count,first_final_orbital:last_final_orbital) = &
                 rotated_component_block(:,:final_orbital_count)
             ! Rotate the small radial components.
             initial_component_block(:,:initial_orbital_count) = &
-                initial_small_components(:,first_initial_orbital:last_initial_orbital)
+                initial_orbitals%small_components(:radial_point_count,first_initial_orbital:last_initial_orbital)
             final_component_block(:,:final_orbital_count) = &
-                final_small_components(:,first_final_orbital:last_final_orbital)
+                final_orbitals%small_components(:radial_point_count,first_final_orbital:last_final_orbital)
             call multiply_submatrices (workspace(rotated_components_start), workspace(initial_components_start), &
                 & workspace(initial_rotation_start), radial_point_count, initial_orbital_count, radial_point_count, &
                 & initial_orbital_count, &
                 initial_orbital_count, initial_orbital_count, 0)
-            initial_small_components(:,first_initial_orbital:last_initial_orbital) = &
+            initial_orbitals%small_components(:radial_point_count,first_initial_orbital:last_initial_orbital) = &
                 rotated_component_block(:,:initial_orbital_count)
             call multiply_submatrices (workspace(rotated_components_start), workspace(final_components_start), &
                 & workspace(final_rotation_start), radial_point_count, final_orbital_count, radial_point_count, &
                 & final_orbital_count, &
                 final_orbital_count, final_orbital_count, 0)
-            final_small_components(:,first_final_orbital:last_final_orbital) = &
+            final_orbitals%small_components(:radial_point_count,first_final_orbital:last_final_orbital) = &
                 rotated_component_block(:,:final_orbital_count)
             if (trace_level >= 1) then
                 write (output_unit, *) " Test of overlap of biorthonormal functions"

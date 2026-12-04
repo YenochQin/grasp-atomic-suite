@@ -12,7 +12,7 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use radial_grid_state, only: radial_grid, radial_grid_derivative
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use atomic_calculation_state, only: nuclear_charge, speed_of_light_au
 
         ! Procedure interfaces
@@ -30,17 +30,17 @@ contains
         integer      :: radial_index
         real(real64) :: mixed_component_integral, bra_small_spin_factor, ket_small_spin_factor
         ! Integrate only over the radial grid shared by both orbitals.
-        integration_last_index = min (orbital_last_grid_index(bra_orbital_index),orbital_last_grid_index(ket_orbital_index))
+        integration_last_index = min (orbitals%last_grid_index(bra_orbital_index),orbitals%last_grid_index(ket_orbital_index))
         call first_spin_angular_factor(2,bra_orbital_index,ket_orbital_index,bra_small_spin_factor)
         call second_spin_angular_factor(2,bra_orbital_index,ket_orbital_index,ket_small_spin_factor)
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2,integration_last_index
             radial_workspace_a(radial_index) = &
-                & radial_grid_derivative(radial_index)*(bra_small_spin_factor*radial_small_components(radial_index, &
-                bra_orbital_index)*radial_large_components(radial_index, &
+                & radial_grid_derivative(radial_index)*(bra_small_spin_factor*orbitals%small_components(radial_index, &
+                bra_orbital_index)*orbitals%large_components(radial_index, &
                 & ket_orbital_index) &
-                -         ket_small_spin_factor*radial_large_components(radial_index, &
-                    & bra_orbital_index)*radial_small_components(radial_index,ket_orbital_index))/radial_grid(radial_index)
+                -         ket_small_spin_factor*orbitals%large_components(radial_index, &
+                    & bra_orbital_index)*orbitals%small_components(radial_index,ket_orbital_index))/radial_grid(radial_index)
         end do
         ! Perform integration
         call integrate_radial_grid (mixed_component_integral)

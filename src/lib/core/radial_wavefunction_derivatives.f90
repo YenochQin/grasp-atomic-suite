@@ -12,7 +12,7 @@ contains
         use radial_grid_state, only: radial_point_count
         use radial_derivative_stencil, only: derivative_weights
         use radial_quadrature_workspace, only: radial_workspace_a, radial_workspace_b
-        use radial_wavefunctions, only: radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         implicit none (type, external)
 
         ! Arguments
@@ -34,44 +34,44 @@ contains
         do radial_index = 1,6
             scaled_large_derivative = 0.0_real64
             scaled_small_derivative = 0.0_real64
-            scaled_large_derivative = sum(derivative_weights(radial_index   ,:)*radial_large_components(:13,orbital_index))
-            scaled_small_derivative = sum(derivative_weights(radial_index   ,:)*radial_small_components(:13,orbital_index))
+            scaled_large_derivative = sum(derivative_weights(radial_index   ,:)*orbitals%large_components(:13,orbital_index))
+            scaled_small_derivative = sum(derivative_weights(radial_index   ,:)*orbitals%small_components(:13,orbital_index))
             radial_workspace_a(radial_index) = scaled_large_derivative
             radial_workspace_b(radial_index) = scaled_small_derivative
         end do
 
         do radial_index = 7, radial_point_count - 6
-            radial_workspace_a(radial_index) = offset_6_weight*(radial_large_components(radial_index - 6, &
-                & orbital_index) - radial_large_components(radial_index + 6,orbital_index)) + offset_5_weight* &
-                & (radial_large_components(radial_index - 5,orbital_index) - radial_large_components(radial_index + 5, &
+            radial_workspace_a(radial_index) = offset_6_weight*(orbitals%large_components(radial_index - 6, &
+                & orbital_index) - orbitals%large_components(radial_index + 6,orbital_index)) + offset_5_weight* &
+                & (orbitals%large_components(radial_index - 5,orbital_index) - orbitals%large_components(radial_index + 5, &
                 & orbital_index)&
-                ) + offset_4_weight*(radial_large_components(radial_index - 4, &
-                & orbital_index) - radial_large_components(radial_index + 4,orbital_index)) + offset_3_weight* &
-                & (radial_large_components(radial_index - 3,orbital_index) - radial_large_components(radial_index + 3, &
+                ) + offset_4_weight*(orbitals%large_components(radial_index - 4, &
+                & orbital_index) - orbitals%large_components(radial_index + 4,orbital_index)) + offset_3_weight* &
+                & (orbitals%large_components(radial_index - 3,orbital_index) - orbitals%large_components(radial_index + 3, &
                 & orbital_index))&
-                + offset_2_weight*(radial_large_components(radial_index - 2, &
-                & orbital_index) - radial_large_components(radial_index + 2,orbital_index)) + offset_1_weight* &
-                & (radial_large_components(radial_index - 1,orbital_index) - radial_large_components(radial_index + 1, &
+                + offset_2_weight*(orbitals%large_components(radial_index - 2, &
+                & orbital_index) - orbitals%large_components(radial_index + 2,orbital_index)) + offset_1_weight* &
+                & (orbitals%large_components(radial_index - 1,orbital_index) - orbitals%large_components(radial_index + 1, &
                 & orbital_index))
-            radial_workspace_b(radial_index) = offset_6_weight*(radial_small_components(radial_index - 6, &
-                & orbital_index) - radial_small_components(radial_index + 6,orbital_index)) + offset_5_weight* &
-                & (radial_small_components(radial_index - 5,orbital_index) - radial_small_components(radial_index + 5, &
+            radial_workspace_b(radial_index) = offset_6_weight*(orbitals%small_components(radial_index - 6, &
+                & orbital_index) - orbitals%small_components(radial_index + 6,orbital_index)) + offset_5_weight* &
+                & (orbitals%small_components(radial_index - 5,orbital_index) - orbitals%small_components(radial_index + 5, &
                 & orbital_index)&
-                ) + offset_4_weight*(radial_small_components(radial_index - 4, &
-                & orbital_index) - radial_small_components(radial_index + 4,orbital_index)) + offset_3_weight* &
-                & (radial_small_components(radial_index - 3,orbital_index) - radial_small_components(radial_index + 3, &
+                ) + offset_4_weight*(orbitals%small_components(radial_index - 4, &
+                & orbital_index) - orbitals%small_components(radial_index + 4,orbital_index)) + offset_3_weight* &
+                & (orbitals%small_components(radial_index - 3,orbital_index) - orbitals%small_components(radial_index + 3, &
                 & orbital_index))&
-                + offset_2_weight*(radial_small_components(radial_index - 2, &
-                & orbital_index) - radial_small_components(radial_index + 2,orbital_index)) + offset_1_weight* &
-                & (radial_small_components(radial_index - 1,orbital_index) - radial_small_components(radial_index + 1, &
+                + offset_2_weight*(orbitals%small_components(radial_index - 2, &
+                & orbital_index) - orbitals%small_components(radial_index + 2,orbital_index)) + offset_1_weight* &
+                & (orbitals%small_components(radial_index - 1,orbital_index) - orbitals%small_components(radial_index + 1, &
                 & orbital_index))
         end do
         do radial_index = radial_point_count - 5, radial_point_count
             stencil_row = radial_index - radial_point_count + 13
             scaled_large_derivative = sum(derivative_weights(stencil_row, &
-                & :)*radial_large_components(radial_point_count-12:radial_point_count,orbital_index))
+                & :)*orbitals%large_components(radial_point_count-12:radial_point_count,orbital_index))
             scaled_small_derivative = sum(derivative_weights(stencil_row, &
-                & :)*radial_small_components(radial_point_count-12:radial_point_count,orbital_index))
+                & :)*orbitals%small_components(radial_point_count-12:radial_point_count,orbital_index))
             radial_workspace_a(radial_index) = scaled_large_derivative
             radial_workspace_b(radial_index) = scaled_small_derivative
         end do

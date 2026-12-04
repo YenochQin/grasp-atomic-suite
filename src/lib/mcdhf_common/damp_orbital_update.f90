@@ -17,8 +17,7 @@ contains
         use radial_dirac_workspace, only: max_radial_points, trial_orbital_last_grid_index, trial_large_component, &
             trial_large_origin_parameter, trial_small_component
         use orbital_inversion_flags, only: suppress_radial_inversion
-        use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters, radial_large_components, &
-            radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use weighted_radial_overlap, only: integrate_weighted_radial_overlap
         use radial_node_count, only: count_radial_nodes
         implicit none (type, external)
@@ -39,71 +38,71 @@ contains
         ! The damped branch mixes and renormalizes the spinor. The other branch takes the trial spinor directly.
         if (orbital_damping_factor > damping_threshold) then
             trial_weight = 1.0_real64 - orbital_damping_factor
-            orbital_origin_parameters(orbital_index) = trial_weight*trial_large_origin_parameter + orbital_damping_factor* &
-                orbital_origin_parameters(orbital_index)
-            old_last_grid_index = orbital_last_grid_index(orbital_index)
+            orbitals%origin_parameters(orbital_index) = trial_weight*trial_large_origin_parameter + orbital_damping_factor* &
+                orbitals%origin_parameters(orbital_index)
+            old_last_grid_index = orbitals%last_grid_index(orbital_index)
             trial_last_grid_index = trial_orbital_last_grid_index
             trial_orbital_last_grid_index = old_last_grid_index
             common_last_grid_index = max(trial_last_grid_index,old_last_grid_index)
             do radial_index = 1, common_last_grid_index
-                old_large_component = radial_large_components(radial_index,orbital_index)
-                radial_large_components(radial_index,orbital_index) = trial_weight*trial_large_component(radial_index) + &
+                old_large_component = orbitals%large_components(radial_index,orbital_index)
+                orbitals%large_components(radial_index,orbital_index) = trial_weight*trial_large_component(radial_index) + &
                     & orbital_damping_factor* &
-                    radial_large_components(radial_index, &
+                    orbitals%large_components(radial_index, &
                     & orbital_index)
                 trial_large_component(radial_index) = old_large_component
-                old_small_component = radial_small_components(radial_index,orbital_index)
-                radial_small_components(radial_index,orbital_index) = trial_weight*trial_small_component(radial_index) + &
+                old_small_component = orbitals%small_components(radial_index,orbital_index)
+                orbitals%small_components(radial_index,orbital_index) = trial_weight*trial_small_component(radial_index) + &
                     & orbital_damping_factor* &
-                    radial_small_components(radial_index, &
+                    orbitals%small_components(radial_index, &
                     & orbital_index)
                 trial_small_component(radial_index) = old_small_component
             end do
             ! Compute normalization factor
-            orbital_last_grid_index(orbital_index) = common_last_grid_index
+            orbitals%last_grid_index(orbital_index) = common_last_grid_index
             original_norm_squared = integrate_weighted_radial_overlap(orbital_index,orbital_index,0)
             normalization_factor = 1.0_real64/sqrt(original_norm_squared)
             ! Determine if inversion is necessary
             if (allow_sign_reversal) then
-                call count_radial_nodes (radial_large_components(:max_radial_points,orbital_index), common_last_grid_index, &
+                call count_radial_nodes (orbitals%large_components(:max_radial_points,orbital_index), common_last_grid_index, &
                     & radial_node_count, first_extremum_sign)
                 if (first_extremum_sign < 0.0_real64) then
                     orbital_sign_reversal_count = orbital_sign_reversal_count + 1
                     normalization_factor = -normalization_factor
                 end if
             end if
-            orbital_origin_parameters(orbital_index) = orbital_origin_parameters(orbital_index)*normalization_factor
-            radial_large_components(:common_last_grid_index,orbital_index) = normalization_factor* &
-                & radial_large_components(:common_last_grid_index,orbital_index)
-            radial_small_components(:common_last_grid_index,orbital_index) = normalization_factor* &
-                & radial_small_components(:common_last_grid_index,orbital_index)
+            orbitals%origin_parameters(orbital_index) = orbitals%origin_parameters(orbital_index)*normalization_factor
+            orbitals%large_components(:common_last_grid_index,orbital_index) = normalization_factor* &
+                & orbitals%large_components(:common_last_grid_index,orbital_index)
+            orbitals%small_components(:common_last_grid_index,orbital_index) = normalization_factor* &
+                & orbitals%small_components(:common_last_grid_index,orbital_index)
             ! Trim the damped tail using the large-component threshold.
             last_radial_index = common_last_grid_index + 1
             do
                 last_radial_index = last_radial_index - 1
-                if (abs(radial_large_components(last_radial_index,orbital_index)) < damping_threshold) then
-                    radial_large_components(last_radial_index,orbital_index) = 0.0_real64
-                    radial_small_components(last_radial_index,orbital_index) = 0.0_real64
+                if (abs(orbitals%large_components(last_radial_index,orbital_index)) < damping_threshold) then
+                    orbitals%large_components(last_radial_index,orbital_index) = 0.0_real64
+                    orbitals%small_components(last_radial_index,orbital_index) = 0.0_real64
                 else
-                    orbital_last_grid_index(orbital_index) = last_radial_index
+                    orbitals%last_grid_index(orbital_index) = last_radial_index
                     exit
                 end if
             end do
         else
-            orbital_origin_parameters(orbital_index) = trial_large_origin_parameter
-            old_last_grid_index = orbital_last_grid_index(orbital_index)
+            orbitals%origin_parameters(orbital_index) = trial_large_origin_parameter
+            old_last_grid_index = orbitals%last_grid_index(orbital_index)
             trial_last_grid_index = trial_orbital_last_grid_index
             trial_orbital_last_grid_index = old_last_grid_index
             common_last_grid_index = max(trial_last_grid_index,old_last_grid_index)
             do radial_index = 1, common_last_grid_index
-                old_large_component = radial_large_components(radial_index,orbital_index)
-                radial_large_components(radial_index,orbital_index) = trial_large_component(radial_index)
+                old_large_component = orbitals%large_components(radial_index,orbital_index)
+                orbitals%large_components(radial_index,orbital_index) = trial_large_component(radial_index)
                 trial_large_component(radial_index) = old_large_component
-                old_small_component = radial_small_components(radial_index,orbital_index)
-                radial_small_components(radial_index,orbital_index) = trial_small_component(radial_index)
+                old_small_component = orbitals%small_components(radial_index,orbital_index)
+                orbitals%small_components(radial_index,orbital_index) = trial_small_component(radial_index)
                 trial_small_component(radial_index) = old_small_component
             end do
-            orbital_last_grid_index(orbital_index) = common_last_grid_index
+            orbitals%last_grid_index(orbital_index) = common_last_grid_index
         end if
         return
     end subroutine damp_orbital_update

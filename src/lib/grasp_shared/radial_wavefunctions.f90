@@ -1,24 +1,46 @@
 module radial_wavefunctions
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: real64
-    use grasp_parameters,   only:  max_orbitals
+    use grasp_parameters, only: max_orbitals, max_radial_points
     implicit none (type, external)
 
     ! Module interface
-    private :: real64
+    private :: real64, max_radial_points
+
+    ! The readers allocate all four fields together. Samples are indexed
+    ! by grid point, then by orbital. A zero last index marks an orbital still to load.
+    type :: radial_orbital_set
+        real(real64), allocatable :: large_components(:,:), small_components(:,:)
+        real(real64), allocatable :: origin_parameters(:)
+        integer, allocatable :: last_grid_index(:)
+    end type radial_orbital_set
 
     ! Module state
-    ! The last usable sample can differ by orbital. The origin coefficient is stored separately
-    ! from the sampled radial components, which vanish at the origin.
-    integer :: orbital_last_grid_index(max_orbitals)
-    real(real64) :: orbital_origin_parameters(max_orbitals)
-    ! Retain separate initial and final orbitals for transition calculations.
-    integer :: final_orbital_last_grid_index(max_orbitals)
-    real(real64) :: final_orbital_origin_parameters(max_orbitals)
-    integer :: initial_orbital_last_grid_index(max_orbitals)
-    real(real64) :: initial_orbital_origin_parameters(max_orbitals)
-    ! Callers allocate and release the radial arrays. Components are indexed by grid point, then by orbital.
-    real(real64), pointer :: radial_large_components(:, :),radial_small_components(:, :)
-    real(real64), pointer :: final_radial_large_components(:, :),final_radial_small_components(:, :), &
-        initial_radial_large_components(:, :),initial_radial_small_components(:, :)
+    ! The origin coefficient is stored separately from the samples, which vanish at the origin.
+    type(radial_orbital_set), allocatable :: current_radial_orbitals, initial_radial_orbitals, final_radial_orbitals
+
+contains
+
+    ! Replace the old set and leave no partial allocation on failure.
+    subroutine allocate_radial_orbital_set(orbitals, orbital_count, status)
+        type(radial_orbital_set), allocatable, intent(out) :: orbitals
+        integer, intent(in) :: orbital_count
+        integer, intent(out) :: status
+
+        status = 1
+        if (orbital_count < 0 .or. orbital_count > max_orbitals) return
+        allocate(orbitals, stat=status)
+        if (status /= 0) return
+        allocate(orbitals%large_components(max_radial_points,orbital_count), &
+            orbitals%small_components(max_radial_points,orbital_count), orbitals%origin_parameters(orbital_count), &
+            orbitals%last_grid_index(orbital_count), stat=status)
+        if (status /= 0) then
+            deallocate(orbitals)
+            return
+        end if
+        orbitals%large_components = 0.0_real64
+        orbitals%small_components = 0.0_real64
+        orbitals%origin_parameters = 0.0_real64
+        orbitals%last_grid_index = 0
+    end subroutine allocate_radial_orbital_set
 end module radial_wavefunctions

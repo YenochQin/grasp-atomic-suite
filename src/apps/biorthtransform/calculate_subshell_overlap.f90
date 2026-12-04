@@ -12,9 +12,7 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use radial_grid_state, only: radial_grid_derivative
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
-        use radial_wavefunctions, only: final_orbital_last_grid_index, initial_orbital_last_grid_index, &
-            final_radial_large_components, final_radial_small_components, initial_radial_large_components, &
-            initial_radial_small_components
+        use radial_wavefunctions, only: final_radial_orbitals, initial_radial_orbitals
         use radial_quadrature, only: integrate_radial_grid
 
         ! Procedure interfaces
@@ -33,16 +31,16 @@ contains
         do initial_orbital_index = 1, initial_orbital_count
             do final_orbital_index = 1, final_orbital_count
                 ! Limit the integral to the supported radial grid points.
-                integration_last_index = min(initial_orbital_last_grid_index(initial_orbital_index), &
-                    final_orbital_last_grid_index(final_orbital_index))
+                integration_last_index = min(initial_radial_orbitals%last_grid_index(initial_orbital_index), &
+                    final_radial_orbitals%last_grid_index(final_orbital_index))
                 ! Tabulate the weighted integrand for radial quadrature. The first grid value is unused.
                 radial_workspace_a(1) = 0.0_real64
                 do radial_index = 2, integration_last_index
                     radial_workspace_a(radial_index) = &
-                        & (initial_radial_large_components(radial_index,initial_orbital_index)* &
-                            final_radial_large_components(radial_index,final_orbital_index) + &
-                        & initial_radial_small_components(radial_index,initial_orbital_index)* &
-                            final_radial_small_components(radial_index,final_orbital_index)) &
+                        & (initial_radial_orbitals%large_components(radial_index,initial_orbital_index)* &
+                            final_radial_orbitals%large_components(radial_index,final_orbital_index) + &
+                        & initial_radial_orbitals%small_components(radial_index,initial_orbital_index)* &
+                            final_radial_orbitals%small_components(radial_index,final_orbital_index)) &
                         & *radial_grid_derivative(radial_index)
                 end do
                 ! Integrate the tabulated radial integrand.

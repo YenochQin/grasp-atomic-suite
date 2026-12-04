@@ -10,20 +10,18 @@ contains
         ! Module dependencies
         use radial_wavefunction_format, only: wavefunction_layout, read_wavefunction_header, read_orbital_metadata, &
             read_orbital_payload
-        use mpi_io_errors, only: fail_input_io_mpi
+        use mpi_io_errors, only: fail_input_io_mpi, abort_input_mpi
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
 
         use, intrinsic :: iso_fortran_env, only: real64
-        use grasp_parameters,   only:  max_radial_points
         use debug_output_settings, only: rmcdhf_debug_flags
         use atomic_calculation_state, only: speed_of_light_au, nuclear_charge
-        use radial_grid_state, only: radial_point_count
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count
         use orbital_csf_basis, only: orbital_count, orbital_energy_parameters, orbital_kappa, orbital_origin_exponents, &
             orbital_principal_n, orbital_symmetry_labels
-        use radial_wavefunctions, only: orbital_origin_parameters, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: allocate_radial_orbital_set, current_radial_orbitals
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_integer, mpi_rank
-        use radial_orbital_interpolation, only: interpolate_radial_orbital
+        use radial_orbital_interpolation, only: interpolate_radial_orbital_checked
         use radial_orbital_orthogonalization, only: orthogonalize_radial_orbitals
         use mpi_utilities, only: finalize_mpi_runtime
         implicit none (type, external)
@@ -36,27 +34,20 @@ contains
 
         ! Local declarations
         integer :: storage_status
-        integer :: orbital_index, radial_index, abs_orbital_kappa, loaded_orbital_count
+        integer :: orbital_index, abs_orbital_kappa
         integer :: read_status, file_principal_n, file_kappa, file_grid_size
         real(real64) :: squared_charge_to_light_speed_ratio, kappa_squared
         real(real64) :: file_energy_parameter, file_origin_coefficient, original_norm_squared
-        real(real64), pointer :: file_large_component(:), file_small_component(:), file_radial_grid(:)
-        allocate(radial_large_components(max_radial_points, orbital_count), stat=storage_status)
-        if (storage_status /= 0) error stop "read_mpi_radial_wavefunction_records: cannot allocate radial_large_components"
-        allocate(radial_small_components(max_radial_points, orbital_count), stat=storage_status)
-        if (storage_status /= 0) error stop "read_mpi_radial_wavefunction_records: cannot allocate radial_small_components"
+        real(real64), allocatable :: file_large_component(:), file_small_component(:), file_radial_grid(:)
+        call allocate_radial_orbital_set(current_radial_orbitals, orbital_count, storage_status)
+        if (storage_status /= 0) &
+            call fail_input_io_mpi(storage_status, wavefunction_input_unit, "Cannot allocate radial orbital set")
 
         ! Prepare the point-nucleus origin exponent. Finite nuclei use the absolute value of kappa.
         squared_charge_to_light_speed_ratio = nuclear_charge / speed_of_light_au
         squared_charge_to_light_speed_ratio = squared_charge_to_light_speed_ratio * squared_charge_to_light_speed_ratio
 
         do orbital_index = 1, orbital_count
-
-            do radial_index = 1, radial_point_count
-                radial_large_components(radial_index,orbital_index) = 0.0_real64
-                radial_small_components(radial_index,orbital_index) = 0.0_real64
-            end do
-
             ! Initialize the negative-energy sentinel used by the (n, kappa) record matcher.
             orbital_energy_parameters(orbital_index) = -1.0_real64
             abs_orbital_kappa = abs (orbital_kappa(orbital_index))
@@ -80,7 +71,6 @@ contains
             call read_wavefunction_header(wavefunction_input_unit, layout, read_status)
             if (read_status /= 0) call fail_input_io_mpi(read_status, wavefunction_input_unit, "Invalid radial wavefunction header")
         end if
-        loaded_orbital_count = 0
         ! Broadcast the metadata and sample count before allocating the arrays for each orbital payload.
         do
             if (mpi_rank == 0) call read_orbital_metadata(layout, file_principal_n, file_kappa, &
@@ -94,12 +84,10 @@ contains
             call mpi_bcast (file_grid_size,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
             call mpi_bcast (file_energy_parameter,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
 
-            allocate(file_large_component(file_grid_size), stat=storage_status)
-            if (storage_status /= 0) error stop "read_mpi_radial_wavefunction_records: cannot allocate file_large_component"
-            allocate(file_small_component(file_grid_size), stat=storage_status)
-            if (storage_status /= 0) error stop "read_mpi_radial_wavefunction_records: cannot allocate file_small_component"
-            allocate(file_radial_grid(file_grid_size), stat=storage_status)
-            if (storage_status /= 0) error stop "read_mpi_radial_wavefunction_records: cannot allocate file_radial_grid"
+            allocate(file_large_component(file_grid_size), file_small_component(file_grid_size), &
+                file_radial_grid(file_grid_size), stat=storage_status)
+            if (storage_status /= 0) &
+                call fail_input_io_mpi(storage_status, wavefunction_input_unit, "Cannot allocate orbital samples")
 
             if (mpi_rank == 0) then
                 call read_orbital_payload(layout, file_origin_coefficient, file_large_component, &
@@ -120,42 +108,28 @@ contains
                     file_principal_n == orbital_principal_n(orbital_index) .and. &
                     file_kappa == orbital_kappa(orbital_index))) cycle
                 if (file_grid_size < 2) call fail_input_io_mpi(0, wavefunction_input_unit, "Too few radial points")
-                orbital_origin_parameters(orbital_index) = file_origin_coefficient
+                current_radial_orbitals%origin_parameters(orbital_index) = file_origin_coefficient
                 orbital_energy_parameters(orbital_index) = file_energy_parameter
                 ! Interpolate the replicated P and Q samples on each rank's working grid.
-                call interpolate_radial_orbital (file_large_component, file_small_component, file_radial_grid, &
-                    orbital_index, original_norm_squared)
+                call interpolate_radial_orbital_checked(file_large_component, file_small_component, file_radial_grid, &
+                    orbital_index, original_norm_squared, abort_input_mpi)
                 if (rmcdhf_debug_flags(3) .and. mpi_rank == 0) then
                     call ensure_debug_output()
                     write (angular_debug_unit,'(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') &
                         orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
                         orbital_energy_parameters(orbital_index), original_norm_squared
                 end if
-                loaded_orbital_count = loaded_orbital_count + 1
             end do
 
-            if (associated(file_large_component)) then
-                deallocate(file_large_component)
-            else
-                write(*,'(a)') "read_mpi_radial_wavefunction_records: file_large_component is not allocated"
-            end if
-            if (associated(file_small_component)) then
-                deallocate(file_small_component)
-            else
-                write(*,'(a)') "read_mpi_radial_wavefunction_records: file_small_component is not allocated"
-            end if
-            if (associated(file_radial_grid)) then
-                deallocate(file_radial_grid)
-            else
-                write(*,'(a)') "read_mpi_radial_wavefunction_records: file_radial_grid is not allocated"
-            end if
+            deallocate(file_large_component, file_small_component, file_radial_grid)
         end do
         if (rmcdhf_debug_flags(3) .and. mpi_rank == 0) then
             call ensure_debug_output()
             write (angular_debug_unit,*) " orbitals renormalised;"
         end if
         ! Return failure if fewer orbital matches were loaded than requested.
-        if (loaded_orbital_count < orbital_count) then
+        if (any(current_radial_orbitals%last_grid_index == 0)) then
+            deallocate(current_radial_orbitals)
             load_status = 1
             return
         end if

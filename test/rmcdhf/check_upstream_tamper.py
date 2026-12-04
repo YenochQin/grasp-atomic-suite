@@ -28,6 +28,7 @@ from check_upstream import (
     COMMON_VARIABLE_NAMES_SNAPSHOT,
     UNUSED_PROCEDURES_SNAPSHOT,
     NATIVE_ARRAY_STORAGE_SNAPSHOT,
+    RADIAL_ORBITAL_SETS_SNAPSHOT,
     MCP_COLUMN_BOUNDS_SNAPSHOT,
     MPI_MCP_IO_SNAPSHOT,
     MPI_MODULE_TARGET_SNAPSHOT,
@@ -120,6 +121,7 @@ def main() -> None:
                          SHARED_COMMENT_CLEANUP_SNAPSHOT,
                          SHARED_VARIABLE_IMPORTS_SNAPSHOT,
                          MPI_MODULE_TARGET_SNAPSHOT, UNUSED_PROCEDURES_SNAPSHOT, NATIVE_ARRAY_STORAGE_SNAPSHOT,
+                         RADIAL_ORBITAL_SETS_SNAPSHOT,
                          COMMON_VARIABLE_NAMES_SNAPSHOT,
                          DIAGNOSTIC_LABELS_SNAPSHOT,
                          V3_J_LABELS_SNAPSHOT,
@@ -181,7 +183,7 @@ def main() -> None:
                             FROZEN_MULTIPLIER_SNAPSHOT, NUCLEUS_DATA_SNAPSHOT, APP_COMMENT_CLEANUP_SNAPSHOT,
                             APP_LOCAL_NAMES_SNAPSHOT, SHARED_COMMENT_CLEANUP_SNAPSHOT, SHARED_VARIABLE_IMPORTS_SNAPSHOT,
                             MPI_MODULE_TARGET_SNAPSHOT, COMMON_VARIABLE_NAMES_SNAPSHOT, UNUSED_PROCEDURES_SNAPSHOT,
-                            NATIVE_ARRAY_STORAGE_SNAPSHOT):
+                            NATIVE_ARRAY_STORAGE_SNAPSHOT, RADIAL_ORBITAL_SETS_SNAPSHOT):
                 snapshot = json.loads(original)
                 name = next(iter(read_snapshot(target)["files"]))
                 snapshot["files"][name]["after_suite_sha256"] = "0" * 64

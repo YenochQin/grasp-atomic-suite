@@ -16,7 +16,7 @@ contains
         use radial_grid_state, only: radial_derivative_over_radius, transformed_grid_step
         use orbital_csf_basis, only: orbital_kappa, orbital_principal_n, orbital_symmetry_labels
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a, radial_workspace_b
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use radial_wavefunction_derivatives, only: differentiate_radial_wavefunctions
         use radial_quadrature, only: integrate_radial_grid
         implicit none (type, external)
@@ -31,14 +31,14 @@ contains
         real(real64) :: derivative_integral, large_component_correction_weight, small_component_correction_weight, &
             inverse_radius_correction
 
-        integration_last_index = max(orbital_last_grid_index(first_orbital),orbital_last_grid_index(second_orbital))
+        integration_last_index = max(orbitals%last_grid_index(first_orbital),orbitals%last_grid_index(second_orbital))
         ! Differentiate the second orbital and remove the grid-step factor after quadrature.
         call differentiate_radial_wavefunctions (second_orbital)
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2, integration_last_index
-            radial_workspace_a(radial_index) = radial_large_components(radial_index,first_orbital)*radial_workspace_a &
+            radial_workspace_a(radial_index) = orbitals%large_components(radial_index,first_orbital)*radial_workspace_a &
                 (radial_index) + &
-                radial_small_components(radial_index,first_orbital)*radial_workspace_b(radial_index)
+                orbitals%small_components(radial_index,first_orbital)*radial_workspace_b(radial_index)
         end do
         call integrate_radial_grid (derivative_integral)
         derivative_integral = derivative_integral/transformed_grid_step
@@ -54,11 +54,11 @@ contains
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2, integration_last_index
             radial_workspace_a(radial_index) = radial_derivative_over_radius(radial_index)*(large_component_correction_weight* &
-                radial_large_components(radial_index, &
-                first_orbital)*radial_large_components(radial_index, &
+                orbitals%large_components(radial_index, &
+                first_orbital)*orbitals%large_components(radial_index, &
                 & second_orbital) + &
-                & small_component_correction_weight*radial_small_components(radial_index,first_orbital)* &
-                    radial_small_components(radial_index,second_orbital))
+                & small_component_correction_weight*orbitals%small_components(radial_index,first_orbital)* &
+                    orbitals%small_components(radial_index,second_orbital))
         end do
         call integrate_radial_grid (inverse_radius_correction)
         vinti_radial_integral = derivative_integral - inverse_radius_correction

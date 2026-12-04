@@ -6,10 +6,7 @@ module density_calculation
     use grasp_parameters, only: max_orbitals
     use orbital_csf_basis, only: csf_count, max_orbitals, orbital_count, &
         orbital_kappa, orbital_principal_n
-    use radial_wavefunctions, only: max_orbitals, orbital_last_grid_index, orbital_origin_parameters, &
-        final_orbital_last_grid_index, final_orbital_origin_parameters, initial_orbital_last_grid_index, &
-        initial_orbital_origin_parameters, radial_large_components, radial_small_components, final_radial_large_components, &
-        final_radial_small_components, initial_radial_large_components, initial_radial_small_components
+    use radial_wavefunctions, only: current_radial_orbitals
     use radial_grid_state, only: radial_point_count, radial_grid
     use eigenstate_expansions, only: csf_mixing_coefficients
     use selected_level_indices, only: active_level_count, active_level_indices
@@ -138,17 +135,17 @@ contains
             do first_orbital_index = 1,orbital_count
                 radius_squared_density = radius_squared_density+density_by_level(first_orbital_index,first_orbital_index, &
                     level_index)*(&
-                    radial_large_components(:radial_point_count,first_orbital_index)**2+ &
-                    & radial_small_components(:radial_point_count,first_orbital_index)**2)
+                    current_radial_orbitals%large_components(:radial_point_count,first_orbital_index)**2+ &
+                    & current_radial_orbitals%small_components(:radial_point_count,first_orbital_index)**2)
                 do second_orbital_index = first_orbital_index+1,orbital_count
                     if (orbital_kappa(first_orbital_index) /= orbital_kappa(second_orbital_index)) cycle
                     radius_squared_density = radius_squared_density+2.0_real64*density_by_level(first_orbital_index, &
                         second_orbital_index,level_index)*(&
-                    radial_large_components(:radial_point_count,first_orbital_index)* &
-                        & radial_large_components(:radial_point_count,second_orbital_index)+ &
-                            radial_small_components(:radial_point_count, &
+                    current_radial_orbitals%large_components(:radial_point_count,first_orbital_index)* &
+                        & current_radial_orbitals%large_components(:radial_point_count,second_orbital_index)+ &
+                            current_radial_orbitals%small_components(:radial_point_count, &
                         & first_orbital_index)* &
-                        & radial_small_components(:radial_point_count,second_orbital_index))
+                        & current_radial_orbitals%small_components(:radial_point_count,second_orbital_index))
                 end do
             end do
             write(density_output_unit,"(1x,i3,5x,2a)") active_level_indices(level_index), &
@@ -218,17 +215,17 @@ contains
             call diagonalize_density(averaged_density_block, orbital_ordering, natural_occupations, natural_orbital_rotation, &
                 diagonalization_error)
             if (len_trim(diagonalization_error) /= 0) call density_fail(trim(diagonalization_error))
-            block_radial_point_count = maxval(orbital_last_grid_index(block_orbital_indices))
+            block_radial_point_count = maxval(current_radial_orbitals%last_grid_index(block_orbital_indices))
             allocate(large_components(block_radial_point_count,block_orbital_count), &
                 small_components(block_radial_point_count,block_orbital_count), origin_coefficients(block_orbital_count))
-            large_components = radial_large_components(:block_radial_point_count,block_orbital_indices)
-            small_components = radial_small_components(:block_radial_point_count,block_orbital_indices)
-            origin_coefficients = orbital_origin_parameters(block_orbital_indices)
+            large_components = current_radial_orbitals%large_components(:block_radial_point_count,block_orbital_indices)
+            small_components = current_radial_orbitals%small_components(:block_radial_point_count,block_orbital_indices)
+            origin_coefficients = current_radial_orbitals%origin_parameters(block_orbital_indices)
             call transform_radial_block(natural_orbital_rotation, large_components, small_components, origin_coefficients)
-            radial_large_components(:block_radial_point_count,block_orbital_indices) = large_components
-            radial_small_components(:block_radial_point_count,block_orbital_indices) = small_components
-            orbital_origin_parameters(block_orbital_indices) = origin_coefficients
-            orbital_last_grid_index(block_orbital_indices) = block_radial_point_count
+            current_radial_orbitals%large_components(:block_radial_point_count,block_orbital_indices) = large_components
+            current_radial_orbitals%small_components(:block_radial_point_count,block_orbital_indices) = small_components
+            current_radial_orbitals%origin_parameters(block_orbital_indices) = origin_coefficients
+            current_radial_orbitals%last_grid_index(block_orbital_indices) = block_radial_point_count
             write(*,*) "occupations in output orbital order:"
             do block_orbital_index = 1,block_orbital_count
                 write(*,"(i5,1x,es24.16)") orbital_principal_n(block_orbital_indices(block_orbital_index)), &

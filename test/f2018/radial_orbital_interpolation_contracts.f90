@@ -1,5 +1,6 @@
 program radial_orbital_interpolation_contracts
     use, intrinsic :: iso_fortran_env, only: real64
+    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
     use atomic_calculation_state, only: working_tolerance
     use debug_output_settings, only: rmcdhf_debug_flags
     use interpolate_final_orbital_interface, only: interpolate_final_orbital
@@ -8,15 +9,14 @@ program radial_orbital_interpolation_contracts
     use radial_grid_state, only: radial_grid, radial_point_count, radial_grid_scale, transformed_grid_step, asymptotic_grid_step
     use radial_orbital_interpolation, only: interpolate_radial_orbital
     use radial_stencil_weights, only: initialize_radial_stencil_weights
-    use radial_wavefunctions, only: radial_large_components, radial_small_components, orbital_last_grid_index, &
-        initial_radial_large_components, initial_radial_small_components, initial_orbital_last_grid_index, &
-        final_radial_large_components, final_radial_small_components, final_orbital_last_grid_index
+    use radial_wavefunctions, only: allocate_radial_orbital_set, current_radial_orbitals, &
+        initial_radial_orbitals, final_radial_orbitals
     implicit none (type, external)
 
     integer, parameter :: target_points = 41
     procedure(interpolate_radial_orbital), pointer :: interpolate
     character(16) :: orbital_set, scenario
-    integer :: last_full_grid_point
+    integer :: last_full_grid_point, storage_status
     real(real64) :: norm_squared
 
     call get_command_argument(1, orbital_set)
@@ -46,7 +46,7 @@ program radial_orbital_interpolation_contracts
     case ("singleton")
         call interpolate([0.0_real64], [0.0_real64], [0.0_real64], 1, norm_squared)
         error stop "Unexpected return from invalid interpolation"
-    case ("regular", "short")
+    case ("regular", "short", "short-support", "zero-norm", "nonfinite", "repeated-grid")
         rmcdhf_debug_flags = .false.
         radial_point_count = target_points
         radial_grid_scale = 0.01_real64
@@ -59,15 +59,27 @@ program radial_orbital_interpolation_contracts
         error stop "Unknown interpolation scenario"
     end select
 
-    allocate(radial_large_components(target_points,1), radial_small_components(target_points,1), &
-        initial_radial_large_components(target_points,1), initial_radial_small_components(target_points,1), &
-        final_radial_large_components(target_points,1), final_radial_small_components(target_points,1))
-    if (scenario == "regular") then
+    call allocate_radial_orbital_set(current_radial_orbitals, 1, storage_status)
+    if (storage_status /= 0) error stop "Cannot allocate current orbitals"
+    call allocate_radial_orbital_set(initial_radial_orbitals, 1, storage_status)
+    if (storage_status /= 0) error stop "Cannot allocate initial orbitals"
+    call allocate_radial_orbital_set(final_radial_orbitals, 1, storage_status)
+    if (storage_status /= 0) error stop "Cannot allocate final orbitals"
+    select case (scenario)
+    case ("short-support")
+        call interpolate(radial_grid(:2), radial_grid(:2), radial_grid(:2), 1, norm_squared)
+    case ("zero-norm")
+        call interpolate([0.0_real64, 0.0_real64], [0.0_real64, 0.0_real64], [0.0_real64, radial_grid(35)], 1, norm_squared)
+    case ("nonfinite")
+        call interpolate([0.0_real64, ieee_value(0.0_real64, ieee_quiet_nan)], radial_grid(:2), radial_grid(:2), 1, norm_squared)
+    case ("repeated-grid")
+        call interpolate(radial_grid(:2), radial_grid(:2), [0.0_real64, 0.0_real64], 1, norm_squared)
+    case ("regular")
         call check_grid(radial_grid(:36), 36, 0.125_real64)
         call check_grid(radial_grid(:target_points:2), last_full_grid_point, 0.125_real64)
-    else
+    case ("short")
         call check_grid([0.0_real64, radial_grid(35)], 35, 0.0_real64)
-    end if
+    end select
 contains
     subroutine check_grid(source_grid, last_expected, small_fraction)
         real(real64), intent(in) :: source_grid(:), small_fraction
@@ -76,14 +88,17 @@ contains
         call interpolate(source_grid, small_fraction*source_grid, source_grid, 1, norm_squared)
         select case (orbital_set)
         case ("ordinary")
-            call check_result(radial_large_components(:,1), radial_small_components(:,1), orbital_last_grid_index(1), &
+            call check_result(current_radial_orbitals%large_components(:target_points,1), &
+                current_radial_orbitals%small_components(:target_points,1), current_radial_orbitals%last_grid_index(1), &
                 last_expected, small_fraction)
         case ("initial")
-            call check_result(initial_radial_large_components(:,1), initial_radial_small_components(:,1), &
-                initial_orbital_last_grid_index(1), last_expected, small_fraction)
+            call check_result(initial_radial_orbitals%large_components(:target_points,1), &
+                initial_radial_orbitals%small_components(:target_points,1), &
+                initial_radial_orbitals%last_grid_index(1), last_expected, small_fraction)
         case ("final")
-            call check_result(final_radial_large_components(:,1), final_radial_small_components(:,1), &
-                final_orbital_last_grid_index(1), last_expected, small_fraction)
+            call check_result(final_radial_orbitals%large_components(:target_points,1), &
+                final_radial_orbitals%small_components(:target_points,1), &
+                final_radial_orbitals%last_grid_index(1), last_expected, small_fraction)
         end select
     end subroutine check_grid
 

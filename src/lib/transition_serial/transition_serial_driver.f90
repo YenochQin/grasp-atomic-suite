@@ -25,6 +25,7 @@ contains
 
         ! Procedure interfaces
         use transition_strengths, only: calculate_oscillator_strengths
+        use radial_wavefunctions, only: initial_radial_orbitals, final_radial_orbitals
 
         ! Module dependencies
         use program_banners, only: transition_banner, transition_startup, transition_phase_startup
@@ -89,6 +90,7 @@ contains
         call initialize_log_factorial_table
         call write_run_stage("Transition")
         call calculate_oscillator_strengths(name, pair%transition_files, signed_elements)
+        deallocate(initial_radial_orbitals, final_radial_orbitals)
 
         call release_biorthogonal_lock(pair)
         call finish_run_timer (start_clock_count, "RTRANSITION")

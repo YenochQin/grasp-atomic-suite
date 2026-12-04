@@ -9,7 +9,7 @@ contains
         ! Module dependencies
         use orbital_csf_basis, only: orbital_count, orbital_energy_parameters, orbital_origin_exponents, orbital_principal_n, &
             orbital_symmetry_labels
-        use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters
+        use radial_wavefunctions, only: current_radial_orbitals
         use initial_orbital_source, only: orbital_source_description
         use weighted_radial_overlap, only: integrate_weighted_radial_overlap
         implicit none (type, external)
@@ -35,9 +35,9 @@ contains
             write (orbital_label, "(I0,A)") orbital_principal_n(orbital_index), &
                 trim(orbital_symmetry_labels(orbital_index))
             write (report_unit, row_format) orbital_label, &
-                orbital_energy_parameters(orbital_index), orbital_origin_parameters(orbital_index), &
+                orbital_energy_parameters(orbital_index), current_radial_orbitals%origin_parameters(orbital_index), &
                 orbital_origin_exponents(orbital_index), integrate_weighted_radial_overlap(orbital_index, orbital_index, 1), &
-                orbital_last_grid_index(orbital_index), trim(orbital_source_description(orbital_index))
+                current_radial_orbitals%last_grid_index(orbital_index), trim(orbital_source_description(orbital_index))
         end do
     end subroutine write_initial_wavefunction_summary
 end module write_initial_wavefunction_summary_interface

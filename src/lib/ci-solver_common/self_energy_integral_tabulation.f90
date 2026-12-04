@@ -11,7 +11,7 @@ contains
         use grasp_parameters, only: max_orbitals, max_radial_points
         use atomic_calculation_state, only: nuclear_charge, pi, speed_of_light_au
         use orbital_csf_basis, only: orbital_count, orbital_principal_n, orbital_kappa
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: current_radial_orbitals
         use radial_density_ratio_interface, only: radial_density_ratio
         use hydrogenic_self_energy_factor_interface, only: hydrogenic_self_energy_factor
         implicit none (type, external)
@@ -29,12 +29,12 @@ contains
             principal_n = orbital_principal_n(orbital_index)
             if (principal_n <= maximum_principal_n) then
                 kappa = orbital_kappa(orbital_index)
-                last_radial_index = orbital_last_grid_index(orbital_index)
+                last_radial_index = current_radial_orbitals%last_grid_index(orbital_index)
                 large_component(1) = 0.0_real64
                 small_component(1) = 0.0_real64
                 do radial_index = 2, last_radial_index
-                    large_component(radial_index) = radial_large_components(radial_index,orbital_index)
-                    small_component(radial_index) = radial_small_components(radial_index,orbital_index)
+                    large_component(radial_index) = current_radial_orbitals%large_components(radial_index,orbital_index)
+                    small_component(radial_index) = current_radial_orbitals%small_components(radial_index,orbital_index)
                 end do
                 effective_nuclear_charge = nuclear_charge
                 ratio = radial_density_ratio(large_component,small_component,last_radial_index,principal_n,kappa, &

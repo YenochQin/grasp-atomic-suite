@@ -19,7 +19,7 @@ contains
         use scf_radial_potentials, only: large_exchange_source, small_exchange_source
         use scf_iteration_state, only: exchange_coefficient_count, exchange_coefficients, exchange_coefficient_labels
         use radial_quadrature_workspace, only: radial_workspace_b
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: current_radial_orbitals
         use hartree_yz_functions, only: evaluate_hartree_yz_functions
         use radial_ascii_plot, only: plot_radial_orbital_ascii
         implicit none (type, external)
@@ -71,14 +71,14 @@ contains
 
             call evaluate_hartree_yz_functions (multipole_rank, first_integral_orbital, second_integral_orbital)
             ! Accumulate contributions
-            source_orbital_last_grid_index = orbital_last_grid_index(source_orbital)
+            source_orbital_last_grid_index = current_radial_orbitals%last_grid_index(source_orbital)
             exchange_coefficient = exchange_coefficient/speed_of_light_au
             do radial_grid_index = 1, source_orbital_last_grid_index
                 weighted_radial_integral = exchange_coefficient*radial_workspace_b(radial_grid_index)
                 large_exchange_source(radial_grid_index) = large_exchange_source(radial_grid_index) + &
-                    & weighted_radial_integral*radial_small_components(radial_grid_index,source_orbital)
+                    & weighted_radial_integral*current_radial_orbitals%small_components(radial_grid_index,source_orbital)
                 small_exchange_source(radial_grid_index) = small_exchange_source(radial_grid_index) - &
-                    & weighted_radial_integral*radial_large_components(radial_grid_index,source_orbital)
+                    & weighted_radial_integral*current_radial_orbitals%large_components(radial_grid_index,source_orbital)
             end do
         end do
         ! Debug printout: potential functions

@@ -15,7 +15,7 @@ contains
         use grasp_parameters,    only: radial_workspace_capacity
         use atomic_calculation_state, only: nuclear_charge, speed_of_light_au
         use radial_grid_state, only: radial_workspace_capacity, radial_grid, radial_grid_derivative, transformed_grid_step
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use orbital_csf_basis, only: orbital_kappa, orbital_principal_n, orbital_symmetry_labels
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_capacity, radial_workspace_a, &
             radial_workspace_b
@@ -64,7 +64,7 @@ contains
         unused_bra_two_j = 2*iabs(orbital_kappa(bra_orbital_index))-1
         ket_two_j = 2*iabs(orbital_kappa(ket_orbital_index))-1
         ket_small_l = ket_two_j - ket_large_l
-        integration_last_index = max (orbital_last_grid_index(bra_orbital_index),orbital_last_grid_index(ket_orbital_index))
+        integration_last_index = max (orbitals%last_grid_index(bra_orbital_index),orbitals%last_grid_index(ket_orbital_index))
         ! Kinetic energy contribution
         !
         ! Piece involving derivatives
@@ -95,17 +95,17 @@ contains
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2,integration_last_index
             radial_workspace_a(radial_index) = radial_grid_derivative(radial_index) &
-                *(large_l_factor*radial_large_components(radial_index,bra_orbital_index)*radial_large_components(radial_index, &
-                & ket_orbital_index)+small_l_factor*radial_small_components(radial_index,bra_orbital_index)* &
-                & radial_small_components(radial_index,ket_orbital_index)) &
+                *(large_l_factor*orbitals%large_components(radial_index,bra_orbital_index)*orbitals%large_components(radial_index, &
+                & ket_orbital_index)+small_l_factor*orbitals%small_components(radial_index,bra_orbital_index)* &
+                & orbitals%small_components(radial_index,ket_orbital_index)) &
                 /(radial_grid(radial_index)*radial_grid(radial_index))
         end do
         call integrate_radial_grid (angular_kinetic_term)
         ! Pieces not involving derivatives
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2,integration_last_index
-            radial_workspace_a(radial_index) = (radial_small_components(radial_index, &
-                & bra_orbital_index)*ket_large_derivative(radial_index)+radial_small_components(radial_index, &
+            radial_workspace_a(radial_index) = (orbitals%small_components(radial_index, &
+                & bra_orbital_index)*ket_large_derivative(radial_index)+orbitals%small_components(radial_index, &
                 ket_orbital_index)*bra_large_derivative(radial_index))/radial_grid(radial_index)
         end do
         call integrate_radial_grid (derivative_recoil_term)
@@ -114,9 +114,9 @@ contains
             radial_workspace_a(1) = 0.0_real64
             do radial_index = 2,integration_last_index
                 radial_workspace_a(radial_index) = radial_grid_derivative(radial_index) &
-                    * (radial_small_components(radial_index,bra_orbital_index)*radial_large_components(radial_index, &
-                    & ket_orbital_index)+radial_large_components(radial_index,bra_orbital_index)* &
-                    & radial_small_components(radial_index,ket_orbital_index)) &
+                    * (orbitals%small_components(radial_index,bra_orbital_index)*orbitals%large_components(radial_index, &
+                    & ket_orbital_index)+orbitals%large_components(radial_index,bra_orbital_index)* &
+                    & orbitals%small_components(radial_index,ket_orbital_index)) &
                     /(radial_grid(radial_index)*radial_grid(radial_index))
             end do
             call integrate_radial_grid (angular_recoil_term)

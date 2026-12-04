@@ -13,14 +13,13 @@ contains
         use calculation_file_units, only: calculation_log_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use radial_node_count_settings, only: relative_extremum_cutoff
-        use atomic_calculation_state, only: nuclear_charge, speed_of_light_au, max_radial_points
+        use atomic_calculation_state, only: nuclear_charge, speed_of_light_au
         use calculation_input_defaults, only: nondefault_options_flag
-        use radial_grid_state, only: radial_point_count
         use initial_orbital_selection, only: orbital_initialized
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count
         use orbital_csf_basis, only: max_orbitals, orbital_count, orbital_kappa, orbital_origin_exponents, &
             orbital_principal_n, orbital_symmetry_labels
-        use radial_wavefunctions, only: radial_large_components, radial_small_components
+        use radial_wavefunctions, only: allocate_radial_orbital_set, current_radial_orbitals
         use initial_orbital_source, only: orbital_source_description
         use standard_io_units, only: stderr_unit, stdin_unit
         use yes_no_input, only: read_yes_no
@@ -54,10 +53,8 @@ contains
         ! The node counter ignores extrema below 5% of the sampled peak amplitude.
         relative_extremum_cutoff = 0.05_real64
         call build_thomas_fermi_potential
-        allocate(radial_large_components(max_radial_points, orbital_count), stat=storage_status)
-        if (storage_status /= 0) error stop "generate_initial_radial_wavefunctions: cannot allocate radial_large_components"
-        allocate(radial_small_components(max_radial_points, orbital_count), stat=storage_status)
-        if (storage_status /= 0) error stop "generate_initial_radial_wavefunctions: cannot allocate radial_small_components"
+        call allocate_radial_orbital_set(current_radial_orbitals, orbital_count, storage_status)
+        if (storage_status /= 0) error stop "generate_initial_radial_wavefunctions: cannot allocate radial orbital set"
 
         ! The point-nucleus origin exponent is sqrt(kappa**2 - (Z/c)**2).
         nuclear_charge_ratio_squared = nuclear_charge/speed_of_light_au
@@ -66,8 +63,6 @@ contains
         do orbital_index = 1, orbital_count
             orbital_initialized(orbital_index) = .false.
             orbital_source_description(orbital_index) = " "
-            radial_large_components(:radial_point_count,orbital_index) = 0.0_real64
-            radial_small_components(:radial_point_count,orbital_index) = 0.0_real64
 
             absolute_kappa = abs(orbital_kappa(orbital_index))
             if (nuclear_model_parameter_count > 0) then
@@ -169,8 +164,6 @@ contains
             do selected_subshell_index = 1, selected_subshell_count
                 orbital_index = selected_orbital_indices(selected_subshell_index)
                 orbital_initialized(orbital_index) = .false.
-                radial_large_components(:radial_point_count,orbital_index) = 0.0_real64
-                radial_small_components(:radial_point_count,orbital_index) = 0.0_real64
                 orbital_source_description(orbital_index) = " "
             end do
             all_initialized = .false.

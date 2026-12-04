@@ -52,7 +52,11 @@ runpy.run_path(str(script), run_name="__main__")
 def partial_file_limit(control: Path, angular: bool, ranks: int) -> tuple[int, str]:
     if angular and ranks:
         # The group directory follows the (column, position, binary64) contributions.
-        shard = max(Dataset(control).shards, key=lambda s: s.directory_position)
+        shards = Dataset(control).shards
+        if sys.platform == "darwin":
+            shard = next(s for s in shards if s.prefix.name == "mpi_001.spin-angular-index")
+            return shard.directory_position - 1 - 4, shard.prefix.name + ".part-*"
+        shard = max(shards, key=lambda s: s.directory_position)
         return shard.directory_position - 1 - 4, "mpi_*.spin-angular-index.part-*"
     if angular:
         pattern = "spin-angular.[0-9][0-9]"
@@ -149,9 +153,17 @@ def exercise(
                 options.append("--save-matrix-source")
             answers = "y\ncase\n" + ("n\n" if ranks else "") + "y\nn\ny\nn\nn\ny\n5\n1-2\n"
         worker = [str(binaries / (program + ("_mpi" if ranks else ""))), *options]
+        command = [*(launcher if ranks else []), *worker]
         if limit is not None:
-            worker = [sys.executable, "-c", LIMIT_WORKER, str(limit), *worker]
-        result = execute([*(launcher if ranks else []), *worker], work, log, answers)
+            limited = [sys.executable, "-c", LIMIT_WORKER, str(limit), *worker]
+            if angular and ranks and sys.platform == "darwin":
+                # Rank zero creates Open MPI's file-backed shared CSF window on macOS.
+                # Tear rank one's numeric shard after both ranks have mapped the window.
+                mpiexec, numproc, _ = launcher
+                command = [mpiexec, numproc, "1", *worker, ":", numproc, "1", *limited]
+            else:
+                command = [*(launcher if ranks else []), *limited]
+        result = execute(command, work, log, answers)
         if limit is not None or expect_seal_error:
             assert result.returncode != 0 and "Execution complete." not in result.stdout, result.stdout
         else:

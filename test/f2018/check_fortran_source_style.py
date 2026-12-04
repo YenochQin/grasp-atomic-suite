@@ -40,19 +40,20 @@ class InterfaceBody:
     has_implicit_none: bool = False
 
 
-def statements(source: str) -> Iterator[tuple[int, str]]:
+def statements(source: str, *, openmp: bool = True) -> Iterator[tuple[int, str]]:
     """Yield statements with comments and character literals masked."""
     parts: list[str] = []
     quote = ""
     start = 0
     for number, raw in enumerate(source.splitlines(), 1):
         line = raw.lstrip()
-        if line.startswith(("!$ ", "!$\t")):
+        if openmp and line.startswith(("!$ ", "!$\t", "!$&")):
             line = line[2:].lstrip()
         elif not line or line.startswith(("!", "#")):
             continue
         if parts:
-            line = line.removeprefix("&")
+            # A leading ampersand can continue a token. Without one the next token is separate.
+            line = line[1:] if line.startswith("&") else " " + line
         else:
             start = number
 
@@ -84,8 +85,18 @@ def violations(source: str) -> Iterator[tuple[int, str]]:
         indent = line[: len(line) - len(line.lstrip())]
         if indent.strip(" ") or len(indent) % 4:
             yield number, "Indent with groups of four spaces"
+    enabled = list(statement_violations(statements(source)))
+    yield from enabled
+    if "!$" in source:
+        # Conditional lines can supply an interface body or hide a missing declaration.
+        for issue in statement_violations(statements(source, openmp=False)):
+            if issue not in enabled:
+                yield issue
+
+
+def statement_violations(logical_statements: Iterator[tuple[int, str]]) -> Iterator[tuple[int, str]]:
     interfaces: list[InterfaceBody | None] = []
-    for number, statement in statements(source):
+    for number, statement in logical_statements:
         if LABEL.match(statement):
             yield number, "Use an unlabeled statement or construct"
         elif LABEL_BRANCH.search(statement):

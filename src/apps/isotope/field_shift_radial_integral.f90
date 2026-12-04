@@ -14,7 +14,7 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use atomic_calculation_state, only: pi
         use radial_grid_state, only: radial_grid
-        use radial_wavefunctions, only: radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
 
         ! Procedure interfaces
         use interpolate_electron_density_interface, only: interpolate_electron_density
@@ -33,10 +33,10 @@ contains
         sample_index = 1
         do radial_index = first_grid_index,first_grid_index+4,2
             sample_radii(sample_index) = radial_grid(radial_index)
-            sample_densities(sample_index) = (radial_large_components(radial_index,bra_orbital_index)* &
-                & radial_large_components(radial_index, &
-                & ket_orbital_index) + radial_small_components(radial_index,bra_orbital_index)* &
-                & radial_small_components(radial_index,ket_orbital_index))/(4.0_real64*pi*radial_grid(radial_index)* &
+            sample_densities(sample_index) = (orbitals%large_components(radial_index,bra_orbital_index)* &
+                & orbitals%large_components(radial_index, &
+                & ket_orbital_index) + orbitals%small_components(radial_index,bra_orbital_index)* &
+                & orbitals%small_components(radial_index,ket_orbital_index))/(4.0_real64*pi*radial_grid(radial_index)* &
                     & radial_grid(radial_index))
             sample_index = sample_index + 1
         end do

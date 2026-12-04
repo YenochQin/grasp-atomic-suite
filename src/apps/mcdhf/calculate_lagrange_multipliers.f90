@@ -24,7 +24,7 @@ contains
         use scf_radial_potentials, only: orbital_y_potential, large_exchange_source, small_exchange_source
         use scf_iteration_state, only: orbital_occupation_weights
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
 
         ! Procedure interfaces
         use assemble_orbital_potential_coefficients_interface, only: assemble_orbital_potential_coefficients
@@ -167,22 +167,22 @@ contains
                 second_orbital_small_exchange_source(:radial_point_count) = small_exchange_source(:radial_point_count)
                 previous_second_orbital_index = second_constrained_orbital_index
             end if
-            integration_last_index = max(orbital_last_grid_index(first_constrained_orbital_index), &
-                & orbital_last_grid_index(second_constrained_orbital_index))
+            integration_last_index = max(orbitals%last_grid_index(first_constrained_orbital_index), &
+                & orbitals%last_grid_index(second_constrained_orbital_index))
             if (is_orbital_fixed(second_constrained_orbital_index)) then
                 radial_workspace_a(1) = 0.0_real64
                 do radial_grid_index = 2, integration_last_index
                     radial_workspace_a(radial_grid_index) = &
-                        & radial_derivative_over_radius(radial_grid_index)*((radial_large_components(radial_grid_index, &
+                        & radial_derivative_over_radius(radial_grid_index)*((orbitals%large_components(radial_grid_index, &
                         & second_constrained_orbital_index)*first_orbital_small_exchange_source(radial_grid_index) &
-                        & -radial_small_components(radial_grid_index, &
+                        & -orbitals%small_components(radial_grid_index, &
                             & second_constrained_orbital_index)*first_orbital_large_exchange_source(radial_grid_index)) &
                             & *speed_of_light_au+       &
-                        (radial_large_components(radial_grid_index, &
-                            & second_constrained_orbital_index)*radial_large_components(radial_grid_index, &
-                            & first_constrained_orbital_index)+radial_small_components(radial_grid_index, &
+                        (orbitals%large_components(radial_grid_index, &
+                            & second_constrained_orbital_index)*orbitals%large_components(radial_grid_index, &
+                            & first_constrained_orbital_index)+orbitals%small_components(radial_grid_index, &
                             & second_constrained_orbital_index) &
-                        & *radial_small_components(radial_grid_index, &
+                        & *orbitals%small_components(radial_grid_index, &
                             & first_constrained_orbital_index))*first_orbital_direct_potential(radial_grid_index))
                 end do
 
@@ -197,16 +197,16 @@ contains
                 radial_workspace_a(1) = 0.0_real64
                 do radial_grid_index = 2, integration_last_index
                     radial_workspace_a(radial_grid_index) = &
-                        & radial_derivative_over_radius(radial_grid_index)*((radial_large_components(radial_grid_index, &
+                        & radial_derivative_over_radius(radial_grid_index)*((orbitals%large_components(radial_grid_index, &
                         & first_constrained_orbital_index)*second_orbital_small_exchange_source(radial_grid_index) &
-                        & -radial_small_components(radial_grid_index, &
+                        & -orbitals%small_components(radial_grid_index, &
                             & first_constrained_orbital_index)*second_orbital_large_exchange_source(radial_grid_index)) &
                             & *speed_of_light_au+      &
-                        (radial_large_components(radial_grid_index, &
-                            & first_constrained_orbital_index)*radial_large_components(radial_grid_index, &
-                            & second_constrained_orbital_index)+radial_small_components(radial_grid_index, &
+                        (orbitals%large_components(radial_grid_index, &
+                            & first_constrained_orbital_index)*orbitals%large_components(radial_grid_index, &
+                            & second_constrained_orbital_index)+orbitals%small_components(radial_grid_index, &
                             & first_constrained_orbital_index) &
-                        & *radial_small_components(radial_grid_index, &
+                        & *orbitals%small_components(radial_grid_index, &
                             & second_constrained_orbital_index))*second_orbital_direct_potential(radial_grid_index))
                 end do
 
@@ -227,24 +227,24 @@ contains
                     radial_workspace_a(1) = 0.0_real64
                     do radial_grid_index = 2, integration_last_index
                         radial_workspace_a(radial_grid_index) = &
-                            & radial_derivative_over_radius(radial_grid_index)*((radial_large_components( &
+                            & radial_derivative_over_radius(radial_grid_index)*((orbitals%large_components( &
                             & radial_grid_index, &
                             & second_constrained_orbital_index)*first_orbital_small_exchange_source(radial_grid_index) &
-                            & -radial_small_components(radial_grid_index, &
+                            & -orbitals%small_components(radial_grid_index, &
                                 & second_constrained_orbital_index)*first_orbital_large_exchange_source( &
                                 & radial_grid_index)          &
-                            -radial_large_components(radial_grid_index, &
+                            -orbitals%large_components(radial_grid_index, &
                                 & first_constrained_orbital_index)*second_orbital_small_exchange_source( &
-                                & radial_grid_index)+radial_small_components(radial_grid_index, &
+                                & radial_grid_index)+orbitals%small_components(radial_grid_index, &
                                 & first_constrained_orbital_index)*second_orbital_large_exchange_source(radial_grid_index))* &
                             & speed_of_light_au       &
                             +(first_orbital_direct_potential(radial_grid_index)- &
-                                & second_orbital_direct_potential(radial_grid_index))*(radial_large_components( &
+                                & second_orbital_direct_potential(radial_grid_index))*(orbitals%large_components( &
                                 & radial_grid_index, &
-                                & second_constrained_orbital_index)*radial_large_components(radial_grid_index, &
+                                & second_constrained_orbital_index)*orbitals%large_components(radial_grid_index, &
                                 & first_constrained_orbital_index)+ &
-                            & radial_small_components(radial_grid_index, &
-                                & second_constrained_orbital_index)*radial_small_components(radial_grid_index, &
+                            & orbitals%small_components(radial_grid_index, &
+                                & second_constrained_orbital_index)*orbitals%small_components(radial_grid_index, &
                                 & first_constrained_orbital_index)))
                     end do
 
@@ -258,23 +258,23 @@ contains
                     radial_workspace_a(1) = 0.0_real64
                     do radial_grid_index = 2, integration_last_index
                         radial_workspace_a(radial_grid_index) = &
-                            & radial_derivative_over_radius(radial_grid_index)*((radial_large_components( &
+                            & radial_derivative_over_radius(radial_grid_index)*((orbitals%large_components( &
                             & radial_grid_index, &
                             & second_constrained_orbital_index)*first_orbital_small_exchange_source(radial_grid_index) &
-                            & -radial_small_components(radial_grid_index, &
+                            & -orbitals%small_components(radial_grid_index, &
                                 & second_constrained_orbital_index)*first_orbital_large_exchange_source(radial_grid_index)         &
-                            +radial_large_components(radial_grid_index, &
+                            +orbitals%large_components(radial_grid_index, &
                                 & first_constrained_orbital_index)*second_orbital_small_exchange_source( &
-                                & radial_grid_index)-radial_small_components(radial_grid_index, &
+                                & radial_grid_index)-orbitals%small_components(radial_grid_index, &
                                 & first_constrained_orbital_index)*second_orbital_large_exchange_source(radial_grid_index))* &
                             & speed_of_light_au      &
                             +(first_orbital_direct_potential(radial_grid_index)+ &
-                                & second_orbital_direct_potential(radial_grid_index))*(radial_large_components( &
+                                & second_orbital_direct_potential(radial_grid_index))*(orbitals%large_components( &
                                 & radial_grid_index, &
-                                & second_constrained_orbital_index)*radial_large_components(radial_grid_index, &
+                                & second_constrained_orbital_index)*orbitals%large_components(radial_grid_index, &
                                 & first_constrained_orbital_index)+ &
-                            & radial_small_components(radial_grid_index, &
-                                & second_constrained_orbital_index)*radial_small_components(radial_grid_index, &
+                            & orbitals%small_components(radial_grid_index, &
+                                & second_constrained_orbital_index)*orbitals%small_components(radial_grid_index, &
                                 & first_constrained_orbital_index)))
                     end do
 

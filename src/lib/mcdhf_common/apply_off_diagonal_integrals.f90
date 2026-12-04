@@ -18,7 +18,7 @@ contains
         use scf_radial_potentials, only: large_exchange_source, small_exchange_source
         use scf_iteration_state, only: direct_coefficient_count, direct_coefficients, direct_orbital_indices
         use radial_quadrature_workspace, only: radial_workspace_a, radial_workspace_b
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: current_radial_orbitals
         use radial_wavefunction_derivatives, only: differentiate_radial_wavefunctions
         implicit none (type, external)
 
@@ -31,13 +31,13 @@ contains
         do direct_coefficient_index = 1, direct_coefficient_count
             orbital_index = direct_orbital_indices(direct_coefficient_index)
             call differentiate_radial_wavefunctions (orbital_index)
-            partner_last_grid_index = orbital_last_grid_index(orbital_index)
+            partner_last_grid_index = current_radial_orbitals%last_grid_index(orbital_index)
             direct_coefficient = direct_coefficients(direct_coefficient_index)
             orbital_kappa_real = dble(orbital_kappa(orbital_index))
             do radial_index = 2, partner_last_grid_index
                 inverse_grid_derivative_step = 1.0_real64/(transformed_grid_step*radial_derivative_over_radius(radial_index))
-                partner_large_component = radial_large_components(radial_index,orbital_index)
-                partner_small_component = radial_small_components(radial_index,orbital_index)
+                partner_large_component = current_radial_orbitals%large_components(radial_index,orbital_index)
+                partner_small_component = current_radial_orbitals%small_components(radial_index,orbital_index)
                 scaled_negative_radius_times_potential = negative_radius_times_potential(radial_index)/speed_of_light_au
                 large_exchange_source(radial_index) = large_exchange_source(radial_index) + direct_coefficient* &
                     (radial_workspace_a(radial_index)*inverse_grid_derivative_step+ &

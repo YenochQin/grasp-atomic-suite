@@ -19,7 +19,7 @@ contains
         use radial_grid_state, only: radial_derivative_over_radius
         use orbital_csf_basis, only: orbital_principal_n, orbital_symmetry_labels
         use radial_quadrature_workspace,  only: integration_last_index, radial_workspace_a, radial_workspace_b
-        use radial_wavefunctions, only: orbital_last_grid_index
+        use radial_wavefunctions, only: current_radial_orbitals
 
         ! Procedure interfaces
         use evaluate_breit_hartree_z_interface, only: evaluate_breit_hartree_z
@@ -40,8 +40,8 @@ contains
         integer :: mxrbd, mxrac
         real(real64) :: radial_integral_value
 
-        mxrbd = min (orbital_last_grid_index(orbital_b),orbital_last_grid_index(orbital_d))
-        mxrac = min (orbital_last_grid_index(orbital_a),orbital_last_grid_index(orbital_c))
+        mxrbd = min (current_radial_orbitals%last_grid_index(orbital_b),current_radial_orbitals%last_grid_index(orbital_d))
+        mxrac = min (current_radial_orbitals%last_grid_index(orbital_a),current_radial_orbitals%last_grid_index(orbital_c))
         if (kernel_frequency_slot == 0) then
             radial_workspace_a(:mxrac) = recoupling_coefficient(:mxrac)
             integration_last_index = mxrac

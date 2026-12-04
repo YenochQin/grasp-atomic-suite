@@ -19,7 +19,7 @@ contains
         use scf_radial_potentials, only: large_exchange_source, small_exchange_source
         use scf_iteration_state, only: exchange_coefficient_count, exchange_coefficients, exchange_coefficient_labels
         use radial_quadrature_workspace, only: radial_workspace_b
-        use radial_wavefunctions, only: radial_large_components, radial_small_components
+        use radial_wavefunctions, only: current_radial_orbitals
         use hartree_yz_functions, only: evaluate_hartree_yz_functions
         use radial_ascii_plot, only: plot_radial_orbital_ascii
         implicit none (type, external)
@@ -74,9 +74,9 @@ contains
             do radial_index = 1, radial_point_count
                 weighted_radial_integral = exchange_coefficient*radial_workspace_b(radial_index)
                 large_exchange_source(radial_index) = large_exchange_source(radial_index) + &
-                    weighted_radial_integral*radial_small_components(radial_index,source_orbital)
+                    weighted_radial_integral*current_radial_orbitals%small_components(radial_index,source_orbital)
                 small_exchange_source(radial_index) = small_exchange_source(radial_index) - &
-                    weighted_radial_integral*radial_large_components(radial_index,source_orbital)
+                    weighted_radial_integral*current_radial_orbitals%large_components(radial_index,source_orbital)
             end do
         end do
         ! Debug printout: potential functions

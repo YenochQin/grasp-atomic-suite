@@ -14,12 +14,11 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: max_radial_points
-        use atomic_calculation_state, only: max_radial_points, nuclear_charge, speed_of_light_au
+        use atomic_calculation_state, only: nuclear_charge, speed_of_light_au
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count
         use biorthogonal_orbital_sets, only: final_orbital_symmetry_labels, final_orbital_energy_parameters, &
             final_orbital_origin_exponents, final_orbital_count, final_orbital_principal_n, final_orbital_kappa
-        use radial_wavefunctions, only: final_orbital_last_grid_index, final_orbital_origin_parameters, &
-            final_radial_large_components, final_radial_small_components
+        use radial_wavefunctions, only: allocate_radial_orbital_set, final_radial_orbitals
         implicit none (type, external)
         integer :: storage_status
 
@@ -27,24 +26,20 @@ contains
         integer :: wavefunction_input_unit
         character(*), intent(in) :: orbital_path
         logical, intent(in) :: report_progress
-        integer :: orbital_index, absolute_kappa, loaded_orbital_count, io_status, stored_principal_n, stored_kappa, &
-            stored_radial_point_count, radial_index
+        integer :: orbital_index, absolute_kappa, io_status, stored_principal_n, stored_kappa, &
+            stored_radial_point_count
         real(real64) :: squared_nuclear_coupling, squared_kappa, stored_orbital_energy, stored_origin_parameter
-        real(real64), pointer :: stored_large_component(:), stored_small_component(:), stored_radial_grid(:)
+        real(real64), allocatable :: stored_large_component(:), stored_small_component(:), stored_radial_grid(:)
         type(wavefunction_layout) :: layout
         if (report_progress) write (output_unit, *) "Loading Radial WaveFunction File for final state..."
         call open_wavefunction_input(wavefunction_input_unit, orbital_path, io_status)
         if (io_status /= 0) error stop "Cannot open radial wavefunction: "//trim(orbital_path)
-        allocate(final_radial_large_components(max_radial_points, final_orbital_count), stat=storage_status)
-        if (storage_status /= 0) error stop "read_final_radial_wavefunctions: cannot allocate final_radial_large_components"
-        allocate(final_radial_small_components(max_radial_points, final_orbital_count), stat=storage_status)
-        if (storage_status /= 0) error stop "read_final_radial_wavefunctions: cannot allocate final_radial_small_components"
+        call allocate_radial_orbital_set(final_radial_orbitals, final_orbital_count, storage_status)
+        if (storage_status /= 0) error stop "read_final_radial_wavefunctions: cannot allocate radial orbital set"
         ! Use |kappa| for the finite-nucleus origin exponent and sqrt(kappa**2 - (Z/c)**2) for a point nucleus.
         squared_nuclear_coupling = nuclear_charge/speed_of_light_au
         squared_nuclear_coupling = squared_nuclear_coupling*squared_nuclear_coupling
         do orbital_index = 1, final_orbital_count
-            final_radial_large_components(:max_radial_points,orbital_index) = 0.0_real64
-            final_radial_small_components(:max_radial_points,orbital_index) = 0.0_real64
             final_orbital_energy_parameters(orbital_index) = -1.0_real64
             absolute_kappa = abs(final_orbital_kappa(orbital_index))
             if (nuclear_model_parameter_count > 0) then
@@ -63,7 +58,6 @@ contains
                 end if
             end if
         end do
-        loaded_orbital_count = 0
         call read_wavefunction_header(wavefunction_input_unit, layout, io_status)
         if (io_status /= 0) error stop "Invalid radial wavefunction header"
 
@@ -72,54 +66,36 @@ contains
                 stored_radial_point_count, io_status)
             if (is_iostat_end(io_status)) exit
             if (io_status /= 0) error stop "Invalid orbital metadata"
-            allocate(stored_large_component(stored_radial_point_count), stat=storage_status)
-            if (storage_status /= 0) error stop "read_final_radial_wavefunctions: cannot allocate stored_large_component"
-            allocate(stored_small_component(stored_radial_point_count), stat=storage_status)
-            if (storage_status /= 0) error stop "read_final_radial_wavefunctions: cannot allocate stored_small_component"
-            allocate(stored_radial_grid(stored_radial_point_count), stat=storage_status)
-            if (storage_status /= 0) error stop "read_final_radial_wavefunctions: cannot allocate stored_radial_grid"
+            allocate(stored_large_component(stored_radial_point_count), &
+                stored_small_component(stored_radial_point_count), &
+                stored_radial_grid(stored_radial_point_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_final_radial_wavefunctions: cannot allocate orbital samples"
             ! Read the full payload. Copy P and Q at their existing indices for integration on the common grid.
             call read_orbital_payload(layout, stored_origin_parameter, stored_large_component, stored_small_component, &
                 stored_radial_grid)
 
             do orbital_index = 1, final_orbital_count
-                if (.not.(final_orbital_energy_parameters(orbital_index)<0.0_real64 .and. &
-                    stored_principal_n==final_orbital_principal_n(orbital_index) .and. &
-                    stored_kappa==final_orbital_kappa(orbital_index)&
-                    )) cycle
-                final_orbital_origin_parameters(orbital_index) = stored_origin_parameter
+                if (stored_principal_n /= final_orbital_principal_n(orbital_index) .or. &
+                    stored_kappa /= final_orbital_kappa(orbital_index)) cycle
+                if (final_orbital_energy_parameters(orbital_index) >= 0.0_real64) cycle
+                if (stored_radial_point_count > max_radial_points) &
+                    error stop "read_final_radial_wavefunctions: orbital exceeds radial capacity"
+                final_radial_orbitals%origin_parameters(orbital_index) = stored_origin_parameter
                 final_orbital_energy_parameters(orbital_index) = stored_orbital_energy
-                final_orbital_last_grid_index(orbital_index) = stored_radial_point_count
-                do radial_index = 1, final_orbital_last_grid_index(orbital_index)
-                    final_radial_large_components(radial_index,orbital_index) = stored_large_component(radial_index)
-                    final_radial_small_components(radial_index,orbital_index) = stored_small_component(radial_index)
-                end do
-                loaded_orbital_count = loaded_orbital_count + 1
+                final_radial_orbitals%last_grid_index(orbital_index) = stored_radial_point_count
+                final_radial_orbitals%large_components(:stored_radial_point_count,orbital_index) = &
+                    stored_large_component
+                final_radial_orbitals%small_components(:stored_radial_point_count,orbital_index) = &
+                    stored_small_component
             end do
-            if (associated(stored_large_component)) then
-                deallocate(stored_large_component)
-            else
-                write(*,'(a)') "read_final_radial_wavefunctions: stored_large_component is not allocated"
-            end if
-            if (associated(stored_small_component)) then
-                deallocate(stored_small_component)
-            else
-                write(*,'(a)') "read_final_radial_wavefunctions: stored_small_component is not allocated"
-            end if
-            if (associated(stored_radial_grid)) then
-                deallocate(stored_radial_grid)
-            else
-                write(*,'(a)') "read_final_radial_wavefunctions: stored_radial_grid is not allocated"
-            end if
+            deallocate(stored_large_component, stored_small_component, stored_radial_grid)
         end do
-        ! Incomplete orbital input cannot supply the subsequent mapped radial integrals.
-        if (loaded_orbital_count < final_orbital_count) then
-            write (output_unit, *) "read_final_radial_wavefunctions: All required orbitals not"
-            write (output_unit, *) " found."
-            stop
+        close(wavefunction_input_unit)
+        if (any(final_radial_orbitals%last_grid_index == 0)) then
+            deallocate(final_radial_orbitals)
+            error stop "read_final_radial_wavefunctions: missing required final-state orbitals"
         end if
         if (report_progress) write (output_unit, *) " ... load complete;"
-        close(wavefunction_input_unit)
 
         return
     end subroutine read_final_radial_wavefunctions

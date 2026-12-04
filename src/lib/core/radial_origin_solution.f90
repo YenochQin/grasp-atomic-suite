@@ -18,7 +18,7 @@ contains
         use orbital_csf_basis, only: orbital_energy_parameters, orbital_kappa, orbital_origin_exponents
         use scf_radial_potentials, only: orbital_y_potential, large_exchange_source, small_exchange_source
         use scf_iteration_state,           only: direct_coefficient_count, direct_orbital_indices, direct_coefficients
-        use radial_wavefunctions,          only: orbital_origin_parameters, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         implicit none (type, external)
 
         ! Arguments
@@ -75,7 +75,7 @@ contains
                 small_origin_source_sum = 0.0_real64
                 do direct_coefficient_index = 1, direct_coefficient_count
                     direct_orbital_index = direct_orbital_indices(direct_coefficient_index)
-                    direct_orbital_origin_parameter = orbital_origin_parameters(direct_orbital_index)
+                    direct_orbital_origin_parameter = orbitals%origin_parameters(direct_orbital_index)
                     if (nuclear_model_parameter_count == 0) then
                         large_origin_value = direct_orbital_origin_parameter
                         if (orbital_kappa_value < 0) then
@@ -122,8 +122,8 @@ contains
                 variational_source_scale = inverse_speed_of_light*radial_grid_derivative(radial_index)* &
                     & radial_grid(radial_index)**one_minus_origin_exponent
                 large_equation_source(radial_index) = &
-                    & -variational_source_scale*radial_small_components(radial_index,orbital_index)
-                small_equation_source(radial_index) = variational_source_scale*radial_large_components(radial_index, &
+                    & -variational_source_scale*orbitals%small_components(radial_index,orbital_index)
+                small_equation_source(radial_index) = variational_source_scale*orbitals%large_components(radial_index, &
                     & orbital_index)
             end do
         end if

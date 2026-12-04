@@ -17,7 +17,7 @@ contains
         use radial_dirac_workspace, only: max_radial_points, trial_orbital_last_grid_index, trial_large_component, &
             trial_small_component
         use orbital_csf_basis, only: orbital_count, orbital_principal_n, orbital_symmetry_labels
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use radial_ascii_plot, only: plot_radial_orbital_ascii
         implicit none (type, external)
 
@@ -66,7 +66,7 @@ contains
                 write (angular_debug_unit, '("1",1i2,1a2," orbital:"/,2(" --------- r --------- ------- P (r) -------",&
                     &" ------- Q (r) -------"))') orbital_principal_n(printed_orbital_index), &
                         orbital_symmetry_labels(printed_orbital_index)
-                orbital_grid_point_count = orbital_last_grid_index(printed_orbital_index)
+                orbital_grid_point_count = orbitals%last_grid_index(printed_orbital_index)
                 half_grid_point_count = orbital_grid_point_count/2
                 if (2*half_grid_point_count == orbital_grid_point_count) then
                     row_count = half_grid_point_count
@@ -79,20 +79,20 @@ contains
                     if (second_grid_index <= orbital_grid_point_count) then
                         call ensure_debug_output()
                         write (angular_debug_unit, '(1p,6(1x,1d21.14))') &
-                            radial_grid(first_grid_index), radial_large_components(first_grid_index,printed_orbital_index), &
-                                radial_small_components(first_grid_index,printed_orbital_index), &
-                            & radial_grid(second_grid_index), radial_large_components(second_grid_index,&
-                            printed_orbital_index), radial_small_components(second_grid_index,printed_orbital_index)
+                            radial_grid(first_grid_index), orbitals%large_components(first_grid_index,printed_orbital_index), &
+                                orbitals%small_components(first_grid_index,printed_orbital_index), &
+                            & radial_grid(second_grid_index), orbitals%large_components(second_grid_index,&
+                            printed_orbital_index), orbitals%small_components(second_grid_index,printed_orbital_index)
                     else if (first_grid_index <= orbital_grid_point_count) then
                         call ensure_debug_output()
                         write (angular_debug_unit, '(1p,6(1x,1d21.14))') &
-                            radial_grid(first_grid_index), radial_large_components(first_grid_index,printed_orbital_index), &
-                                radial_small_components(first_grid_index,printed_orbital_index)
+                            radial_grid(first_grid_index), orbitals%large_components(first_grid_index,printed_orbital_index), &
+                                orbitals%small_components(first_grid_index,printed_orbital_index)
                     end if
                 end do
-                call plot_radial_orbital_ascii (radial_large_components(:max_radial_points,printed_orbital_index), 1.0_real64, &
-                    & radial_small_components(:max_radial_points,printed_orbital_index), cbz, &
-                        orbital_last_grid_index(printed_orbital_index))
+                call plot_radial_orbital_ascii (orbitals%large_components(:max_radial_points,printed_orbital_index), 1.0_real64, &
+                    & orbitals%small_components(:max_radial_points,printed_orbital_index), cbz, &
+                        orbitals%last_grid_index(printed_orbital_index))
             end do
         end if
         return

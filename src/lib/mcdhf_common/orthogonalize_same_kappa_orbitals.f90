@@ -21,8 +21,7 @@ contains
         use fixed_orbital_flags, only: is_orbital_fixed
         use orbital_inversion_flags, only: suppress_radial_inversion
         use scf_iteration_state, only: orbital_self_consistency_errors
-        use radial_wavefunctions, only: max_orbitals, orbital_last_grid_index, orbital_origin_parameters, &
-            radial_large_components, radial_small_components
+        use radial_wavefunctions, only: max_orbitals, orbitals => current_radial_orbitals
         use weighted_radial_overlap, only: integrate_weighted_radial_overlap
         implicit none (type, external)
 
@@ -136,7 +135,7 @@ contains
 
             orthogonalized_kappa = orbital_kappa(orthogonalized_orbital_index)
 
-            combined_last_grid_index = orbital_last_grid_index(orthogonalized_orbital_index)
+            combined_last_grid_index = orbitals%last_grid_index(orthogonalized_orbital_index)
 
             do reference_order_position = 1, orthogonalized_order_position - 1
                 reference_orbital_index = kindx(reference_order_position)
@@ -144,48 +143,48 @@ contains
 
                 ! Schmidt orthogonalise
 
-                orbital_origin_parameters(orthogonalized_orbital_index) = &
-                    orbital_origin_parameters(orthogonalized_orbital_index) - projection_overlap*orbital_origin_parameters &
+                orbitals%origin_parameters(orthogonalized_orbital_index) = &
+                    orbitals%origin_parameters(orthogonalized_orbital_index) - projection_overlap*orbitals%origin_parameters &
                     (reference_orbital_index)
-                overlap_last_grid_index = max(orbital_last_grid_index(orthogonalized_orbital_index), &
-                    orbital_last_grid_index(reference_orbital_index))
-                combined_last_grid_index = max(combined_last_grid_index,orbital_last_grid_index(reference_orbital_index))
+                overlap_last_grid_index = max(orbitals%last_grid_index(orthogonalized_orbital_index), &
+                    orbitals%last_grid_index(reference_orbital_index))
+                combined_last_grid_index = max(combined_last_grid_index,orbitals%last_grid_index(reference_orbital_index))
 
-                radial_large_components(:overlap_last_grid_index,orthogonalized_orbital_index) = &
-                    radial_large_components(:overlap_last_grid_index,orthogonalized_orbital_index) - projection_overlap* &
-                    radial_large_components(:overlap_last_grid_index,reference_orbital_index)
-                radial_small_components(:overlap_last_grid_index,orthogonalized_orbital_index) = &
-                    radial_small_components(:overlap_last_grid_index,orthogonalized_orbital_index) - projection_overlap* &
-                    radial_small_components(:overlap_last_grid_index,reference_orbital_index)
+                orbitals%large_components(:overlap_last_grid_index,orthogonalized_orbital_index) = &
+                    orbitals%large_components(:overlap_last_grid_index,orthogonalized_orbital_index) - projection_overlap* &
+                    orbitals%large_components(:overlap_last_grid_index,reference_orbital_index)
+                orbitals%small_components(:overlap_last_grid_index,orthogonalized_orbital_index) = &
+                    orbitals%small_components(:overlap_last_grid_index,orthogonalized_orbital_index) - projection_overlap* &
+                    orbitals%small_components(:overlap_last_grid_index,reference_orbital_index)
             end do
 
             ! Normalise
 
             overlap_last_grid_index = combined_last_grid_index
 
-            orbital_last_grid_index(orthogonalized_orbital_index) = overlap_last_grid_index
+            orbitals%last_grid_index(orthogonalized_orbital_index) = overlap_last_grid_index
             orbital_norm_squared = integrate_weighted_radial_overlap(orthogonalized_orbital_index,orthogonalized_orbital_index,0)
             signed_normalization = 1.0_real64/sqrt(orbital_norm_squared)
 
-            if (orbital_origin_parameters(orthogonalized_orbital_index) < 0.0_real64) signed_normalization = -signed_normalization
+            if (orbitals%origin_parameters(orthogonalized_orbital_index) < 0.0_real64) signed_normalization = -signed_normalization
 
-            orbital_origin_parameters(orthogonalized_orbital_index) = signed_normalization*orbital_origin_parameters &
+            orbitals%origin_parameters(orthogonalized_orbital_index) = signed_normalization*orbitals%origin_parameters &
                 (orthogonalized_orbital_index)
-            radial_large_components(2:overlap_last_grid_index,orthogonalized_orbital_index) = &
-                signed_normalization*radial_large_components(2:overlap_last_grid_index,orthogonalized_orbital_index)
-            radial_small_components(2:overlap_last_grid_index,orthogonalized_orbital_index) = &
-                signed_normalization*radial_small_components(2:overlap_last_grid_index,orthogonalized_orbital_index)
+            orbitals%large_components(2:overlap_last_grid_index,orthogonalized_orbital_index) = &
+                signed_normalization*orbitals%large_components(2:overlap_last_grid_index,orthogonalized_orbital_index)
+            orbitals%small_components(2:overlap_last_grid_index,orthogonalized_orbital_index) = &
+                signed_normalization*orbitals%small_components(2:overlap_last_grid_index,orthogonalized_orbital_index)
 
             ! Trim both components using the large-component threshold.
 
             overlap_last_grid_index = overlap_last_grid_index + 1
             do
                 overlap_last_grid_index = overlap_last_grid_index - 1
-                if (abs(radial_large_components(overlap_last_grid_index,orthogonalized_orbital_index)) < eps) then
-                    radial_large_components(overlap_last_grid_index,orthogonalized_orbital_index) = 0.0_real64
-                    radial_small_components(overlap_last_grid_index,orthogonalized_orbital_index) = 0.0_real64
+                if (abs(orbitals%large_components(overlap_last_grid_index,orthogonalized_orbital_index)) < eps) then
+                    orbitals%large_components(overlap_last_grid_index,orthogonalized_orbital_index) = 0.0_real64
+                    orbitals%small_components(overlap_last_grid_index,orthogonalized_orbital_index) = 0.0_real64
                 else
-                    orbital_last_grid_index(orthogonalized_orbital_index) = overlap_last_grid_index
+                    orbitals%last_grid_index(orthogonalized_orbital_index) = overlap_last_grid_index
                     exit
                 end if
             end do

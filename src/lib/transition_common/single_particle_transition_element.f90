@@ -22,9 +22,7 @@ contains
         use orbital_csf_basis, only: orbital_kappa, orbital_two_j
         use transition_matrix_workspace, only: transition_multipole_rank, transition_multipole_type
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a, radial_workspace_b
-        use radial_wavefunctions, only: final_orbital_last_grid_index, initial_orbital_last_grid_index, &
-            final_radial_large_components, final_radial_small_components, initial_radial_large_components, &
-            initial_radial_small_components
+        use radial_wavefunctions, only: final_radial_orbitals, initial_radial_orbitals
         use relativistic_three_j, only: relativistic_three_j_value
         use radial_quadrature, only: integrate_radial_grid
         implicit none (type, external)
@@ -74,30 +72,30 @@ contains
         initial_kappa_real = dble(initial_kappa)
         final_kappa_real = dble(final_kappa)
         ! Integrate over the common radial support of the mapped initial and final orbitals.
-        integration_last_index = min(initial_orbital_last_grid_index(merged_to_initial_orbital_index(first_orbital)), &
-            final_orbital_last_grid_index(merged_to_final_orbital_index(second_orbital)))
+        integration_last_index = min(initial_radial_orbitals%last_grid_index(merged_to_initial_orbital_index(first_orbital)), &
+            final_radial_orbitals%last_grid_index(merged_to_final_orbital_index(second_orbital)))
         if (transition_multipole_type == 0) then
             if (abs(angular_prefactor) > eps) then
                 ! Form the cross-component sum and difference and the same-component sum for the electric gauges.
                 do radial_index = 1, radial_point_count
-                    radial_workspace_b(radial_index) = initial_radial_large_components(radial_index, &
-                        merged_to_initial_orbital_index(first_orbital))*final_radial_small_components(radial_index, &
-                        merged_to_final_orbital_index(second_orbital)) + initial_radial_small_components(radial_index, &
+                    radial_workspace_b(radial_index) = initial_radial_orbitals%large_components(radial_index, &
+                        merged_to_initial_orbital_index(first_orbital))*final_radial_orbitals%small_components(radial_index, &
+                        merged_to_final_orbital_index(second_orbital)) + initial_radial_orbitals%small_components(radial_index, &
                         merged_to_initial_orbital_index(first_orbital))*&
-                        final_radial_large_components(radial_index,merged_to_final_orbital_index(second_orbital))
-                    cross_component_product_difference(radial_index) = initial_radial_large_components(radial_index, &
+                        final_radial_orbitals%large_components(radial_index,merged_to_final_orbital_index(second_orbital))
+                    cross_component_product_difference(radial_index) = initial_radial_orbitals%large_components(radial_index, &
                         merged_to_initial_orbital_index(first_orbital))* &
-                        final_radial_small_components(radial_index,merged_to_final_orbital_index(second_orbital)) - &
-                        initial_radial_small_components(radial_index,merged_to_initial_orbital_index(first_orbital))*&
-                        final_radial_large_components(radial_index,merged_to_final_orbital_index(second_orbital))
+                        final_radial_orbitals%small_components(radial_index,merged_to_final_orbital_index(second_orbital)) - &
+                        initial_radial_orbitals%small_components(radial_index,merged_to_initial_orbital_index(first_orbital))*&
+                        final_radial_orbitals%large_components(radial_index,merged_to_final_orbital_index(second_orbital))
                     radial_workspace_b(radial_index) = radial_workspace_b(radial_index)*speed_of_light_au/vacuum_speed_of_light_au
                     cross_component_product_difference(radial_index) = cross_component_product_difference(radial_index)* &
                         speed_of_light_au/vacuum_speed_of_light_au
-                    same_component_product_sum(radial_index) = initial_radial_large_components(radial_index, &
+                    same_component_product_sum(radial_index) = initial_radial_orbitals%large_components(radial_index, &
                         merged_to_initial_orbital_index(first_orbital))* &
-                        final_radial_large_components(radial_index,merged_to_final_orbital_index(second_orbital)) + &
-                        initial_radial_small_components(radial_index,merged_to_initial_orbital_index(first_orbital))*&
-                        final_radial_small_components(radial_index,merged_to_final_orbital_index(second_orbital))* &
+                        final_radial_orbitals%large_components(radial_index,merged_to_final_orbital_index(second_orbital)) + &
+                        initial_radial_orbitals%small_components(radial_index,merged_to_initial_orbital_index(first_orbital))*&
+                        final_radial_orbitals%small_components(radial_index,merged_to_final_orbital_index(second_orbital))* &
                             (speed_of_light_au/vacuum_speed_of_light_au)**2
                 end do
                 upper_bessel_order = transition_multipole_rank + 1
@@ -266,11 +264,11 @@ contains
             if (abs(angular_prefactor) > eps) then
                 radial_workspace_a(1) = 0.0_real64
                 do radial_index = 2, integration_last_index
-                    radial_workspace_a(radial_index) = (initial_radial_large_components(radial_index, &
-                        merged_to_initial_orbital_index(first_orbital))*final_radial_small_components(radial_index, &
-                        merged_to_final_orbital_index(second_orbital))+initial_radial_small_components(radial_index, &
+                    radial_workspace_a(radial_index) = (initial_radial_orbitals%large_components(radial_index, &
+                        merged_to_initial_orbital_index(first_orbital))*final_radial_orbitals%small_components(radial_index, &
+                        merged_to_final_orbital_index(second_orbital))+initial_radial_orbitals%small_components(radial_index, &
                         merged_to_initial_orbital_index(first_orbital))*&
-                        final_radial_large_components(radial_index,merged_to_final_orbital_index(second_orbital)))* &
+                        final_radial_orbitals%large_components(radial_index,merged_to_final_orbital_index(second_orbital)))* &
                             transition_spherical_bessel_values(radial_index,2)* &
                             radial_grid_derivative(radial_index) &
                         & *speed_of_light_au/vacuum_speed_of_light_au

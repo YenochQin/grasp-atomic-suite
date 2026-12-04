@@ -16,7 +16,7 @@ contains
         use orbital_csf_basis, only: orbital_kappa
         use scf_radial_potentials, only: large_exchange_source, small_exchange_source, orbital_y_potential
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a, radial_workspace_b
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use radial_quadrature, only: integrate_radial_grid
         use radial_wavefunction_derivatives, only: differentiate_radial_wavefunctions
         implicit none (type, external)
@@ -28,12 +28,12 @@ contains
         integer :: radial_index
         real(real64) :: piece1, piece2, piece3, piece4, piece5
         ! Initialization
-        integration_last_index = orbital_last_grid_index(orbital_index)
+        integration_last_index = orbitals%last_grid_index(orbital_index)
         ! Exchange term
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2, integration_last_index
-            radial_workspace_a(radial_index) = (radial_large_components(radial_index,orbital_index)*small_exchange_source &
-                (radial_index)-radial_small_components(radial_index, &
+            radial_workspace_a(radial_index) = (orbitals%large_components(radial_index,orbital_index)*small_exchange_source &
+                (radial_index)-orbitals%small_components(radial_index, &
                 & orbital_index)*large_exchange_source(radial_index))*radial_derivative_over_radius(radial_index)
         end do
         call integrate_radial_grid (piece1)
@@ -41,22 +41,22 @@ contains
         ! Direct term
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2, integration_last_index
-            radial_workspace_a(radial_index) = (radial_large_components(radial_index,orbital_index)**2 + &
-                radial_small_components(radial_index, &
+            radial_workspace_a(radial_index) = (orbitals%large_components(radial_index,orbital_index)**2 + &
+                orbitals%small_components(radial_index, &
                 & orbital_index)**2)*orbital_y_potential(radial_index)*radial_derivative_over_radius(radial_index)
         end do
         call integrate_radial_grid (piece2)
         ! Kinetic energy terms
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2, integration_last_index
-            radial_workspace_a(radial_index) = radial_small_components(radial_index,orbital_index)**2*radial_grid_derivative &
+            radial_workspace_a(radial_index) = orbitals%small_components(radial_index,orbital_index)**2*radial_grid_derivative &
                 (radial_index)
         end do
         call integrate_radial_grid (piece3)
         piece3 = 2.0_real64*speed_of_light_au*speed_of_light_au*piece3
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2, integration_last_index
-            radial_workspace_a(radial_index) = (radial_large_components(radial_index,orbital_index)*radial_small_components &
+            radial_workspace_a(radial_index) = (orbitals%large_components(radial_index,orbital_index)*orbitals%small_components &
                 (radial_index, &
                 & orbital_index))*radial_derivative_over_radius(radial_index)
         end do
@@ -65,9 +65,9 @@ contains
         call differentiate_radial_wavefunctions (orbital_index)
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2, integration_last_index
-            radial_workspace_a(radial_index) = radial_large_components(radial_index,orbital_index)*radial_workspace_b &
+            radial_workspace_a(radial_index) = orbitals%large_components(radial_index,orbital_index)*radial_workspace_b &
                 (radial_index) - &
-                radial_small_components(radial_index,orbital_index)*radial_workspace_a(radial_index)
+                orbitals%small_components(radial_index,orbital_index)*radial_workspace_a(radial_index)
         end do
         call integrate_radial_grid (piece5)
         piece5 = speed_of_light_au*piece5/transformed_grid_step

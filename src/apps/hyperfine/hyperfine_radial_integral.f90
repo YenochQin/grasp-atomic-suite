@@ -13,7 +13,7 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use radial_grid_state, only: radial_grid, radial_grid_derivative
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use radial_quadrature, only: integrate_radial_grid
         implicit none (type, external)
 
@@ -26,14 +26,14 @@ contains
         integer :: radial_index
         real(real64) :: radial_integral_value
         ! Integrate only over the radial grid shared by both orbitals.
-        integration_last_index = min(orbital_last_grid_index(first_orbital_index),orbital_last_grid_index(second_orbital_index))
+        integration_last_index = min(orbitals%last_grid_index(first_orbital_index),orbitals%last_grid_index(second_orbital_index))
         ! The quadrature skips the origin.
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2, integration_last_index
-            radial_workspace_a(radial_index) = radial_grid(radial_index)**radial_power*(radial_large_components(radial_index, &
-                & first_orbital_index)*radial_small_components(radial_index, &
+            radial_workspace_a(radial_index) = radial_grid(radial_index)**radial_power*(orbitals%large_components(radial_index, &
+                & first_orbital_index)*orbitals%small_components(radial_index, &
                 second_orbital_index) + &
-                & radial_small_components(radial_index,first_orbital_index)*radial_large_components(radial_index, &
+                & orbitals%small_components(radial_index,first_orbital_index)*orbitals%large_components(radial_index, &
                     & second_orbital_index))* &
                 & radial_grid_derivative(radial_index)
         end do

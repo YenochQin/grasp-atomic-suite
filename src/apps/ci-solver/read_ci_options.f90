@@ -190,8 +190,7 @@ contains
         use atomic_calculation_state, only: nuclear_charge, nuclear_mass_in_electron_masses, speed_of_light_au
         use hamiltonian_symmetry_blocks, only: symmetry_block_count
         use orbital_csf_basis, only: orbital_count, orbital_energy_parameters, orbital_origin_exponents
-        use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters, radial_large_components, &
-            radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count, nuclear_model_parameters
         use nuclear_potential_state, only: negative_radius_times_potential, first_grid_index_beyond_fermi_c
         use radial_grid_state, only: radial_point_count, radial_grid, radial_grid_derivative, radial_derivative_over_radius, &
@@ -229,12 +228,12 @@ contains
         ! Write two records per orbital. Prior records form the seven-record restart header.
         do orbital_index = 1, orbital_count
             write (restart_matrix_unit) orbital_energy_parameters(orbital_index), orbital_origin_exponents(orbital_index), &
-                & orbital_origin_parameters(orbital_index), &
-                & orbital_last_grid_index(orbital_index)
-            write (restart_matrix_unit) (radial_large_components(record_item_index,orbital_index), record_item_index = 1, &
-                & orbital_last_grid_index(orbital_index)), &
-                (radial_small_components(record_item_index,orbital_index) &
-                & , record_item_index = 1, orbital_last_grid_index(orbital_index))
+                & orbitals%origin_parameters(orbital_index), &
+                & orbitals%last_grid_index(orbital_index)
+            write (restart_matrix_unit) (orbitals%large_components(record_item_index,orbital_index), record_item_index = 1, &
+                & orbitals%last_grid_index(orbital_index)), &
+                (orbitals%small_components(record_item_index,orbital_index) &
+                & , record_item_index = 1, orbitals%last_grid_index(orbital_index))
         end do
     end subroutine write_ci_restart_header
 end module read_ci_options_interface

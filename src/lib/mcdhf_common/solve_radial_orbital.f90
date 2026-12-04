@@ -27,7 +27,7 @@ contains
         use scf_iteration_state, only: radial_solution_methods, lower_trial_energy_bound, upper_trial_energy_bound, &
             initial_lower_trial_energy_bound, initial_upper_trial_energy_bound, asymptotic_nuclear_charge
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
-        use radial_wavefunctions, only: orbital_origin_parameters
+        use radial_wavefunctions, only: current_radial_orbitals
 
         ! Procedure interfaces
         use estimate_orbital_energy_interface, only: estimate_orbital_energy
@@ -137,7 +137,7 @@ contains
         end if
         do
             solve_iteration = solve_iteration + 1
-            trial_large_origin_parameter = orbital_origin_parameters(orbital_index)
+            trial_large_origin_parameter = current_radial_orbitals%origin_parameters(orbital_index)
             if (solve_iteration > 1) then
                 ! Check that bounds are ordered correctly
                 if (upper_trial_energy_bound <= lower_trial_energy_bound) write (*, &

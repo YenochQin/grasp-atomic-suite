@@ -56,7 +56,29 @@
 
 使用已安装模块的外部调用方需删除原 `source_grid_size` 实参，使用新版 `.mod` 和库重新编译链接。
 三个数组现在通过 Fortran 数组描述符传递。文件记录长度和 MPI 广播计数仍从文件元数据取得。
-[普通径向插值](../../src/lib/core/radial_orbital_interpolation.f90) · [Plan 0013](../plans/plan-0013-fortran-modernization-follow-up.md)
+[普通径向插值](../../src/lib/core/radial_orbital_interpolation.f90) · [Plan 0013](../archive/plan-0013-fortran-modernization-follow-up.md)
+
+### 径向波函数存储
+
+`radial_wavefunctions` 使用三个独立的 `radial_orbital_set` 实例。各实例分量以网格点为第一维、
+轨道为第二维。第一维为 `max_radial_points`，第二维和两个元数据数组的长度均为该实例的实际轨道数。
+`last_grid_index` 记录每条轨道的有效末端，`origin_parameters` 保存原点系数。
+双正交读入时，原点系数与径向分量使用同一归一化因子。同一 `kappa` 组内旋转时，原点系数取与分量相同的线性组合，
+有效末端取所有非零贡献轨道的最远点。普通、初态和末态插值均要求源数据有限、源网格严格递增、
+至少覆盖三个目标点，且积分所得范数平方有限且为正。
+
+| 原字段所属轨道集 | 新实例 |
+| --- | --- |
+| 当前态，无状态前缀 | `current_radial_orbitals` |
+| 初态，原 `initial_` 前缀 | `initial_radial_orbitals` |
+| 末态，原 `final_` 前缀 | `final_radial_orbitals` |
+
+原来的 `radial_large_components`、`radial_small_components`、`orbital_origin_parameters` 和
+`orbital_last_grid_index` 分别改为对应实例的 `large_components`、`small_components`、
+`origin_parameters`、`last_grid_index`。直接访问旧字段的外部调用方须更新导入和字段访问，
+使用新版 `.mod` 和库重新编译链接。手动分配波函数的调用方使用
+`allocate_radial_orbital_set(orbitals, orbital_count, status)`，检查 `status`，并在使用结束时释放实例。
+[存储实现](../../src/lib/grasp_shared/radial_wavefunctions.f90)
 
 ## 已实施的输入、数值及接口修复
 

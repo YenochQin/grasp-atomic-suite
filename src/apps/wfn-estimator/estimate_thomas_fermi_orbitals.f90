@@ -12,7 +12,7 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use initial_orbital_selection, only: orbital_initialized
         use orbital_csf_basis, only: orbital_principal_n, orbital_symmetry_labels
-        use radial_wavefunctions, only: max_orbitals, orbital_origin_parameters
+        use radial_wavefunctions, only: max_orbitals, current_radial_orbitals
         use initial_orbital_source, only: orbital_source_description
         use standard_io_units, only: stderr_unit
 
@@ -32,7 +32,7 @@ contains
             orbital_index = matched_orbital_indices(matched_subshell_index)
             if (orbital_initialized(orbital_index)) cycle
             ! Seed the leading coefficient of the radial expansion at the origin.
-            orbital_origin_parameters(orbital_index) = 10.0_real64
+            current_radial_orbitals%origin_parameters(orbital_index) = 10.0_real64
             call solve_homogeneous_radial_equation (orbital_index, solve_failed)
             ! A failed estimate stays uninitialized so the user can select it again.
             if (solve_failed) then

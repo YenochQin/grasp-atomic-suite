@@ -60,7 +60,6 @@
 | --- | --- |
 | [plan-0009-fortran-variable-naming.md](plans/plan-0009-fortran-variable-naming.md) | 现行应用与共享库的变量命名核定、调用方及数值回归记录。 |
 | [plan-0012-grasp-shared-legacy-fields.md](plans/plan-0012-grasp-shared-legacy-fields.md) | 独立跟踪角矩阵元工作区的 `inumb_int1`、`inumb_int2` 两个旧字段。 |
-| [Plan 0013 · Fortran 接口、数组与共享状态迁移](plans/plan-0013-fortran-modernization-follow-up.md) | 已补齐 21 个接口体声明，迁移三个径向插值入口，并用数组切片更新 Davidson 投影。三步验证已完成，径向波函数所有权待核定。 |
 | [plan-0003-rmcdhf-mpi-stall-diagnostics.md](plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md) | 复用同服务器作业 47，作业 54 候选版完整收敛耗时减少 32.63%，最终文件哈希相同。作业 53 的 48 个 rank 仍均采到 D，矩阵组装与收缩扫描是后续目标。 |
 | [plan-0001-radial-grid-validation.md](plans/plan-0001-radial-grid-validation.md) | 待执行；修改脚本已实现，文档配置已核查；D/L/O/ACCY 和生产模型物理验收仍待执行。 |
 
@@ -107,7 +106,7 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
-| [evidence-0019-gnu16-warning-baseline.md](reference/f2018/evidence-0019-gnu16-warning-baseline.md) | 仓库默认预算来自 Linux x86-64、GNU Fortran 16.2.1 上已签收的 `2224205d`。索引涵盖 16 个 Check/Audit 配置的 774 个源文件。 |
+| [evidence-0019-gnu16-warning-baseline.md](reference/f2018/evidence-0019-gnu16-warning-baseline.md) | Plan 0013 工作树在 macOS arm64、GNU Fortran 16.2.0 上重新采集 16 个 Check/Audit 配置，涵盖 712 个源文件，并保留旧 Linux 预算中一条源文件未变的 MPI Audit 诊断。 |
 | [evidence-0018-gnu15-warning-baseline.md](reference/f2018/evidence-0018-gnu15-warning-baseline.md) | GNU Fortran 15.3.0 的历史告警记录，包含当时 24 个配置的编译覆盖与诊断。 |
 | [design-0032-lande-g-theory.md](reference/design-0032-lande-g-theory.md) | 理论参考；概念、ASF 与 LS 近似的参考草稿，不能划为功能实施计划。算符规范与系数尚未完整独立核对。 |
 
@@ -115,6 +114,7 @@
 
 | 文档 | 范围与状态 |
 | --- | --- |
+| [Plan 0013 · Fortran 接口、数组与共享状态迁移](archive/plan-0013-fortran-modernization-follow-up.md) | 2026-12-05 结项。接口声明、径向插值、Davidson 数组和轨道集迁移完成，四项评审修复均有回归。Check 和 Release 各通过 150/150 项。 |
 | [Plan 0011 · Suite 终端输出格式化](archive/plan-0011-terminal-output-formatting.md) | 2026-12-04 结项。覆盖 24 个应用的启动块、起止时间、问答留白和计算进度。独立提交版通过 10 项定向回归。 |
 | [Plan 0010 · Suite 应用与共享库源码注释清理](archive/plan-0010-application-comment-cleanup.md) | 2026-12-04 归档。已覆盖 19 个应用目录和 13 个共享库目录。完整警告配置矩阵待复核。 |
 | [Plan 0008 · LBL 角系数与 ML 筛选 RCI 矩阵元复用](archive/plan-0008-cross-basis-csf-pair-reuse.md) | 2026-12-02 结项。串行/MPI 的中断、重试和后续消费已验证。Ni I 相邻 ML 轮次在本机 XFS 的单次目标端耗时缩短 7.97%，Zn I 小型 LBL 层的准备开销超过生成收益。 |

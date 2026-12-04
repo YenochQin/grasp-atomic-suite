@@ -98,7 +98,7 @@ add_executable(test.bndinv bndinv_precision.f90)
 target_link_libraries_Fortran(test.bndinv PRIVATE biorthogonal_common)
 add_test(NAME f2018_bndinv_precision COMMAND test.bndinv)
 add_executable(test.biorthogonal_origin_exponents biorthogonal_origin_exponents.f90)
-target_link_libraries_Fortran(test.biorthogonal_origin_exponents PRIVATE biorthogonal_common core grasp_shared)
+target_link_libraries_Fortran(test.biorthogonal_origin_exponents PRIVATE biorthogonal_common transition_common core grasp_shared)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/biorthogonal_origin_exponents")
 add_test(NAME f2018_biorthogonal_origin_exponents COMMAND test.biorthogonal_origin_exponents)
 set_tests_properties(f2018_biorthogonal_origin_exponents PROPERTIES

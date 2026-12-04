@@ -40,6 +40,31 @@ class InterfaceScopeTests(unittest.TestCase):
             ],
         )
 
+    def test_continuation_preserves_separate_and_split_tokens(self) -> None:
+        source = """abstract&
+    interface
+    subrou&
+    &tine callback()
+    end subroutine
+end interface
+"""
+        self.assertEqual(list(violations(source)), [
+            (3, "Interface body callback requires implicit none (type, external)"),
+        ])
+
+    def test_openmp_only_declaration_does_not_protect_serial_body(self) -> None:
+        source = """abstract interface
+    subroutine callback()
+!$      implicit none (type, external)
+    end subroutine
+end interface
+"""
+        self.assertEqual(list(violations(source)), [
+            (2, "Interface body callback requires implicit none (type, external)"),
+        ])
+        only_parallel = "\n".join("!$ " + line.removeprefix("!$") for line in source.splitlines())
+        self.assertEqual(list(violations(only_parallel)), [])
+
     def test_nested_interface_does_not_satisfy_its_host_body(self) -> None:
         source = dedent("""\
             module interfaces

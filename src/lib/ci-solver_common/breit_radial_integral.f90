@@ -20,7 +20,7 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: max_radial_points
         use numeric_constants, only: half, two
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
 
         ! Procedure interfaces
         use coulomb_radial_integral_interface, only: coulomb_radial_integral
@@ -40,13 +40,13 @@ contains
         logical :: paired_orbitals, exchanged_orbitals
         real(real64) :: rac(max_radial_points), rbd(max_radial_points)
 
-        ac_last_grid_index = min(orbital_last_grid_index(orbital_a),orbital_last_grid_index(orbital_c))
+        ac_last_grid_index = min(orbitals%last_grid_index(orbital_a),orbitals%last_grid_index(orbital_c))
         do radial_index = 1, ac_last_grid_index
-            rac(radial_index) = radial_large_components(radial_index,orbital_a)*radial_small_components(radial_index,orbital_c)
+            rac(radial_index) = orbitals%large_components(radial_index,orbital_a)*orbitals%small_components(radial_index,orbital_c)
         end do
-        bd_last_grid_index = min(orbital_last_grid_index(orbital_b),orbital_last_grid_index(orbital_d))
+        bd_last_grid_index = min(orbitals%last_grid_index(orbital_b),orbitals%last_grid_index(orbital_d))
         do radial_index = 1, bd_last_grid_index
-            rbd(radial_index) = radial_large_components(radial_index,orbital_b)*radial_small_components(radial_index,orbital_d)
+            rbd(radial_index) = orbitals%large_components(radial_index,orbital_b)*orbitals%small_components(radial_index,orbital_d)
         end do
         paired_orbitals = orbital_a == orbital_b .and. orbital_c == orbital_d
         exchanged_orbitals = orbital_a == orbital_d .and. orbital_c == orbital_b
@@ -65,8 +65,8 @@ contains
         case (3)
             if (orbital_a == orbital_c) then
                 do radial_index = 1, bd_last_grid_index
-                    rbd(radial_index) = rbd(radial_index) + radial_large_components(radial_index,orbital_d)* &
-                        radial_small_components(radial_index,orbital_b)
+                    rbd(radial_index) = rbd(radial_index) + orbitals%large_components(radial_index,orbital_d)* &
+                        orbitals%small_components(radial_index,orbital_b)
                 end do
                 breit_radial_integral = (coulomb_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d, &
                     radial_integral_rank, &
@@ -80,8 +80,8 @@ contains
                 return
             end if
             do radial_index = 1, ac_last_grid_index
-                rac(radial_index) = rac(radial_index) + radial_large_components(radial_index,orbital_c)* &
-                    radial_small_components(radial_index,orbital_a)
+                rac(radial_index) = rac(radial_index) + orbitals%large_components(radial_index,orbital_c)* &
+                    orbitals%small_components(radial_index,orbital_a)
             end do
             breit_radial_integral = (coulomb_radial_integral(rac,orbital_a,orbital_c,rbd,orbital_b,orbital_d,radial_integral_rank, &
                 & 1) + coulomb_radial_integral(rbd,orbital_b,orbital_d,rac,orbital_a, &

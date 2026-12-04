@@ -10,8 +10,7 @@ program biorthtransform_main
     use biorthogonal_subshell_layout,         only: max_biorthogonal_kappa_groups, kappa_group_count, &
         initial_orbital_counts_by_group, final_orbital_counts_by_group
     use biorthogonal_orbital_sets,         only: initial_orbital_count, final_orbital_count
-    use radial_wavefunctions,          only: initial_radial_large_components, initial_radial_small_components, &
-        final_radial_large_components, final_radial_small_components
+    use radial_wavefunctions, only: initial_radial_orbitals, final_radial_orbitals
     use biorthogonal_orbital_rotations,         only: initial_orbital_rotation_values, final_orbital_rotation_values
     use biorthogonal_state_files, only: report_pair_inputs, biorthogonal_pair, files_for_biorthogonal_pair, &
         begin_biorthogonal_output, complete_biorthogonal_output
@@ -151,9 +150,9 @@ program biorthtransform_main
 
     mxl = kappa_group_count
     ! Transform the orbitals and build the CI counter-rotation matrices.
-    call transform_orbital_sets (initial_radial_large_components, initial_radial_small_components, &
+    call transform_orbital_sets (initial_radial_orbitals, &
         initial_orbital_counts_by_group, unused_initial_inactive_counts, &
-        final_radial_large_components, final_radial_small_components, &
+        final_radial_orbitals, &
         final_orbital_counts_by_group, unused_final_inactive_counts, max_radial_points, kappa_group_count, &
             & orbital_transformation_workspace, &
             orbital_transformation_workspace_size, &
@@ -169,6 +168,7 @@ program biorthtransform_main
     call calculate_orbital_overlap_matrix
     ! Write the transformed radial functions to file
     call write_transformed_radial_wavefunctions (state_pair%transition_files)
+    deallocate(initial_radial_orbitals, final_radial_orbitals)
     ! Use each state's angular coefficients to counter-transform its mixing coefficients.
     call write_run_stage("Biorthogonal transformation")
     call prepare_biorthogonal_mcp (state_names(1), 1, global_trace_level, mixing_file_kind, state_pair%transition_files(1)%mixing)

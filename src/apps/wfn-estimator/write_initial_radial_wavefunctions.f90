@@ -10,7 +10,7 @@ contains
     subroutine write_initial_radial_wavefunctions(initial_wavefunction_path)
         ! Module dependencies
         use radial_wavefunction_format, only: write_radial_orbitals
-        use radial_wavefunctions, only: radial_large_components, radial_small_components
+        use radial_wavefunctions, only: current_radial_orbitals
         implicit none (type, external)
 
         ! Arguments
@@ -25,16 +25,7 @@ contains
         call write_radial_orbitals(wavefunction_output_unit)
 
         close(wavefunction_output_unit)
-        if (associated(radial_large_components)) then
-            deallocate(radial_large_components)
-        else
-            write(*,'(a)') "write_initial_radial_wavefunctions: radial_large_components is not allocated"
-        end if
-        if (associated(radial_small_components)) then
-            deallocate(radial_small_components)
-        else
-            write(*,'(a)') "write_initial_radial_wavefunctions: radial_small_components is not allocated"
-        end if
+        deallocate(current_radial_orbitals)
         return
     end subroutine write_initial_radial_wavefunctions
 end module write_initial_radial_wavefunctions_interface

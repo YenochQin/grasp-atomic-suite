@@ -1,9 +1,11 @@
 module interpolate_initial_orbital_interface
+    use input_error_handling, only: abort_input
+    use, intrinsic :: iso_fortran_env, only: real64
     implicit none (type, external)
 
     ! Module interface
     private
-    public :: interpolate_initial_orbital
+    public :: interpolate_initial_orbital, interpolate_initial_orbital_checked
 contains
 
     ! Interpolate both initial-state radial components onto the working grid using Aitken's algorithm.
@@ -11,20 +13,30 @@ contains
     ! Zero the tail and normalize the interpolated orbital. Return its squared norm before normalization.
     subroutine interpolate_initial_orbital(source_large_component, source_small_component, source_radial_grid, &
         orbital_index, original_norm_squared)
+        real(real64), intent(in) :: source_large_component(:), source_small_component(:), source_radial_grid(:)
+        integer, intent(in) :: orbital_index
+        real(real64), intent(out) :: original_norm_squared
+
+        call interpolate_initial_orbital_checked(source_large_component, source_small_component, source_radial_grid, &
+            orbital_index, original_norm_squared)
+    end subroutine interpolate_initial_orbital
+
+    subroutine interpolate_initial_orbital_checked(source_large_component, source_small_component, source_radial_grid, &
+        orbital_index, original_norm_squared, abort_handler)
         ! Module dependencies
+        use radial_orbital_interpolation, only: interpolation_extent, normalization_scale
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
-        use, intrinsic :: iso_fortran_env, only: real64
         use debug_output_settings, only: rmcdhf_debug_flags
         use atomic_calculation_state,           only: working_tolerance
         use radial_grid_state, only: radial_point_count, radial_grid
-        use radial_wavefunctions, only: initial_orbital_last_grid_index, initial_radial_large_components, &
-            initial_radial_small_components
+        use radial_wavefunctions, only: initial_radial_orbitals
 
         ! Procedure interfaces
         use initial_state_radial_integral_interface, only: initial_state_radial_integral
         implicit none (type, external)
 
         ! Arguments
+        procedure(abort_input), optional :: abort_handler
         integer, intent(in) :: orbital_index
         real(real64) , intent(out) :: original_norm_squared
         real(real64), intent(in) :: source_large_component(:), source_small_component(:), source_radial_grid(:)
@@ -40,7 +52,7 @@ contains
         real(real64) :: stencil_nodes(maximum_stencil_size), node_offsets(maximum_stencil_size)
         real(real64) :: large_component_table((maximum_stencil_size*(maximum_stencil_size + 1))/2), &
             & small_component_table((maximum_stencil_size*(maximum_stencil_size + 1))/2)
-        real(real64) :: source_maximum_radius, target_maximum_radius, target_radius, previous_large_estimate, &
+        real(real64) :: target_radius, previous_large_estimate, &
             & previous_small_estimate, nearest_offset, candidate_offset, previous_node_offset, current_node_offset&
             , inverse_node_separation, large_estimate, small_estimate, large_relative_change, small_relative_change, &
                 & normalization_factor
@@ -48,28 +60,11 @@ contains
         logical :: selected_nodes(size(source_radial_grid))
 
         source_grid_size = size(source_radial_grid)
-        if (size(source_large_component) /= source_grid_size .or. size(source_small_component) /= source_grid_size) &
-            error stop "interpolate_initial_orbital: source arrays must have the same length"
-        if (source_grid_size < 2) error stop "interpolate_initial_orbital: source grid must have at least two points"
-
-        source_maximum_radius = source_radial_grid(source_grid_size)
-        target_maximum_radius = radial_grid(radial_point_count)
-        ! Both radial components vanish at the origin.
-        initial_radial_large_components(1,orbital_index) = 0.0_real64
-        initial_radial_small_components(1,orbital_index) = 0.0_real64
-        if (source_maximum_radius > target_maximum_radius) then
-            write (*, '(/,"interpolate_initial_orbital: Grid of insufficient extent:"/," Present grid has R(N) = ",1p,1d19.12,&
-                &" Bohr radii"/,"          Require R(N) = ",1d19.12," Bohr radii")') target_maximum_radius, source_maximum_radius
-            stop
-        end if
-        ! Find the last eligible point before the working grid's outermost point.
-        radial_index = radial_point_count
-        do
-            radial_index = radial_index - 1
-            if (radial_grid(radial_index) <= source_maximum_radius) exit
-        end do
-        last_target_index = radial_index
-        initial_orbital_last_grid_index(orbital_index) = last_target_index
+        last_target_index = interpolation_extent(source_large_component, source_small_component, source_radial_grid, &
+            .false., "interpolate_initial_orbital", abort_handler)
+        initial_radial_orbitals%large_components(1,orbital_index) = 0.0_real64
+        initial_radial_orbitals%small_components(1,orbital_index) = 0.0_real64
+        initial_radial_orbitals%last_grid_index(orbital_index) = last_target_index
         lower_bracket_index = 0
         unconverged_point_count = 0
         stencil_size = min(maximum_stencil_size, source_grid_size)
@@ -139,21 +134,21 @@ contains
                 small_estimate = small_component_table(diagonal_cell)
                 if (large_estimate==0.0_real64 .or. small_estimate==0.0_real64) then
                     if (stencil_row < stencil_size) cycle
-                    initial_radial_large_components(radial_index,orbital_index) = large_estimate
-                    initial_radial_small_components(radial_index,orbital_index) = small_estimate
+                    initial_radial_orbitals%large_components(radial_index,orbital_index) = large_estimate
+                    initial_radial_orbitals%small_components(radial_index,orbital_index) = small_estimate
 
                 else
                     large_relative_change = abs((large_estimate - previous_large_estimate)/large_estimate)
                     small_relative_change = abs((small_estimate - previous_small_estimate)/small_estimate)
                     if (small_relative_change<working_tolerance .and. large_relative_change<working_tolerance) then
-                        initial_radial_large_components(radial_index,orbital_index) = large_estimate
-                        initial_radial_small_components(radial_index,orbital_index) = small_estimate
+                        initial_radial_orbitals%large_components(radial_index,orbital_index) = large_estimate
+                        initial_radial_orbitals%small_components(radial_index,orbital_index) = small_estimate
                     else
                         previous_large_estimate = large_estimate
                         previous_small_estimate = small_estimate
                         if (stencil_row < stencil_size) cycle
-                        initial_radial_large_components(radial_index,orbital_index) = large_estimate
-                        initial_radial_small_components(radial_index,orbital_index) = small_estimate
+                        initial_radial_orbitals%large_components(radial_index,orbital_index) = large_estimate
+                        initial_radial_orbitals%small_components(radial_index,orbital_index) = small_estimate
                         unconverged_point_count = unconverged_point_count + 1
 
                     end if
@@ -163,8 +158,8 @@ contains
         end do
         ! Zero the tail beyond the last interpolated point.
         first_tail_index = last_target_index + 1
-        initial_radial_large_components(first_tail_index:radial_point_count,orbital_index) = 0.0_real64
-        initial_radial_small_components(first_tail_index:radial_point_count,orbital_index) = 0.0_real64
+        initial_radial_orbitals%large_components(first_tail_index:radial_point_count,orbital_index) = 0.0_real64
+        initial_radial_orbitals%small_components(first_tail_index:radial_point_count,orbital_index) = 0.0_real64
         if (rmcdhf_debug_flags(3) .and. unconverged_point_count>0) then
             call ensure_debug_output()
             write (angular_debug_unit, '(/,"interpolate_initial_orbital: Interpolation procedure not converged to",1p,1d19.12,&
@@ -172,13 +167,11 @@ contains
         end if
         ! Use the k=0 self-overlap to normalize both components together.
         original_norm_squared = initial_state_radial_integral(orbital_index,orbital_index,0)
-        normalization_factor = 1.0_real64/dsqrt(original_norm_squared)
-        initial_radial_large_components(:last_target_index,orbital_index) = &
-            initial_radial_large_components(:last_target_index,orbital_index)*normalization_factor
-        initial_radial_small_components(:last_target_index,orbital_index) = &
-            initial_radial_small_components(:last_target_index,orbital_index)*normalization_factor
-        return
-        return
+        normalization_factor = normalization_scale(original_norm_squared, "interpolate_initial_orbital", abort_handler)
+        initial_radial_orbitals%large_components(:last_target_index,orbital_index) = &
+            initial_radial_orbitals%large_components(:last_target_index,orbital_index)*normalization_factor
+        initial_radial_orbitals%small_components(:last_target_index,orbital_index) = &
+            initial_radial_orbitals%small_components(:last_target_index,orbital_index)*normalization_factor
     contains
 
         integer function packed_triangle_index (row_index, column_index)
@@ -188,5 +181,5 @@ contains
             packed_triangle_index = (row_index*(row_index - 1))/2 + column_index
             return
         end function packed_triangle_index
-    end subroutine interpolate_initial_orbital
+    end subroutine interpolate_initial_orbital_checked
 end module interpolate_initial_orbital_interface

@@ -28,12 +28,11 @@ contains
     subroutine write_radial_orbitals(unit)
         use radial_grid_state, only: radial_grid, radial_point_count
         use orbital_csf_basis, only: orbital_count, orbital_principal_n, orbital_kappa, orbital_energy_parameters
-        use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters, radial_large_components, &
-            radial_small_components
+        use radial_wavefunctions, only: current_radial_orbitals
         integer, intent(in) :: unit
         call write_radial_orbital_set(unit, orbital_count, orbital_principal_n, orbital_kappa, &
-            orbital_energy_parameters, orbital_last_grid_index, orbital_origin_parameters, &
-            radial_large_components, radial_small_components, radial_grid(:radial_point_count))
+            orbital_energy_parameters, current_radial_orbitals%last_grid_index, current_radial_orbitals%origin_parameters, &
+            current_radial_orbitals%large_components, current_radial_orbitals%small_components, radial_grid(:radial_point_count))
     end subroutine
 
     subroutine write_radial_orbital_set(unit, orbital_count, principal_n, kappa, energies, point_counts, &

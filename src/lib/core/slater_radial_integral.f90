@@ -14,7 +14,7 @@ contains
         use radial_grid_state, only: radial_derivative_over_radius
         use orbital_csf_basis, only: orbital_principal_n, orbital_symmetry_labels
         use radial_quadrature_workspace, only: radial_workspace_a, radial_workspace_b, integration_last_index
-        use radial_wavefunctions,          only: orbital_last_grid_index, radial_small_components, radial_large_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use hartree_yz_functions, only: evaluate_hartree_yz_functions
         use radial_quadrature, only: integrate_radial_grid
         implicit none (type, external)
@@ -32,16 +32,17 @@ contains
         ! Form Y^k from the (b,d) pair in workspace B. Use workspace A for the weighted (a,c) radial integrand.
         call evaluate_hartree_yz_functions (tensor_rank, orbital_b, orbital_d)
         if (tensor_rank==0 .and. orbital_b==orbital_d) then
-            integration_last_index = min(orbital_last_grid_index(orbital_a),orbital_last_grid_index(orbital_c))
+            integration_last_index = min(orbitals%last_grid_index(orbital_a),orbitals%last_grid_index(orbital_c))
         else
-            integration_last_index = min(min(integration_last_index,orbital_last_grid_index(orbital_a)), &
-                orbital_last_grid_index(orbital_c))
+            integration_last_index = min(min(integration_last_index,orbitals%last_grid_index(orbital_a)), &
+                orbitals%last_grid_index(orbital_c))
         end if
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2, integration_last_index
-            radial_workspace_a(radial_index) = (radial_large_components(radial_index, &
-                & orbital_a)*radial_large_components(radial_index,orbital_c) + radial_small_components(radial_index,orbital_a)* &
-                & radial_small_components(radial_index, &
+            radial_workspace_a(radial_index) = (orbitals%large_components(radial_index, &
+                & orbital_a)*orbitals%large_components(radial_index,orbital_c) + &
+                & orbitals%small_components(radial_index,orbital_a)* &
+                & orbitals%small_components(radial_index, &
                 & orbital_c))*radial_derivative_over_radius(radial_index)*radial_workspace_b(radial_index)
         end do
         call integrate_radial_grid (slater_integral)

@@ -21,7 +21,7 @@ contains
         use scf_orthogonality_control, only: enforce_orbital_orthogonality
         use scf_iteration_state, only: radial_solution_methods, orbital_self_consistency_errors
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
-        use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
 
         ! Procedure interfaces
         use build_orbital_potential_interface, only: build_orbital_potential
@@ -155,9 +155,9 @@ contains
             write (*, '(1x,1i2,1a2,1p,1d16.7,1x,1i2,d11.3,1d10.2,1d10.2,0p,f6.3,1x,1i5,1x,1i5,1x,1i2,1x,1i2)') &
             orbital_principal_n(orbital_index),orbital_symmetry_labels(orbital_index),orbital_energy_parameters(orbital_index), &
             & radial_solution_methods(orbital_index), &
-            & orbital_origin_parameters(orbital_index),orbital_self_consistency_errors(orbital_index), &
+            & orbitals%origin_parameters(orbital_index),orbital_self_consistency_errors(orbital_index), &
             ! Report the orbital norm error and applied damping factor.
-            sqrt(radial_norm_squared)-1,orbital_damping_factor,matching_grid_index,orbital_last_grid_index(orbital_index), &
+            sqrt(radial_norm_squared)-1,orbital_damping_factor,matching_grid_index,orbitals%last_grid_index(orbital_index), &
             & orbital_sign_reversal_count,radial_node_count
         maximum_orbital_damping = max(maximum_orbital_damping,abs(orbital_damping_factor))
 

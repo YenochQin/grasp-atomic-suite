@@ -17,7 +17,7 @@ contains
         use nuclear_charge_distribution, only: zdist
         use orbital_csf_basis, only: orbital_principal_n, orbital_symmetry_labels
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use radial_quadrature, only: integrate_radial_grid
         implicit none (type, external)
 
@@ -29,14 +29,14 @@ contains
         ! Local declarations
         integer :: radial_index
 
-        integration_last_index = min (orbital_last_grid_index(first_orbital),orbital_last_grid_index(second_orbital))
+        integration_last_index = min (orbitals%last_grid_index(first_orbital),orbitals%last_grid_index(second_orbital))
         radial_workspace_a(1)  = 0
         do radial_index = 2,integration_last_index
-            radial_workspace_a(radial_index) = (radial_large_components(radial_index,first_orbital)*radial_large_components &
+            radial_workspace_a(radial_index) = (orbitals%large_components(radial_index,first_orbital)*orbitals%large_components &
                 (radial_index,second_orbital)+ &
-                radial_small_components(radial_index, &
+                orbitals%small_components(radial_index, &
                 & first_orbital)* &
-                & radial_small_components(radial_index,second_orbital))                  &
+                & orbitals%small_components(radial_index,second_orbital))                  &
                 *zdist(radial_index)
         end do
         call integrate_radial_grid (vacuum_polarization_integral)

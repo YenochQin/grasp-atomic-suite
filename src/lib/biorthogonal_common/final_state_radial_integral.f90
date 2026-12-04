@@ -12,7 +12,7 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use radial_grid_state, only: radial_grid, radial_grid_derivative
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
-        use radial_wavefunctions, only: final_orbital_last_grid_index, final_radial_large_components, final_radial_small_components
+        use radial_wavefunctions, only: final_radial_orbitals
         use radial_quadrature, only: integrate_radial_grid
         implicit none (type, external)
 
@@ -25,15 +25,16 @@ contains
         integer :: radial_index
         real(real64) :: radial_integral
         ! Limit the integral to the supported radial grid points.
-        integration_last_index = min(final_orbital_last_grid_index(first_orbital),final_orbital_last_grid_index(second_orbital))
+        integration_last_index = min(final_radial_orbitals%last_grid_index(first_orbital), &
+            final_radial_orbitals%last_grid_index(second_orbital))
         ! Include the radial grid Jacobian and set the integrand at the origin to zero.
         radial_workspace_a(1) = 0.0_real64
         do radial_index = 2, integration_last_index
-            radial_workspace_a(radial_index) = radial_grid(radial_index)**radius_power*(final_radial_large_components &
-                (radial_index,first_orbital)* &
-                final_radial_large_components(radial_index,second_orbital) + final_radial_small_components(radial_index, &
-                first_orbital)*final_radial_small_components(radial_index, &
-                & second_orbital))*radial_grid_derivative(radial_index)
+            radial_workspace_a(radial_index) = radial_grid(radial_index)**radius_power* &
+                (final_radial_orbitals%large_components(radial_index,first_orbital)* &
+                    final_radial_orbitals%large_components(radial_index,second_orbital) + &
+                final_radial_orbitals%small_components(radial_index,first_orbital)* &
+                    final_radial_orbitals%small_components(radial_index,second_orbital))*radial_grid_derivative(radial_index)
         end do
         call integrate_radial_grid (radial_integral)
         final_state_radial_integral = radial_integral

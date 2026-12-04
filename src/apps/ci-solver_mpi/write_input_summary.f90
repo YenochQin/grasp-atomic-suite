@@ -20,8 +20,7 @@ contains
         use nuclear_potential_state, only: first_grid_index_beyond_fermi_c
         use orbital_csf_basis, only: csf_count, orbital_count, orbital_energy_parameters, orbital_origin_exponents, &
             orbital_principal_n, orbital_symmetry_labels
-        use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters, radial_large_components, &
-            radial_small_components
+        use radial_wavefunctions, only: current_radial_orbitals
         use breit_frequency_scale, only: transverse_photon_frequency_scale
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, eigenvector_counts_by_block, symmetry_block_count
         use csf_block_cutoffs,          only: csf_cutoff_by_block
@@ -119,10 +118,10 @@ contains
             write (summary_output_unit, '(1x,i2,a2,1x,1p,d17.10,1p,d11.3,0p,f6.2,1p,2(d11.3),i5)') &
                 orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
                     & orbital_energy_parameters(orbital_index), &
-                & orbital_origin_parameters(orbital_index), orbital_origin_exponents(orbital_index), &
-                    & radial_large_components(2,orbital_index), &
-                & radial_small_components(2,orbital_index), &
-                orbital_last_grid_index(orbital_index)
+                & current_radial_orbitals%origin_parameters(orbital_index), orbital_origin_exponents(orbital_index), &
+                    & current_radial_orbitals%large_components(2,orbital_index), &
+                & current_radial_orbitals%small_components(2,orbital_index), &
+                current_radial_orbitals%last_grid_index(orbital_index)
         end do
         ! Write the list of eigenpair indices
         write (summary_output_unit, *)

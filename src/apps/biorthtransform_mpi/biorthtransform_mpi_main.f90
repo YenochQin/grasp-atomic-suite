@@ -11,8 +11,7 @@ program biorthtransform_mpi_main
     use biorthogonal_subshell_layout,         only: max_biorthogonal_kappa_groups, kappa_group_count, &
         initial_orbital_counts_by_group, final_orbital_counts_by_group
     use biorthogonal_orbital_sets,         only: initial_orbital_count, final_orbital_count
-    use radial_wavefunctions,          only: initial_radial_large_components, initial_radial_small_components, &
-        final_radial_large_components, final_radial_small_components
+    use radial_wavefunctions, only: initial_radial_orbitals, final_radial_orbitals
     use biorthogonal_orbital_rotations,         only: initial_orbital_rotation_values, final_orbital_rotation_values
     use mpi_state, only: mpi_barrier, mpi_bcast, mpi_comm_world, mpi_error_code, mpi_integer, mpi_process_count, mpi_rank, &
         processor_name, processor_name_length
@@ -188,8 +187,8 @@ program biorthtransform_mpi_main
     if (mpi_rank == 0) call begin_biorthogonal_output(state_pair, abort_input_mpi)
     call mpi_barrier(mpi_comm_world, mpi_error_code)
     ! Read the initial and final radial orbital sets.
-    call read_initial_radial_wavefunctions (state_path_prefixes(1), global_trace_level)
-    call read_final_radial_wavefunctions (state_path_prefixes(2), global_trace_level)
+    call read_initial_radial_wavefunctions (state_path_prefixes(1), global_trace_level, abort_input_mpi)
+    call read_final_radial_wavefunctions (state_path_prefixes(2), global_trace_level, abort_input_mpi)
     ! Calculate the radial overlap matrices
     if (mpi_rank == 0) then
         write (*, *)
@@ -205,9 +204,9 @@ program biorthtransform_mpi_main
 
     mxl = kappa_group_count
     ! Transform the orbitals and build the CI counter-rotation matrices.
-    call transform_orbital_sets (initial_radial_large_components, initial_radial_small_components, &
+    call transform_orbital_sets (initial_radial_orbitals, &
         initial_orbital_counts_by_group, unused_initial_inactive_counts, &
-        final_radial_large_components, final_radial_small_components, &
+        final_radial_orbitals, &
         final_orbital_counts_by_group, unused_final_inactive_counts, max_radial_points, kappa_group_count, &
             & orbital_transformation_workspace, &
             orbital_transformation_workspace_size, &
@@ -225,6 +224,7 @@ program biorthtransform_mpi_main
     call calculate_orbital_overlap_matrix
     ! Write the transformed radial functions to file
     if (mpi_rank == 0) call write_transformed_radial_wavefunctions(state_pair%transition_files)
+    deallocate(initial_radial_orbitals, final_radial_orbitals)
     ! Prepare angular coefficients and counter-transform the initial state's mixing coefficients.
     startup_directory_length = len_trim(startup_directory)
     call change_mpi_directory(trim(startup_directory),startup_directory_length,mpi_error_code)
