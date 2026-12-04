@@ -155,6 +155,8 @@ class HeaderInput(unittest.TestCase):
         self.assertTrue((directory / "case.wfn-estimator.dbg").is_file())
         self.assertIn("Orbital estimates before orthogonalization", result.stderr)
         final_report = report.split("Initial orbitals after orthogonalization", 1)[1]
+        self.assertIn("Binding energy (Eh)", final_report)
+        self.assertIn("Screened hydrogenic (Z_eff = ", final_report)
         self.assertIn("Wrote initial wavefunction: case.initial.wfn", final_report)
         self.assertIn(final_report, result.stdout)
         self.assertFalse(summary.with_suffix(".summary.txt").exists())

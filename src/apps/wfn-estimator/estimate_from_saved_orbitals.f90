@@ -105,7 +105,7 @@ contains
                     write(*,'(a)') "estimate_from_saved_orbitals: saved_radial_grid is not allocated"
                 end if
                 orbital_initialized(orbital_index) = .true.
-                orbital_source_description(orbital_index) = 'Saved "'//trim(saved_wavefunction_path)//'"'
+                orbital_source_description(orbital_index) = 'Saved wavefunction "'//trim(saved_wavefunction_path)//'"'
                 exit
             end do
         end do

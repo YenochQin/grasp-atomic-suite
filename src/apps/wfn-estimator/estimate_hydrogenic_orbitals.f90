@@ -31,14 +31,17 @@ contains
         integer :: matched_subshell_index, orbital_index
         integer, intent(in) :: estimation_method
         real(real64) :: effective_nuclear_charge, effective_nuclear_charge_shift
+        character(len=48) :: custom_shift_description
 
         ! The same additive shift applies to every selected orbital in method 4.
         effective_nuclear_charge_shift = 0.0_real64
+        custom_shift_description = ""
         if (estimation_method == 4)  then
             write (stderr_unit, "(A)") "Enter the shift to the screened nuclear charge:"
             call flush_answer_prompt()
             read  (input_unit, *) effective_nuclear_charge_shift
             call separate_answer()
+            write (custom_shift_description, "(A,G0.8)") ", custom Z shift = ", effective_nuclear_charge_shift
         end if
         write (stderr_unit, "(A)") "Screened hydrogenic estimates (effective nuclear charge)"
         do matched_subshell_index = 1, matched_subshell_count
@@ -60,7 +63,8 @@ contains
                 & orbital_origin_parameters(orbital_index), radial_large_components(:,orbital_index), &
                 radial_small_components(:,orbital_index), orbital_last_grid_index(orbital_index))
             orbital_initialized(orbital_index) = .true.
-            orbital_source_description(orbital_index) = "Hyd"
+            write (orbital_source_description(orbital_index), "(A,G0.8,2A)") &
+                "Screened hydrogenic (Z_eff = ", effective_nuclear_charge, trim(custom_shift_description), ")"
         end do
         write (stderr_unit, *)
         return

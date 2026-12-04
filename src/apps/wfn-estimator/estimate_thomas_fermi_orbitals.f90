@@ -40,7 +40,7 @@ contains
                     orbital_principal_n(orbital_index), trim(orbital_symmetry_labels(orbital_index))
             else
                 orbital_initialized(orbital_index) = .true.
-                orbital_source_description(orbital_index) = "Thomas-Fermi"
+                orbital_source_description(orbital_index) = "Thomas-Fermi potential"
             end if
         end do
     end subroutine estimate_thomas_fermi_orbitals
