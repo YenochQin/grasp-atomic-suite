@@ -158,13 +158,16 @@ if '--timings' in sys.argv:
         self.assertTrue((self.output / "trial_001_reference_default/stdout.log").exists())
 
     def test_timeout_preserves_failure_report(self) -> None:
+        # The descriptor verifier runs before the sleeping reference under the same timeout.
         result = self.run_runner(
             "--timeout",
-            "0.1",
+            "3",
             reference=self.executable("sleeping", "import time\ntime.sleep(30)\n"),
         )
         self.assertEqual(result.returncode, 2)
-        self.assertEqual(self.report()["error_type"], "TimeoutExpired")
+        report = self.report()
+        self.assertEqual(report["array_verification"]["status"], "verified", report)
+        self.assertEqual(report["error_type"], "TimeoutExpired")
         execution = json.loads(
             (self.output / "trial_001_reference_default/execution.json").read_text()
         )
