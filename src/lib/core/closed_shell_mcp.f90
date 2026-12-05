@@ -17,8 +17,8 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer  :: bra_csf_index
-        integer  :: ket_csf_index
+        integer, intent(in) :: bra_csf_index
+        integer, intent(in) :: ket_csf_index
         integer, intent(in) :: bra_shell_position
         integer, intent(in) :: orbital_list_selector
         integer, intent(in) :: ket_shell_position

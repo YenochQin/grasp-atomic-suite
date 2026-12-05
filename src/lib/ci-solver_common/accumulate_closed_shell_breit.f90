@@ -210,4 +210,5 @@ contains
         return
         return
     end subroutine accumulate_closed_shell_breit
+
 end module accumulate_closed_shell_breit_interface

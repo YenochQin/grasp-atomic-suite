@@ -1,6 +1,6 @@
 ! Reset the angular diagnostics. The entry point returns before the interactive prompts.
 module configure_debug_output_interface
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -14,9 +14,8 @@ contains
         use debug_output_settings, only: angular_coefficient_debug_flag, closed_shell_breit_debug_flag, ibug3, &
             angular_debug_flags, general_debug_flags
         use calculation_input_defaults, only: nondefault_options_flag
-        use standard_io_units, only: stderr_unit
+        use, intrinsic :: iso_fortran_env, only: error_unit
         use yes_no_input, only: read_yes_no
-        use file_open, only: open_calculation_file
         implicit none (type, external)
 
         ! Arguments
@@ -25,9 +24,8 @@ contains
 
         ! Local declarations
         integer :: debug_flag_index, open_status
+        character(256) :: open_message
         character(len = len (default_debug_path)) :: debug_file_path
-        character(len=11) :: file_form
-        character(len=3) :: file_status
         ! Initialize the diagnostic output flags.
         debug_output_enabled = .false.
         angular_coefficient_debug_flag = 0
@@ -45,25 +43,25 @@ contains
         debug_output_enabled = read_yes_no("Generate debug printout? (y/n)")
         if (debug_output_enabled) then
             ! Create a new formatted file on the configured angular debug unit.
-            file_form = "FORMATTED"
-            file_status = "NEW"
-            write (stderr_unit,*) "File ", default_debug_path," will be created as the"    &
+            write (error_unit,*) "File ", default_debug_path," will be created as the"    &
                 &,                 " rangular debug File; "
-            write (stderr_unit,*) " enter another file name if this is not "     &
+            write (error_unit,*) " enter another file name if this is not "     &
                 &,                 "acceptable; null otherwise:"
             call flush_answer_prompt()
             read (*,"(A)") debug_file_path
-            call separate_answer()
+            write (error_unit, "(a)") ""
             if (len_trim (debug_file_path) == 0) debug_file_path = default_debug_path
             do
-                call open_calculation_file (angular_debug_unit, debug_file_path, file_form, file_status, open_status)
+                open (newunit=angular_debug_unit, file=debug_file_path, form="formatted", status="unknown", &
+                    position="rewind", iostat=open_status, iomsg=open_message)
                 if (open_status == 0) exit
+                write (error_unit, "(a)") trim(open_message)
                 do
-                    write (stderr_unit,*) "Enter a name for the rangular debug"&
+                    write (error_unit,*) "Enter a name for the rangular debug"&
                         &,                    " file that is to be created:"
                     call flush_answer_prompt()
                     read (*,"(A)") debug_file_path
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                     if (len_trim(debug_file_path) /= 0) exit
                 end do
             end do

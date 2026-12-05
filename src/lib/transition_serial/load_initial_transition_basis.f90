@@ -24,7 +24,6 @@ contains
         use csf_full_basis_reader, only: load_csf_basis
         use transition_basis_blocks, only: transition_block_count, cumulative_csf_counts, initial_transition_block_count, &
             initial_cumulative_csf_counts
-        use file_open, only: open_calculation_file
         implicit none (type, external)
 
         ! Arguments

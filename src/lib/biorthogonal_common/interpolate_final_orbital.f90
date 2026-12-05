@@ -5,23 +5,13 @@ module interpolate_final_orbital_interface
 
     ! Module interface
     private
-    public :: interpolate_final_orbital, interpolate_final_orbital_checked
+    public :: interpolate_final_orbital
 contains
 
     ! Interpolate both final-state radial components onto the working grid using Aitken's algorithm.
     ! See F. B. Hildebrand, Introduction to Numerical Analysis, 2nd ed. (1974).
     ! Zero the tail and normalize the interpolated orbital. Return its squared norm before normalization.
     subroutine interpolate_final_orbital(source_large_component, source_small_component, source_radial_grid, &
-        orbital_index, original_norm_squared)
-        real(real64), intent(in) :: source_large_component(:), source_small_component(:), source_radial_grid(:)
-        integer, intent(in) :: orbital_index
-        real(real64), intent(out) :: original_norm_squared
-
-        call interpolate_final_orbital_checked(source_large_component, source_small_component, source_radial_grid, &
-            orbital_index, original_norm_squared)
-    end subroutine interpolate_final_orbital
-
-    subroutine interpolate_final_orbital_checked(source_large_component, source_small_component, source_radial_grid, &
         orbital_index, original_norm_squared, abort_handler)
         ! Module dependencies
         use radial_orbital_interpolation, only: interpolation_extent, normalization_scale
@@ -181,5 +171,5 @@ contains
             packed_triangle_index = (row_index*(row_index - 1))/2 + column_index
             return
         end function packed_triangle_index
-    end subroutine interpolate_final_orbital_checked
+    end subroutine interpolate_final_orbital
 end module interpolate_final_orbital_interface

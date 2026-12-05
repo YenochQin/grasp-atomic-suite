@@ -8,8 +8,7 @@ module radial_dirac_coefficients
 contains
     subroutine calculate_radial_dirac_coefficients(orbital_index, matching_grid_index)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: real64
-        use standard_io_units, only: stderr_unit
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit
         use atomic_calculation_state, only: working_tolerance, max_radial_points, speed_of_light_au
         use radial_grid_state, only: radial_point_count, radial_grid_derivative, radial_derivative_over_radius, &
             transformed_grid_step
@@ -51,7 +50,7 @@ contains
         end do
         ! Use half the configured radial capacity when the grid search finds no matching point.
         if (matching_grid_index == 0) then
-            write (stderr_unit, *) "calculate_radial_dirac_coefficients: Join set to max_radial_points/2 = ", max_radial_points/2
+            write (error_unit, *) "calculate_radial_dirac_coefficients: Join set to max_radial_points/2 = ", max_radial_points/2
             matching_grid_index = max_radial_points/2
         end if
         return

@@ -1,6 +1,6 @@
 ! Transform jj-coupled CSF expansions into LSJ expansions and write spectroscopic labels.
 module jj2lsj_conversion
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: real64
     use jj2lsj_profile, only: profile_emit, profile_file_size, profile_time
@@ -1389,10 +1389,9 @@ contains
         write_csf_list,write_ls_expansion, &
         write_unique_labels,transformation_output_mode)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: real32
+        use, intrinsic :: iso_fortran_env, only: real32, error_unit
         use orbital_csf_basis,           only: csf_count, orbital_count
         use selected_level_indices,          only: active_level_count
-        use standard_io_units, only: stderr_unit
         use numeric_constants,          only: angular_tolerance, zero
         use transition_basis_blocks,           only: transition_level_counts_by_block, transition_csf_counts_by_block, &
             transition_block_count, transition_two_j_by_block
@@ -1407,7 +1406,6 @@ contains
 
         ! Module dependencies
         use yes_no_input, only: read_yes_no
-        use file_open, only: open_calculation_file
         use csf_full_basis_reader, only: load_csf_basis
         implicit none (type, external)
 
@@ -1491,9 +1489,9 @@ contains
             d_shell_label_convention = 1
         ! 2024 end
         else
-            write (stderr_unit,*) "All levels (Y/N)"
+            write (error_unit,*) "All levels (Y/N)"
             reply_yes = read_yes_no ()
-            write (stderr_unit,*)
+            write (error_unit,*)
             if (reply_yes) then
                 global_level_index = 0
                 do block_index = 1, transition_block_count
@@ -1512,45 +1510,45 @@ contains
                     preceding_level_counts(block_index+1) = transition_level_counts_by_block(block_index) + &
                         preceding_level_counts(block_index)
                 end do
-                write (stderr_unit,*) "Maximum number of ASFs is:",active_level_count
-                write (stderr_unit,*) "Enter the level numbers of the ASF which are to be transformed,"
+                write (error_unit,*) "Maximum number of ASFs is:",active_level_count
+                write (error_unit,*) "Enter the level numbers of the ASF which are to be transformed,"
                 do
-                    write (stderr_unit,*) "Enter the block number"
+                    write (error_unit,*) "Enter the block number"
                     call flush_answer_prompt()
                     read (*, "(I2)") requested_block
-                    call separate_answer()
-                    write (stderr_unit,*) "The block number is:",requested_block
-                    write (stderr_unit,*) " e.g. 1 3 4  7 - 20  48  69 - 85 :"
+                    write (error_unit, "(a)") ""
+                    write (error_unit,*) "The block number is:",requested_block
+                    write (error_unit,*) " e.g. 1 3 4  7 - 20  48  69 - 85 :"
                     call flush_answer_prompt()
                     read (*, "(a)") selection_record
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                     call parse_level_selection(selection_record,requested_block_levels,requested_level_count,invalid_selection)
                     if (invalid_selection) then
-                        write (stderr_unit,*) "Unable to interprete the serial level numbers; redo ..."
+                        write (error_unit,*) "Unable to interprete the serial level numbers; redo ..."
                         cycle
                     end if
                     level_counts_by_block(requested_block) = requested_level_count
                     if (active_level_count < level_counts_by_block(requested_block)) then
-                        write (stderr_unit,*) "There are to much ASF:", level_counts_by_block(requested_block)
+                        write (error_unit,*) "There are to much ASF:", level_counts_by_block(requested_block)
                         cycle
                     end if
                     do selection_index = 1,requested_level_count
                         selected_global_levels(requested_block,selection_index) = preceding_level_counts(requested_block) + &
                             requested_block_levels(selection_index)
                     end do
-                    write (stderr_unit,*) ""
+                    write (error_unit,*) ""
                     reply_yes = read_yes_no("Do you need to include more levels?  (y/n)")
                     if (.not. reply_yes) exit
                 end do
             end if
             do
-                write (stderr_unit,*) "Maximum % of omitted composition"
+                write (error_unit,*) "Maximum % of omitted composition"
                 ! 2024
-                write (stderr_unit,*) "(default setting: 1.000)"
+                write (error_unit,*) "(default setting: 1.000)"
                 ! 2024 end
                 call flush_answer_prompt()
                 read *, max_omitted_percent
-                call separate_answer()
+                write (error_unit, "(a)") ""
                 if(max_omitted_percent == zero) then
                     limit_omitted_weight = 0
                     coefficient_threshold = angular_tolerance*angular_tolerance
@@ -1558,38 +1556,38 @@ contains
                     write_ls_expansion = 1
                 else if( max_omitted_percent > zero) then
                     limit_omitted_weight = 1
-                    write (stderr_unit,*) "What is the value below which an eigenvector component"
-                    write (stderr_unit,*) "is to be neglected in the determination of the LSJ expansion:"
-                    write (stderr_unit,"(A,F8.5)") " should be smaller than:",max_omitted_percent*0.01_real64
+                    write (error_unit,*) "What is the value below which an eigenvector component"
+                    write (error_unit,*) "is to be neglected in the determination of the LSJ expansion:"
+                    write (error_unit,"(A,F8.5)") " should be smaller than:",max_omitted_percent*0.01_real64
                     ! 2024
-                    write (stderr_unit,*) "(default setting: 0.005)"
+                    write (error_unit,*) "(default setting: 0.005)"
                     ! 2024 end
                     call flush_answer_prompt()
                     read *, coefficient_threshold
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                 else
-                    write (stderr_unit,*) " The maximum of omitted composition can be 100%"
+                    write (error_unit,*) " The maximum of omitted composition can be 100%"
                     cycle
                 end if
                 exit
             end do
-            write (stderr_unit,*) "What is the value below which an eigenvector composition"
-            write (stderr_unit,*) "is to be neglected for printing?"
+            write (error_unit,*) "What is the value below which an eigenvector composition"
+            write (error_unit,*) "is to be neglected for printing?"
             ! 2024
-            write (stderr_unit,*) "(default setting: 0.001)"
+            write (error_unit,*) "(default setting: 0.001)"
             ! 2024 end
             call flush_answer_prompt()
             read *, reporting_weight_threshold
-            call separate_answer()
+            write (error_unit, "(a)") ""
             if( max_omitted_percent > zero) then
-                write (stderr_unit,"(A)") "Do you need the output file "//csf_list_path//"?  (y/n)"
+                write (error_unit,"(A)") "Do you need the output file "//csf_list_path//"?  (y/n)"
                 reply_yes = read_yes_no ()
                 if (reply_yes) then
                     write_csf_list = 1
                 else
                     write_csf_list = 0
                 end if
-                write (stderr_unit,"(A)") "Do you need the output file "//expansion_path//"?  (y/n)"
+                write (error_unit,"(A)") "Do you need the output file "//expansion_path//"?  (y/n)"
                 reply_yes = read_yes_no ()
                 if (reply_yes) then
                     write_ls_expansion = 1
@@ -1598,13 +1596,13 @@ contains
                 end if
             end if
             if(max_omitted_percent == zero) then
-                write (stderr_unit,*)                                            &
+                write (error_unit,*)                                            &
                     "Do you need the transformation output file *.lsj.transform.cache?  (y/n)"
                 reply_yes = read_yes_no ()
                 if (reply_yes) then
                     transformation_output_mode = 1
                 else
-                    write (stderr_unit,*)                                         &
+                    write (error_unit,*)                                         &
                         "Will you use the transformation file *.lsj.transform.cache?  (y/n)"
                     reply_yes = read_yes_no ()
                     if (reply_yes) then
@@ -1617,16 +1615,16 @@ contains
                 transformation_output_mode = 0
             end if
             ! 2024
-            write (stderr_unit,*)                                               &
+            write (error_unit,*)                                               &
                 "Which convention should be used for d shell identification?"
-            write (stderr_unit,*)                                               &
+            write (error_unit,*)                                               &
                 "Seniority notation / Nielson-Koster indexes (0/1)"
             call flush_answer_prompt()
             read *, d_shell_label_convention
-            call separate_answer()
+            write (error_unit, "(a)") ""
             ! 2024 end
         end if
-        write (stderr_unit,*)
+        write (error_unit,*)
         if (limit_omitted_weight == 1)             &
             write (*,"(A,F8.3)") " Maximum % of omitted composition is ",max_omitted_percent
         write (*,"(A,ES8.1,A)")   &
@@ -1634,7 +1632,7 @@ contains
         write (*,"(A,ES8.1,A)")   &
             " Below ",reporting_weight_threshold," the eigenvector composition is to be neglected for printing"
         ! 2024
-        write (stderr_unit,*)
+        write (error_unit,*)
         if (d_shell_label_convention == 0) then
             write (*,"(A)") " Seniority notation is used for d shell identification"
         else
@@ -1648,27 +1646,31 @@ contains
         print *, " "
         if (transformation_output_mode /= 0) call open_transformation_cache(state_name, transformation_output_mode)
         if(write_csf_list == 1) then
-            call open_calculation_file(ls_csf_output_unit,csf_list_path,"formatted","UNKNOWN",io_status)
-            if (io_status == 1) then
+            open (newunit=ls_csf_output_unit, file=csf_list_path, form="formatted", status="unknown", &
+                position="rewind", iostat=io_status)
+            if (io_status /= 0) then
                 print *, "Error when opening ",csf_list_path
                 stop
             end if
         end if
         ! Open the source-specific LSJ label report.
-        call open_calculation_file(lsj_label_unit,label_path,"formatted","UNKNOWN",io_status)
-        if (io_status == 1) then
+        open (newunit=lsj_label_unit, file=label_path, form="formatted", status="unknown", position="rewind", &
+            iostat=io_status)
+        if (io_status /= 0) then
             print *, "Error when opening ",label_path
             stop
         end if
         ! 2017
         if (write_unique_labels == 1) then
-            call open_calculation_file(unique_label_unit,unique_label_path,"formatted","UNKNOWN",io_status)
-            if (io_status == 1) then
+            open (newunit=unique_label_unit, file=unique_label_path, form="formatted", status="unknown", &
+                position="rewind", iostat=io_status)
+            if (io_status /= 0) then
                 print *, "Error when opening ",unique_label_path
                 stop
             end if
-            call open_calculation_file(unique_summary_unit,unique_summary_path,"formatted","UNKNOWN",io_status)
-            if (io_status == 1) then
+            open (newunit=unique_summary_unit, file=unique_summary_path, form="formatted", status="unknown", &
+                position="rewind", iostat=io_status)
+            if (io_status /= 0) then
                 print *, "Error when opening ",unique_summary_path
                 stop
             end if
@@ -1676,8 +1678,9 @@ contains
         ! 2017 end
         write(lsj_label_unit,"(A53)") " Pos   J   Parity      Energy Total      Comp. of ASF"
         if(write_ls_expansion == 1) then
-            call open_calculation_file(ls_expansion_unit,expansion_path,"formatted","UNKNOWN",io_status)
-            if (io_status == 1) then
+            open (newunit=ls_expansion_unit, file=expansion_path, form="formatted", status="unknown", &
+                position="rewind", iostat=io_status)
+            if (io_status /= 0) then
                 print *, "Error when opening ",expansion_path
                 stop
             end if

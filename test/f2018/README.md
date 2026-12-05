@@ -191,7 +191,9 @@ The [per-file index](../../docs/reference/f2018/evidence-0019-gnu16-warning-base
 includes zero-warning compilations. The [previous Linux verification](../../docs/reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验)
 covers Suite `2224205d` with GNU Fortran 16.2.1. The four MPI Audit configurations
 retain its one `column_ends` diagnostic in `test.f2018_ci_mcdhf_mpi` for the same
-source hash and target. The current matrix covers 10,152 compilations and 712 files.
+source hash and target. After the native I/O migration, the matrix covers 10,120
+compilations and 710 files. The warning budgets for the affected sources were
+verified across all 16 configurations with GNU Fortran 16.2.0 on macOS arm64.
 
 Diagnostic identity includes target, source, position, warning option and message;
 counts are separate for each configuration. A new diagnostic cannot be offset by

@@ -26,7 +26,7 @@ contains
         use radial_wavefunctions, only: allocate_radial_orbital_set, final_radial_orbitals
 
         ! Procedure interfaces
-        use interpolate_final_orbital_interface, only: interpolate_final_orbital_checked
+        use interpolate_final_orbital_interface, only: interpolate_final_orbital
         implicit none (type, external)
         procedure(abort_input), optional :: abort_handler
         integer :: storage_status
@@ -115,7 +115,7 @@ contains
                     final_orbital_principal_n(group_ordered_orbital_index) = basis_principal_n(basis_orbital_index)
                     final_orbital_symmetry_labels(group_ordered_orbital_index) = basis_symmetry_labels(basis_orbital_index)
                     final_orbital_origin_exponents(group_ordered_orbital_index) = basis_origin_exponents(basis_orbital_index)
-                    call interpolate_final_orbital_checked(stored_large_component, stored_small_component, &
+                    call interpolate_final_orbital(stored_large_component, stored_small_component, &
                         stored_radial_grid, group_ordered_orbital_index, interpolated_norm, abort_handler)
                     final_radial_orbitals%origin_parameters(group_ordered_orbital_index) = &
                         stored_origin_parameter / sqrt(interpolated_norm)

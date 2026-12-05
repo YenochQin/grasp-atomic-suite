@@ -65,6 +65,7 @@ contains
         use one_electron_scalar_coefficients, only: calculate_one_electron_scalar_coefficients
         use two_electron_angular_coefficients, only: calculate_two_electron_angular_coefficients
         use closed_shell_mcp, only: calculate_closed_shell_mcp
+        use accumulate_closed_shell_breit_interface, only: accumulate_closed_shell_breit
         implicit none (type, external)
 
         ! Arguments
@@ -283,7 +284,7 @@ contains
                     !    transverse interaction operator
                     angular_coefficient_count = 0
                     call calculate_two_electron_angular_coefficients (bra_csf_index, ket_csf_index, &
-                        & closed_shell_breit_callback, 1, 2)
+                        & accumulate_closed_shell_breit, 1, 2)
                     do angular_coefficient_index = 1, angular_coefficient_count
                         if (dabs (angular_coefficients(angular_coefficient_index)) > matrix_element_screening_cutoff) then
                             breit_coefficient_count = breit_coefficient_count + 1
@@ -390,18 +391,4 @@ contains
 
         return
     end subroutine assemble_hamiltonian_block
-    ! Match the legacy CORD callback characteristics at the angular-library boundary.
-    subroutine closed_shell_breit_callback(bra_csf_index, ket_csf_index, bra_shell_position, orbital_list_selector, &
-        ket_shell_position)
-        ! Procedure interfaces
-        use accumulate_closed_shell_breit_interface, only: accumulate_closed_shell_breit
-        implicit none (type, external)
-
-        ! Arguments
-        integer :: bra_csf_index, ket_csf_index
-        integer, intent(in) :: bra_shell_position, orbital_list_selector, ket_shell_position
-
-        call accumulate_closed_shell_breit(bra_csf_index, ket_csf_index, bra_shell_position, orbital_list_selector, &
-            ket_shell_position)
-    end subroutine closed_shell_breit_callback
 end module assemble_hamiltonian_block_interface

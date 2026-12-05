@@ -8,7 +8,7 @@ contains
 
     subroutine read_eol_average_options_mpi(block_labels)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit
         use grasp_parameters,    only: max_orbitals
         use transition_block_indices, only: level_block_indices
         use scf_damping_factors, only: mixing_damping_factors, orbital_damping_factors
@@ -19,7 +19,6 @@ contains
         use fixed_orbital_flags, only: is_orbital_fixed, fixed_orbital_count
         use hamiltonian_symmetry_blocks, only: eigenvector_counts_by_block, highest_selected_level_by_block, &
             symmetry_block_count
-        use standard_io_units, only: stderr_unit
         use orbital_inversion_flags, only: suppress_radial_inversion
         use scf_orthogonality_control, only: enforce_orbital_orthogonality
         use orbital_csf_basis, only: max_orbitals, orbital_count
@@ -90,14 +89,14 @@ contains
         mixing_damping_factors(:selected_level_count) = 0.0_real64
         ! Print the list of all subshells
         if (mpi_rank == 0) then
-            write (stderr_unit, *) "Radial functions"
+            write (error_unit, *) "Radial functions"
             call print_scf_results
         end if
         ! Select the varied orbitals and keep all other orbitals fixed.
         is_orbital_fixed(:orbital_count) = .true.
 
         if (mpi_rank == 0) then
-            write (stderr_unit, *) "Enter orbitals to be varied (Updating order)"
+            write (error_unit, *) "Enter orbitals to be varied (Updating order)"
             call select_subshell_labels (selected_orbital_indices, selected_subshell_count)
         end if
         call mpi_bcast (selected_subshell_count, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
@@ -111,7 +110,7 @@ contains
         fixed_orbital_count = orbital_count - selected_subshell_count
         if (fixed_orbital_count == orbital_count) then
             if(mpi_rank == 0)                                                 &
-                write (stderr_unit,*)"All subshell radial wavefunctions are fixed;",&
+                write (error_unit,*)"All subshell radial wavefunctions are fixed;",&
                 " performing CI calculations with RCI."
         end if
 
@@ -128,7 +127,7 @@ contains
         is_correlation_orbital(:orbital_count) = .true.
 
         if (mpi_rank == 0) then
-            write (stderr_unit, *) "Which of these are spectroscopic orbitals?"
+            write (error_unit, *) "Which of these are spectroscopic orbitals?"
             call select_subshell_labels (selected_orbital_indices, selected_subshell_count)
         end if
         call mpi_bcast (selected_subshell_count, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)

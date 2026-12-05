@@ -63,7 +63,7 @@ Davidson 求解入口为 `solve_davidson_eigenpairs`，矩阵–向量回调接�
 | `lodstate` | `read_block_level_selection` | [block_level_selection](../../src/lib/core/block_level_selection.f90) |
 | `ltab` | `lookup_subshell_parents` | subshell_parent_table（已从应用库移除） |
 | `nucpot` | `calculate_nuclear_coulomb_potential` | [nuclear_coulomb_potential](../../src/lib/core/nuclear_coulomb_potential.f90) |
-| `openfl` | `open_calculation_file` | [file_open](../../src/lib/core/file_open.f90) |
+| `openfl` | Retired | Native `open(newunit=..., position="rewind", ...)` at each call site |
 | `orthsc` | `orthogonalize_radial_orbitals` | [radial_orbital_orthogonalization](../../src/lib/core/radial_orbital_orthogonalization.f90) |
 | `pack`（实现 `pack_impl`） | `pack_csf_subshell_byte` | csf_byte_packing（已从应用库移除） |
 | `posfile` | `position_calculation_file` | [file_positioning](../../src/lib/core/file_positioning.f90) |
@@ -225,8 +225,8 @@ Davidson 求解入口为 `solve_davidson_eigenpairs`，矩阵–向量回调接�
 
 ## Breit 角向支持库
 
-`breit_angular_coefficient_buffer` 从 `store_breit_angular_coefficient` 派生外部
-`collect_breit_angular_coefficient` 的显式接口。库默认实现和 RCI 替换实现都使用新链接符号。
+`breit_angular_coefficient_buffer` 声明外部 `collect_breit_angular_coefficient` 的九参数显式接口。
+直接写缓冲区使用 `store_breit_angular_coefficient(labels, coefficient)`。库默认实现和 RCI 替换实现都使用新链接符号。
 原先调用或定义旧入口的 Fortran 客户端需更新过程名，重新编译并链接。
 
 | 原过程名 | 当前过程名 | 源文件 |

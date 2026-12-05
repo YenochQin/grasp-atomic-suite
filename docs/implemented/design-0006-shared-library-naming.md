@@ -91,7 +91,7 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 | `input_io.f90` | `input_io` | [`input_error_handling`](../../src/lib/grasp_shared/input_error_handling.f90) | Input error reporting and termination callback |
 | `int_C.f90` | `int_c` | [`radial_dirac_workspace`](../../src/lib/grasp_shared/radial_dirac_workspace.f90) | Working radial orbital, boundary data, and solver arrays |
 | `invt_C.f90` | `invt_c` | [`orbital_inversion_flags`](../../src/lib/grasp_shared/orbital_inversion_flags.f90) | Per-orbital flags for inversion of the radial solution |
-| `iounit_C.f90` | `iounit_c` | [`standard_io_units`](../../src/lib/grasp_shared/standard_io_units.f90) | Standard input, output, and error unit numbers |
+| `iounit_C.f90` | `iounit_c` | Retired. Import `input_unit`, `output_unit` and `error_unit` from `iso_fortran_env`. | Standard input, output, and error unit numbers |
 | `jj2lsj_C.f90` | `jj2lsj_c` | [`ls_jj_subshell_terms`](../../src/lib/grasp_shared/ls_jj_subshell_terms.f90) | LS subshell terms and LS–jj transformation data types |
 | `jj2lsjbio_C.f90` | `jj2lsjbio_c` | [`transition_lsj_labels`（退役前）](https://github.com/YenochQin/grasp-atomic-suite/blob/79b6ff19ef2d0a1277aad9942a9047a5564b059a/src/lib/transition_common/transition_lsj_labels.f90) | LSJ level labels, energies, and indices for transitions |
 | `jlabl_C.f90` | `jlabl_c` | [`angular_symmetry_labels`](../../src/lib/grasp_shared/angular_symmetry_labels.f90) | Text labels for angular momentum and parity |

@@ -22,7 +22,6 @@ add_library(core STATIC
     closed_shell_mcp.f90
     radial_node_count.f90
     reduced_angular_matrix_element.f90
-    file_open.f90
     dirac_coulomb_radial_orbital.f90
     sparse_dot_and_scatter.f90
     radial_wavefunction_derivatives.f90
@@ -78,6 +77,6 @@ target_link_libraries(core PUBLIC csf_descriptor)
 target_link_libraries_Fortran(core PRIVATE grasp_shared)
 install(TARGETS core DESTINATION lib/)
 retire_fortran_modules("core"
-    calendar_clock integer_vector_copy real_vector_initialization
+    calendar_clock file_open integer_vector_copy real_vector_initialization
     angular_recoupling_tables coulomb_tensor_rank_range csf_byte_packing subshell_parent_table
 )

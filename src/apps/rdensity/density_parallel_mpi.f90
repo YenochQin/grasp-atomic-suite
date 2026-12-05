@@ -5,6 +5,7 @@ module density_parallel
     use, intrinsic :: iso_fortran_env, only: int64, real64
     use mpi_f08, only: mpi_bcast, mpi_character, mpi_comm_world, mpi_count_kind, mpi_integer, &
         mpi_double_precision, mpi_in_place, mpi_reduce, mpi_success, mpi_sum
+    use mpi_csf_basis_input, only: load_density_basis => load_csf_basis_mpi
     use mpi_element_counts, only: checked_mpi_count
     use mpi_nucleus_input, only: read_nucleus_data => read_mpi_nucleus_data
     use mpi_io_errors, only: density_abort => abort_input_mpi
@@ -23,17 +24,6 @@ module density_parallel
     ! Module state
     integer(int64) :: start_clock_count
 contains
-    subroutine load_density_basis(state_name, core_subshell_count)
-        ! Module dependencies
-        use mpi_csf_basis_input, only: load_csf_basis_mpi
-
-        ! Arguments
-        character(len=*), intent(in) :: state_name
-        integer, intent(out) :: core_subshell_count
-
-        call load_csf_basis_mpi(state_name, core_subshell_count)
-    end subroutine load_density_basis
-
     subroutine parallel_start
         call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
             "RDENSITY_MPI", "MPI density and natural orbitals", &

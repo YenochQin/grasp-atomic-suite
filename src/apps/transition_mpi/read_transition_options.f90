@@ -1,6 +1,6 @@
 ! Read the multipole, radial-grid, and output options for the transition calculation.
 module read_transition_options_interface
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -10,7 +10,7 @@ contains
 
     subroutine read_transition_options(state_paths)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: input_unit, output_unit
+        use, intrinsic :: iso_fortran_env, only: input_unit, output_unit, error_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters, only: max_radial_points
         use atomic_calculation_state, only: working_tolerance, max_radial_points, nuclear_charge, speed_of_light_au, &
@@ -56,7 +56,7 @@ contains
                     print *, "Enter speed_of_light_au in atomic units:"
                     call flush_answer_prompt()
                     read *,speed_of_light_au
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                 else
                     speed_of_light_au = vacuum_speed_of_light_au
                 end if
@@ -92,19 +92,19 @@ contains
                     write (output_unit, *) "Enter radial_grid_scale (Bohr radii):"
                     call flush_answer_prompt()
                     read (input_unit, *) radial_grid_scale
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                     write (output_unit, *) "Enter transformed_grid_step (dimensionless):"
                     call flush_answer_prompt()
                     read (input_unit, *) transformed_grid_step
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                     write (output_unit, *) "Enter asymptotic_grid_step (Bohr radii, zero for an exponential grid):"
                     call flush_answer_prompt()
                     read (input_unit, *) asymptotic_grid_step
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                     write (output_unit, *) "Enter radial_point_count (number of grid points):"
                     call flush_answer_prompt()
                     read (input_unit, *) radial_point_count
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                 end if
             end if
             call mpi_bcast(radial_grid_scale,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)

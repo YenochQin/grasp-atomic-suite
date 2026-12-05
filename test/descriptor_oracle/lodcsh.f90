@@ -6,7 +6,7 @@ contains
 !***********************************************************************
 !                                                                      *
       subroutine lodcsh(nfile, ncore)
-      use, intrinsic :: iso_fortran_env, only: output_unit
+      use, intrinsic :: iso_fortran_env, only: output_unit, error_unit
 !                                                                      *
 !   Loads the data from the  .csl  file. A number of checks are made   *
 !   to ensure correctness and consistency.                             *
@@ -31,7 +31,6 @@ contains
       use orbital_csf_basis, only: max_orbitals, orbital_count, orbital_kappa, orbital_principal_n, orbital_two_j
       use subshell_term_table, only: state_counts => term_counts_by_row, state_offsets => term_offsets_by_row, &
           nrows => term_table_row_count, state_values => term_quantum_triples
-      use standard_io_units, only: stderr_unit, stdin_unit, stdout_unit
 !-----------------------------------------------
 !   I n t e r f a c e   B l o c k s
 !-----------------------------------------------
@@ -80,7 +79,7 @@ contains
          nakj = orbital_kappa(j)
          do i = 1, ncore
             if (orbital_principal_n(i)/=npj .or. orbital_kappa(i)/=nakj) cycle
-            write (stderr_unit, *) "lodcsh: The lists of core and", &
+            write (error_unit, *) "lodcsh: The lists of core and", &
                " peel subshells must form disjoint sets."
             stop
          end do

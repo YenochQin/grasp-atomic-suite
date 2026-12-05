@@ -12,13 +12,12 @@ contains
     subroutine assemble_orbital_potential_coefficients(extended_optimal_level, orbital_index)
         ! Module dependencies
         use mcp_file_metadata, only: mcp_input_units
-        use, intrinsic :: iso_fortran_env, only: real64, int64
+        use, intrinsic :: iso_fortran_env, only: real64, int64, error_unit
         use grasp_parameters,    only: orbital_index_radix
         use input_error_handling, only: fail_input_io
         use orbital_csf_basis, only: csf_count, orbital_count, orbital_kappa, orbital_two_j
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
         use sparse_hamiltonian_storage, only: stored_matrix_element_count, matrix_partner_indices
-        use standard_io_units, only: stderr_unit
         use mcp_file_metadata, only: max_mcp_file_multipole_rank
         use serial_mpi_context, only: mpi_process_count, mpi_rank
         use symmetry_block_offsets, only: csf_offsets_by_block
@@ -198,7 +197,7 @@ contains
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
                 "spin-angular orbital potential block or channel header")
             if (stored_symmetry_block_index /= coefficient_symmetry_block_index) then
-                write (stderr_unit, *) routine_name, " branch 1: block index mismatch"
+                write (error_unit, *) routine_name, " branch 1: block index mismatch"
                 call fail_input_io(0, mcp_input_units(30), "spin-angular orbital potential inconsistent block header")
             end if
             read (mcp_input_units(30), iostat=io_status) channel_record_count
@@ -219,7 +218,7 @@ contains
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(31), &
                 "spin-angular orbital potential block or channel header")
             if (stored_symmetry_block_index /= coefficient_symmetry_block_index) then
-                write (stderr_unit, *) routine_name, " branch 2: block index mismatch"
+                write (error_unit, *) routine_name, " branch 2: block index mismatch"
                 call fail_input_io(0, mcp_input_units(31), "spin-angular orbital potential inconsistent block header")
             end if
 
@@ -355,7 +354,7 @@ contains
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
                     "spin-angular orbital potential block or channel header")
                 if (stored_symmetry_block_index /= coefficient_symmetry_block_index) then
-                    write (stderr_unit, *) routine_name, " branch 3: block index mismatch"
+                    write (error_unit, *) routine_name, " branch 3: block index mismatch"
                     call fail_input_io(0, mcp_input_units(30), &
                         "spin-angular orbital potential inconsistent block header")
                 end if
@@ -376,7 +375,7 @@ contains
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(mcp_channel), &
                     "spin-angular orbital potential block or channel header")
                 if (stored_symmetry_block_index /= coefficient_symmetry_block_index) then
-                    write (stderr_unit, *) routine_name, " branch 4: block index mismatch"
+                    write (error_unit, *) routine_name, " branch 4: block index mismatch"
                     call fail_input_io(0, mcp_input_units(mcp_channel), &
                         "spin-angular orbital potential inconsistent block header")
                 end if

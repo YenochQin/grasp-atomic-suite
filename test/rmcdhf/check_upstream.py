@@ -58,6 +58,7 @@ UNUSED_PROCEDURES_SNAPSHOT = Path("docs/reference/rmcdhf_unused_procedures_snaps
 NATIVE_ARRAY_STORAGE_SNAPSHOT = Path("docs/reference/rmcdhf_native_array_storage_snapshot.json")
 RADIAL_ORBITAL_SETS_SNAPSHOT = Path("docs/reference/rmcdhf_radial_orbital_sets_snapshot.json")
 OUTPUT_LABELS_SNAPSHOT = Path("docs/reference/rmcdhf_output_labels_snapshot.json")
+NATIVE_IO_SNAPSHOT = Path("docs/reference/rmcdhf_native_io_snapshot.json")
 
 
 ACTIVE_SOLVERS = ("rmcdhf", "rmcdhf_mpi")
@@ -804,6 +805,14 @@ def main(root: Path) -> None:
         assert name in expected or name in added, name
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= output_labels["files"]
+
+    native_io = read_snapshot(root / NATIVE_IO_SNAPSHOT)
+    assert native_io["schema_version"] == 1
+    assert native_io["previous_manifest_sha256"] == hashlib.sha256((root / OUTPUT_LABELS_SNAPSHOT).read_bytes()).hexdigest()
+    for name, record in native_io["files"].items():
+        assert name in expected or name in added, name
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= native_io["files"]
 
     actual = {
         path

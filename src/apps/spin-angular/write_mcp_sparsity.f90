@@ -11,9 +11,8 @@ contains
         & mpi_process_count,output_file_prefix)
         ! Module dependencies
         use mcp_generation_options, only: mcp_temporary_units
-        use, intrinsic :: iso_fortran_env, only: output_unit
+        use, intrinsic :: iso_fortran_env, only: output_unit, error_unit
         use orbital_csf_basis, only: csf_count
-        use standard_io_units, only: stderr_unit
 
         ! Procedure interfaces
         use write_mcp_sparsity_summary_interface, only: write_mcp_sparsity_summary
@@ -41,7 +40,7 @@ contains
 
         read (mcp_temporary_units(30)) mcp_record_signature, stored_symmetry_block_index
         if (symmetry_block_index /= stored_symmetry_block_index) then
-            write (stderr_unit, *) "write_mcp_sparsity: symmetry_block_index = ", symmetry_block_index, &
+            write (error_unit, *) "write_mcp_sparsity: symmetry_block_index = ", symmetry_block_index, &
                 " differs from stored_symmetry_block_index = ", stored_symmetry_block_index
             stop
         end if
@@ -68,7 +67,7 @@ contains
         open(newunit=mcp_append_unit, file=output_file_prefix//".30", status="OLD", form="UNFORMATTED", iostat=io_status&
             , position="APPEND")
         if (io_status /= 0) then
-            write (stderr_unit, *) " Error when opening ", output_file_prefix//".30"
+            write (error_unit, *) " Error when opening ", output_file_prefix//".30"
             stop
         end if
 

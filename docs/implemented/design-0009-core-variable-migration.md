@@ -1194,7 +1194,7 @@ Plan 0009 的 [core 批次](../archive/plan-0009-fortran-variable-naming.md#core
 | `s3rcba` | `radius_inverse_cube_sum` | 变量 |
 | `set` | `found_first_exterior_point` | 变量 |
 
-## [file_open.f90](../../src/lib/core/file_open.f90)
+## `file_open.f90`（已退役）
 
 ### `file_open → openfl`
 

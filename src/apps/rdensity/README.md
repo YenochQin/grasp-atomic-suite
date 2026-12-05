@@ -41,3 +41,7 @@
 | --- | --- |
 | [`density_parallel_mpi.f90`](density_parallel_mpi.f90) | 初始化 MPI 并广播状态、混合来源、排序和错误状态，利用集体 reader 载入 CSF，将每级密度块求和到 rank 0。 |
 | [`density_parallel_serial.f90`](density_parallel_serial.f90) | 安装串行 CSF 基组、提供固定 rank 上下文。广播和密度求和没有跨进程数据传输，错误直接返回终止状态。 |
+
+共享驱动用两个位置实参调用 `load_density_basis`。该名称在串行构建中指向 `load_angular_csf_basis`，
+在 MPI 构建中指向 `load_csf_basis_mpi`。MPI 专用调用可传可选的第三个参数 `pool`。
+第一形参的关键字在串行构建中为 `state_name`，在 MPI 构建中为 `descriptor_path`。

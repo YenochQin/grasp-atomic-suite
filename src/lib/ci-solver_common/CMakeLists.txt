@@ -1,6 +1,6 @@
 # RCI's filtered collector must precede the default collector from breit_angular_support.
 add_library(rci_breit_collector OBJECT collect_breit_angular_coefficient.f90)
-target_link_libraries_Fortran(rci_breit_collector PRIVATE core grasp_shared)
+target_link_libraries_Fortran(rci_breit_collector PRIVATE breit_angular_support grasp_shared)
 
 add_library(rci_common STATIC
     accumulate_closed_shell_breit.f90

@@ -10,14 +10,13 @@ contains
     subroutine assemble_hamiltonian_block(symmetry_block_index, mpi_rank, mpi_process_count)
         ! Module dependencies
         use mcp_file_metadata, only: mcp_input_units
-        use, intrinsic :: iso_fortran_env, only: output_unit
+        use, intrinsic :: iso_fortran_env, only: output_unit, error_unit
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use grasp_parameters,    only: orbital_index_radix
         use sparse_hamiltonian_storage, only: stored_matrix_element_count, hamiltonian_values, stored_segment_end_offsets
         use mcp_file_metadata, only: max_mcp_file_multipole_rank
         use orbital_csf_basis, only: csf_count, orbital_count, orbital_kappa, orbital_two_j
         use symmetry_block_offsets, only: csf_offsets_by_block
-        use standard_io_units, only: stderr_unit
         use csf_quantum_queries, only: csf_occupation
         use one_electron_radial_integral, only: integrate_one_electron_radial
 
@@ -201,12 +200,12 @@ contains
         read (mcp_input_units(31)) mcp_record_signature, file_block_index, file_csf_count, file_coefficient_count
 
         if (file_block_index /= symmetry_block_index) then
-            write (stderr_unit, *) routine_name, ": file_block_index=", file_block_index, &
+            write (error_unit, *) routine_name, ": file_block_index=", file_block_index, &
                 " symmetry_block_index=", symmetry_block_index
             error stop
         end if
         if (file_csf_count /= csf_count) then
-            write (stderr_unit, *) routine_name, ": file_csf_count=", file_csf_count, " csf_count=", csf_count
+            write (error_unit, *) routine_name, ": file_csf_count=", file_csf_count, " csf_count=", csf_count
             error stop
         end if
 
@@ -272,12 +271,12 @@ contains
             read (mcp_input_units(mcp_channel)) mcp_record_signature, file_block_index, file_csf_count, file_coefficient_count
 
             if (file_block_index /= symmetry_block_index) then
-                write (stderr_unit, *) routine_name, ": file_block_index=", file_block_index, &
+                write (error_unit, *) routine_name, ": file_block_index=", file_block_index, &
                     " symmetry_block_index=", symmetry_block_index
                 error stop
             end if
             if (file_csf_count /= csf_count) then
-                write (stderr_unit, *) routine_name, ": file_csf_count=", file_csf_count, " csf_count=", csf_count
+                write (error_unit, *) routine_name, ": file_csf_count=", file_csf_count, " csf_count=", csf_count
                 error stop
             end if
 

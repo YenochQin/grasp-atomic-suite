@@ -1,6 +1,6 @@
 ! Read the calculation state and compute radial densities and natural orbitals in serial or MPI mode.
 program rdensity
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     ! Module dependencies
     use calculation_state_files, only: report_state_inputs
     use run_timer, only: write_run_stage
@@ -28,7 +28,7 @@ program rdensity
 
     ! Module dependencies
     use log_factorial_table, only: initialize_log_factorial_table
-    use, intrinsic :: iso_fortran_env, only: real64
+    use, intrinsic :: iso_fortran_env, only: real64, error_unit
     implicit none (type, external)
     character(state_name_length+1) :: state_name
     character(256) :: density_report_path, ordering_read_message
@@ -95,7 +95,7 @@ program rdensity
         write(*,*) "1) Dominant component; 2) Decreasing occupation (preserving pure orbitals)"
         call flush_answer_prompt()
         read(*,*,iostat=ordering_read_status,iomsg=ordering_read_message) orbital_ordering
-        call separate_answer()
+        write (error_unit, "(a)") ""
         if (ordering_read_status /= 0) then
             write(*,*) "Cannot read orbital ordering: ", trim(ordering_read_message)
             input_status = 2

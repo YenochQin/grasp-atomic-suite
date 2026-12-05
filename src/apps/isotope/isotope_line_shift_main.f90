@@ -1,10 +1,10 @@
 ! Combine two ISOTOPE state reports and nuclear data into a line isotope shift.
 program isotope_line_shift_main
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     ! Module dependencies
     use calculation_state_files, only: state_name_length, state_pair_output_path, read_state_pair, &
         isotope_shift_input_path, lsj_label_input_path
-    use, intrinsic :: iso_fortran_env, only: int64, real64
+    use, intrinsic :: iso_fortran_env, only: int64, real64, error_unit
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     use nucleus_data_format, only: nucleus_data, nucleus_data_filename
     use nucleus_data_input, only: load_nucleus_data
@@ -141,7 +141,7 @@ program isotope_line_shift_main
     write(*,*) "Default settings (y/n)?: "
     call flush_answer_prompt()
     read(*,*) default_settings_choice
-    call separate_answer()
+    write (error_unit, "(a)") ""
     if(default_settings_choice/="y".and.default_settings_choice/="n") then
         write(*,*) 'Your input must be "y" or "n" (case sensitive). Try again!'
         stop
@@ -152,7 +152,7 @@ program isotope_line_shift_main
     write(*,*) "Resulting isotope shifts from CI calculations (y/n)?: "
     call flush_answer_prompt()
     read(*,*) ci_source_choice
-    call separate_answer()
+    write (error_unit, "(a)") ""
     if(ci_source_choice/="y".and.ci_source_choice/="n") then
         write(*,*) 'Your input must be "y" or "n" (case sensitive). Try again!'
         stop
@@ -161,7 +161,7 @@ program isotope_line_shift_main
     write(*,*) "Have electronic factors been calculated (y/n)?: "
     call flush_answer_prompt()
     read(*,*) fitted_factors_choice
-    call separate_answer()
+    write (error_unit, "(a)") ""
     if(fitted_factors_choice/="y".and.fitted_factors_choice/="n") then
         write(*,*) 'Your input must be "y" or "n" (case sensitive). Try again!'
         stop
@@ -176,7 +176,7 @@ program isotope_line_shift_main
         write(*,*) "Compute IS parameters (para), IS energies (ener) or both (both)?: "
         call flush_answer_prompt()
         read(*,*) report_mode
-        call separate_answer()
+        write (error_unit, "(a)") ""
         if(report_mode/="para".and.report_mode/="ener".and.report_mode/="both") then
             write(*,*) 'Your input must be "para", "ener" or "both" (case sensitive). Try again!'
             stop
@@ -185,7 +185,7 @@ program isotope_line_shift_main
         write(*,*) "Units (GHz, MHz or meV)?: "
         call flush_answer_prompt()
         read(*,*) output_unit_name
-        call separate_answer()
+        write (error_unit, "(a)") ""
         if(output_unit_name/="GHz".and.output_unit_name/="MHz".and.output_unit_name/="meV") then
             write(*,*) 'Your input must be "GHz", "MHz", or "meV" (case sensitive). Try again!'
             stop
@@ -194,7 +194,7 @@ program isotope_line_shift_main
         write(*,*) "Use relativistically corrected mass shift parameters (y/n)?: "
         call flush_answer_prompt()
         read(*,*) relativistic_mass_choice
-        call separate_answer()
+        write (error_unit, "(a)") ""
         if(relativistic_mass_choice/="y".and.relativistic_mass_choice/="n") then
             write(*,*) 'Your input must be "y" or "n" (case sensitive). Try again!'
             stop
@@ -204,7 +204,7 @@ program isotope_line_shift_main
             write(*,*) "Use sophisticated model for radial moments (y/n)?: "
             call flush_answer_prompt()
             read(*,*) radial_moment_model_choice
-            call separate_answer()
+            write (error_unit, "(a)") ""
             if(radial_moment_model_choice/="y".and.radial_moment_model_choice/="n") then
                 write(*,*) 'Your input must be "y" or "n" (case sensitive). Try again!'
                 stop
@@ -221,26 +221,26 @@ program isotope_line_shift_main
             call flush_answer_prompt()
             read(*,*) isotope_1_mass_u,isotope_1_rms_radius_fm,isotope_1_skin_thickness_fm,isotope_1_fermi_omega, &
                 isotope_1_beta20,isotope_1_beta40
-            call separate_answer()
+            write (error_unit, "(a)") ""
             write(*,*) "Data for isotope 2"
             write(*,*) "Enter mass(amu),rms radius, t, omega, b20, b40: "
             call flush_answer_prompt()
             read(*,*) isotope_2_mass_u,isotope_2_rms_radius_fm,isotope_2_skin_thickness_fm,isotope_2_fermi_omega, &
                 isotope_2_beta20,isotope_2_beta40
-            call separate_answer()
+            write (error_unit, "(a)") ""
         else if(radial_moment_model_choice=="n") then
             write(*,*) "Mass of isotope 1 (in amu)?: "
             call flush_answer_prompt()
             read(*,*) isotope_1_mass_u
-            call separate_answer()
+            write (error_unit, "(a)") ""
             write(*,*) "Mass of isotope 2 (in amu)?: "
             call flush_answer_prompt()
             read(*,*) isotope_2_mass_u
-            call separate_answer()
+            write (error_unit, "(a)") ""
             write(*,*) "d<r^2> (isotope 1 - isotope 2) (in fm^2)?: "
             call flush_answer_prompt()
             read(*,*) input_delta_r2_fm2
-            call separate_answer()
+            write (error_unit, "(a)") ""
             ordered_delta_r2_fm2 = input_delta_r2_fm2
             if (isotope_1_mass_u < isotope_2_mass_u) ordered_delta_r2_fm2 = -input_delta_r2_fm2
         end if

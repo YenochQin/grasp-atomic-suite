@@ -10,8 +10,7 @@ contains
         ! Module dependencies
         use mcp_generation_options, only: mcp_temporary_units
         use integer_format, only: format_integer
-        use file_open, only: open_calculation_file
-        use standard_io_units, only: stderr_unit
+        use, intrinsic :: iso_fortran_env, only: error_unit
         implicit none (type, external)
 
         ! Arguments
@@ -21,19 +20,20 @@ contains
 
         ! Local declarations
         integer :: mcp_channel_index, text_length, open_status, opened_channel_index, prefix_length
+        character(256) :: open_message
         character :: channel_number_text*2
         ! Scratch files use sequential unformatted records, starting with the block identifier.
         prefix_length = len_trim(temporary_file_prefix)
         do mcp_channel_index = 30, 32 + max_coulomb_multipole_rank
             call format_integer (mcp_channel_index, channel_number_text, text_length)
-            call open_calculation_file (mcp_temporary_units(mcp_channel_index), temporary_file_prefix(1:prefix_length)//"."// &
-                & channel_number_text(1:2), "UNFORMATTED", &
-                "UNKNOWN", open_status)
+            open (newunit=mcp_temporary_units(mcp_channel_index), &
+                file=temporary_file_prefix(1:prefix_length)//"."//channel_number_text(1:2), &
+                form="unformatted", status="unknown", position="rewind", iostat=open_status, iomsg=open_message)
             if (open_status == 0) cycle
             do opened_channel_index = 30, mcp_channel_index - 1
                 close(mcp_temporary_units(opened_channel_index))
             end do
-            write (stderr_unit, *) "Error when opening the tmp files"
+            write (error_unit, "(2a)") "Error opening temporary MCP file: ", trim(open_message)
             stop
         end do
 

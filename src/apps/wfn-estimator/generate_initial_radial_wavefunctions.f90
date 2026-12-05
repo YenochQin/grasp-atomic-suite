@@ -1,6 +1,6 @@
 ! Dispatch the selected methods for constructing the initial orbitals.
 module generate_initial_radial_wavefunctions_interface
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -11,7 +11,7 @@ contains
     subroutine generate_initial_radial_wavefunctions(default_orbital_path)
         ! Module dependencies
         use calculation_file_units, only: calculation_log_unit
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit, input_unit
         use radial_node_count_settings, only: relative_extremum_cutoff
         use atomic_calculation_state, only: nuclear_charge, speed_of_light_au
         use calculation_input_defaults, only: nondefault_options_flag
@@ -21,7 +21,6 @@ contains
             orbital_principal_n, orbital_symmetry_labels
         use radial_wavefunctions, only: allocate_radial_orbital_set, current_radial_orbitals
         use initial_orbital_source, only: orbital_source_description
-        use standard_io_units, only: stderr_unit, stdin_unit
         use yes_no_input, only: read_yes_no
 
         ! Procedure interfaces
@@ -72,9 +71,9 @@ contains
                 if (kappa_squared >= nuclear_charge_ratio_squared) then
                     orbital_origin_exponents(orbital_index) = sqrt(kappa_squared - nuclear_charge_ratio_squared)
                 else
-                    write (stderr_unit, *) "generate_initial_radial_wavefunctions: Imaginary gamma parameter ", "for ", &
+                    write (error_unit, *) "generate_initial_radial_wavefunctions: Imaginary gamma parameter ", "for ", &
                         orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), " orbital;"
-                    write (stderr_unit, *) "the point model for the nucleus ", &
+                    write (error_unit, *) "the point model for the nucleus ", &
                         "is inappropriate for Z > ", speed_of_light_au, "."
                     stop
                 end if
@@ -84,17 +83,17 @@ contains
         do
             do while (.not.all_initialized)
                 do
-                    write (stderr_unit, "(/,A)") "Choose an orbital source:"
-                    write (stderr_unit, "(A)") "  1  Saved radial wavefunction file", &
+                    write (error_unit, "(/,A)") "Choose an orbital source:"
+                    write (error_unit, "(A)") "  1  Saved radial wavefunction file", &
                         "  2  Thomas-Fermi", &
                         "  3  Screened hydrogenic", &
                         "  4  Screened hydrogenic with a custom Z shift"
 
                     call flush_answer_prompt()
-                    read (stdin_unit, *) estimation_method
-                    call separate_answer()
+                    read (input_unit, *) estimation_method
+                    write (error_unit, "(a)") ""
                     if (estimation_method<1 .or. estimation_method>4) then
-                        write (stderr_unit, "(A)") "Enter a method from 1 to 4."
+                        write (error_unit, "(A)") "Enter a method from 1 to 4."
                     else
                         exit
                     end if
@@ -102,10 +101,10 @@ contains
 
                 if (estimation_method == 1) then
                     do
-                        write (stderr_unit, "(3A)") "Saved wavefunction file [", default_orbital_path, "]:"
+                        write (error_unit, "(3A)") "Saved wavefunction file [", default_orbital_path, "]:"
                         call flush_answer_prompt()
-                        read (stdin_unit, "(A)") input_orbital_path
-                        call separate_answer()
+                        read (input_unit, "(A)") input_orbital_path
+                        write (error_unit, "(a)") ""
                         if (len_trim(input_orbital_path) == 0) input_orbital_path = default_orbital_path
 
                         if (len_trim(input_orbital_path) >= 2) then
@@ -116,14 +115,14 @@ contains
                         end if
                         inquire(file=input_orbital_path, exist=input_file_exists)
                         if (.not.input_file_exists) then
-                            write (stderr_unit, "(2A)") "File not found: ", trim(input_orbital_path)
+                            write (error_unit, "(2A)") "File not found: ", trim(input_orbital_path)
                         else
                             exit
                         end if
                     end do
                 end if
 
-                write (stderr_unit, "(A)") "Select subshells (* for all):"
+                write (error_unit, "(A)") "Select subshells (* for all):"
                 open(newunit=calculation_log_unit, status="SCRATCH")
                 call select_subshell_labels (selected_orbital_indices, selected_subshell_count)
                 close(calculation_log_unit, status="DELETE")
@@ -146,14 +145,14 @@ contains
             if (nondefault_options_flag == 0) then
                 revise_estimates = .false.
             else
-                write (stderr_unit, "(/,A)") "Orbital estimates before orthogonalization"
-                call write_initial_wavefunction_summary(stderr_unit)
+                write (error_unit, "(/,A)") "Orbital estimates before orthogonalization"
+                call write_initial_wavefunction_summary(error_unit)
                 revise_estimates = read_yes_no("Revise any of these estimates? (y/n)")
             end if
 
             if (.not.revise_estimates) exit
             do
-                write (stderr_unit, *) "Enter the list of subshells whose radial ", &
+                write (error_unit, *) "Enter the list of subshells whose radial ", &
                     "wavefunctions are to be revised:"
                 open(newunit=calculation_log_unit, status="SCRATCH")
                 call select_subshell_labels (selected_orbital_indices, selected_subshell_count)

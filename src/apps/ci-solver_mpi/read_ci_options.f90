@@ -1,6 +1,6 @@
 ! Set up the nuclear and radial data and choose the interactions included in the CI Hamiltonian.
 module read_ci_options_interface
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -11,7 +11,7 @@ contains
     subroutine read_ci_options (nucleus_file_path, radial_file_path, block_labels)
         ! Module dependencies
         use calculation_file_units, only: calculation_log_unit
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit
         use rci_csf_block_reader, only: read_csf_zero_order_counts
         use mpi_csf_collectives, only: require_collective_success
         use grasp_parameters,   only: max_radial_points
@@ -24,7 +24,6 @@ contains
             radial_grid_scale, transformed_grid_step, asymptotic_grid_step
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
         use csf_block_cutoffs, only: csf_cutoff_by_block
-        use standard_io_units, only: stderr_unit
         use breit_frequency_scale, only: transverse_photon_frequency_scale
         use qed_orbital_cutoffs, only: self_energy_max_principal_n
         use input_error_handling, only: fail_input_io
@@ -53,14 +52,14 @@ contains
         ! Read any change to the speed of light on rank 0 and broadcast it.
         if (nondefault_options_flag /= 0) then
             if (mpi_rank == 0) then
-                write (stderr_unit,*) "Revise the physical speed of light (",vacuum_speed_of_light_au,  &
+                write (error_unit,*) "Revise the physical speed of light (",vacuum_speed_of_light_au,  &
                     " atomic units)? (y/n)"
                 revise_speed_of_light = read_yes_no(abort_handler=terminal_abort)
                 if (revise_speed_of_light) then
-                    write (stderr_unit,*) "Enter speed_of_light_au in atomic units:"
+                    write (error_unit,*) "Enter speed_of_light_au in atomic units:"
                     call flush_answer_prompt()
                     read *,speed_of_light_au
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                 else
                     speed_of_light_au = vacuum_speed_of_light_au
                 end if
@@ -94,10 +93,10 @@ contains
             scale_transverse_frequencies = read_yes_no( &
                 "Modify all transverse photon frequencies? (y/n)", abort_handler=terminal_abort)
             if (scale_transverse_frequencies) then
-                write (stderr_unit,*) "Enter transverse_photon_frequency_scale:"
+                write (error_unit,*) "Enter transverse_photon_frequency_scale:"
                 call flush_answer_prompt()
                 read *, transverse_photon_frequency_scale
-                call separate_answer()
+                write (error_unit, "(a)") ""
             else
                 transverse_photon_frequency_scale = 1.0_real64
             end if
@@ -115,12 +114,12 @@ contains
 
             estimate_self_energy = read_yes_no("Estimate self-energy? (y/n)", abort_handler=terminal_abort)
             if (estimate_self_energy.eqv..true.) then
-                write (stderr_unit,*)                                           &
+                write (error_unit,*)                                           &
                     "Enter self_energy_max_principal_n, the largest principal quantum number for the self-energy estimate."
-                write (stderr_unit,*) "Enter an integer from 0 to 8."
+                write (error_unit,*) "Enter an integer from 0 to 8."
                 call flush_answer_prompt()
                 read (*, *, iostat=input_status) self_energy_max_principal_n
-                call separate_answer()
+                write (error_unit, "(a)") ""
                 if (input_status /= 0) call fail_input_io(input_status, -1, "RCI self-energy cutoff", abort_input_mpi)
                 if (self_energy_max_principal_n < 0 .or. self_energy_max_principal_n > 8) &
                     call fail_input_io(0, -1, "RCI self-energy cutoff must be between 0 and 8", abort_input_mpi)

@@ -7,7 +7,7 @@ module input_error_handling
     ! Module interface
     private
     public :: fail_input_io, fail_input_answer, abort_input
-    public :: flush_answer_prompt, separate_answer
+    public :: flush_answer_prompt
 
     ! Procedure interfaces
     abstract interface
@@ -22,10 +22,6 @@ contains
         flush(output_unit)
         flush(error_unit)
     end subroutine flush_answer_prompt
-
-    subroutine separate_answer()
-        write(error_unit, "(a)") ""
-    end subroutine separate_answer
 
     subroutine fail_input_answer(status, question, abort_handler)
         integer, intent(in) :: status

@@ -1,6 +1,6 @@
-! Open the optional text summary without overwriting an existing file.
+! Open the selected summary at its first record, prompting again if the file cannot be opened.
 module open_summary_file_interface
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -11,8 +11,7 @@ contains
     subroutine open_summary_file(default_summary_path)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit
-        use standard_io_units, only: stderr_unit
-        use file_open, only: open_calculation_file
+        use, intrinsic :: iso_fortran_env, only: error_unit
         implicit none (type, external)
 
         ! Arguments
@@ -20,22 +19,23 @@ contains
 
         ! Local declarations
         integer :: open_status
-        character :: summary_file_path*256, file_form*11, file_status*3
-        file_form = "FORMATTED"
-        file_status = "NEW"
-        write (stderr_unit, "(3A)") "Summary file [", default_summary_path, "]:"
+        character(256) :: open_message
+        character :: summary_file_path*256
+        write (error_unit, "(3A)") "Summary file [", default_summary_path, "]:"
         call flush_answer_prompt()
         read (*, "(A)") summary_file_path
-        call separate_answer()
+        write (error_unit, "(a)") ""
         if (len_trim(summary_file_path) == 0) summary_file_path = default_summary_path
         do
-            call open_calculation_file (summary_output_unit, summary_file_path, file_form, file_status, open_status)
+            open (newunit=summary_output_unit, file=summary_file_path, form="formatted", status="unknown", &
+                position="rewind", iostat=open_status, iomsg=open_message)
             if (open_status == 0) exit
+            write (error_unit, "(a)") trim(open_message)
             do
-                write (stderr_unit, "(A)") "Enter a new summary file name:"
+                write (error_unit, "(A)") "Enter a new summary file name:"
                 call flush_answer_prompt()
                 read (*, "(A)") summary_file_path
-                call separate_answer()
+                write (error_unit, "(a)") ""
                 if (len_trim(summary_file_path) > 0) exit
             end do
         end do

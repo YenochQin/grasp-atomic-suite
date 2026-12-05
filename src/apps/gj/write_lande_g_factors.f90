@@ -16,7 +16,6 @@ contains
         use isotope_properties,        only: nuclear_spin, nuclear_magnetic_dipole_moment, nuclear_electric_quadrupole_moment
         use selected_level_indices,          only: active_level_count, active_level_indices
         use level_symmetry_metadata,          only: level_two_j_plus_one, level_parity_signs
-        use file_open, only: open_calculation_file
         implicit none (type, external)
 
         ! Arguments and local declarations
@@ -27,7 +26,7 @@ contains
                 & diagonal_anomalous_elements(active_level_count)
         integer :: level_index, open_status, two_j_plus_one, state_name_first_blank
         real(real64) :: electronic_j, inverse_angular_momentum_norm, lande_g, lande_g_correction
-        character :: report_path*256, report_file_form*11, report_file_status*3
+        character :: report_path*256
 
         state_name_first_blank = index(state_name," ")
         if (mixing_file_kind == 0) then
@@ -35,9 +34,8 @@ contains
         else
             report_path = state_name(1:state_name_first_blank-1)//".gj"
         end if
-        report_file_form = "FORMATTED"
-        report_file_status = "NEW"
-        call open_calculation_file(lande_output_unit, report_path, report_file_form, report_file_status, open_status)
+        open (newunit=lande_output_unit, file=report_path, form="formatted", status="unknown", &
+            position="rewind", iostat=open_status)
         if (open_status /= 0) then
             write (output_unit, *) "Error when opening", report_path
             stop

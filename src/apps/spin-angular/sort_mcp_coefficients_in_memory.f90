@@ -12,12 +12,11 @@ contains
         & distinct_integral_count,print_details, &
         & symmetry_block_index,output_file_prefix)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: output_unit
+        use, intrinsic :: iso_fortran_env, only: output_unit, error_unit
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: orbital_index_radix
         use orbital_csf_basis,           only: orbital_principal_n, csf_count, orbital_symmetry_labels
-        use standard_io_units, only: stderr_unit
         use angular_coefficient_channels, only: channel_coefficients, channel_packed_orbital_labels, &
             & channel_csf_columns, channel_matrix_positions
         use integer_format, only: format_integer
@@ -66,7 +65,7 @@ contains
         end if
         call format_integer (mcp_channel_index, channel_number_text, channel_number_text_length)
         if (channel_number_text_length > 2) then
-            write (stderr_unit, *) "sort_mcp_coefficients_in_memory: mcp_channel_index exceeds the two-digit filename limit"
+            write (error_unit, *) "sort_mcp_coefficients_in_memory: mcp_channel_index exceeds the two-digit filename limit"
             stop
         end if
 
@@ -75,7 +74,7 @@ contains
         open(newunit=mcp_append_unit,file=file_path,status="OLD",form="UNFORMATTED", &
             iostat=io_status, position="APPEND")
         if (io_status /= 0) then
-            write (stderr_unit, *) " Error when opening the file ", file_path
+            write (error_unit, *) " Error when opening the file ", file_path
             stop
         end if
         if (coefficient_count > 0) then

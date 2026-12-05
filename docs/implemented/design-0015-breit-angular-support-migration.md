@@ -75,11 +75,16 @@ Fortran 源码共有 33 个声明实体。`TALK` 的 9 个形参和 `CXK` 的 7 
 还有 `rtransition_phase` 直接链接这两个库。`biorthtransform`、`rdensity` 及其 MPI 版本、`rwfnestimate`、
 `jj2lsj` 的内核与转换目标和 `test.f2018_nmtejj` 通过 `spin_angular` 引用这些库。
 
-模块 `breit_angular_coefficient_buffer` 用 `store_breit_angular_coefficient` 派生
-`collect_breit_angular_coefficient` 的外部显式接口。自旋角库和 RCI 闭芯路径直接调用收集过程。
+模块 `breit_angular_coefficient_buffer` 声明 `collect_breit_angular_coefficient` 的九参数外部接口。自旋角库和 RCI 闭芯路径直接调用收集过程。
 串行和 MPI RCI 都提供自己的 `collect_breit_angular_coefficient_`，只登记绝对值大于阈值的系数。
 默认收集过程单独编译为静态归档成员，调用 `store_breit_angular_coefficient` 记录每个系数，包括零值。
-调用方也可显式调用模块存储过程，直接选择无筛选的缓冲区写入。
+两个收集器都先按调试标志写出记录，再决定是否入缓冲区。直接写缓冲区的调用方使用
+`store_breit_angular_coefficient(labels, coefficient)`。六个标签依次是两个 bra 轨道、两个 ket 轨道、
+径向积分阶数和有符号类型码。原先直接调用九参数存储过程并依赖其调试输出的调用方，还需在
+`angular_coefficient_debug_flag /= 0` 时调用 `trace_breit_angular_coefficient(bra_csf_index, ket_csf_index, labels, coefficient)`。
+
+`calculate_two_electron_angular_coefficients` 的闭壳层回调现在要求五个整型形参都声明 `intent(in)`。
+串行和 MPI CI 直接传入 `accumulate_closed_shell_breit`。自定义回调也需采用同一形参属性并重新编译。
 旧外部链接符号 `talk_` 及旧的模块转发入口已移除。外部调用方需要使用新的模块文件重新编译、链接。
 
 ## 初次命名迁移验证

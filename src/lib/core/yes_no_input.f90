@@ -1,7 +1,6 @@
 ! Read a case-insensitive yes/no response, prompting again for other characters.
 module yes_no_input
     use input_error_handling, only: abort_input, fail_input_answer
-    use standard_io_units, only: stdin_unit, stdout_unit, stderr_unit
     implicit none (type, external)
 
     ! Module interface
@@ -9,6 +8,7 @@ module yes_no_input
     public :: read_yes_no
 contains
     logical function read_yes_no (question, abort_handler)
+        use, intrinsic :: iso_fortran_env, only: error_unit, input_unit, output_unit
         character(*), optional, intent(in) :: question
         procedure(abort_input), optional :: abort_handler
 
@@ -17,16 +17,16 @@ contains
         integer :: read_status
 
         ! Some callers print a multi-line prompt before entering the shared reader.
-        flush (stdout_unit)
+        flush (output_unit)
         do
-            if (present(question)) write (stderr_unit, "(a)") question
-            flush (stderr_unit)
-            read (stdin_unit, "(a)", iostat=read_status) response_character
+            if (present(question)) write (error_unit, "(a)") question
+            flush (error_unit)
+            read (input_unit, "(a)", iostat=read_status) response_character
             if (read_status /= 0) then
                 if (present(question)) call fail_input_answer(read_status, question, abort_handler)
                 call fail_input_answer(read_status, "a yes/no answer", abort_handler)
             end if
-            write (stderr_unit, "(a)") ""
+            write (error_unit, "(a)") ""
             select case (response_character)
             case ("y", "Y")
                 read_yes_no = .true.
@@ -35,7 +35,7 @@ contains
                 read_yes_no = .false.
                 return
             case default
-                write (stderr_unit, "(2x,a)") "Enter y or n."
+                write (error_unit, "(2x,a)") "Enter y or n."
             end select
         end do
     end function read_yes_no

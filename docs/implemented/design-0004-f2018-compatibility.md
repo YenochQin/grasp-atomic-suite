@@ -50,9 +50,14 @@
 ### 径向插值接口
 
 `interpolate_radial_orbital`、`interpolate_initial_orbital` 和 `interpolate_final_orbital`
-使用同一组形参 `(source_large_component, source_small_component, source_radial_grid, orbital_index, original_norm_squared)`。
+前五个形参为 `(source_large_component, source_small_component, source_radial_grid, orbital_index, original_norm_squared)`。
 前三个形参为一维假定形状数组。传入三个等长的有效切片，至少包含两个源网格点。插值过程从
 `size(source_radial_grid)` 获取源长度，并返回插值后、归一化前的范数平方。
+
+第六个形参 `abort_handler` 是可选的无参数错误回调。原有五实参调用可直接重新编译。原先使用
+`*_orbital_checked` 的调用方改用对应的 `*_orbital` 名称，并继续传入回调。
+三个入口可赋给 `procedure(interpolate_radial_orbital), pointer`。自行声明过程指针或过程形参的调用方，
+需要在显式接口中加入 `procedure(abort_input), optional :: abort_handler`，其中 `abort_input` 来自 `input_error_handling`。
 
 使用已安装模块的外部调用方需删除原 `source_grid_size` 实参，使用新版 `.mod` 和库重新编译链接。
 三个数组现在通过 Fortran 数组描述符传递。文件记录长度和 MPI 广播计数仍从文件元数据取得。

@@ -31,7 +31,6 @@ add_library(grasp_shared STATIC
     csf_block_cutoffs.f90
     radial_dirac_workspace.f90
     orbital_inversion_flags.f90
-    standard_io_units.f90
     ls_jj_subshell_terms.f90
     angular_symmetry_labels.f90
     biorthogonal_transition_selection.f90
@@ -78,5 +77,5 @@ install(TARGETS grasp_shared DESTINATION lib/)
 retire_fortran_modules("grasp_shared"
     array_memory_management angular_coupling_triads angular_coupling_workspace angular_matrix_element_workspace array_storage_size
     calculation_header csf_match_workspace csf_pair_subshell_couplings final_orbital_rotation_matrix
-    initial_orbital_rotation_matrix legacy_plant_settings orbital_overlap_control subshell_term_table
+    initial_orbital_rotation_matrix legacy_plant_settings orbital_overlap_control standard_io_units subshell_term_table
 )

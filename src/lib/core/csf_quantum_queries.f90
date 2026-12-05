@@ -2,7 +2,6 @@
 module csf_quantum_queries
     ! Module dependencies
     use iso_fortran_env, only: int8
-    use standard_io_units, only: stderr_unit
     use orbital_csf_basis, only: csf_count, csf_subshell_occupations
     use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes, &
         csf_total_j_slot, csf_parity_slot
@@ -67,27 +66,29 @@ contains
     end function csf_cumulative_coupling
 
     integer function csf_parity_code(csf_index)
+        use, intrinsic :: iso_fortran_env, only: error_unit
         ! Arguments
         integer, intent(in) :: csf_index
 
         if (csf_index>=1 .and. csf_index<=csf_count) then
             csf_parity_code = csf_cumulative_coupling(csf_parity_slot,csf_index)
         else
-            write (stderr_unit, *) "csf_parity_code: Argument csf_index is out of range."
-            write (stderr_unit, *) "csf_index = ",csf_index," csf_count = ",csf_count
+            write (error_unit, *) "csf_parity_code: Argument csf_index is out of range."
+            write (error_unit, *) "csf_index = ",csf_index," csf_count = ",csf_count
             stop
         end if
     end function csf_parity_code
 
     ! Return the positive total 2J+1.
     integer function csf_total_j_code(csf_index)
+        use, intrinsic :: iso_fortran_env, only: error_unit
         ! Arguments
         integer, intent(in) :: csf_index
 
         if (csf_index>=1 .and. csf_index<=csf_count) then
             csf_total_j_code = csf_cumulative_coupling(csf_total_j_slot,csf_index)
         else
-            write (stderr_unit, *) "csf_total_j_code: CSF index is out of range."
+            write (error_unit, *) "csf_total_j_code: CSF index is out of range."
             stop
         end if
     end function csf_total_j_code

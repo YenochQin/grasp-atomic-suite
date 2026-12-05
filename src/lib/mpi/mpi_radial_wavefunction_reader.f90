@@ -21,7 +21,7 @@ contains
             orbital_principal_n, orbital_symmetry_labels
         use radial_wavefunctions, only: allocate_radial_orbital_set, current_radial_orbitals
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_integer, mpi_rank
-        use radial_orbital_interpolation, only: interpolate_radial_orbital_checked
+        use radial_orbital_interpolation, only: interpolate_radial_orbital
         use radial_orbital_orthogonalization, only: orthogonalize_radial_orbitals
         use mpi_utilities, only: finalize_mpi_runtime
         implicit none (type, external)
@@ -111,7 +111,7 @@ contains
                 current_radial_orbitals%origin_parameters(orbital_index) = file_origin_coefficient
                 orbital_energy_parameters(orbital_index) = file_energy_parameter
                 ! Interpolate the replicated P and Q samples on each rank's working grid.
-                call interpolate_radial_orbital_checked(file_large_component, file_small_component, file_radial_grid, &
+                call interpolate_radial_orbital(file_large_component, file_small_component, file_radial_grid, &
                     orbital_index, original_norm_squared, abort_input_mpi)
                 if (rmcdhf_debug_flags(3) .and. mpi_rank == 0) then
                     call ensure_debug_output()

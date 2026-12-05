@@ -61,7 +61,7 @@ GNU Fortran 15 的干净 Release 构建启用 MPI 和 OpenMP，110 项 CTest 全
 | `lodstate.f90` | `lodstate_i` | `block_level_selection` · [block_level_selection.f90](../../src/lib/core/block_level_selection.f90) |
 | `ltab.f90` | `ltab_i` | `subshell_parent_table` · subshell_parent_table.f90（已从应用库移除） |
 | `nucpot.f90` | `nucpot_i` | `nuclear_coulomb_potential` · [nuclear_coulomb_potential.f90](../../src/lib/core/nuclear_coulomb_potential.f90) |
-| `openfl.f90` | `openfl_i` | `file_open` · [file_open.f90](../../src/lib/core/file_open.f90) |
+| `openfl.f90` | `openfl_i` | Retired. Each caller opens its file with the appropriate status and position. |
 | `orthsc.f90` | `orthsc_i` | `radial_orbital_orthogonalization` · [radial_orbital_orthogonalization.f90](../../src/lib/core/radial_orbital_orthogonalization.f90) |
 | `pack.f90` | `pack_implementation`、`pack_i` | `csf_byte_packing` · csf_byte_packing.f90（已从应用库移除） |
 | `posfile.f90` | `posfile_i` | `file_positioning` · [file_positioning.f90](../../src/lib/core/file_positioning.f90) |

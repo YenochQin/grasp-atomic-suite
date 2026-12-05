@@ -1,7 +1,7 @@
 !***********************************************************************
 !                                                                      *
       subroutine lodcslbio(ncore,igg, csf_input_unit)
-      use, intrinsic :: iso_fortran_env, only: output_unit
+      use, intrinsic :: iso_fortran_env, only: output_unit, error_unit
       use debug_output_settings, only: angular_debug_unit, ensure_debug_output
 !                                                                      *
 !   Loads the data from the  .csl  file. A number of checks are made   *
@@ -32,7 +32,6 @@
       use csf_text_oracle_coupling_data, only: csf_coupling_quantum_codes, csf_subshell_quantum_codes, left_coupling_codes, &
           left_subshell_quantum_codes
       use subshell_term_table,          only: state_offsets => term_offsets_by_row, state_values => term_quantum_triples
-      use standard_io_units, only: stderr_unit, stdin_unit, stdout_unit
       use transition_basis_blocks,            only: transition_block_count, cumulative_csf_counts
       use csf_text_oracle_coupling_data, only: grow_oracle_codes
       use, intrinsic :: iso_fortran_env, only: iostat_end, int8
@@ -106,7 +105,7 @@
          nakj = orbital_kappa(j)
          do i = 1, ncore
             if (orbital_principal_n(i)/=npj .or. orbital_kappa(i)/=nakj) cycle
-            write (stderr_unit, *) "LODCSL: The lists of core and", &
+            write (error_unit, *) "LODCSL: The lists of core and", &
                " peel subshells must form disjoint sets."
             stop
          end do
@@ -215,7 +214,7 @@
 !
          read (csf_input_unit, "(A)", iostat=ios) record
          if (ios /= 0) then
-            write (stderr_unit, *) "LODCSL: Expecting subshell quantum", &
+            write (error_unit, *) "LODCSL: Expecting subshell quantum", &
                " number specification;"
             call fail_input_io(ios, csf_input_unit, "CSF lodcslbio subshell quantum numbers")
          end if
@@ -227,9 +226,9 @@
 !
          read (csf_input_unit, "(A)", iostat=ios) record
          if (ios /= 0) then
-            write (stderr_unit, *) "LODCSL: Expecting intermediate ", &
+            write (error_unit, *) "LODCSL: Expecting intermediate ", &
                "and final angular momentum"
-            write (stderr_unit, *) "quantum number and final parity ", &
+            write (error_unit, *) "quantum number and final parity ", &
                "specification;"
             call fail_input_io(ios, csf_input_unit, "CSF lodcslbio coupling quantum numbers")
          end if
@@ -269,7 +268,7 @@
          else if (recl == "-") then
             isparc = -1
          else
-            write (stderr_unit, *) "LODCSL: Incorrect parity ", &
+            write (error_unit, *) "LODCSL: Incorrect parity ", &
                              "specification;"
             goto 26
          end if
@@ -316,7 +315,7 @@
                if (nkji /= 7) then
                   nqsn = nqsn + 1
                   if (nqsn > nqs) then
-                     write (stderr_unit, *) "LODCSL: Too few subshell quantum", &
+                     write (error_unit, *) "LODCSL: Too few subshell quantum", &
                         " numbers specified;"
                      goto 26
                   end if
@@ -326,7 +325,7 @@
                   if (iocci /= 4) then
                      nqsn = nqsn + 1
                      if (nqsn > nqs) then
-                        write (stderr_unit, *) "LODCSL: Too few subshell ", &
+                        write (error_unit, *) "LODCSL: Too few subshell ", &
                            "quantum numbers specified;"
                         goto 26
                      end if
@@ -335,7 +334,7 @@
                   else
                      nqsn = nqsn + 1
                      if (nqsn > nqs) then
-                        write (stderr_unit, *) "LODCSL: Too few subshell ", &
+                        write (error_unit, *) "LODCSL: Too few subshell ", &
                            "quantum numbers specified;"
                         goto 26
                      end if
@@ -344,7 +343,7 @@
                         nu = jsub/2
                         nqsn = nqsn + 1
                         if (nqsn > nqs) then
-                           write (stderr_unit, *) "LODCSL: Too few subshell", &
+                           write (error_unit, *) "LODCSL: Too few subshell", &
                               " quantum numbers specified;"
                            goto 26
                         end if
@@ -369,7 +368,7 @@
                   end if
                end do
                call format_integer (orbital_principal_n(i), record, lenth)
-               write (stderr_unit, *) "LODCSL: Subshell quantum numbers ", &
+               write (error_unit, *) "LODCSL: Subshell quantum numbers ", &
                   "specified incorrectly for "//record(1:lenth)//orbital_symmetry_labels(i)//&
                   " subshell."
                goto 26
@@ -384,7 +383,7 @@
                      ilast = ioc
                      njxn = njxn + 1
                      if (njxn > njx) then
-                        write (stderr_unit, *) "LODCSL: Too few intermediate", &
+                        write (error_unit, *) "LODCSL: Too few intermediate", &
                            " and final angular momentum", &
                            " quantum numbers specified;"
                         goto 26
@@ -394,7 +393,7 @@
                         if (jxn == j) goto 11
                      end do
                      call format_integer (orbital_principal_n(i), record, lenth)
-                     write (stderr_unit, *) &
+                     write (error_unit, *) &
                         "LODCSL: coupling of "//record(1:lenth)//orbital_symmetry_labels(i),&
                         " subshell to previous subshells is incorrect."
                      goto 26
@@ -416,27 +415,27 @@
          csf_coupling_quantum_codes(max(1,nopen):orbital_count,csf_count) = 0_int8
 !
          if (nqsn /= nqs) then
-            write (stderr_unit, *) "LODCSL: Too many subshell", &
+            write (error_unit, *) "LODCSL: Too many subshell", &
                " quantum numbers specified;"
             goto 26
          end if
 !
          if (ilast /= ioc) njxn = njxn + 1
          if (njxn /= njx) then
-            write (stderr_unit, *) "LODCSL: Too many intermediate", &
+            write (error_unit, *) "LODCSL: Too many intermediate", &
             " and final angular momentum", " quantum numbers specified;"
             goto 26
          end if
 !
          if (jx(njxn) /= jlast) then
-            write (stderr_unit, *) "LODCSL: Final angular momentum", &
+            write (error_unit, *) "LODCSL: Final angular momentum", &
                " incorrectly specified;"
             goto 26
          end if
 !
          ipty = (-1)**ipty
          if (ipty /= isparc) then
-            write (stderr_unit, *) "LODCSL: Parity specified incorrectly;"
+            write (error_unit, *) "LODCSL: Parity specified incorrectly;"
             goto 26
          end if
 !
@@ -446,7 +445,7 @@
 !
          if (csf_count > 1) then
             if (npeeln /= npeel) then
-               write (stderr_unit, *) "LODCSL: Inconsistency in the number", &
+               write (error_unit, *) "LODCSL: Inconsistency in the number", &
                   " of electrons."
                goto 26
             end if
@@ -469,7 +468,7 @@
                   if (csf_intermediate_coupling(i,j) /= csf_intermediate_coupling(i,csf_count)) goto 17
                end do
             end do
-            write (stderr_unit, *) "LODCSL: Repeated CSF;"
+            write (error_unit, *) "LODCSL: Repeated CSF;"
             goto 26
          end if
 !
@@ -571,7 +570,7 @@
 !
    26 continue
       call format_integer (csf_count, record, lenth)
-      write (stderr_unit, *) " CSF sequence number: "//record(1:lenth)//":"
+      write (error_unit, *) " CSF sequence number: "//record(1:lenth)//":"
       rewind (csf_input_unit)
       do i = 1, nrec
          read (csf_input_unit, *)
@@ -579,7 +578,7 @@
       do i = 1, 3
          read (csf_input_unit,"(A)",err = 29,end = 29) record
          lenth = len_trim(record)
-         write (stderr_unit, *) record(1:lenth)
+         write (error_unit, *) record(1:lenth)
       end do
    29 close(csf_input_unit)
       stop

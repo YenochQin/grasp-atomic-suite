@@ -1,6 +1,6 @@
 ! Coordinate the distributed Hamiltonian solve and successive orbital updates.
 module run_scf_iterations_mpi_interface
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -13,7 +13,7 @@ contains
         use mixing_file_format, only: close_mixing_stream
         use mpi_io_errors, only: abort_input_mpi
         use calculation_file_units, only: mixing_output_unit
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit, input_unit
         use transition_block_indices, only: level_block_indices
         use calculation_input_defaults, only: nondefault_options_flag
         use atomic_calculation_state, only: working_tolerance, requested_level_indices, selected_level_count, &
@@ -23,7 +23,6 @@ contains
         use fixed_orbital_flags, only: is_orbital_fixed
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, eigenvector_counts_by_block, &
             highest_selected_level_by_block, symmetry_block_count
-        use standard_io_units, only: stderr_unit, stdin_unit
         use orbital_lagrange_multipliers, only: lagrange_multiplier_values, lagrange_orbital_pair_labels, lagrange_multiplier_count
         use mcp_density_contractions, only: release_contractions, begin_density_epoch
         use rmcdhf_mcp_io, only: mcp_now, profile_stage
@@ -79,18 +78,18 @@ contains
         else
             if (mpi_rank == 0) then
                 do
-                    write (stderr_unit, *) "Orthonomalization order? "
-                    write (stderr_unit, *) "     1 -- Update order"
-                    write (stderr_unit, *) "     2 -- Self consistency connected"
+                    write (error_unit, *) "Orthonomalization order? "
+                    write (error_unit, *) "     1 -- Update order"
+                    write (error_unit, *) "     2 -- Self consistency connected"
                     call flush_answer_prompt()
-                    read (stdin_unit, *) orbital_index
-                    call separate_answer()
+                    read (input_unit, *) orbital_index
+                    write (error_unit, "(a)") ""
                     if (orbital_index == 1) then
                         sort_by_self_consistency = .false.
                     else if (orbital_index == 2) then
                         sort_by_self_consistency = .true.
                     else
-                        write (stderr_unit, *) "Input is wrong, redo..."
+                        write (error_unit, *) "Input is wrong, redo..."
                         cycle
                     end if
                     exit
@@ -248,7 +247,7 @@ contains
 
         call release_contractions()
         if (scf_iteration > maximum_scf_iterations) then
-            if (mpi_rank == 0) write (stderr_unit, "(A,I0)") &
+            if (mpi_rank == 0) write (error_unit, "(A,I0)") &
                 "Self-consistent field did not converge within maximum_scf_iterations = ", maximum_scf_iterations
         else if (mpi_rank == 0) then
             write (*, "(2x,a,i0,a)") "Status           Converged after ", scf_iteration, " iterations"

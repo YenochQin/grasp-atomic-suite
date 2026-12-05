@@ -6,7 +6,7 @@ module radial_orbital_interpolation
 
     ! Module interface
     private
-    public :: interpolate_radial_orbital, interpolate_radial_orbital_checked
+    public :: interpolate_radial_orbital
     public :: interpolation_extent, normalization_scale
 contains
     integer function interpolation_extent(p, q, radii, include_outer_point, context, abort_handler) result(last)
@@ -53,16 +53,6 @@ contains
     end function normalization_scale
 
     subroutine interpolate_radial_orbital(source_large_component, source_small_component, source_radial_grid, &
-        orbital_index, original_norm_squared)
-        real(real64), intent(in) :: source_large_component(:), source_small_component(:), source_radial_grid(:)
-        integer, intent(in) :: orbital_index
-        real(real64), intent(out) :: original_norm_squared
-
-        call interpolate_radial_orbital_checked(source_large_component, source_small_component, source_radial_grid, &
-            orbital_index, original_norm_squared)
-    end subroutine interpolate_radial_orbital
-
-    subroutine interpolate_radial_orbital_checked(source_large_component, source_small_component, source_radial_grid, &
         orbital_index, original_norm_squared, abort_handler)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
@@ -212,5 +202,5 @@ contains
             packed_triangle_index = (row_index*(row_index - 1))/2 + column_index
             return
         end function packed_triangle_index
-    end subroutine interpolate_radial_orbital_checked
+    end subroutine interpolate_radial_orbital
 end module radial_orbital_interpolation

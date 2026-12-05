@@ -12,9 +12,8 @@ contains
         ! Module dependencies
         use mpi_indexed_mcp, only: indexed_mcp, write_indexed_sparse
         use mcp_generation_options, only: mcp_temporary_units
-        use, intrinsic :: iso_fortran_env, only: output_unit
+        use, intrinsic :: iso_fortran_env, only: output_unit, error_unit
         use orbital_csf_basis, only: csf_count
-        use standard_io_units, only: stderr_unit
 
         ! Procedure interfaces
         use write_mcp_sparsity_summary_mpi_interface, only: write_mcp_sparsity_summary_mpi
@@ -40,7 +39,7 @@ contains
 
         read (mcp_temporary_units(30)) mcp_record_signature, stored_symmetry_block_index
         if (symmetry_block_index /= stored_symmetry_block_index) then
-            write (stderr_unit, *) "write_mcp_sparsity: symmetry_block_index = ", symmetry_block_index, &
+            write (error_unit, *) "write_mcp_sparsity: symmetry_block_index = ", symmetry_block_index, &
                 " differs from stored_symmetry_block_index = ", stored_symmetry_block_index
             stop
         end if

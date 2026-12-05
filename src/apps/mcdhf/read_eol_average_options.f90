@@ -8,7 +8,7 @@ contains
 
     subroutine read_eol_average_options(block_labels)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit
         use grasp_parameters,    only: max_orbitals
         use transition_block_indices, only: level_block_indices
         use scf_damping_factors, only: mixing_damping_factors, orbital_damping_factors
@@ -18,7 +18,6 @@ contains
         use fixed_orbital_flags, only: is_orbital_fixed, fixed_orbital_count
         use hamiltonian_symmetry_blocks, only: eigenvector_counts_by_block, highest_selected_level_by_block, &
             symmetry_block_count
-        use standard_io_units, only: stderr_unit
         use orbital_inversion_flags, only: suppress_radial_inversion
         use scf_orthogonality_control, only: enforce_orbital_orthogonality
         use orbital_csf_basis, only: max_orbitals, orbital_count
@@ -64,19 +63,19 @@ contains
         if (storage_status /= 0) error stop "read_eol_average_options: cannot allocate mixing_damping_factors"
         mixing_damping_factors(:selected_level_count) = 0.0_real64
         ! Print the list of all subshells
-        write (stderr_unit, *) "Radial functions"
+        write (error_unit, *) "Radial functions"
         call print_scf_results
         ! Select the varied orbitals and keep all other orbitals fixed.
         is_orbital_fixed(:orbital_count) = .true.
 
-        write (stderr_unit, *) "Enter orbitals to be varied (Updating order)"
+        write (error_unit, *) "Enter orbitals to be varied (Updating order)"
         call select_subshell_labels (selected_orbital_indices, selected_subshell_count)
 
         is_orbital_fixed(selected_orbital_indices(:selected_subshell_count)) = .false.
         ! Initialize the varied orbitals with a large self-consistency error.
         orbital_self_consistency_errors(selected_orbital_indices(:selected_subshell_count)) = 1.0e20_real64
         fixed_orbital_count = orbital_count - selected_subshell_count
-        if (fixed_orbital_count == orbital_count) write (stderr_unit, *) &
+        if (fixed_orbital_count == orbital_count) write (error_unit, *) &
             "All subshell radial wavefunctions are fixed;", &
             " performing CI calculation."
 
@@ -92,7 +91,7 @@ contains
         ! Classify the varied orbitals as spectroscopic or correlation orbitals.
         is_correlation_orbital(:orbital_count) = .true.
 
-        write (stderr_unit, *) "Which of these are spectroscopic orbitals?"
+        write (error_unit, *) "Which of these are spectroscopic orbitals?"
         call select_subshell_labels (selected_orbital_indices, selected_subshell_count)
         if (selected_subshell_count > 0) then
             do selected_subshell_index = 1, selected_subshell_count

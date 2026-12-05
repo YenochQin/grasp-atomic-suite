@@ -1,12 +1,11 @@
 ! Calculate electronic Landé factors using MPI-distributed matrix elements.
 program gj_mpi
     ! Module dependencies
-    use, intrinsic :: iso_fortran_env, only: int64, real64
+    use, intrinsic :: iso_fortran_env, only: int64, real64, error_unit
     use calculation_state_files, only: report_state_inputs
     use run_timer, only: write_run_stage
     use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
-    use standard_io_units, only: stderr_unit
     use mpi_state, only: mpi_bcast, mpi_character, mpi_comm_world, mpi_error_code, mpi_finalize, mpi_integer, &
         mpi_process_count, mpi_rank, processor_name, processor_name_length
     use selected_level_indices,          only: active_level_count
@@ -69,7 +68,7 @@ program gj_mpi
                 nondefault_options_flag = 0
             else
                 nondefault_options_flag = 1
-                write (stderr_unit, *) "GJ_MPI currently supports default settings only."
+                write (error_unit, *) "GJ_MPI currently supports default settings only."
             end if
         end if
         if (nondefault_options_flag == 0 .and. .not.use_command_line_arguments) then

@@ -1,6 +1,6 @@
 ! Read and distribute the radial, orbital, and level options for the MPI SCF calculation.
 module read_scf_options_mpi_interface
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -10,7 +10,7 @@ contains
 
     subroutine read_scf_options_mpi(extended_optimal_level, block_labels, nucleus_file_path, radial_file_path)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: input_unit
+        use, intrinsic :: iso_fortran_env, only: input_unit, error_unit
         use calculation_file_units, only: calculation_log_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: max_orbitals, max_radial_points
@@ -21,7 +21,6 @@ contains
             speed_of_light_au, vacuum_speed_of_light_au
         use calculation_input_defaults, only: nondefault_options_flag
         use fixed_orbital_flags, only: is_orbital_fixed
-        use standard_io_units, only: stderr_unit
         use radial_grid_state, only: transformed_grid_step, asymptotic_grid_step, radial_point_count, radial_grid_scale
         use orbital_inversion_flags, only: suppress_radial_inversion
         use rmcdhf_mcp_options, only: mcp_diagonal_only
@@ -84,51 +83,51 @@ contains
         if (nondefault_options_flag /= 0) then
 
             if (mpi_rank == 0) then
-                write (stderr_unit, "(A)") "Change the default speed of light or radial grid parameters? (y/n)"
+                write (error_unit, "(A)") "Change the default speed of light or radial grid parameters? (y/n)"
                 setting_answer = read_yes_no(abort_handler=terminal_abort)
                 if (setting_answer) then
-                    write (stderr_unit,*) "Revise the speed of light? (y/n) Default in atomic units = ", vacuum_speed_of_light_au
+                    write (error_unit,*) "Revise the speed of light? (y/n) Default in atomic units = ", vacuum_speed_of_light_au
                     setting_answer = read_yes_no(abort_handler=terminal_abort)
                     if (setting_answer) then
-                        write (stderr_unit, *) "Enter speed_of_light_au in atomic units:"
+                        write (error_unit, *) "Enter speed_of_light_au in atomic units:"
                         call flush_answer_prompt()
                         read (input_unit, *) speed_of_light_au
-                        call separate_answer()
+                        write (error_unit, "(a)") ""
                     end if
                     ! Choose the radial grid parameters.
-                    write (stderr_unit, *) "The default radial grid parameters for ",&
+                    write (error_unit, *) "The default radial grid parameters for ",&
                         "this case are:"
-                    call write_radial_grid_parameters(stderr_unit)
+                    call write_radial_grid_parameters(error_unit)
                     setting_answer = read_yes_no("revise these values? (y/n)", abort_handler=terminal_abort)
                     if (setting_answer) then
-                        write (stderr_unit, *) "Enter radial_grid_scale (Bohr radii):"
+                        write (error_unit, *) "Enter radial_grid_scale (Bohr radii):"
                         call flush_answer_prompt()
                         read (input_unit, *) radial_grid_scale
-                        call separate_answer()
-                        write (stderr_unit, *) "Enter transformed_grid_step (dimensionless):"
+                        write (error_unit, "(a)") ""
+                        write (error_unit, *) "Enter transformed_grid_step (dimensionless):"
                         call flush_answer_prompt()
                         read (input_unit, *) transformed_grid_step
-                        call separate_answer()
-                        write (stderr_unit, *) "Enter asymptotic_grid_step (Bohr radii, zero for an exponential grid):"
+                        write (error_unit, "(a)") ""
+                        write (error_unit, *) "Enter asymptotic_grid_step (Bohr radii, zero for an exponential grid):"
                         call flush_answer_prompt()
                         read (input_unit, *) asymptotic_grid_step
-                        call separate_answer()
-                        write (stderr_unit, *) "Enter radial_point_count (number of grid points):"
+                        write (error_unit, "(a)") ""
+                        write (error_unit, *) "Enter radial_point_count (number of grid points):"
                         call flush_answer_prompt()
                         read (input_unit, *) radial_point_count
-                        call separate_answer()
-                        write (stderr_unit, "(A)") "Revised radial grid parameters"
-                        call write_radial_grid_parameters(stderr_unit)
+                        write (error_unit, "(a)") ""
+                        write (error_unit, "(A)") "Revised radial grid parameters"
+                        call write_radial_grid_parameters(error_unit)
                     end if
                 end if
-                write (stderr_unit,*) "Revise the default working_tolerance? (y/n) Current value = ", working_tolerance
+                write (error_unit,*) "Revise the default working_tolerance? (y/n) Current value = ", working_tolerance
                 setting_answer = read_yes_no(abort_handler=terminal_abort)
                 if (setting_answer) then
-                    write (stderr_unit,*) "Enter working_tolerance:"
+                    write (error_unit,*) "Enter working_tolerance:"
                     call flush_answer_prompt()
                     read *, working_tolerance
-                    call separate_answer()
-                    write (stderr_unit,*) "Revised working_tolerance = ", working_tolerance
+                    write (error_unit, "(a)") ""
+                    write (error_unit,*) "Revised working_tolerance = ", working_tolerance
                 end if
             end if
 
@@ -172,10 +171,10 @@ contains
         call read_eol_average_options_mpi (block_labels)
 
         if(mpi_rank == 0) then
-            write (stderr_unit,*) "Enter the maximum number of self-consistent field iterations (maximum_scf_iterations):"
+            write (error_unit,*) "Enter the maximum number of self-consistent field iterations (maximum_scf_iterations):"
             call flush_answer_prompt()
             read (*,*) maximum_scf_iterations
-            call separate_answer()
+            write (error_unit, "(a)") ""
             if (nondefault_options_flag==0) then
                 write(calculation_log_unit,*) maximum_scf_iterations,"! Number of SCF cycles"
             end if
@@ -195,19 +194,19 @@ contains
         ! Read the remaining SCF overrides on rank 0.
         if (mpi_rank == 0) then
             ! Select the convergence threshold.
-            write (stderr_unit,*)"An oscillation in the large-component of the ",&
+            write (error_unit,*)"An oscillation in the large-component of the ",&
                 "radial wavefunction is disregarded"
-            write (stderr_unit, *) "for the purposes of node counting if its ", &
+            write (error_unit, *) "for the purposes of node counting if its ", &
                 "amplitude is less than 1/20 the"
             setting_answer = read_yes_no("maximum amplitude.   Revise this? (y/n)", abort_handler=terminal_abort)
             if (setting_answer) then
                 do
-                    write (stderr_unit, *) "Enter relative_extremum_cutoff as a fraction of the peak amplitude:"
+                    write (error_unit, *) "Enter relative_extremum_cutoff as a fraction of the peak amplitude:"
                     call flush_answer_prompt()
                     read (*, *) relative_extremum_cutoff
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                     if (relative_extremum_cutoff <= 0.0_real64) then
-                        write (stderr_unit, *) routine_name, ": This must exceed 0;"
+                        write (error_unit, *) routine_name, ": This must exceed 0;"
                     else
                         exit
                     end if
@@ -222,7 +221,7 @@ contains
                 do orbital_label_index = 1, orbital_count
                     if (.not.(radial_solution_methods(orbital_label_index)==radial_method_code .and. &
                         & .not.is_orbital_fixed(orbital_label_index))) cycle
-                    write (stderr_unit, *) "Method ", radial_method_code, " is used for ", &
+                    write (error_unit, *) "Method ", radial_method_code, " is used for ", &
                         "integrating the radial differential ", &
                         "equation for subshells"
                     exit
@@ -252,20 +251,20 @@ contains
                         end if
                     end if
                     if (label_line_length <= 76) cycle
-                    write (stderr_unit, *) orbital_label_line(1:label_line_length)
+                    write (error_unit, *) orbital_label_line(1:label_line_length)
                     label_line_length = 0
                 end do
                 if (label_line_length<=0 .or. mpi_rank/=0) cycle
-                write (stderr_unit, *) orbital_label_line(1:label_line_length)
+                write (error_unit, *) orbital_label_line(1:label_line_length)
             end do
 
 
-            write (stderr_unit, *) "Select a different integration method for ",&
+            write (error_unit, *) "Select a different integration method for ",&
                 "any subshell radial wavefunction?"
             setting_answer = read_yes_no(abort_handler=terminal_abort)
             if (setting_answer) then
                 do radial_method_code = 1, 4
-                    write (stderr_unit, *) "Method ", radial_method_code, ":"
+                    write (error_unit, *) "Method ", radial_method_code, ":"
                     call select_subshell_labels (selected_orbital_indices, selected_subshell_count)
                     do selected_subshell_index = 1, selected_subshell_count
                         selected_orbital_index = selected_orbital_indices(selected_subshell_index)
@@ -275,10 +274,10 @@ contains
                 end do
             end if
             ! Select the orbitals for which radial inversion is suppressed.
-            write (stderr_unit, *) "The first oscillation of the large component"
+            write (error_unit, *) "The first oscillation of the large component"
 
             if (any(suppress_radial_inversion(:orbital_count) .and. .not.is_orbital_fixed(:orbital_count))) then
-                write (stderr_unit, *) "of the following radial wavefunctions ", &
+                write (error_unit, *) "of the following radial wavefunctions ", &
                     "will be required to be positive"
                 label_line_length = 0
                 do orbital_index = 1, orbital_count
@@ -300,18 +299,18 @@ contains
                         end if
                     end if
                     if (label_line_length <= 76) cycle
-                    write (stderr_unit, *) orbital_label_line(1:label_line_length)
+                    write (error_unit, *) orbital_label_line(1:label_line_length)
                     label_line_length = 0
                 end do
-                if (label_line_length > 0) write (stderr_unit, *) orbital_label_line(1:label_line_length)
-                write (stderr_unit, *) "Revise this?"
+                if (label_line_length > 0) write (error_unit, *) orbital_label_line(1:label_line_length)
+                write (error_unit, *) "Revise this?"
             else
-                write (stderr_unit, *) "of all radial wavefunctions will be required ", &
+                write (error_unit, *) "of all radial wavefunctions will be required ", &
                     "to be positive.   Revise this?"
             end if
             setting_answer = read_yes_no(abort_handler=terminal_abort)
             if (setting_answer) then
-                write(stderr_unit,*)"Suppressing enforcement of positive first ",&
+                write(error_unit,*)"Suppressing enforcement of positive first ",&
                     "oscillation:"
                 call select_subshell_labels (selected_orbital_indices, selected_subshell_count)
                 do selected_subshell_index = 1, selected_subshell_count
@@ -322,27 +321,27 @@ contains
             end if
             ! Set the radial orbital damping factors.
             if (any(orbital_damping_factors(:orbital_count)/=0.0_real64 .and. .not.is_orbital_fixed(:orbital_count))) then
-                write (stderr_unit, *) "Subshell damping factors have ", &
+                write (error_unit, *) "Subshell damping factors have ", &
                     "been set.   Revise these?"
             else
-                write (stderr_unit, *) "Set damping factors for subshell ", &
+                write (error_unit, *) "Set damping factors for subshell ", &
                     "radial wavefunctions?"
             end if
             setting_answer = read_yes_no(abort_handler=terminal_abort)
             if (setting_answer) then
-                write (stderr_unit, *) "Different damping factors for ", &
+                write (error_unit, *) "Different damping factors for ", &
                     "different subshell radial wavefunction?"
                 setting_answer = read_yes_no(abort_handler=terminal_abort)
                 if (setting_answer) then
                     do
-                        write (stderr_unit, *) "Enter requested_orbital_damping between -1 and 1, excluding zero."
-                        write (stderr_unit, *) "A positive factor can decrease near convergence."
-                        write (stderr_unit, *) "A negative factor keeps its magnitude fixed."
+                        write (error_unit, *) "Enter requested_orbital_damping between -1 and 1, excluding zero."
+                        write (error_unit, *) "A positive factor can decrease near convergence."
+                        write (error_unit, *) "A negative factor keeps its magnitude fixed."
                         call flush_answer_prompt()
                         read (*, *) requested_orbital_damping
-                        call separate_answer()
+                        write (error_unit, "(a)") ""
                         if (abs(requested_orbital_damping)==0.0_real64 .or. abs(requested_orbital_damping)>=1.0_real64) then
-                            write (stderr_unit, *) routine_name, ": Value out of range ..."
+                            write (error_unit, *) routine_name, ": Value out of range ..."
                             cycle
                         end if
                         call select_subshell_labels (selected_orbital_indices, selected_subshell_count)
@@ -355,14 +354,14 @@ contains
                     end do
                 else
                     do
-                        write (stderr_unit, *) "Enter requested_orbital_damping between -1 and 1, excluding zero."
-                        write (stderr_unit, *) "A positive factor can decrease near convergence."
-                        write (stderr_unit, *) "A negative factor keeps its magnitude fixed."
+                        write (error_unit, *) "Enter requested_orbital_damping between -1 and 1, excluding zero."
+                        write (error_unit, *) "A positive factor can decrease near convergence."
+                        write (error_unit, *) "A negative factor keeps its magnitude fixed."
                         call flush_answer_prompt()
                         read (*, *) requested_orbital_damping
-                        call separate_answer()
+                        write (error_unit, "(a)") ""
                         if (abs(requested_orbital_damping)==0.0_real64 .or. abs(requested_orbital_damping)>=1.0_real64) then
-                            write (stderr_unit, *) routine_name, ": Value out of range ..."
+                            write (error_unit, *) routine_name, ": Value out of range ..."
                             cycle
                         end if
                         where (.not.is_orbital_fixed(:orbital_count))
@@ -373,59 +372,59 @@ contains
                 end if
             end if
             ! Set the eigenvector damping factors.
-            write (stderr_unit, *) "Set damping factors for the ", &
+            write (error_unit, *) "Set damping factors for the ", &
                 "eigenvectors?"
             setting_answer = read_yes_no(abort_handler=terminal_abort)
             if (setting_answer) then
-                write (stderr_unit, *) "Different damping factors ", &
+                write (error_unit, *) "Different damping factors ", &
                     "for each eigenvector?"
                 setting_answer = read_yes_no(abort_handler=terminal_abort)
                 if (setting_answer) then
-                    write (stderr_unit, *) "Enter a mixing damping factor for"
+                    write (error_unit, *) "Enter a mixing damping factor for"
                     call format_integer (selected_level_count, orbital_label_line, text_length)
-                    write (stderr_unit, *) " each of the "//orbital_label_line(1:text_length)//" levels :"
+                    write (error_unit, *) " each of the "//orbital_label_line(1:text_length)//" levels :"
                     call flush_answer_prompt()
                     read (*, *) (mixing_damping_factors(orbital_index),orbital_index=1,selected_level_count)
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                 else
-                    write (stderr_unit, *) "Enter requested_mixing_damping for all selected levels:"
+                    write (error_unit, *) "Enter requested_mixing_damping for all selected levels:"
                     call flush_answer_prompt()
                     read (*, *) requested_mixing_damping
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                     mixing_damping_factors(:selected_level_count) = requested_mixing_damping
                 end if
             end if
             ! Set the number of extra orbital updates per SCF iteration.
-            write (stderr_unit, *) "After each orbital sweep, update the least self-consistent orbitals again."
-            write (stderr_unit, *) "Revise orbital_updates_per_scf_iteration = ", orbital_updates_per_scf_iteration, "? (y/n)"
+            write (error_unit, *) "After each orbital sweep, update the least self-consistent orbitals again."
+            write (error_unit, *) "Revise orbital_updates_per_scf_iteration = ", orbital_updates_per_scf_iteration, "? (y/n)"
             setting_answer = read_yes_no(abort_handler=terminal_abort)
             if (setting_answer) then
-                write (stderr_unit, *) "Enter orbital_updates_per_scf_iteration:"
+                write (error_unit, *) "Enter orbital_updates_per_scf_iteration:"
                 call flush_answer_prompt()
                 read (*, *) orbital_updates_per_scf_iteration
-                call separate_answer()
+                write (error_unit, "(a)") ""
             end if
             ! Set the lower bound on the radial solver iteration limit.
-            write (stderr_unit, *) "The radial solver iteration limit is the larger of minimum_radial_solver_iterations"
-            write (stderr_unit, *) "and three times the principal quantum number."
-            write (stderr_unit, *) "Revise minimum_radial_solver_iterations = ", minimum_radial_solver_iterations, "? (y/n)"
+            write (error_unit, *) "The radial solver iteration limit is the larger of minimum_radial_solver_iterations"
+            write (error_unit, *) "and three times the principal quantum number."
+            write (error_unit, *) "Revise minimum_radial_solver_iterations = ", minimum_radial_solver_iterations, "? (y/n)"
             setting_answer = read_yes_no(abort_handler=terminal_abort)
             if (setting_answer) then
-                write (stderr_unit, *) "Enter minimum_radial_solver_iterations:"
+                write (error_unit, *) "Enter minimum_radial_solver_iterations:"
                 call flush_answer_prompt()
                 read (*, *) minimum_radial_solver_iterations
-                call separate_answer()
+                write (error_unit, "(a)") ""
             end if
             ! Orthogonalisation
             if (enforce_orbital_orthogonality) then
-                write (stderr_unit, *) "Subshell radial wavefunctions will be ", &
+                write (error_unit, *) "Subshell radial wavefunctions will be ", &
                     "Schmidt orthogonalised immediately"
-                write (stderr_unit, *) "following their estimation to all ", &
+                write (error_unit, *) "following their estimation to all ", &
                     "functions with poorer self-consistency."
                 setting_answer = read_yes_no("Revise this? (y/n)", abort_handler=terminal_abort)
                 if (setting_answer) enforce_orbital_orthogonality = .false.
             else
-                write (stderr_unit, *) "Subshell radial wavefunctions will be ", &
+                write (error_unit, *) "Subshell radial wavefunctions will be ", &
                     "Schmidt orthogonalised at the end of"
                 setting_answer = read_yes_no("each self-consistent field iteration. Revise this? (y/n)", &
                     abort_handler=terminal_abort)

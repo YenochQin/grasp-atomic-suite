@@ -9,7 +9,7 @@ contains
 
     subroutine prepare_correction_integral_tables(max_orbital_two_j, atwinv)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit
         use grasp_parameters,   only: max_orbitals
         use hamiltonian_correction_flags, only: include_normal_mass_shift, include_specific_mass_shift, &
             include_transverse_interaction, include_vacuum_polarization
@@ -23,7 +23,6 @@ contains
         use kinetic_energy_integral_table, only: first_kinetic_integral_lookup, kinetic_integral_count
         use vinti_integral_table, only: first_vinti_lookup, vinti_integral_count
         use orbital_csf_basis, only: orbital_count
-        use standard_io_units, only: stderr_unit
 
         ! Procedure interfaces
         use build_nuclear_charge_distribution_interface, only: build_nuclear_charge_distribution
@@ -67,8 +66,8 @@ contains
             end select
 
             if (orbital_capacity_limit < orbital_count) then
-                write (stderr_unit, *) "In prepare_correction_integral_tables. The number of orbitals is too"
-                write (stderr_unit, *) "large for the brint routine"
+                write (error_unit, *) "In prepare_correction_integral_tables. The number of orbitals is too"
+                write (error_unit, *) "large for the brint routine"
                 stop
             end if
 

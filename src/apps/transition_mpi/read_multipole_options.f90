@@ -1,6 +1,6 @@
 ! Parse the requested electric and magnetic multipoles and the level selection restrictions.
 module read_multipole_options_interface
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -11,7 +11,7 @@ contains
     ! Parse the requested multipoles on rank zero and broadcast the codes and J restrictions.
     subroutine read_multipole_options
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: output_unit
+        use, intrinsic :: iso_fortran_env, only: output_unit, error_unit
         use transition_off_diagonal_flags, only: m1_different_j_only_flag, e2_different_j_only_flag
         use transition_matrix_workspace, only: resize_multipole_codes, &
             requested_multipole_count, requested_multipole_codes
@@ -44,7 +44,7 @@ contains
                 do
                     call flush_answer_prompt()
                     read (*, "(A)") multipole_line
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                     requested_multipole_count = 0
                     ! Scan multipole tokens from left to right.
                     token_start_column = 0

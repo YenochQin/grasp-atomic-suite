@@ -1,5 +1,5 @@
 module read_eol_level_weights_interface
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -11,8 +11,7 @@ contains
     subroutine read_eol_level_weights(nondefault_options_flag, selected_level_count, level_weights)
         ! Module dependencies
         use calculation_file_units, only: calculation_log_unit
-        use, intrinsic :: iso_fortran_env, only: real64
-        use standard_io_units, only: stderr_unit, stdin_unit
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit, input_unit
         implicit none (type, external)
 
         ! Arguments
@@ -33,16 +32,16 @@ contains
 
         ! Select a weighting method for multiple levels.
 
-        write (stderr_unit, *) "level weights (1 equal;  5 standard;  9 user)"
+        write (error_unit, *) "level weights (1 equal;  5 standard;  9 user)"
 
         ! Allow up to ten attempts to enter a supported weighting method.
 
         do level_index = 1, 10
             call flush_answer_prompt()
-            read (stdin_unit, *) weighting_mode
-            call separate_answer()
+            read (input_unit, *) weighting_mode
+            write (error_unit, "(a)") ""
             if (weighting_mode==1 .or. weighting_mode==5 .or. weighting_mode==9) exit
-            write (stderr_unit, *) "Input not correct, do it again. tried=", level_index
+            write (error_unit, *) "Input not correct, do it again. tried=", level_index
         end do
 
         if (nondefault_options_flag==0) then
@@ -58,16 +57,16 @@ contains
             level_weights = -1.0_real64
         case (9)                                   ! User-input weight
             do
-                write (stderr_unit, *) "Enter the (relative) weights of the", selected_level_count, &
+                write (error_unit, *) "Enter the (relative) weights of the", selected_level_count, &
                     " levels :"
                 call flush_answer_prompt()
-                read (stdin_unit, *) (level_weights(level_index),level_index=1,selected_level_count)
-                call separate_answer()
+                read (input_unit, *) (level_weights(level_index),level_index=1,selected_level_count)
+                write (error_unit, "(a)") ""
 
                 weight_sum = 0.0_real64
                 do level_index = 1, selected_level_count
                     if (level_weights(level_index) <= 0.0_real64) then
-                        write (stderr_unit, *) "Weights must exceed 0;"
+                        write (error_unit, *) "Weights must exceed 0;"
                         exit
                     else
                         weight_sum = weight_sum + level_weights(level_index)
@@ -84,7 +83,7 @@ contains
             level_weights = weight_sum*level_weights
 
         case default
-            write (stderr_unit, *) "Impossible ! Because it was guarded"
+            write (error_unit, *) "Impossible ! Because it was guarded"
             error stop
         end select
 

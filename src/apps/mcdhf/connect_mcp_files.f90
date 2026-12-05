@@ -19,10 +19,9 @@ contains
         use mcp_file_metadata, only: max_mcp_file_multipole_rank
         use rmcdhf_mcp_options, only: mcp_diagonal_only, mcp_first_order_perturbation
         use serial_mpi_context, only: mpi_process_count, mpi_rank
-        use standard_io_units, only: stderr_unit
+        use, intrinsic :: iso_fortran_env, only: error_unit
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
         use integer_format, only: format_integer
-        use file_open, only: open_calculation_file
         implicit none (type, external)
 
         ! Arguments
@@ -54,7 +53,7 @@ contains
         if (max_mcp_file_multipole_rank < 0 .or. max_mcp_file_multipole_rank > 67) &
             call fail_input_io(0, sparse_input_unit, "spin-angular input invalid multipole rank for two-digit channels")
         if (symmetry_block_count>input_symmetry_block_count .or. symmetry_block_count<1) then
-            write (stderr_unit, *) "connect_mcp_files: symmetry_block_count = ", symmetry_block_count
+            write (error_unit, *) "connect_mcp_files: symmetry_block_count = ", symmetry_block_count
             call fail_input_io(0, sparse_input_unit, "spin-angular input invalid block count")
         end if
 
@@ -80,7 +79,7 @@ contains
         end do
 
         if (.not.all_channels_exist) then
-            write (stderr_unit, *) "The mcp files do not exist"
+            write (error_unit, *) "The mcp files do not exist"
             call fail_input_io(0, sparse_input_unit, "spin-angular input missing channel file")
         end if
 
@@ -95,8 +94,9 @@ contains
             if (mcp_channel /= 30) then
                 call format_integer (mcp_channel, channel_number_text, text_length)
                 file_path = file_prefix(1:file_prefix_length)//"."//channel_number_text(1:2)
-                call open_calculation_file (mcp_input_units(mcp_channel), file_path, "UNFORMATTED", "OLD", io_status)
-                if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(mcp_channel), &
+                open (newunit=mcp_input_units(mcp_channel), file=file_path, form="unformatted", status="old", &
+                    position="rewind", action="read", iostat=io_status)
+                if (io_status /= 0) call fail_input_io(io_status, -1, &
                     "spin-angular input open "//trim(file_path))
             end if
 

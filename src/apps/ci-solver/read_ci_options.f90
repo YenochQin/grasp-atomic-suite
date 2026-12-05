@@ -1,6 +1,6 @@
 ! Set up the nuclear and radial data and choose the interactions included in the CI Hamiltonian.
 module read_ci_options_interface
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -11,7 +11,7 @@ contains
     subroutine read_ci_options (nucleus_file_path, radial_file_path, block_labels)
         ! Module dependencies
         use calculation_file_units, only: calculation_log_unit
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit, input_unit
         use grasp_parameters,   only: max_radial_points
         use hamiltonian_correction_flags, only: use_first_order_csf_perturbation, include_normal_mass_shift, &
             estimate_self_energy, include_specific_mass_shift, include_transverse_interaction, include_vacuum_polarization
@@ -22,7 +22,6 @@ contains
             radial_grid_scale, transformed_grid_step, asymptotic_grid_step
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
         use csf_block_cutoffs, only: csf_cutoff_by_block
-        use standard_io_units, only: stderr_unit, stdin_unit
         use breit_frequency_scale, only: transverse_photon_frequency_scale
         use qed_orbital_cutoffs, only: self_energy_max_principal_n
         use input_error_handling, only: fail_input_io
@@ -46,14 +45,14 @@ contains
         call read_nucleus_data (nucleus_file_path)
         ! Allow the default speed of light to be overridden for this calculation.
         if (nondefault_options_flag /= 0) then
-            write (stderr_unit,*) "Revise the physical speed of light (",vacuum_speed_of_light_au,   &
+            write (error_unit,*) "Revise the physical speed of light (",vacuum_speed_of_light_au,   &
                 " atomic units)? (y/n)"
             revise_speed_of_light = read_yes_no ()
             if (revise_speed_of_light) then
-                write (stderr_unit,*) "Enter speed_of_light_au in atomic units:"
+                write (error_unit,*) "Enter speed_of_light_au in atomic units:"
                 call flush_answer_prompt()
                 read *,speed_of_light_au
-                call separate_answer()
+                write (error_unit, "(a)") ""
             else
                 speed_of_light_au = vacuum_speed_of_light_au
             end if
@@ -62,7 +61,7 @@ contains
         end if
         ! Select any first-order partition of the CSF basis.
         if (nondefault_options_flag /= 0) then
-            write (stderr_unit,*) "Treat contributions of some configuration state functions",            &
+            write (error_unit,*) "Treat contributions of some configuration state functions",            &
                 " as first-order perturbations?"
             use_first_order_csf_perturbation = read_yes_no ()
         else
@@ -79,26 +78,26 @@ contains
         else
 
             ! Read the first-order cutoff for each symmetry block.
-            write (stderr_unit,*) "There are ", symmetry_block_count, " symmetry blocks:"
-            write (stderr_unit,*) "Block index, angular momentum J/parity, configuration state function count"
+            write (error_unit,*) "There are ", symmetry_block_count, " symmetry blocks:"
+            write (error_unit,*) "Block index, angular momentum J/parity, configuration state function count"
             do symmetry_block_index = 1, symmetry_block_count
-                write (stderr_unit,*) symmetry_block_index, trim(block_labels(symmetry_block_index)), &
+                write (error_unit,*) symmetry_block_index, trim(block_labels(symmetry_block_index)), &
                     & csf_counts_by_block(symmetry_block_index)
             end do
 
-            write (stderr_unit,*)
-            write (stderr_unit,*) &
+            write (error_unit,*)
+            write (error_unit,*) &
                 "For each block, enter requested_csf_cutoff, the number of variational configuration state functions."
             do cutoff_block_index = 1, symmetry_block_count
-                write (stderr_unit,*) "Block ", cutoff_block_index, "  csf_counts_by_block = ", &
+                write (error_unit,*) "Block ", cutoff_block_index, "  csf_counts_by_block = ", &
                     csf_counts_by_block(cutoff_block_index) &
                     , "  J/parity = ", trim(block_labels(cutoff_block_index))
                 do
                     call flush_answer_prompt()
-                    read (stdin_unit,*) requested_csf_cutoff
-                    call separate_answer()
+                    read (input_unit,*) requested_csf_cutoff
+                    write (error_unit, "(a)") ""
                     if (requested_csf_cutoff >= 0 .and. requested_csf_cutoff <= csf_counts_by_block(cutoff_block_index)) exit
-                    write (stderr_unit,*) "Enter requested_csf_cutoff between 0 and ", &
+                    write (error_unit,*) "Enter requested_csf_cutoff between 0 and ", &
                         csf_counts_by_block(cutoff_block_index), " (inclusive):"
                 end do
                 csf_cutoff_by_block(cutoff_block_index) = requested_csf_cutoff
@@ -110,10 +109,10 @@ contains
         include_transverse_interaction = read_yes_no("Include the transverse photon interaction? (y/n)")
         scale_transverse_frequencies = read_yes_no("Modify all transverse photon frequencies? (y/n)")
         if (scale_transverse_frequencies) then
-            write (stderr_unit,*) "Enter transverse_photon_frequency_scale:"
+            write (error_unit,*) "Enter transverse_photon_frequency_scale:"
             call flush_answer_prompt()
             read *, transverse_photon_frequency_scale
-            call separate_answer()
+            write (error_unit, "(a)") ""
         else
             transverse_photon_frequency_scale = 1.0_real64
         end if
@@ -126,12 +125,12 @@ contains
 
         estimate_self_energy = read_yes_no("Estimate self-energy? (y/n)")
         if (estimate_self_energy.eqv..true.) then
-            write (stderr_unit,*)                                             &
+            write (error_unit,*)                                             &
                 "Enter self_energy_max_principal_n, the largest principal quantum number for the self-energy estimate."
-            write (stderr_unit,*) "Enter an integer from 0 to 8."
+            write (error_unit,*) "Enter an integer from 0 to 8."
             call flush_answer_prompt()
             read (*, *, iostat=input_status) self_energy_max_principal_n
-            call separate_answer()
+            write (error_unit, "(a)") ""
             if (input_status /= 0) call fail_input_io(input_status, -1, "RCI self-energy cutoff")
             if (self_energy_max_principal_n < 0 .or. self_energy_max_principal_n > 8) &
                 call fail_input_io(0, -1, "RCI self-energy cutoff must be between 0 and 8")

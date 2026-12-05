@@ -14,7 +14,7 @@ contains
         use mcp_generation_options, only: max_coulomb_multipole_rank
         use orbital_csf_basis, only: orbital_count, orbital_two_j
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
-        use standard_io_units, only: stderr_unit
+        use, intrinsic :: iso_fortran_env, only: error_unit
         use integer_format, only: format_integer
         use serial_mcp_header, only: write_serial_mcp_header
         implicit none (type, external)
@@ -50,7 +50,7 @@ contains
             do opened_channel_index = 30, mcp_channel_index - 1
                 close(mcp_output_units(opened_channel_index))
             end do
-            write (stderr_unit, *) "Cannot write ", output_file_prefix(1:prefix_length)//"."//number_text(1:2), &
+            write (error_unit, *) "Cannot write ", output_file_prefix(1:prefix_length)//"."//number_text(1:2), &
                 & ", iostat=", open_status
             error stop 1
         end do

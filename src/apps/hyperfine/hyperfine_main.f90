@@ -22,12 +22,11 @@
 !**   sequential damage.                                             ***
 program hyperfine_main
     ! Module dependencies
-    use, intrinsic :: iso_fortran_env, only: int64
+    use, intrinsic :: iso_fortran_env, only: int64, error_unit
     use calculation_state_files, only: report_state_inputs
     use run_timer, only: write_run_stage
     use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
-    use standard_io_units, only: stderr_unit
     use program_banners, only: hyperfine_banner, hyperfine_startup
     use run_timer, only: begin_run_timer, finish_run_timer
     use calculation_state_files, only: state_name_length, read_state_name
@@ -64,9 +63,9 @@ program hyperfine_main
     character(state_name_length+1) :: state_name
     integer(int64) :: start_clock_count
 
-    call begin_run_timer (start_clock_count, "HYPERFINE", log_unit=stderr_unit, banner=hyperfine_banner, &
+    call begin_run_timer (start_clock_count, "HYPERFINE", log_unit=error_unit, banner=hyperfine_banner, &
         startup=hyperfine_startup)
-    write (stderr_unit, *) "Output files: name.(ci)hyperfine, name.(ci)hyperfine.off-diagonal"
+    write (error_unit, *) "Output files: name.(ci)hyperfine, name.(ci)hyperfine.off-diagonal"
 
     use_default_settings = read_yes_no("Default settings? (y/n)")
     if (use_default_settings) then
@@ -90,7 +89,7 @@ program hyperfine_main
     ! Open the diagonal and off-diagonal hyperfine reports.
     call open_summary_file (state_name, mixing_file_kind)
     ! Load the configuration state functions from the descriptor pair.
-    call report_state_inputs(state_name, mixing_file_kind == 0, stderr_unit)
+    call report_state_inputs(state_name, mixing_file_kind == 0, error_unit)
     call load_angular_csf_basis (state_name, unused_core_subshell_count)
     ! Prepare the radial grid and load the orbitals.
     call read_nucleus_data(nucleus_data_filename)
@@ -102,9 +101,9 @@ program hyperfine_main
     ! Initialize the log-factorial table for angular algebra.
     call initialize_log_factorial_table
     ! Proceed with the HFS calculation
-    call write_run_stage("Hyperfine structure", stderr_unit)
+    call write_run_stage("Hyperfine structure", error_unit)
     call calculate_hyperfine_matrix_elements
 
-    call finish_run_timer (start_clock_count, "HYPERFINE", log_unit=stderr_unit)
+    call finish_run_timer (start_clock_count, "HYPERFINE", log_unit=error_unit)
     stop
 end program hyperfine_main

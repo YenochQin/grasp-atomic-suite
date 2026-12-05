@@ -1,6 +1,6 @@
 ! Reset property diagnostics and open formatted debug output when requested.
 module property_debug_output
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -10,11 +10,11 @@ contains
 
     subroutine configure_property_debug_output(application_name, default_file_path, &
         prompt_unit, debug_unit)
+        use, intrinsic :: iso_fortran_env, only: error_unit
         ! Module dependencies
         use debug_output_settings, only: angular_debug_flags, general_debug_flags, rmcdhf_debug_flags
         use calculation_input_defaults, only: nondefault_options_flag
         use yes_no_input, only: read_yes_no
-        use file_open, only: open_calculation_file
         implicit none (type, external)
 
         character(*), intent(in) :: application_name, default_file_path
@@ -23,10 +23,9 @@ contains
 
         ! Local declarations
         integer :: open_status
+        character(256) :: open_message
         logical :: reply_yes
         character(256) :: debug_file_path
-        character(11), parameter :: debug_file_form = "FORMATTED"
-        character(3), parameter :: debug_file_status = "NEW"
         ! Clear all shared debug flags even when the caller uses default settings.
         angular_debug_flags = .false.
         general_debug_flags = .false.
@@ -42,17 +41,19 @@ contains
             write (prompt_unit, *) " null otherwise:"
             call flush_answer_prompt()
             read (*, "(A)") debug_file_path
-            call separate_answer()
+            write (error_unit, "(a)") ""
             if (len_trim(debug_file_path) == 0) debug_file_path = default_file_path
             do
-                call open_calculation_file (debug_unit, debug_file_path, debug_file_form, debug_file_status, open_status)
+                open (newunit=debug_unit, file=debug_file_path, form="formatted", status="unknown", &
+                    position="rewind", iostat=open_status, iomsg=open_message)
                 if (open_status == 0) exit
+                write (error_unit, "(a)") trim(open_message)
                 do
                     write (prompt_unit, *) "Enter a name for the "//application_name//" DeBuG Printout"
                     write (prompt_unit, *) " file that is to be created:"
                     call flush_answer_prompt()
                     read (*, "(A)") debug_file_path
-                    call separate_answer()
+                    write (error_unit, "(a)") ""
                     if (len_trim(debug_file_path) /= 0) exit
                 end do
             end do

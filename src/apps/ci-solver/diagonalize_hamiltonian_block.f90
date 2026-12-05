@@ -12,7 +12,7 @@ contains
     subroutine diagonalize_hamiltonian_block(block_two_j_plus_one, block_parity_sign, dense_initial_csf_limit, &
         & in_memory_storage_word_limit)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: output_unit
+        use, intrinsic :: iso_fortran_env, only: output_unit, error_unit
         use calculation_file_units, only: summary_output_unit
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use eigenstate_expansions, only: hamiltonian_energy_shift, shifted_eigenvalues, csf_mixing_coefficients
@@ -22,7 +22,6 @@ contains
         use orbital_csf_basis, only: csf_count
         use selected_level_indices, only: active_level_indices, active_level_count, highest_active_level_index
         use ci_restart_units, only: restart_matrix_unit
-        use standard_io_units, only: stderr_unit
 
         ! Procedure interfaces
         use multiply_sparse_hamiltonian_interface, only: multiply_sparse_hamiltonian
@@ -433,8 +432,8 @@ contains
                 write (summary_output_unit, *) " ", matrix_vector_product_count, " matrix-vector multiplies."
 
                 if (davidson_status /= 0) then
-                    write (stderr_unit, *) "diagonalize_hamiltonian_block: Returned from solve_davidson_eigenpairs with"
-                    write (stderr_unit, *) " davidson_status = ", davidson_status, "."
+                    write (error_unit, *) "diagonalize_hamiltonian_block: Returned from solve_davidson_eigenpairs with"
+                    write (error_unit, *) " davidson_status = ", davidson_status, "."
                     stop "diagonalize_hamiltonian_block: solve_davidson_eigenpairs wrong"
                 end if
 

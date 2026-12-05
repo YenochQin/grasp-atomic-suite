@@ -1,12 +1,11 @@
 ! Calculate the electronic isotope-shift factors across MPI ranks.
 program isotope_mpi_main
     ! Module dependencies
-    use, intrinsic :: iso_fortran_env, only: int64, real64
+    use, intrinsic :: iso_fortran_env, only: int64, real64, error_unit
     use calculation_state_files, only: report_state_inputs
     use run_timer, only: write_run_stage
     use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
-    use standard_io_units, only: stderr_unit
     use debug_output_settings,         only: matrix_element_screening_cutoff
     use mpi_state, only: mpi_bcast, mpi_character, mpi_comm_world, mpi_error_code, mpi_finalize, mpi_integer, &
         mpi_process_count, mpi_rank, processor_name, processor_name_length
@@ -76,7 +75,7 @@ program isotope_mpi_main
                 nondefault_options_flag = 0
             else
                 nondefault_options_flag = 1
-                write (stderr_unit, *) "ISOTOPE_MPI currently supports default settings only."
+                write (error_unit, *) "ISOTOPE_MPI currently supports default settings only."
             end if
         end if
 
@@ -91,7 +90,7 @@ program isotope_mpi_main
                 else
                     mixing_file_kind = 1
                 end if
-                write (stderr_unit, *)
+                write (error_unit, *)
             end if
         end if
     end if

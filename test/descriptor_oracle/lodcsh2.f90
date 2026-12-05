@@ -6,7 +6,7 @@ contains
 !***********************************************************************
 !                                                                      *
       subroutine lodcsh2(nfile, ncore, jb)
-      use, intrinsic :: iso_fortran_env, only: output_unit, int8
+      use, intrinsic :: iso_fortran_env, only: output_unit, int8, error_unit
 !
 ! IMPORTANT:
 ! ==========
@@ -47,7 +47,6 @@ contains
       use csf_text_oracle_coupling_data, only: csf_coupling_quantum_codes, csf_subshell_quantum_codes, left_coupling_codes, &
           left_subshell_quantum_codes
       use subshell_term_table,         only: state_offsets => term_offsets_by_row, state_values => term_quantum_triples
-      use standard_io_units, only: stderr_unit, stdin_unit, stdout_unit
 !-----------------------------------------------
 !   I n t e r f a c e   B l o c k s
 !-----------------------------------------------
@@ -140,7 +139,7 @@ contains
 !
          read (nfile,"(A)",iostat = ios) str
          if (ios /= 0) then
-            write (stderr_unit, *) myname//": Expecting subshell quantum", &
+            write (error_unit, *) myname//": Expecting subshell quantum", &
                " number specification;"
             goto 27
          end if
@@ -152,9 +151,9 @@ contains
 !
          read (nfile,"(A)",iostat = ios) str
          if (ios /= 0) then
-            write (stderr_unit, *) myname//": Expecting intermediate ", &
+            write (error_unit, *) myname//": Expecting intermediate ", &
                "and final angular momentum"
-            write (stderr_unit, *) "quantum number and final parity ", &
+            write (error_unit, *) "quantum number and final parity ", &
                "specification;"
             goto 26
          end if
@@ -178,7 +177,7 @@ contains
          else if (recl == "-") then
             isparc = -1
          else
-            write (stderr_unit, *) myname//": Incorrect parity ", &
+            write (error_unit, *) myname//": Incorrect parity ", &
                             "specification;"
             goto 26
          end if
@@ -225,7 +224,7 @@ contains
                if (nkji /= 7) then
                   nqsn = nqsn + 1
                   if (nqsn > nqs) then
-                     write (stderr_unit, *) myname//": Too few subshell ", &
+                     write (error_unit, *) myname//": Too few subshell ", &
                         "quantum numbers specified;"
                      goto 26
                   end if
@@ -235,7 +234,7 @@ contains
                   if (iocci /= 4) then
                      nqsn = nqsn + 1
                      if (nqsn > nqs) then
-                        write (stderr_unit, *) myname//": Too few subshell ", &
+                        write (error_unit, *) myname//": Too few subshell ", &
                            "quantum numbers specified;"
                         goto 26
                      end if
@@ -244,7 +243,7 @@ contains
                   else
                      nqsn = nqsn + 1
                      if (nqsn > nqs) then
-                        write (stderr_unit, *) myname//": Too few subshell ", &
+                        write (error_unit, *) myname//": Too few subshell ", &
                            "quantum numbers specified;"
                         goto 26
                      end if
@@ -253,7 +252,7 @@ contains
                         nu = jsub/2
                         nqsn = nqsn + 1
                         if (nqsn > nqs) then
-                           write (stderr_unit, *) myname//": Too few subshell", &
+                           write (error_unit, *) myname//": Too few subshell", &
                               " quantum numbers specified;"
                            goto 26
                         end if
@@ -278,7 +277,7 @@ contains
                   end if
                end do
                call format_integer (orbital_principal_n(i), str, lenth)
-               write (stderr_unit, *) myname//": Subshell quantum numbers ", &
+               write (error_unit, *) myname//": Subshell quantum numbers ", &
                   "specified incorrectly for "//str(1:lenth)//orbital_symmetry_labels(i)//&
                   " subshell."
                goto 26
@@ -293,7 +292,7 @@ contains
                      ilast = ioc
                      njxn = njxn + 1
                      if (njxn > njx) then
-                        write (stderr_unit, *) myname//": Too few intermediate", &
+                        write (error_unit, *) myname//": Too few intermediate", &
                            " and final angular momentum", &
                            " quantum numbers specified;"
                         goto 26
@@ -303,7 +302,7 @@ contains
                         if (jxn == j) goto 11
                      end do
                      call format_integer (orbital_principal_n(i), str, lenth)
-                     write (stderr_unit, *) myname//": coupling of "//str(1:lenth)//&
+                     write (error_unit, *) myname//": coupling of "//str(1:lenth)//&
                         orbital_symmetry_labels(i), " subshell to previous subshells is incorrect."
                      goto 26
                   end if
@@ -324,27 +323,27 @@ contains
          csf_coupling_quantum_codes(max(1,nopen):orbital_count,loaded_csf_count) = 0_int8
 !
          if (nqsn /= nqs) then
-            write (stderr_unit, *) myname//": Too many subshell", &
+            write (error_unit, *) myname//": Too many subshell", &
                " quantum numbers specified;"
             goto 26
          end if
 !
          if (ilast /= ioc) njxn = njxn + 1
          if (njxn /= njx) then
-            write (stderr_unit, *) myname//": Too many intermediate", &
+            write (error_unit, *) myname//": Too many intermediate", &
                " and final angular momentum", " quantum numbers specified;"
             goto 26
          end if
 !
          if (jx(njxn) /= jlast) then
-            write (stderr_unit, *) myname//": Final angular momentum", &
+            write (error_unit, *) myname//": Final angular momentum", &
                " incorrectly specified;"
             goto 26
          end if
 !
          ipty = (-1)**ipty
          if (ipty /= isparc) then
-            write (stderr_unit, *) myname//": Parity specified incorrectly;"
+            write (error_unit, *) myname//": Parity specified incorrectly;"
             goto 26
          end if
 !
@@ -354,7 +353,7 @@ contains
 !
          if (loaded_csf_count > 1) then
             if (npeeln /= npeel) then
-               write (stderr_unit, *) myname//": Inconsistency in the number", &
+               write (error_unit, *) myname//": Inconsistency in the number", &
                   " of electrons."
                goto 26
             end if
@@ -377,7 +376,7 @@ contains
                   if (csf_intermediate_coupling(i,j) /= csf_intermediate_coupling(i,loaded_csf_count)) goto 17
                end do
             end do
-            write (stderr_unit, *) myname//": Repeated CSF;"
+            write (error_unit, *) myname//": Repeated CSF;"
             goto 26
          end if
 !
@@ -408,7 +407,7 @@ contains
       end if
 
       if (loaded_csf_count /= csf_count) then
-         write (stderr_unit, *) myname//": ncf=", loaded_csf_count, "ncfblock=", csf_count
+         write (error_unit, *) myname//": ncf=", loaded_csf_count, "ncfblock=", csf_count
          stop
       end if
 !
@@ -436,7 +435,7 @@ contains
       ncorel = sum(orbital_two_j(:ncore)+1)
 !      NELEC = NCOREL+NPEEL
       if (ncorel + npeel /= electron_count) then
-         write (stderr_unit, *) myname//": nelec not equal to that in lodcsh"
+         write (error_unit, *) myname//": nelec not equal to that in lodcsh"
          stop
       end if
       write (output_unit,*)"There are ",loaded_csf_count," relativistic CSFs... load complete;"
@@ -448,10 +447,10 @@ contains
       backspace (nfile)
    28 continue
       backspace (nfile)
-      write (stderr_unit, *) " CSF sequence number: ", loaded_csf_count
+      write (error_unit, *) " CSF sequence number: ", loaded_csf_count
       do i = 1, 3
          read  (nfile,"(A)",err = 29,end = 29) str
-         write (stderr_unit, *) str(1:len_trim(str))
+         write (error_unit, *) str(1:len_trim(str))
       end do
    29 continue
       close(nfile)

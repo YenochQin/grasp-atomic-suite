@@ -11,14 +11,13 @@ contains
         & closed_shell_breit_shift, restart_header_status, csf_self_energies)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit
         use eigenstate_expansions, only: hamiltonian_energy_shift
         use csf_block_cutoffs, only: active_csf_cutoffs
         use orbital_csf_basis, only: csf_count, orbital_count
         use ci_restart_units, only: restart_matrix_unit
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block
         use sparse_hamiltonian_storage, only: stored_matrix_element_count, block_stored_element_count, block_assembly_csf_count
-        use standard_io_units, only: stderr_unit
         use file_positioning, only: position_calculation_file
         use rci_restart_records, only: scan_rci_matrix_block
 
@@ -55,7 +54,7 @@ contains
 
         ! Report how many assigned rows were recovered.
 
-        write (stderr_unit, *) restart_rows_read, " (total ", local_row_count, ") rows read from restart file"
+        write (error_unit, *) restart_rows_read, " (total ", local_row_count, ") rows read from restart file"
         if (mpi_rank == 0) write (summary_output_unit, *) restart_rows_read, " (total ", local_row_count, &
             ") rows read from restart file"
 

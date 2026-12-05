@@ -15,10 +15,9 @@ contains
         use mpi_indexed_mcp, only: indexed_mcp, start_indexed_channel, write_indexed_group
         use mcp_generation_options, only: mcp_temporary_units
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit
         use grasp_parameters,   only: orbital_index_radix
         use orbital_csf_basis,           only: orbital_principal_n, orbital_symmetry_labels
-        use standard_io_units, only: stderr_unit
         implicit none (type, external)
 
         ! Local declarations
@@ -51,7 +50,7 @@ contains
         call start_indexed_channel(indexed_output,mcp_channel_index-30)
         read (mcp_temporary_units(mcp_channel_index)) mcp_record_signature, stored_symmetry_block_index
         if (symmetry_block_index /= stored_symmetry_block_index) then
-            write (stderr_unit, *) "sort_mcp_coefficients: symmetry_block_index = ", symmetry_block_index, &
+            write (error_unit, *) "sort_mcp_coefficients: symmetry_block_index = ", symmetry_block_index, &
                 " differs from stored_symmetry_block_index = ", stored_symmetry_block_index
             stop
         end if

@@ -11,8 +11,16 @@ module sparse_reduction_check
     real(real64) :: dense(matrix_size, matrix_size)
     integer :: packed_size = 0
     real(real64) :: packed_error = 0.0_real64
+end module sparse_reduction_check
+
+module mpi_utilities
+    implicit none (type, external)
+    private
+    public :: allreduce_mpi_real_sum
 contains
-    subroutine check_reduction(x, n)
+    subroutine allreduce_mpi_real_sum(x, n)
+        use, intrinsic :: iso_fortran_env, only: real64
+        use sparse_reduction_check, only: dense, packed_error, packed_size, mpi_rank, mpi_process_count
         integer, intent(in) :: n
         real(real64), intent(inout) :: x(n)
         integer :: i, j, k
@@ -30,29 +38,12 @@ contains
                 x(k) = dense(i, j)
             end do
         end do
-    end subroutine check_reduction
-end module sparse_reduction_check
-
-module mpi_utilities
-    implicit none (type, external)
-    private
-    public :: allreduce_mpi_real_sum
-contains
-
-subroutine allreduce_mpi_real_sum(x, n)
-    use sparse_reduction_check, only: check_reduction
-    use, intrinsic :: iso_fortran_env, only: real64
-    implicit none (type, external)
-    integer, intent(in) :: n
-    real(real64), intent(inout) :: x(n)
-    call check_reduction(x, n)
-end subroutine allreduce_mpi_real_sum
+    end subroutine allreduce_mpi_real_sum
 end module mpi_utilities
 
 
-
 program mpi_module_local_sparse
-    use sparse_reduction_check, only: check_reduction, dense, matrix_size, mpi_rank, mpi_process_count, packed_error, &
+    use sparse_reduction_check, only: dense, matrix_size, mpi_rank, mpi_process_count, packed_error, &
        & packed_size
     use sparse_hamiltonian_storage, only: hamiltonian_values, matrix_partner_indices, stored_segment_end_offsets, &
         stored_matrix_element_count

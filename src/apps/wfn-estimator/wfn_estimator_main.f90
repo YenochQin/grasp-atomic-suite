@@ -1,10 +1,9 @@
 ! Construct initial radial orbitals for an MCDHF calculation from orbital metadata and nuclear data.
 program wfn_estimator_main
     ! Module dependencies
-    use, intrinsic :: iso_fortran_env, only: int64
+    use, intrinsic :: iso_fortran_env, only: int64, output_unit
     use calculation_input_defaults, only: nondefault_options_flag
     use calculation_file_units, only: summary_output_unit
-    use standard_io_units, only: stdout_unit
     use program_banners, only: wfn_estimator_banner, wfn_estimator_startup, estimator_startup_files
     use run_timer, only: begin_run_timer, finish_run_timer, write_run_stage
     use wfn_estimator_input, only: radial_input_options, parse_radial_options, load_radial_header
@@ -42,7 +41,7 @@ program wfn_estimator_main
     call parse_radial_options(input_options)
     call begin_run_timer(start_clock_count, "wfn-estimator", banner=wfn_estimator_banner, startup=wfn_estimator_startup, &
         input_files=estimator_startup_files(input_options%header_path))
-    flush(stdout_unit)
+    flush(output_unit)
     call read_state_name(state_name)
     call read_state_settings("Use default settings? (y/n)", use_default_settings)
     calculation_files = files_for_state(state_name)
@@ -70,8 +69,8 @@ program wfn_estimator_main
     call load_radial_header(input_options, core_subshell_count)
     call set_hydrogenic_screening (core_subshell_count)
     call read_calculation_options
-    call write_input_summary(stdout_unit, state_name, input_options%header_path, core_subshell_count)
-    flush(stdout_unit)
+    call write_input_summary(output_unit, state_name, input_options%header_path, core_subshell_count)
+    flush(output_unit)
     if (nondefault_options_flag /= 0) then
         write (summary_output_unit, "(A)") "wfn-estimator"
         call write_input_summary(summary_output_unit, state_name, input_options%header_path, core_subshell_count)
@@ -79,15 +78,15 @@ program wfn_estimator_main
     call generate_initial_radial_wavefunctions(calculation_files%orbitals)
     call orthogonalize_radial_orbitals
     ! The final table uses orthogonalized orbitals. The binary writer then releases the radial arrays.
-    write (stdout_unit, "(/,A)") "Initial orbitals after orthogonalization"
-    call write_initial_wavefunction_summary(stdout_unit)
-    flush(stdout_unit)
+    write (output_unit, "(/,A)") "Initial orbitals after orthogonalization"
+    call write_initial_wavefunction_summary(output_unit)
+    flush(output_unit)
     if (nondefault_options_flag /= 0) then
         write (summary_output_unit, "(/,A)") "Initial orbitals after orthogonalization"
         call write_initial_wavefunction_summary(summary_output_unit)
     end if
     call write_initial_radial_wavefunctions(calculation_files%initial_orbitals)
-    write (stdout_unit, "(/,2A)") "Wrote initial wavefunction: ", calculation_files%initial_orbitals
+    write (output_unit, "(/,2A)") "Wrote initial wavefunction: ", calculation_files%initial_orbitals
     if (nondefault_options_flag /= 0) then
         write (summary_output_unit, "(/,2A)") "Wrote initial wavefunction: ", calculation_files%initial_orbitals
         close(summary_output_unit)

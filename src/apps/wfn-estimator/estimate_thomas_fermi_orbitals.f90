@@ -9,12 +9,11 @@ contains
 
     subroutine estimate_thomas_fermi_orbitals(matched_orbital_indices, matched_subshell_count)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit
         use initial_orbital_selection, only: orbital_initialized
         use orbital_csf_basis, only: orbital_principal_n, orbital_symmetry_labels
         use radial_wavefunctions, only: max_orbitals, current_radial_orbitals
         use initial_orbital_source, only: orbital_source_description
-        use standard_io_units, only: stderr_unit
 
         ! Procedure interfaces
         use solve_homogeneous_radial_equation_interface, only: solve_homogeneous_radial_equation
@@ -36,7 +35,7 @@ contains
             call solve_homogeneous_radial_equation (orbital_index, solve_failed)
             ! A failed estimate stays uninitialized so the user can select it again.
             if (solve_failed) then
-                write (stderr_unit, "(A,I0,A)") "Cannot estimate the Thomas-Fermi radial wavefunction for ", &
+                write (error_unit, "(A,I0,A)") "Cannot estimate the Thomas-Fermi radial wavefunction for ", &
                     orbital_principal_n(orbital_index), trim(orbital_symmetry_labels(orbital_index))
             else
                 orbital_initialized(orbital_index) = .true.

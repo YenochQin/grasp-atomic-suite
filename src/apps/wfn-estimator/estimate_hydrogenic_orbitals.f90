@@ -1,6 +1,6 @@
 ! Construct initial radial orbitals in a screened hydrogenic potential.
 module estimate_hydrogenic_orbitals_interface
-    use input_error_handling, only: flush_answer_prompt, separate_answer
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -11,7 +11,7 @@ contains
     subroutine estimate_hydrogenic_orbitals(matched_orbital_indices, matched_subshell_count, &
         revise_screening_constants, estimation_method)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: input_unit
+        use, intrinsic :: iso_fortran_env, only: input_unit, error_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use atomic_calculation_state, only: nuclear_charge
         use initial_orbital_selection, only: max_orbitals, orbital_initialized
@@ -19,7 +19,6 @@ contains
         use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use initial_orbital_source, only: orbital_source_description
         use hydrogenic_screening, only: orbital_screening_constants
-        use standard_io_units, only: stderr_unit
         use dirac_coulomb_radial_orbital, only: evaluate_dirac_coulomb_orbital
         implicit none (type, external)
 
@@ -36,25 +35,25 @@ contains
         effective_nuclear_charge_shift = 0.0_real64
         custom_shift_description = ""
         if (estimation_method == 4)  then
-            write (stderr_unit, "(A)") "Enter the shift to the screened nuclear charge:"
+            write (error_unit, "(A)") "Enter the shift to the screened nuclear charge:"
             call flush_answer_prompt()
             read  (input_unit, *) effective_nuclear_charge_shift
-            call separate_answer()
+            write (error_unit, "(a)") ""
             write (custom_shift_description, "(A,G0.8)") ", custom Z shift = ", effective_nuclear_charge_shift
         end if
-        write (stderr_unit, "(A)") "Screened hydrogenic estimates (effective nuclear charge)"
+        write (error_unit, "(A)") "Screened hydrogenic estimates (effective nuclear charge)"
         do matched_subshell_index = 1, matched_subshell_count
             orbital_index = matched_orbital_indices(matched_subshell_index)
             if (orbital_initialized(orbital_index)) cycle
             if (revise_screening_constants) then
-                write (stderr_unit, "(A,I0,A,A)") "Enter the screening constant for ", &
+                write (error_unit, "(A,I0,A,A)") "Enter the screening constant for ", &
                     orbital_principal_n(orbital_index), trim(orbital_symmetry_labels(orbital_index)), ":"
                 call flush_answer_prompt()
                 read (input_unit, *) orbital_screening_constants(orbital_index)
-                call separate_answer()
+                write (error_unit, "(a)") ""
             end if
             effective_nuclear_charge = nuclear_charge - orbital_screening_constants(orbital_index) + effective_nuclear_charge_shift
-            write (stderr_unit, "(2X,I0,A,A,F0.6)") orbital_principal_n(orbital_index), &
+            write (error_unit, "(2X,I0,A,A,F0.6)") orbital_principal_n(orbital_index), &
                 trim(orbital_symmetry_labels(orbital_index)), "  Z_eff = ", effective_nuclear_charge
             call evaluate_dirac_coulomb_orbital (orbital_principal_n(orbital_index), orbital_kappa(orbital_index), &
                 & effective_nuclear_charge, &
@@ -65,7 +64,7 @@ contains
             write (orbital_source_description(orbital_index), "(A,G0.8,2A)") &
                 "Screened hydrogenic (Z_eff = ", effective_nuclear_charge, trim(custom_shift_description), ")"
         end do
-        write (stderr_unit, *)
+        write (error_unit, *)
         return
     end subroutine estimate_hydrogenic_orbitals
 end module estimate_hydrogenic_orbitals_interface
