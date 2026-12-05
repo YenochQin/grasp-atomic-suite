@@ -31,7 +31,7 @@ contains
         real(real64) :: squared_nuclear_coupling, squared_kappa, stored_orbital_energy, stored_origin_parameter
         real(real64), allocatable :: stored_large_component(:), stored_small_component(:), stored_radial_grid(:)
         type(wavefunction_layout) :: layout
-        if (report_progress) write (output_unit, *) "Loading Radial WaveFunction File for final state..."
+        if (report_progress) write (output_unit, *) "Reading radial wavefunctions for the final state"
         call open_wavefunction_input(wavefunction_input_unit, orbital_path, io_status)
         if (io_status /= 0) error stop "Cannot open radial wavefunction: "//trim(orbital_path)
         call allocate_radial_orbital_set(final_radial_orbitals, final_orbital_count, storage_status)
@@ -95,7 +95,7 @@ contains
             deallocate(final_radial_orbitals)
             error stop "read_final_radial_wavefunctions: missing required final-state orbitals"
         end if
-        if (report_progress) write (output_unit, *) " ... load complete;"
+        if (report_progress) write (output_unit, *) "Finished reading radial wavefunctions for the final state."
 
         return
     end subroutine read_final_radial_wavefunctions

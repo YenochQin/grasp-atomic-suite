@@ -19,18 +19,18 @@ contains
 
         ! Use the same right edges for the numeric column headings and values.
         character(len=12), parameter :: subshell_heading = "Subshell"
-        character(*), parameter :: heading_format = "(A,1X,A19,3(1X,A16),1X,A15,2X,A)"
-        character(*), parameter :: row_format = "(A,1X,ES19.8E3,3(1X,ES16.8E3),1X,I15,2X,A)"
+        character(*), parameter :: heading_format = "(A,1X,A24,1X,A16,1X,A16,1X,A24,1X,A15,2X,A)"
+        character(*), parameter :: row_format = "(A,1X,ES24.8E3,1X,ES16.8E3,1X,ES16.8E3,1X,ES24.8E3,1X,I15,2X,A)"
         character(*), parameter :: real_separator = repeat("-", 16)
 
         ! Local declarations
         integer :: orbital_index
         character(len=len(subshell_heading)) :: orbital_label
 
-        write (report_unit, heading_format) subshell_heading, "Binding energy (Eh)", "Origin param. P0", &
-            "Origin exponent", "Mean radius (a0)", "Last grid index", "Initial source"
-        write (report_unit, heading_format) repeat("-", len(subshell_heading)), repeat("-", 19), real_separator, &
-            real_separator, real_separator, repeat("-", 15), repeat("-", len("Initial source"))
+        write (report_unit, heading_format) subshell_heading, "Binding energy (hartree)", "Origin parameter", &
+            "Origin exponent", "Mean radius (Bohr radii)", "Last grid index", "Initial source"
+        write (report_unit, heading_format) repeat("-", len(subshell_heading)), repeat("-", 24), real_separator, &
+            real_separator, repeat("-", 24), repeat("-", 15), repeat("-", len("Initial source"))
         do orbital_index = 1, orbital_count
             write (orbital_label, "(I0,A)") orbital_principal_n(orbital_index), &
                 trim(orbital_symmetry_labels(orbital_index))

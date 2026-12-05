@@ -169,9 +169,9 @@ contains
             end select
         end if
         populated_level_count = expected_last_file_level_index
-        write (output_unit, *) 'nblock = ', symmetry_block_count, '  ncftot = ', input_file%csf_count, &
-            & '  nw = ', input_file%orbital_count, &
-            & '  nelec = ', input_file%electron_count
+        write (output_unit, *) 'symmetry_block_count = ', symmetry_block_count, '  csf_count = ', input_file%csf_count, &
+            & '  orbital_count = ', input_file%orbital_count, &
+            & '  electron_count = ', input_file%electron_count
     end subroutine read_mixing_file
 
     function format_j(two_j) result(total_j_text)

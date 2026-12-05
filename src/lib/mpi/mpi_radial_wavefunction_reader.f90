@@ -64,8 +64,8 @@ contains
         end do
         if (rmcdhf_debug_flags(3) .and. mpi_rank == 0) then
             call ensure_debug_output()
-            write (angular_debug_unit,'(/"From SUBROUTINE LODRWFmpi:"/" Orbital",8x,&
-                &"Eigenvalue",19x,"Norm")')
+            write (angular_debug_unit, '(/,A,1X,A25,1X,A25)') &
+                "Orbital", "orbital_energy_parameters", "original_norm_squared"
         end if
         if (mpi_rank == 0) then
             call read_wavefunction_header(wavefunction_input_unit, layout, read_status)
@@ -115,7 +115,7 @@ contains
                     orbital_index, original_norm_squared, abort_input_mpi)
                 if (rmcdhf_debug_flags(3) .and. mpi_rank == 0) then
                     call ensure_debug_output()
-                    write (angular_debug_unit,'(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') &
+                    write (angular_debug_unit,'(3x,i2,a2,1x,1p,d25.15,1x,d25.15)') &
                         orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
                         orbital_energy_parameters(orbital_index), original_norm_squared
                 end if

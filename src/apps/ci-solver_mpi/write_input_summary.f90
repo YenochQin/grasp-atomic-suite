@@ -14,8 +14,7 @@ contains
         use hamiltonian_correction_flags, only: use_first_order_csf_perturbation, include_normal_mass_shift, &
             estimate_self_energy, include_specific_mass_shift, include_transverse_interaction, include_vacuum_polarization
         use atomic_calculation_state, only: electron_count, nuclear_mass_in_electron_masses, nuclear_charge, speed_of_light_au
-        use radial_grid_state, only: radial_point_count, radial_grid, radial_grid_scale, transformed_grid_step, &
-            asymptotic_grid_step
+        use radial_grid_setup, only: write_radial_grid_summary
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count, nuclear_model_parameters
         use nuclear_potential_state, only: first_grid_index_beyond_fermi_c
         use orbital_csf_basis, only: csf_count, orbital_count, orbital_energy_parameters, orbital_origin_exponents, &
@@ -39,7 +38,7 @@ contains
         call format_integer_with_context (electron_count, summary_line, formatted_length, "write_input_summary: electron_count")
         write (summary_output_unit, *) "There are "//summary_line(1:formatted_length)//" electrons in the cloud"
         call format_integer_with_context (csf_count, summary_line, formatted_length, "write_input_summary: csf_count")
-        write (summary_output_unit, *) " in "//summary_line(1:formatted_length)//" relativistic CSFs"
+        write (summary_output_unit, *) " in "//summary_line(1:formatted_length)//" relativistic configuration state functions"
         call format_integer_with_context (orbital_count, summary_line, formatted_length, "write_input_summary: orbital_count")
         write (summary_output_unit, *) " based on "//summary_line(1:formatted_length)//" relativistic subshells."
         ! Report the first-order cutoff when the calculation restricts CSF interactions.
@@ -48,9 +47,11 @@ contains
             do symmetry_block_index = 1, symmetry_block_count
                 first_order_csf_cutoff = csf_cutoff_by_block(symmetry_block_index)
                 call format_integer_with_context (first_order_csf_cutoff, summary_line, formatted_length, &
-                    & "write_input_summary: iccut")
-                write (summary_output_unit, *) " CSFs 1--"//summary_line(1:formatted_length)//" constitute"//&
-                    " the zero-order space;  nb = ", symmetry_block_index, " ncf = ", csf_counts_by_block(symmetry_block_index)
+                    & "write_input_summary: first_order_csf_cutoff")
+                write (summary_output_unit, *) " Configuration state functions 1--"//summary_line(1:formatted_length)// &
+                    " constitute"// &
+                    " the zero-order space. symmetry_block_index = ", symmetry_block_index, &
+                    " csf_counts_by_block = ", csf_counts_by_block(symmetry_block_index)
             end do
         end if
         ! Report the nuclear model and isotope parameters.
@@ -64,10 +65,11 @@ contains
         end if
         if (nuclear_model_parameter_count == 2) then
             write (summary_output_unit, *) " Fermi nucleus:"
-            write (summary_output_unit, '("  c =",1p,1d19.12," Bohr radii,"/,"  a =",1d19.12," Bohr radii;")') &
-                nuclear_model_parameters(1), nuclear_model_parameters(2)
+            write (summary_output_unit, '(A,1P,D19.12,A)') &
+                "  Half-density radius (nuclear_model_parameters(1)) = ", nuclear_model_parameters(1), " Bohr radii", &
+                "  Diffuseness (nuclear_model_parameters(2)) = ", nuclear_model_parameters(2), " Bohr radii"
             call format_integer_with_context (first_grid_index_beyond_fermi_c, summary_line, formatted_length, &
-                "write_input_summary: first_grid_index_beyond_fermi")
+                "write_input_summary: first_grid_index_beyond_fermi_c")
             write (summary_output_unit, *) " there are "//summary_line(1:formatted_length)//&
                 " tabulation points in the nucleus."
         else
@@ -79,43 +81,34 @@ contains
         write (summary_output_unit, *)
         if (include_transverse_interaction .or. include_vacuum_polarization .or. include_normal_mass_shift .or. &
             include_specific_mass_shift) then
-            write (summary_output_unit, *) "To H (Dirac Coulomb) is added"
-            if (include_transverse_interaction) write (summary_output_unit, '("  H (Transverse) --- factor multiplying the", &
+            write (summary_output_unit, *) "Corrections added to the Dirac-Coulomb Hamiltonian:"
+            if (include_transverse_interaction) write (summary_output_unit, '("  Transverse interaction, scale factor for the", &
                 & " photon frequency: ",1p,d15.8,&
                 &";")') transverse_photon_frequency_scale
-            if (include_vacuum_polarization) write (summary_output_unit, *) " H (Vacuum Polarisation);"
-            if (include_normal_mass_shift) write (summary_output_unit, *) " H (Normal Mass Shift);"
-            if (include_specific_mass_shift) write (summary_output_unit, *) " H (Specific Mass Shift);"
-            write (summary_output_unit, *) " the total will be diagonalised."
+            if (include_vacuum_polarization) write (summary_output_unit, *) " Vacuum polarization"
+            if (include_normal_mass_shift) write (summary_output_unit, *) " Normal mass shift"
+            if (include_specific_mass_shift) write (summary_output_unit, *) " Specific mass shift"
+            write (summary_output_unit, *) " The resulting Hamiltonian will be diagonalized."
         else
-            write (summary_output_unit, *) "H (Dirac Coulomb) will be diagonalised by itself."
+            write (summary_output_unit, *) "Only the Dirac-Coulomb Hamiltonian will be diagonalized."
         end if
         if (estimate_self_energy) then
             write (summary_output_unit, *) &
-                "Diagonal contributions from H (Self Energy) will be estimated"
+                "Diagonal self-energy contributions will be estimated"
             write (summary_output_unit, *) " from a screened hydrogenic approximation."
         end if
         ! Report the radial grid parameters.
         write (summary_output_unit, *)
-        if (asymptotic_grid_step == 0.0_real64) then
-            write (summary_output_unit, '("Radial grid: R(I) = RNT*(exp((I-1)*H)-1),"," I = 1, ..., N;"/,/," RNT  = ",1p,d19.12,&
-                &" Bohr radii;"/," H    = ",d19.12," Bohr radii;"/," N    = ",1i4,";")') &
-                radial_grid_scale, transformed_grid_step, radial_point_count
-        else
-            write (summary_output_unit, '("Radial grid: ln(R(I)/RNT+1)+(H/HP)*R(I) = (I-1)*H,"," I = 1, ..., N;"/,/," RNT  = ",1p,&
-                &d19.12," Bohr radii;"/," H    = ",d19.12," Bohr radii;"/," HP   = ",d19.12," Bohr radii;"/," N    = ",&
-                &1i4,";")') radial_grid_scale, transformed_grid_step, asymptotic_grid_step, radial_point_count
-        end if
-        write (summary_output_unit, '(" R(1) = ",1p,1d19.12," Bohr radii;"/," R(2) = ",1d19.12," Bohr radii;"/," R(N) = ",1d19.12,&
-            &" Bohr radii.")') radial_grid(1), radial_grid(2), radial_grid(radial_point_count)
+        call write_radial_grid_summary(summary_output_unit)
         ! Write out the orbital properties
         write (summary_output_unit, *)
         write (summary_output_unit, *) "Subshell radial wavefunction summary:"
         write (summary_output_unit, *)
-        write (summary_output_unit, '("Subshell",6x,"e",13x,"p0",5x,"gamma",5x,"P(2)",7x,"Q(2)",4x,"MTP")')
-        write (summary_output_unit, *)
+        write (summary_output_unit, '(a8,1x,a24,1x,a17,1x,a24,1x,a19,1x,a19,1x,a15)') &
+            "Subshell", "Binding energy (hartree)", "origin_parameters", "orbital_origin_exponents", &
+            "large_components(2)", "small_components(2)", "last_grid_index"
         do orbital_index = 1, orbital_count
-            write (summary_output_unit, '(1x,i2,a2,1x,1p,d17.10,1p,d11.3,0p,f6.2,1p,2(d11.3),i5)') &
+            write (summary_output_unit, '(4x,i2,a2,1x,1p,d24.10,1x,d17.3,1x,0p,f24.2,1x,1p,2(d19.3,1x),i15)') &
                 orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
                     & orbital_energy_parameters(orbital_index), &
                 & current_radial_orbitals%origin_parameters(orbital_index), orbital_origin_exponents(orbital_index), &

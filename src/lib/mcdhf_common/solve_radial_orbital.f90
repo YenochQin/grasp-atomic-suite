@@ -104,7 +104,7 @@ contains
             if (orbital_energy_parameters(orbital_index) > 0.0_real64) then
                 lower_trial_energy_bound = orbital_energy_parameters(orbital_index)
             else
-                write (*, '(" E(",1i2,1a2,") = ",1p,d11.4,"; adjusted to EPSMIN")') &
+                write (*, '(" orbital_energy_parameters(",1i2,1a2,") = ",1p,d11.4,"; reset to lower_trial_energy_bound")') &
                     orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), orbital_energy_parameters( &
                     & orbital_index)
                 orbital_energy_parameters(orbital_index) = lower_trial_energy_bound
@@ -128,7 +128,7 @@ contains
                 upper_trial_energy_bound = min(tenej,twocsq)
                 initial_upper_trial_energy_bound = upper_trial_energy_bound
                 if (orbital_energy_parameters(orbital_index) > twocsq) then
-                    write (*, '(" E(",1i2,1a2,") = ",1p,d11.4,"; adjusted to TWOCSQ")') &
+                    write (*, '(" orbital_energy_parameters(",1i2,1a2,") = ",1p,d11.4,"; limited to 2*c^2 (twocsq)")') &
                         orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
                         & orbital_energy_parameters(orbital_index)
                     orbital_energy_parameters(orbital_index) = twocsq
@@ -142,7 +142,8 @@ contains
                 ! Check that bounds are ordered correctly
                 if (upper_trial_energy_bound <= lower_trial_energy_bound) write (*, &
                     '(" Warning: difficulty with node-counting procedure"/,&
-                    &" lower bound on energy (",1p,d11.4,") exceeds upper"," bound (",1d11.4,"; E(",1i2,1a2,") = ",1d11.4)') &
+                    &" lower bound on energy (",1p,d11.4,") exceeds upper bound (",1d11.4,&
+                    &"); orbital_energy_parameters(",1i2,1a2,") = ",1d11.4)') &
                     lower_trial_energy_bound, upper_trial_energy_bound, orbital_principal_n(orbital_index), &
                         orbital_symmetry_labels(orbital_index), &
                     & orbital_energy_parameters(orbital_index&
@@ -152,8 +153,9 @@ contains
                     write (*, '(" Method ",1i1," unable to solve for ",1i2,1a2," orbital")') &
                         radial_solution_methods(orbital_index), orbital_principal_n(orbital_index), &
                             orbital_symmetry_labels(orbital_index)
-                    write (*, '(" Iteration number: ",1i2,", limit: ",1i2,/," Present estimate of P0; ",1d21.14,/,&
-                        &" Present estimate of E(J): ",1d21.14,", DELEPS: ",1d21.14,/," Lower bound on energy: ",1d21.14,&
+                    write (*, '(" Iteration number: ",1i2,", limit: ",1i2,/," trial_large_origin_parameter = ",1d21.14,/,&
+                        &" orbital_energy_parameters = ",1d21.14,", energy_correction = ",1d21.14,/, &
+                        &" Lower bound on energy: ",1d21.14,&
                         &", upper bound: ",1d21.14,/," Join point: ",1i4,", Maximum tabulation point:",1i4,/,&
                         &" Number of nodes counted: ",1i2,", Correct number: ",1i2,/," Sign of P at first oscillation: ",&
                         &f3.0)') solve_iteration - 1, maximum_solve_iterations, trial_large_origin_parameter, &
@@ -302,8 +304,10 @@ contains
 
             if (rmcdhf_debug_flags(22)) then
                 call ensure_debug_output()
-                write (angular_debug_unit, '(" Iteration number: ",1i2,", limit: ",1i2,/," Present estimate of P0; ",1d21.14,/&
-                    &," Present estimate of E(J): ",1d21.14,", DELEPS: ",1d21.14,/," Lower bound on energy: ",1d21.14,&
+                write (angular_debug_unit, '(" Iteration number: ",1i2,", limit: ",1i2,/, &
+                    &" trial_large_origin_parameter = ",1d21.14,/&
+                    &," orbital_energy_parameters = ",1d21.14,", energy_correction = ",1d21.14,/, &
+                    &" Lower bound on energy: ",1d21.14,&
                     &", upper bound: ",1d21.14,/," Join point: ",1i4,", Maximum tabulation point:",1i4,/,&
                     &" Number of nodes counted: ",1i2,", Correct number: ",1i2,/," Sign of P at first oscillation: ",f3.0)') &
                     solve_iteration, maximum_solve_iterations, trial_large_origin_parameter, &

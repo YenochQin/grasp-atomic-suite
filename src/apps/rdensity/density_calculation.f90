@@ -205,8 +205,8 @@ contains
                 averaged_density_block = averaged_density_block+real(level_two_j_plus_one(level_index),real64)* &
                     density_by_level(block_orbital_indices,block_orbital_indices,level_index)/total_statistical_weight
             end do
-            write(*,"(a,i5)") "KAPPA: ", kappa
-            write(*,"(a,i5)") "NDIM: ", block_orbital_count
+            write(*,"(a,i5)") "kappa = ", kappa
+            write(*,"(a,i5)") "block_orbital_count = ", block_orbital_count
             write(*,*) "density matrix:"
             do block_orbital_index = 1,block_orbital_count
                 write(*,"(i5,*(1x,es24.16))") orbital_principal_n(block_orbital_indices(block_orbital_index)), &

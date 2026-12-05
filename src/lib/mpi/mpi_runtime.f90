@@ -24,7 +24,8 @@ contains
         call mpi_comm_rank (mpi_comm_world, rank, mpi_return_code)
         call mpi_comm_size (mpi_comm_world, process_count, mpi_return_code)
         call mpi_get_processor_name (processor_name, processor_name_length, mpi_return_code)
-        if (mpi_return_code /= mpi_success) print *, " ierr=", mpi_return_code, " id=", rank
+        if (mpi_return_code /= mpi_success) &
+            print *, "MPI processor name query failed: mpi_return_code = ", mpi_return_code, " rank = ", rank
 
         return
     end subroutine initialize_mpi_runtime

@@ -5,18 +5,18 @@ module program_banners
     private
 
     type, public :: startup_description
-        character(len=64) :: title
+        character(len=96) :: title
         character(len=128) :: inputs(8)
     end type startup_description
 
     character(*), parameter :: nuclear_input = "Nuclear data      nucleus.nml"
-    character(*), parameter :: descriptor_input = "CSF descriptor    <state>_desc.parquet"
-    character(*), parameter :: header_input = "CSF header        <state>_header.toml"
+    character(*), parameter :: descriptor_input = "Basis descriptor  <state>_desc.parquet"
+    character(*), parameter :: header_input = "Basis header      <state>_header.toml"
     character(*), parameter :: orbital_input = "Radial orbitals   <state>.wfn"
     character(*), parameter :: mixing_input = "Mixing            <state>.mix or <state>.cimix"
     character(*), parameter :: initial_orbitals = "Initial orbitals  <state>.initial.wfn"
-    character(*), parameter :: pair_descriptors = "CSF descriptors   <initial>_desc.parquet and <final>_desc.parquet"
-    character(*), parameter :: pair_headers = "CSF headers       <initial>_header.toml and <final>_header.toml"
+    character(*), parameter :: pair_descriptors = "Basis descriptors <initial>_desc.parquet and <final>_desc.parquet"
+    character(*), parameter :: pair_headers = "Basis headers     <initial>_header.toml and <final>_header.toml"
     character(*), parameter :: pair_orbitals = "Radial orbitals   <initial>.wfn and <final>.wfn"
     character(*), parameter :: pair_mixing = "Mixing            <initial> and <final> .mix or .cimix files"
     character(*), parameter :: lsj_input = "Level labels      Matching .lsj.labels files (optional)"
@@ -27,19 +27,23 @@ module program_banners
         "Write nuclear parameters to nucleus.nml.", [character(128) :: &
         "Input source      stdin (nuclear parameters)", "", "", "", "", "", "", ""])
     type(startup_description), parameter, public :: wfn_estimator_startup = startup_description( &
-        "Estimate initial radial orbitals for MCDHF.", [character(128) :: nuclear_input, header_input, &
+        "Estimate initial radial orbitals for a multiconfiguration Dirac-Hartree-Fock calculation.", &
+        [character(128) :: nuclear_input, header_input, &
         "Radial orbitals   Existing wavefunction file (when reused)", "", "", "", "", ""])
     type(startup_description), parameter, public :: spin_angular_startup = startup_description( &
-        "Generate spin-angular coefficients for MCDHF.", [character(128) :: descriptor_input, header_input, &
-        "LBL prefix data   Directory from --lbl-reuse (optional)", "", "", "", "", ""])
+        "Generate spin-angular coefficients for a multiconfiguration Dirac-Hartree-Fock calculation.", &
+        [character(128) :: descriptor_input, header_input, &
+        "Basis reuse data  Directory from --lbl-reuse (optional)", "", "", "", "", ""])
     type(startup_description), parameter, public :: mcdhf_startup = startup_description( &
-        "Optimize radial orbitals and CSF mixing coefficients.", [character(128) :: nuclear_input, descriptor_input, &
+        "Optimize radial orbitals and configuration state function mixing coefficients.", &
+        [character(128) :: nuclear_input, descriptor_input, &
         header_input, initial_orbitals, "Angular data      spin-angular.NN", "", "", ""])
     type(startup_description), parameter, public :: mcdhf_mpi_startup = startup_description( &
         mcdhf_startup%title, [character(128) :: nuclear_input, descriptor_input, header_input, &
         initial_orbitals, "Angular data      <scratch>/mpi_<rank>.spin-angular-index", "", "", ""])
     type(startup_description), parameter, public :: ci_solver_startup = startup_description( &
-        "Compute relativistic CI energies and mixing coefficients.", [character(128) :: nuclear_input, descriptor_input, &
+        "Compute relativistic configuration interaction energies and mixing coefficients.", &
+        [character(128) :: nuclear_input, descriptor_input, &
         header_input, orbital_input, "Restart state     <state>.rci.restart (restart only)", "", "", ""])
     type(startup_description), parameter, public :: ci_solver_mpi_startup = startup_description( &
         ci_solver_startup%title, [character(128) :: nuclear_input, descriptor_input, header_input, &
@@ -200,9 +204,9 @@ contains
 
         allocate(character(max(128, 18+len(descriptor_path), 18+len(header_path), 18+len(lbl_directory))) :: inputs(3))
         inputs(:) = [character(128) :: descriptor_input, header_input, ""]
-        if (len(descriptor_path) > 0) inputs(1) = "CSF descriptor    "//descriptor_path
-        if (len(header_path) > 0) inputs(2) = "CSF header        "//header_path
-        if (len(lbl_directory) > 0) inputs(3) = "LBL prefix data   "//lbl_directory
+        if (len(descriptor_path) > 0) inputs(1) = "Basis descriptor  "//descriptor_path
+        if (len(header_path) > 0) inputs(2) = "Basis header      "//header_path
+        if (len(lbl_directory) > 0) inputs(3) = "Basis reuse data  "//lbl_directory
     end function angular_startup_files
 
     function estimator_startup_files(header_path) result(inputs)
@@ -211,6 +215,6 @@ contains
 
         allocate(character(max(128, 18+len(header_path))) :: inputs(size(wfn_estimator_startup%inputs)))
         inputs(:) = wfn_estimator_startup%inputs
-        if (len(header_path) > 0) inputs(2) = "CSF header        "//header_path
+        if (len(header_path) > 0) inputs(2) = "Basis header      "//header_path
     end function estimator_startup_files
 end module program_banners

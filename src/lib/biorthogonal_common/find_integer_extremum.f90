@@ -27,7 +27,7 @@ contains
             extremum = min0(minval(integer_values(2:element_count)),extremum)
         else
             write (output_unit, *) " Stop in find_integer_extremum "
-            write (output_unit, *) " Improper calue of IMXMN ", extremum_mode
+            write (output_unit, *) " Expected extremum_mode 1 (maximum) or 2 (minimum), received ", extremum_mode
             stop "find_integer_extremum"
         end if
         find_integer_extremum = extremum

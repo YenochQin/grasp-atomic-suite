@@ -54,7 +54,7 @@ contains
         if (max_mcp_file_multipole_rank < 0 .or. max_mcp_file_multipole_rank > 67) &
             call fail_input_io(0, sparse_input_unit, "spin-angular input invalid multipole rank for two-digit channels")
         if (symmetry_block_count>input_symmetry_block_count .or. symmetry_block_count<1) then
-            write (stderr_unit, *) "connect_mcp_files: nblock = ", symmetry_block_count
+            write (stderr_unit, *) "connect_mcp_files: symmetry_block_count = ", symmetry_block_count
             call fail_input_io(0, sparse_input_unit, "spin-angular input invalid block count")
         end if
 

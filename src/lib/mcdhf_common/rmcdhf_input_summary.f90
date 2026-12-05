@@ -15,8 +15,7 @@ contains
         use atomic_calculation_state, only: electron_count, nuclear_mass_in_electron_masses, requested_level_indices, &
             ionic_charge, selected_level_count, nuclear_charge, speed_of_light_au, requested_level_weights
         use first_order_csf_cutoffs, only: first_order_csf_cutoff
-        use radial_grid_state, only: radial_point_count, radial_grid, radial_grid_scale, transformed_grid_step, &
-            asymptotic_grid_step
+        use radial_grid_setup, only: write_radial_grid_summary
         use rmcdhf_mcp_options, only: mcp_first_order_perturbation
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count, nuclear_model_parameters
         use nuclear_potential_state, only: first_grid_index_beyond_fermi_c
@@ -34,14 +33,14 @@ contains
         call format_integer (electron_count, record, text_length)
         write (summary_output_unit, *) "There are "//record(1:text_length)//" electrons in the cloud"
         call format_integer (csf_count, record, text_length)
-        write (summary_output_unit, *) " in "//record(1:text_length)//" relativistic CSFs"
+        write (summary_output_unit, *) " in "//record(1:text_length)//" relativistic configuration state functions"
         call format_integer (orbital_count, record, text_length)
         write (summary_output_unit, *) " based on "//record(1:text_length)//" relativistic subshells."
         ! Report the first-order cutoff when the calculation restricts CSF interactions.
         if (mcp_first_order_perturbation) then
             write (summary_output_unit, *)
             call format_integer (first_order_csf_cutoff, record, text_length)
-            write (summary_output_unit, *) " CSFs 1--"//record(1:text_length)//" constitute"//&
+            write (summary_output_unit, *) " Configuration state functions 1--"//record(1:text_length)//" constitute"//&
                 " the zero-order space;"
         end if
         ! Report the nuclear model and isotope parameters.
@@ -56,8 +55,9 @@ contains
         end if
         if (nuclear_model_parameter_count == 2) then
             write (summary_output_unit, *) " Fermi nucleus:"
-            write (summary_output_unit, '("  c =",1p,1d19.12," Bohr radii,"/,"  a =",1d19.12," Bohr radii;")') &
-                nuclear_model_parameters(1), nuclear_model_parameters(2)
+            write (summary_output_unit, '(A,1P,D19.12,A)') &
+                "  Half-density radius (nuclear_model_parameters(1)) = ", nuclear_model_parameters(1), " Bohr radii", &
+                "  Diffuseness (nuclear_model_parameters(2)) = ", nuclear_model_parameters(2), " Bohr radii"
             call format_integer (first_grid_index_beyond_fermi_c, record, text_length)
             write (summary_output_unit, *) " there are "//record(1:text_length)//&
                 " tabulation points in the nucleus."
@@ -69,30 +69,20 @@ contains
         write (summary_output_unit, '("Speed of light = ",3p,d19.12," atomic units.")') speed_of_light_au
         ! Report the radial grid parameters.
         write (summary_output_unit, *)
-        if (asymptotic_grid_step == 0.0_real64) then
-            write (summary_output_unit, '("Radial grid: R(I) = RNT*(exp((I-1)*H)-1),"," I = 1, ..., N;"/,/," RNT  = ",1p,d19.12,&
-                &" Bohr radii;"/," H    = ",d19.12," Bohr radii;"/," N    = ",1i4,";")') &
-                radial_grid_scale, transformed_grid_step, radial_point_count
-        else
-            write (summary_output_unit, '("Radial grid: ln(R(I)/RNT+1)+(H/HP)*R(I) = (I-1)*H,"," I = 1, ..., N;"/,/," RNT  = ",1p,&
-                &d19.12," Bohr radii;"/," H    = ",d19.12," Bohr radii;"/," HP   = ",d19.12," Bohr radii;"/," N    = ",&
-                &1i4,";")') radial_grid_scale, transformed_grid_step, asymptotic_grid_step, radial_point_count
-        end if
-        write (summary_output_unit, '(" R(1) = ",1p,1d19.12," Bohr radii;"/," R(2) = ",1d19.12," Bohr radii;"/," R(N) = ",1d19.12,&
-            &" Bohr radii.")') radial_grid(1), radial_grid(2), radial_grid(radial_point_count)
+        call write_radial_grid_summary(summary_output_unit)
         write (summary_output_unit, *)
         ! (E)AL calculation, returns here
         if (selected_level_count == 0) then
-            write (summary_output_unit, *) "(E)AL calculation."
+            write (summary_output_unit, *) "(E)AL calculation. Average-level or extended average-level optimization."
             return
         end if
         ! Info exclusively for EOL calculations
         if (selected_level_count == 1) then
-            write (summary_output_unit, *) "OL calculation."
+            write (summary_output_unit, *) "OL calculation. Optimal-level orbital optimization."
             call format_integer (requested_level_indices(1), record, text_length)
             write (summary_output_unit, *) "Level "//record(1:text_length)//" will be optimised."
         else
-            write (summary_output_unit, *) "EOL calculation."
+            write (summary_output_unit, *) "EOL calculation. Extended optimal-level orbital optimization."
             call format_integer (selected_level_count, record, text_length)
             write (summary_output_unit, *) record(1:text_length)//" levels will be optimised;"
             record(1:20) = " their indices are: "

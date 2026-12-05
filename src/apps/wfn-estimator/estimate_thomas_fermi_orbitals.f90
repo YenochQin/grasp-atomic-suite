@@ -36,7 +36,7 @@ contains
             call solve_homogeneous_radial_equation (orbital_index, solve_failed)
             ! A failed estimate stays uninitialized so the user can select it again.
             if (solve_failed) then
-                write (stderr_unit, "(A,I0,A)") "TFWAVE: Unable to compute radial wavefunction for ", &
+                write (stderr_unit, "(A,I0,A)") "Cannot estimate the Thomas-Fermi radial wavefunction for ", &
                     orbital_principal_n(orbital_index), trim(orbital_symmetry_labels(orbital_index))
             else
                 orbital_initialized(orbital_index) = .true.

@@ -246,7 +246,7 @@ def run_case(root: Path, label: str, binary: Path, launcher: list[str]) -> None:
             if label == "reverse"
             else "Normal orbital ordering"
         ) in log
-        assert log.count("NWII") == log.count("NWFF") == 1, (work, log)
+        assert log.count("initial_orbital_count = ") == log.count("final_orbital_count = ") == 1, (work, log)
         metrics = check_result(work, orders)
         print(label, metrics, flush=True)
         (work / "metrics.json").write_text(json.dumps(metrics) + "\n")

@@ -185,9 +185,9 @@ def read_blocks(output: str, title: str) -> dict[int, list[list[float]]]:
     kappa = ndim = 0
     result: dict[int, list[list[float]]] = {}
     for i, line in enumerate(lines):
-        if line.startswith("KAPPA:"):
+        if line.startswith("kappa ="):
             kappa = int(line.split()[-1])
-        elif line.startswith("NDIM:"):
+        elif line.startswith("block_orbital_count ="):
             ndim = int(line.split()[-1])
         elif line.strip() == title:
             result[kappa] = [

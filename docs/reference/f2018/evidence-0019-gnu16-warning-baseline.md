@@ -61,7 +61,7 @@
 | [src/apps/ci-solver/read_ci_restart.f90](../../../src/apps/ci-solver/read_ci_restart.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/ci-solver/solve_hamiltonian_blocks.f90](../../../src/apps/ci-solver/solve_hamiltonian_blocks.f90) | 1 | 0 | 0 | 1 | 1 | 1 |
 | [src/apps/ci-solver/tabulate_self_energy_integrals.f90](../../../src/apps/ci-solver/tabulate_self_energy_integrals.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
-| [src/apps/ci-solver/write_input_summary.f90](../../../src/apps/ci-solver/write_input_summary.f90) | 2 | 0 | 0 | 2 | 2 | 2 |
+| [src/apps/ci-solver/write_input_summary.f90](../../../src/apps/ci-solver/write_input_summary.f90) | 1 | 0 | 0 | 1 | 1 | 1 |
 | [src/apps/ci-solver_mpi/assemble_ci_matrix.f90](../../../src/apps/ci-solver_mpi/assemble_ci_matrix.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/ci-solver_mpi/assemble_ci_matrix_from_restart.f90](../../../src/apps/ci-solver_mpi/assemble_ci_matrix_from_restart.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/ci-solver_mpi/assemble_hamiltonian_block.f90](../../../src/apps/ci-solver_mpi/assemble_hamiltonian_block.f90) | 1 | 0 | 0 | 1 | 1 | 1 |
@@ -82,7 +82,7 @@
 | [src/apps/ci-solver_mpi/tabulate_breit_integrals_2_mpi.f90](../../../src/apps/ci-solver_mpi/tabulate_breit_integrals_2_mpi.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/ci-solver_mpi/tabulate_self_energy_integrals.f90](../../../src/apps/ci-solver_mpi/tabulate_self_energy_integrals.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/ci-solver_mpi/tabulate_slater_integrals_mpi.f90](../../../src/apps/ci-solver_mpi/tabulate_slater_integrals_mpi.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
-| [src/apps/ci-solver_mpi/write_input_summary.f90](../../../src/apps/ci-solver_mpi/write_input_summary.f90) | 2 | 0 | 0 | 2 | 2 | 2 |
+| [src/apps/ci-solver_mpi/write_input_summary.f90](../../../src/apps/ci-solver_mpi/write_input_summary.f90) | 1 | 0 | 0 | 1 | 1 | 1 |
 | [src/apps/energy-levels/energy_levels_main.f90](../../../src/apps/energy-levels/energy_levels_main.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/apps/gj/compute_gj_only.f90](../../../src/apps/gj/compute_gj_only.f90) | 4 | 4 | 0 | 0 | 4 | 4 |
 | [src/apps/gj/compute_gj_only_mpi.f90](../../../src/apps/gj/compute_gj_only_mpi.f90) | 4 | 4 | 0 | 0 | 4 | 4 |
@@ -515,7 +515,7 @@
 | [src/lib/mcdhf_common/orthogonalize_same_kappa_orbitals.f90](../../../src/lib/mcdhf_common/orthogonalize_same_kappa_orbitals.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/lib/mcdhf_common/print_radial_wavefunction.f90](../../../src/lib/mcdhf_common/print_radial_wavefunction.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/lib/mcdhf_common/print_scf_results.f90](../../../src/lib/mcdhf_common/print_scf_results.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
-| [src/lib/mcdhf_common/rmcdhf_input_summary.f90](../../../src/lib/mcdhf_common/rmcdhf_input_summary.f90) | 4 | 0 | 0 | 4 | 4 | 4 |
+| [src/lib/mcdhf_common/rmcdhf_input_summary.f90](../../../src/lib/mcdhf_common/rmcdhf_input_summary.f90) | 3 | 0 | 0 | 3 | 3 | 3 |
 | [src/lib/mcdhf_common/rmcdhf_summary_file.f90](../../../src/lib/mcdhf_common/rmcdhf_summary_file.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/lib/mcdhf_common/solve_radial_eigenvalue.f90](../../../src/lib/mcdhf_common/solve_radial_eigenvalue.f90) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [src/lib/mcdhf_common/solve_radial_orbital.f90](../../../src/lib/mcdhf_common/solve_radial_orbital.f90) | 0 | 0 | 0 | 0 | 0 | 0 |

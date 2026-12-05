@@ -133,10 +133,10 @@
         "source_column_start": "First 1-based workspace element of the source rotation or correction column.",
         "transposed_block": "Workspace matrix holding the transpose before overwriting the source block."
       },
-      "transform_orbital_sets_interface::transform_orbital_sets::associate@371": {
+      "transform_orbital_sets_interface::transform_orbital_sets::associate@372": {
         "prefix": "Workspace slice of the column preceding the current diagonal element."
       },
-      "transform_orbital_sets_interface::transform_orbital_sets::associate@385": {
+      "transform_orbital_sets_interface::transform_orbital_sets::associate@386": {
         "prefix": "Workspace slice of the column preceding the current diagonal element."
       }
     },
@@ -190,10 +190,10 @@
         "source_column_start": "First 1-based workspace element of the source rotation or correction column.",
         "transposed_block": "Workspace matrix holding the transpose before overwriting the source block."
       },
-      "transform_orbital_sets_interface::transform_orbital_sets::associate@356": {
+      "transform_orbital_sets_interface::transform_orbital_sets::associate@358": {
         "prefix": "Workspace slice of the column preceding the current diagonal element."
       },
-      "transform_orbital_sets_interface::transform_orbital_sets::associate@370": {
+      "transform_orbital_sets_interface::transform_orbital_sets::associate@372": {
         "prefix": "Workspace slice of the column preceding the current diagonal element."
       }
     },
@@ -1689,6 +1689,14 @@
         "scn": "Sign of the cosine-phase term for K modulo four.",
         "radial_argument": "Dimensionless x=k*r.",
         "photon_wave_number": "Scaled absolute orbital energy difference divided by c, in inverse bohr."
+      }
+    },
+    "src/lib/core/radial_grid_setup.f90": {
+      "radial_grid_setup::write_radial_grid_parameters": {
+        "report_unit": "Fortran output unit selected by the caller for the radial grid report."
+      },
+      "radial_grid_setup::write_radial_grid_summary": {
+        "report_unit": "Fortran output unit selected by the caller for the radial grid report."
       }
     }
   },

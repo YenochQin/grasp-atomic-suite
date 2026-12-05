@@ -145,7 +145,7 @@ contains
                 write (*, '("solve_davidson_eigenpairs: ",1i3," loops; ",1i3," matrix-vector multiplies.")') iteration_count, &
                     & matrix_vector_product_count
                 if (eigensolver_status /= 0) write (*, &
-                    & '(" Returned from solve_davidson_eigenpairs with IERR = ",1i4)') eigensolver_status
+                    & '(" Davidson eigensolver returned eigensolver_status = ",1i4)') eigensolver_status
             end if
             ! Copy the requested eigenpairs from the workspace.
             davidson_vector_region_size = csf_count*effective_davidson_root_count

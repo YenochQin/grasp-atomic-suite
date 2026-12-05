@@ -121,14 +121,14 @@ program rci_mpi_main
         call initialize_physical_constants
         if (mpi_rank == 0)  call open_summary_file (state_path_prefix)
         if (mpi_rank == 0) call write_run_stage("Input")
-        if (mpi_rank == 0) write (*, "(2x,a)") "CSF descriptor    "//descriptor_file_path
+        if (mpi_rank == 0) write (*, "(2x,a)") "Basis descriptor  "//descriptor_file_path
         call open_csf_blocks_mpi (descriptor_file_path, core_subshell_count, block_labels)
         call connect_ci_restart_file (state_name, nucleus_file_path, radial_file_path, block_labels, is_restart)
         ! Validate the requested eigenpairs before writing mixing and restart records.
         if (mpi_rank == 0 .and. is_restart) write (*, "(2x,a)") "Restart state     "//restart_file_path
         call open_mixing_output_mpi (state_path_prefix, block_labels)
         if (.not. is_restart) call write_ci_restart_header()
-        if (mpi_rank == 0) call write_run_stage("CI")
+        if (mpi_rank == 0) call write_run_stage("Configuration interaction")
         call bind_matrix_run(restart_file_path, is_restart)
         if (mpi_rank == 0)  call write_input_summary
         call initialize_log_factorial_table

@@ -25,10 +25,11 @@ contains
         machine_precision = dlamch("E")
         if (general_debug_flags(1)) then
             call ensure_debug_output()
-            write (angular_debug_unit, '(/,"From SUBROUTINE SETMC:"/," TENMAX (maximum exponent of 10): ",f5.0,/,&
-                &" EXPMAX (maximum exponent of e): ",1p,1d19.12,/," EXPMIN (minimum exponent of e): ",1d19.12,/,&
-                &" PRECIS (machine precision): ",1d19.12)') &
-                maximum_decimal_exponent, maximum_exp_argument, minimum_exp_argument, machine_precision
+            write (angular_debug_unit, '(/,A)') "Floating-point limits from LAPACK"
+            write (angular_debug_unit, '(A,F8.0)') "maximum_decimal_exponent (machine-base exponent limit) = ", &
+                maximum_decimal_exponent
+            write (angular_debug_unit, '(A,1P,D19.12)') "maximum_exp_argument = ", maximum_exp_argument, &
+                "minimum_exp_argument = ", minimum_exp_argument, "machine_precision = ", machine_precision
         end if
         return
         return

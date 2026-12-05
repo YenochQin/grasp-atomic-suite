@@ -94,7 +94,7 @@ IF (ABS((WTAEV - WTAEV0)/WTAEV) < 0.001*ACCY) CONVG = .TRUE.
 
 因此能量条件可以单独触发停止，不要求轨道条件同时通过。
 `WTAEV0` 在进入循环前置零，之后逐轮更新。达到 `NSCF` 上限仍会进入收尾并保留输出，
-但会报告 `Maximum iterations in SCF Exceeded`，不能归为已收敛。
+但会报告 `Self-consistent field did not converge within maximum_scf_iterations`，不能归为已收敛。
 
 另一个需保留的源码边界是：上述能量判断位于 `IF(EOL)` 外，而本过程的
 `WTAEV` 由 EOL 分支的 `NEWCO` 赋值。EAL 分支的该变量定义路径需要单独正确性复核；

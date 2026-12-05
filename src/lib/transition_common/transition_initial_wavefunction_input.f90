@@ -31,7 +31,7 @@ contains
         real(real64) :: squared_nuclear_coupling, squared_kappa, stored_orbital_energy, stored_origin_parameter
         real(real64), allocatable :: stored_large_component(:), stored_small_component(:), stored_radial_grid(:)
         type(wavefunction_layout) :: layout
-        if (report_progress) write (output_unit, *) "Loading Radial WaveFunction File for initial state..."
+        if (report_progress) write (output_unit, *) "Reading radial wavefunctions for the initial state"
         call open_wavefunction_input(wavefunction_input_unit, orbital_path, io_status)
         if (io_status /= 0) error stop "Cannot open radial wavefunction: "//trim(orbital_path)
         call allocate_radial_orbital_set(initial_radial_orbitals, initial_orbital_count, storage_status)
@@ -39,7 +39,7 @@ contains
         ! Use |kappa| for the finite-nucleus origin exponent and sqrt(kappa**2 - (Z/c)**2) for a point nucleus.
         squared_nuclear_coupling = nuclear_charge/speed_of_light_au
         squared_nuclear_coupling = squared_nuclear_coupling*squared_nuclear_coupling
-        if (report_progress) write (output_unit, *) "NWII", initial_orbital_count
+        if (report_progress) write (output_unit, *) "initial_orbital_count = ", initial_orbital_count
         do orbital_index = 1, initial_orbital_count
             if (report_progress) write (output_unit, *) &
                 initial_orbital_kappa(orbital_index), initial_orbital_principal_n(orbital_index), &
@@ -100,7 +100,7 @@ contains
             deallocate(initial_radial_orbitals)
             error stop "read_initial_radial_wavefunctions: missing required initial-state orbitals"
         end if
-        if (report_progress) write (output_unit, *) " ... load complete;"
+        if (report_progress) write (output_unit, *) "Finished reading radial wavefunctions for the initial state."
 
         return
     end subroutine read_initial_radial_wavefunctions

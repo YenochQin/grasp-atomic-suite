@@ -47,10 +47,10 @@ contains
         ! Allow the default speed of light to be overridden for this calculation.
         if (nondefault_options_flag /= 0) then
             write (stderr_unit,*) "Revise the physical speed of light (",vacuum_speed_of_light_au,   &
-                " in a.u.) ?"
+                " atomic units)? (y/n)"
             revise_speed_of_light = read_yes_no ()
             if (revise_speed_of_light) then
-                write (stderr_unit,*) "Enter the revised value:"
+                write (stderr_unit,*) "Enter speed_of_light_au in atomic units:"
                 call flush_answer_prompt()
                 read *,speed_of_light_au
                 call separate_answer()
@@ -62,7 +62,7 @@ contains
         end if
         ! Select any first-order partition of the CSF basis.
         if (nondefault_options_flag /= 0) then
-            write (stderr_unit,*) "Treat contributions of some CSFs",            &
+            write (stderr_unit,*) "Treat contributions of some configuration state functions",            &
                 " as first-order perturbations?"
             use_first_order_csf_perturbation = read_yes_no ()
         else
@@ -79,36 +79,38 @@ contains
         else
 
             ! Read the first-order cutoff for each symmetry block.
-            write (stderr_unit,*) "There are ", symmetry_block_count, "blocks. They are:"
-            write (stderr_unit,*) "  block     J Parity     No of CSFs"
+            write (stderr_unit,*) "There are ", symmetry_block_count, " symmetry blocks:"
+            write (stderr_unit,*) "Block index, angular momentum J/parity, configuration state function count"
             do symmetry_block_index = 1, symmetry_block_count
                 write (stderr_unit,*) symmetry_block_index, trim(block_labels(symmetry_block_index)), &
                     & csf_counts_by_block(symmetry_block_index)
             end do
 
             write (stderr_unit,*)
-            write (stderr_unit,*) "Enter iccut for each block"
+            write (stderr_unit,*) &
+                "For each block, enter requested_csf_cutoff, the number of variational configuration state functions."
             do cutoff_block_index = 1, symmetry_block_count
-                write (stderr_unit,*) "Block ", cutoff_block_index, "   ncf = ", &
+                write (stderr_unit,*) "Block ", cutoff_block_index, "  csf_counts_by_block = ", &
                     csf_counts_by_block(cutoff_block_index) &
-                    , " id = ", trim(block_labels(cutoff_block_index))
+                    , "  J/parity = ", trim(block_labels(cutoff_block_index))
                 do
                     call flush_answer_prompt()
                     read (stdin_unit,*) requested_csf_cutoff
                     call separate_answer()
                     if (requested_csf_cutoff >= 0 .and. requested_csf_cutoff <= csf_counts_by_block(cutoff_block_index)) exit
-                    write (stderr_unit,*) "ICCUT out of range, re-enter:"
+                    write (stderr_unit,*) "Enter requested_csf_cutoff between 0 and ", &
+                        csf_counts_by_block(cutoff_block_index), " (inclusive):"
                 end do
                 csf_cutoff_by_block(cutoff_block_index) = requested_csf_cutoff
-                write(calculation_log_unit,*) requested_csf_cutoff,"! ICCUT for block",cutoff_block_index
+                write(calculation_log_unit,*) requested_csf_cutoff,"! requested_csf_cutoff for block",cutoff_block_index
             end do
         end if
 
         ! Select the Breit interaction and optional frequency scaling.
-        include_transverse_interaction = read_yes_no("Include contribution of H (Transverse)? (y/n)")
+        include_transverse_interaction = read_yes_no("Include the transverse photon interaction? (y/n)")
         scale_transverse_frequencies = read_yes_no("Modify all transverse photon frequencies? (y/n)")
         if (scale_transverse_frequencies) then
-            write (stderr_unit,*) "Enter the scale factor:"
+            write (stderr_unit,*) "Enter transverse_photon_frequency_scale:"
             call flush_answer_prompt()
             read *, transverse_photon_frequency_scale
             call separate_answer()
@@ -116,17 +118,17 @@ contains
             transverse_photon_frequency_scale = 1.0_real64
         end if
         ! Select the remaining mass-shift and QED corrections.
-        include_vacuum_polarization = read_yes_no("Include H (Vacuum Polarisation)? (y/n)")
+        include_vacuum_polarization = read_yes_no("Include vacuum polarization? (y/n)")
 
-        include_normal_mass_shift = read_yes_no("Include H (Normal Mass Shift)? (y/n)")
+        include_normal_mass_shift = read_yes_no("Include the normal mass shift? (y/n)")
 
-        include_specific_mass_shift = read_yes_no("Include H (Specific Mass Shift)? (y/n)")
+        include_specific_mass_shift = read_yes_no("Include the specific mass shift? (y/n)")
 
         estimate_self_energy = read_yes_no("Estimate self-energy? (y/n)")
         if (estimate_self_energy.eqv..true.) then
             write (stderr_unit,*)                                             &
-                "Largest n quantum number for including self-energy for orbital"
-            write (stderr_unit,*) "n should be less or equal 8"
+                "Enter self_energy_max_principal_n, the largest principal quantum number for the self-energy estimate."
+            write (stderr_unit,*) "Enter an integer from 0 to 8."
             call flush_answer_prompt()
             read (*, *, iostat=input_status) self_energy_max_principal_n
             call separate_answer()
@@ -138,9 +140,9 @@ contains
         end if
 
         if (include_transverse_interaction) then
-            write(calculation_log_unit,"(a)") "y            ! Contribution of H Transverse?"
+            write(calculation_log_unit,"(a)") "y            ! Transverse photon interaction?"
         else
-            write(calculation_log_unit,"(a)") "n            ! Contribution of H Transverse?"
+            write(calculation_log_unit,"(a)") "n            ! Transverse photon interaction?"
         end if
         if (scale_transverse_frequencies) then
             write(calculation_log_unit,"(a)") "y            ! Modify photon frequencies?"
@@ -165,7 +167,7 @@ contains
         end if
         if (estimate_self_energy) then
             write(calculation_log_unit,"(a)") "y            ! Self energy?"
-            write(calculation_log_unit,*) self_energy_max_principal_n, "! Max n for including self energy"
+            write(calculation_log_unit,*) self_energy_max_principal_n, "! Largest principal quantum number for self energy"
         else
             write(calculation_log_unit,"(a)") "n            ! Self energy?"
         end if

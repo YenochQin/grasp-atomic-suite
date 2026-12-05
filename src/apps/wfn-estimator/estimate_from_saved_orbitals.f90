@@ -42,7 +42,8 @@ contains
         if (io_status /= 0) call fail_input_io(io_status, wavefunction_input_unit, "Invalid radial wavefunction header")
         if (rmcdhf_debug_flags(3)) then
             call ensure_debug_output()
-            write (angular_debug_unit, '(/,"From SUBROUTINE FRMRWF:"/," Orbital",8x,"Eigenvalue",19x,"Norm")')
+            write (angular_debug_unit, '(/,A,1X,A25,1X,A25)') &
+                "Orbital", "orbital_energy_parameters", "interpolated_norm_squared"
         end if
         do
             call read_orbital_metadata(saved_wavefunction_layout, saved_principal_n, saved_kappa, &
@@ -85,7 +86,7 @@ contains
                     orbital_index, interpolated_norm_squared)
                 if (rmcdhf_debug_flags(3)) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') &
+                    write (angular_debug_unit, '(3x,i2,a2,1x,1p,d25.15,1x,d25.15)') &
                         orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
                         & orbital_energy_parameters(orbital_index), interpolated_norm_squared
                 end if

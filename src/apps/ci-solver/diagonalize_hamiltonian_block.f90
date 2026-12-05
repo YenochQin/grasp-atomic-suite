@@ -261,7 +261,7 @@ contains
                             " matrix stored in sparse representation in core;"
 
                         matrix_storage_mode = 2
-                        write (output_unit, *) "nelmnt = ", stored_matrix_element_count
+                        write (output_unit, *) "stored_matrix_element_count = ", stored_matrix_element_count
                         allocate(hamiltonian_values(stored_matrix_element_count))
                         allocate(matrix_partner_indices(stored_matrix_element_count))
                         allocate(stored_segment_end_offsets(0:csf_count))
@@ -368,7 +368,7 @@ contains
                 select case (matrix_storage_mode)
                 case (1)
                     ! Use the restart file for sparse matrix-vector products.
-                    write (output_unit, *) " Sparse - Disk,  iniestsd"
+                    write (output_unit, *) " Initializing eigenvectors from the sparse matrix on disk"
                     call position_calculation_file (0, restart_matrix_unit, nposition)
                     call initialize_sparse_eigenvectors (dense_initial_csf_limit, csf_count, mpi_rank, mpi_process_count, &
                         initial_vector_count, real_workspace, restart_matrix_unit, hamiltonian_energy_shift)
@@ -384,7 +384,7 @@ contains
 
                 case (2)
                     ! Use in-memory sparse matrix-vector products.
-                    write (output_unit, *) " Sparse - Memory,  iniest2"
+                    write (output_unit, *) " Initializing eigenvectors from the sparse matrix in memory"
                     call estimate_sparse_initial_basis (dense_initial_csf_limit, csf_count, initial_vector_count, &
                         real_workspace, hamiltonian_values, stored_segment_end_offsets, matrix_partner_indices)
 
@@ -400,7 +400,7 @@ contains
 
                 case (3)
                     ! Use in-memory dense matrix-vector products.
-                    write (output_unit, *) " Dense - Memory,  iniestdm"
+                    write (output_unit, *) " Initializing eigenvectors from the dense matrix in memory"
                     call initialize_dense_eigenvectors (dense_initial_csf_limit, csf_count, initial_vector_count, &
                         real_workspace, hamiltonian_values)
                     call solve_davidson_eigenpairs (multiply_sparse_hamiltonian, csf_count, subspace_limit, matrix_diagonal, &
@@ -434,7 +434,7 @@ contains
 
                 if (davidson_status /= 0) then
                     write (stderr_unit, *) "diagonalize_hamiltonian_block: Returned from solve_davidson_eigenpairs with"
-                    write (stderr_unit, *) " IERR = ", davidson_status, "."
+                    write (stderr_unit, *) " davidson_status = ", davidson_status, "."
                     stop "diagonalize_hamiltonian_block: solve_davidson_eigenpairs wrong"
                 end if
 

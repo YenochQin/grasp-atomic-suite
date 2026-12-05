@@ -26,7 +26,7 @@ contains
 
         if (first_shell_position == second_shell_position) then
             call ensure_debug_output()
-            write(angular_debug_unit,'(5x,"ERRO IN REC")')
+            write(angular_debug_unit,'(5x,"The first and second shell positions must differ in recouple_permuted_three_subshells")')
             stop
         end if
 

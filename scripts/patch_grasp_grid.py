@@ -211,10 +211,14 @@ def patch_grid(
     expected_accy = (1, 2) if "/mcdhf" in relative else (1,)
     if len(accy_lines) not in expected_accy:
         raise ValueError("unexpected default ACCY assignments")
+    # Use the value being displayed before the interactive read, independent of the prompt text.
+    prompts = []
+    for i, line in enumerate(lines):
+        if re.match(r"\s*read\b.*\bworking_tolerance\s*$", line, re.I):
+            break
+        if re.match(r"\s*write\s*\(.*?,\s*working_tolerance\s*$", line, re.I):
+            prompts.append(i)
     if len(accy_lines) == 2:
-        prompts = [
-            i for i, line in enumerate(lines) if "Revise the default ACCY" in line
-        ]
         if len(prompts) != 1 or accy_lines[1] != prompts[0] - 1:
             raise ValueError("unrecognized additional RMCDHF ACCY assignment")
     i = accy_lines[0]
@@ -228,9 +232,6 @@ def patch_grid(
     # RMCDHF computes ACCY before optional grid input. Recompute before its
     # ACCY prompt, so the user can still override ACCY afterwards.
     if "/mcdhf" in relative and sync_accy:
-        prompts = [
-            i for i, line in enumerate(lines) if "Revise the default ACCY" in line
-        ]
         if len(prompts) != 1:
             raise ValueError("expected exactly one RMCDHF ACCY prompt")
         i = prompts[0]

@@ -116,7 +116,7 @@ contains
             end do
 
         else
-            if(mpi_rank==0) write(*,*) "ncf=",csf_count, " iolpck=", dense_initial_csf_limit
+            if(mpi_rank==0) write(*,*) "csf_count = ", csf_count, " dense_initial_csf_limit = ", dense_initial_csf_limit
             if (csf_count <= dense_initial_csf_limit) then
                 if (mpi_rank == 0) then
                     write (output_unit, *) &
@@ -234,15 +234,16 @@ contains
 
                 if (mpi_rank == 0) write (summary_output_unit,*)"solve_davidson_eigenpairs routine selected" &
                     //" for eigenvalue problem;"
-                if (mpi_rank == 0) print *,"zou: nelmnt",stored_matrix_element_count
+                if (mpi_rank == 0) print *,"stored_matrix_element_count = ",stored_matrix_element_count
 
                 ! Use the largest sparse element count across ranks and estimate the packed dense count per rank.
 
                 sparse_element_count = max_rank_stored_element_count
                 estimated_dense_elements_per_rank = (int(csf_count,int64)+mpi_process_count-1)/mpi_process_count
                 estimated_dense_elements_per_rank = estimated_dense_elements_per_rank*((int(csf_count,int64)+1)/2)
-                if (mpi_rank == 0) write(*,*) "nstore_s=", sparse_element_count, &
-                    "nstore_d=", estimated_dense_elements_per_rank, "nincor=", per_rank_matrix_element_limit
+                if (mpi_rank == 0) write(*,*) "sparse_element_count = ", sparse_element_count, &
+                    " estimated_dense_elements_per_rank = ", estimated_dense_elements_per_rank, &
+                    " per_rank_matrix_element_limit = ", per_rank_matrix_element_limit
                 use_restart_storage = .false.
                 if ( sparse_element_count > per_rank_matrix_element_limit) then
                     use_restart_storage =.true.
@@ -269,7 +270,7 @@ contains
 
                     matrix_storage_mode = 1
 
-                    print *, mpi_rank, "Reading diagonal, unit imcdf =", restart_matrix_unit
+                    print *, mpi_rank, "Reading the diagonal from restart_matrix_unit = ", restart_matrix_unit
                     read (restart_matrix_unit) file_csf_count, file_first_order_cutoff, file_mpi_rank, file_mpi_process_count
                     if (csf_count/=file_csf_count .or. mpi_rank/=file_mpi_rank .or. file_mpi_process_count/=mpi_process_count) &
                         & stop &
@@ -293,7 +294,7 @@ contains
                         end if
 
                         matrix_storage_mode = 2
-                        write (output_unit, *) "nelmnt = ", stored_matrix_element_count
+                        write (output_unit, *) "stored_matrix_element_count = ", stored_matrix_element_count
                         allocate(hamiltonian_values(stored_matrix_element_count))
                         allocate(matrix_partner_indices(stored_matrix_element_count))
                         allocate(stored_segment_end_offsets(0:csf_count))
@@ -315,8 +316,8 @@ contains
                     else
                         ! Read the restart rows into packed dense storage.
                         if (mpi_rank == 0) then
-                            write (summary_output_unit,*) " full matrix stored in in memory"
-                            write ( *,*) " full matrix stored in in memory"
+                            write (summary_output_unit,*) " full matrix stored in memory"
+                            write ( *,*) " full matrix stored in memory"
                         end if
 
                         matrix_storage_mode = 3
@@ -407,14 +408,14 @@ contains
                 select case (matrix_storage_mode)
                 case (1)
                     ! Use the restart file for sparse matrix-vector products.
-                    if (mpi_rank == 0) print *, " Sparse - Disk, iniestsd"
+                    if (mpi_rank == 0) print *, " Initializing eigenvectors from the sparse matrix on disk"
                     call position_calculation_file (0, restart_matrix_unit, nposition)
                     call initialize_sparse_eigenvectors (dense_initial_csf_limit, csf_count, mpi_rank, mpi_process_count, &
                         & initial_vector_count, &
                         & real_workspace, &
                         & restart_matrix_unit, &
                         hamiltonian_energy_shift)
-                    print *, "Returned from iniestsd "
+                    print *, "Finished initializing eigenvectors from the restart matrix."
                     if (csf_count> dense_initial_csf_limit) then
                         print *, "Calling solve_davidson_eigenpairs"
                         call solve_davidson_eigenpairs (multiply_restart_hamiltonian,csf_count,subspace_limit,matrix_diagonal, &
@@ -430,7 +431,7 @@ contains
 
                 case (2)
                     ! Use in-memory sparse matrix-vector products.
-                    if (mpi_rank == 0) print *, " Sparse - Memory, iniestmpi"
+                    if (mpi_rank == 0) print *, " Initializing eigenvectors from the sparse matrix in memory"
                     call estimate_mpi_initial_eigenvectors (dense_initial_csf_limit, &
                         & csf_count,initial_vector_count,real_workspace, &
                         & hamiltonian_values, &
@@ -450,7 +451,7 @@ contains
 
                 case (3)
                     ! Use in-memory dense matrix-vector products.
-                    if (mpi_rank == 0) print *, " Dense - Memory, iniestdm"
+                    if (mpi_rank == 0) print *, " Initializing eigenvectors from the dense matrix in memory"
                     call initialize_dense_eigenvectors &
                         & (dense_initial_csf_limit,csf_count,initial_vector_count,real_workspace,hamiltonian_values)
                     if (csf_count> dense_initial_csf_limit) then
@@ -487,7 +488,7 @@ contains
                 end if
                 if (mpi_error_code /= 0) then
                     write (stderr_unit, *) "diagonalize_hamiltonian_block: Returned from solve_davidson_eigenpairs with"
-                    write (stderr_unit, *) " IERR = ", mpi_error_code, "."
+                    write (stderr_unit, *) " mpi_error_code = ", mpi_error_code, "."
                     stop "diagonalize_hamiltonian_block: solve_davidson_eigenpairs wrong"
                 end if
 

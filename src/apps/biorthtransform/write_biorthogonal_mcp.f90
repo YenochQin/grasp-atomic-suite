@@ -144,7 +144,8 @@ contains
                                 first_record_csf_index = ket_csf_index - first_block_csf_index + 1
                                 second_record_csf_index = bra_csf_index - first_block_csf_index + 1
                             else
-                                write (*, *) "SOMETHING WRONG"
+                                write (*, *) "Incompatible orbital order codes: initial_orbital_order_code = ", &
+                                    initial_orbital_order_code, ", final_orbital_order_code = ", final_orbital_order_code
                                 stop
                             end if
                             write (kappa_coefficient_units(kappa_group_by_orbital(bra_orbital_index))) &
@@ -171,7 +172,7 @@ contains
             end do
             first_block_csf_index = cumulative_csf_counts(symmetry_block_index) + 1
             write (output_unit, "(2a,i0,a,i0)") trim(phase), " block ", symmetry_block_index, &
-                " sorted: T=", sum(int(coefficient_counts_by_group,int64))
+                " sorted one-electron coefficients = ", sum(int(coefficient_counts_by_group,int64))
             flush (output_unit)
         end do
         call finish_cache_file(biorthogonal_angular_unit, cache_key)

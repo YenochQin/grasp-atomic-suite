@@ -51,8 +51,8 @@ contains
         call start_indexed_channel(indexed_output,mcp_channel_index-30)
         read (mcp_temporary_units(mcp_channel_index)) mcp_record_signature, stored_symmetry_block_index
         if (symmetry_block_index /= stored_symmetry_block_index) then
-            write (stderr_unit, *) "sort_mcp_coefficients: nb = ", symmetry_block_index, ".NE. mb (=", &
-                & stored_symmetry_block_index, ")"
+            write (stderr_unit, *) "sort_mcp_coefficients: symmetry_block_index = ", symmetry_block_index, &
+                " differs from stored_symmetry_block_index = ", stored_symmetry_block_index
             stop
         end if
         if (coefficient_count > 0) then

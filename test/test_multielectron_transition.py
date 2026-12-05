@@ -51,7 +51,7 @@ def optimize(inputs: Path, binaries: Path) -> None:
         ):
             execute(binaries / program, work, f"{name}\n{answers}", [], native=True)
         assert (
-            "Maximum iterations in SCF Exceeded"
+            "Self-consistent field did not converge within maximum_scf_iterations"
             not in (work / "mcdhf.stderr").read_text()
         )
         initial = read_radial_stream(work / f"{name}.initial.wfn")

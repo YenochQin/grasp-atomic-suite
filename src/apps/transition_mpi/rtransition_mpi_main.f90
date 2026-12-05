@@ -73,7 +73,8 @@ program rtransition_mpi_main
                 angular_output_dump_flag = 0
             end if
         end if
-        read_ci_mixing = read_yes_no("Input from a CI calculation? (y/n)", abort_handler=terminal_abort)
+        read_ci_mixing = read_yes_no("Read mixing coefficients from a configuration interaction calculation? (y/n)", &
+            abort_handler=terminal_abort)
         if (read_ci_mixing) then
             input_mixing_file_kind = 0
         else
@@ -93,8 +94,8 @@ program rtransition_mpi_main
     state_path_prefixes(2) = trim(startup_directory) // "/" // trim(state_names(2))
     ! Load and align the initial and final CSF bases in memory.
     if (mpi_rank == 0) then
-        print*,"FULLNAME1=",state_path_prefixes(1)
-        print*,"FULLNAME2=",state_path_prefixes(2)
+        print*,"Initial state path (state_path_prefixes(1)) = ",trim(state_path_prefixes(1))
+        print*,"Final state path (state_path_prefixes(2)) = ",trim(state_path_prefixes(2))
     end if
 
     call merge_transition_csf_bases (state_path_prefixes, merged_pool)

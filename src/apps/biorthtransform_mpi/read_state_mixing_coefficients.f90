@@ -39,7 +39,7 @@ contains
                 transition_block_count /= input_file%block_count) &
                 call fail_input_io(0, input_file%unit, "Mixing stream dimensions do not match the biorthogonal basis")
         end if
-        write (output_unit, *) "Loading MIXing Coefficients File ..."
+        write (output_unit, *) "Reading mixing coefficients"
         call next_mixing_block(input_file, stored_block_index, csf_count, active_level_count, block_two_j_plus_one, &
             & block_parity_sign)
         if (stored_block_index /= expected_block_index .or. active_level_count == 0) error stop &
@@ -56,7 +56,7 @@ contains
         level_parity_signs(:active_level_count) = block_parity_sign
         call read_mixing_levels(input_file, active_level_indices, hamiltonian_energy_shift, shifted_eigenvalues)
         call read_mixing_vectors(input_file, csf_mixing_coefficients, csf_count)
-        write (output_unit, *) " ... load complete;"
+        write (output_unit, *) "Finished reading mixing coefficients."
         return
     end subroutine read_state_mixing_coefficients
 end module read_state_mixing_coefficients_interface

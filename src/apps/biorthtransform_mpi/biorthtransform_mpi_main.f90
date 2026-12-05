@@ -97,7 +97,7 @@ program biorthtransform_mpi_main
         startup_directory, permanent_directory, rank_scratch_root, "BIORTHTRANSFORM_MPI", banner=biorthtransform_banner, &
             startup=biorthtransform_startup)
     write (rank_directory_name, "(I3.3)") mpi_rank
-    print*, rank_scratch_root , " = tmpdir"
+    print*, "rank_scratch_root = ", trim(rank_scratch_root)
 
     nucleus_file_path = trim(startup_directory)//"/"//nucleus_data_filename
     permanent_directory_length = len_trim (permanent_directory)
@@ -124,7 +124,8 @@ program biorthtransform_mpi_main
                 angular_output_dump_flag = 0
             end if
         end if
-        read_ci_mixing = read_yes_no("Input from a CI calculation? (y/n)", abort_handler=terminal_abort)
+        read_ci_mixing = read_yes_no("Read mixing coefficients from a configuration interaction calculation? (y/n)", &
+            abort_handler=terminal_abort)
         if (read_ci_mixing) then
             mixing_file_kind = 0
         else
@@ -149,7 +150,7 @@ program biorthtransform_mpi_main
     ! Resolve the input paths and prepare output for the transformed orbitals and mixing coefficients.
     call read_mpi_state_pair(state_names)
     if (state_names(1) == state_names(2)) then
-        if (mpi_rank == 0) write(*, "(a)") "Same state on both sides. Run rtransition with the original orbital and mixing files."
+        if (mpi_rank == 0) write(*, "(a)") "Same state on both sides. Run transition with the original orbital and mixing files."
         call finish_mpi_application (mpi_rank, start_clock_count, "BIORTHTRANSFORM_MPI")
         stop
     end if
@@ -163,13 +164,13 @@ program biorthtransform_mpi_main
         call mpi_bcast(selected_final_j_count, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
         call mpi_bcast(selected_final_two_j_plus_one, selected_final_j_count, mpi_integer, 0, mpi_comm_world, mpi_error_code)
     end if
-    print *, "DBG: myid=",mpi_rank, " name(1)=", state_names(1)
-    print *, "DBG: myid=",mpi_rank, " name(2)=", state_names(2)
+    print *, "mpi_rank = ",mpi_rank, " state_names(1) = ", trim(state_names(1))
+    print *, "mpi_rank = ",mpi_rank, " state_names(2) = ", trim(state_names(2))
     state_path_prefixes(1) = trim(startup_directory) // "/" // trim(state_names(1))
     state_path_prefixes(2) = trim(startup_directory) // "/" // trim(state_names(2))
-    print *, "DBG: myid=",mpi_rank, " startdir =", startup_directory
-    print *, "DBG: myid=",mpi_rank, " fullname(1)=", state_path_prefixes(1)
-    print *, "DBG: myid=",mpi_rank, " fullname(2)=", state_path_prefixes(2)
+    print *, "mpi_rank = ",mpi_rank, " startup_directory = ", trim(startup_directory)
+    print *, "mpi_rank = ",mpi_rank, " state_path_prefixes(1) = ", trim(state_path_prefixes(1))
+    print *, "mpi_rank = ",mpi_rank, " state_path_prefixes(2) = ", trim(state_path_prefixes(2))
     ! Load the initial-state CSF descriptors.
     call load_csf_basis_mpi(state_path_prefixes(1), initial_core_subshell_count, basis_pool)
     csf_basis_ids(1) = basis_pool%basis_ids(1)

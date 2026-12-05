@@ -66,7 +66,7 @@ contains
         end if
         call format_integer (mcp_channel_index, channel_number_text, channel_number_text_length)
         if (channel_number_text_length > 2) then
-            write (stderr_unit, *) "sort_mcp_coefficients_in_memory: nfile > 99; check fullname"
+            write (stderr_unit, *) "sort_mcp_coefficients_in_memory: mcp_channel_index exceeds the two-digit filename limit"
             stop
         end if
 

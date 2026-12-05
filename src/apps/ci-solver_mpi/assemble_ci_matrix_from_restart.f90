@@ -74,17 +74,20 @@ contains
                 0, mpi_comm_world, mpi_error_code)
 
             if (mpi_rank == 0) then
-                write (summary_output_unit,'("CUTOFF set to ",1p,d17.10)') block_matrix_element_cutoff
-                write (summary_output_unit,'("Dirac-Coulomb one-e radial integrals:",1i8)') total_coulomb_one_body_integral_count
-                write (summary_output_unit,'("One-e angular integrals that exceed CUTOFF: ",1i8)') &
+                write (summary_output_unit,'("block_matrix_element_cutoff = ",1p,d17.10)') block_matrix_element_cutoff
+                write (summary_output_unit,'("Dirac-Coulomb one-electron radial integrals:",1i8)') &
+                    total_coulomb_one_body_integral_count
+                write (summary_output_unit,'("One-electron angular coefficients above the cutoff: ",1i8)') &
                     & total_coulomb_one_body_coefficient_count
-                write (summary_output_unit,'("Coulomb two-e radial integrals: ",1i8)') total_slater_integral_count
-                write (summary_output_unit,'("Two-e angular integrals that exceed CUTOFF: ",1i11)') &
+                write (summary_output_unit,'("Coulomb two-electron radial integrals: ",1i8)') total_slater_integral_count
+                write (summary_output_unit,'("Two-electron angular coefficients above the cutoff: ",1i11)') &
                     & total_coulomb_two_body_coefficient_count
                 if (include_transverse_interaction) then
-                    write (summary_output_unit,'("Transverse two-e radial integrals: "/,6i8)') total_breit_integral_counts
-                    write (summary_output_unit,'("MCBP coefficients that exceed CUTOFF: ",1i16)') total_breit_coefficient_count
-                    write (summary_output_unit,'("Core coefficients that exceed CUTOFF: ",1i8)') total_breit_core_coefficient_count
+                    write (summary_output_unit,'("Transverse two-electron radial integrals by type: "/,6i8)') &
+                        total_breit_integral_counts
+                    write (summary_output_unit,'("Breit coefficients above the cutoff: ",1i16)') total_breit_coefficient_count
+                    write (summary_output_unit,'("Closed-shell Breit coefficients above the cutoff: ",1i8)') &
+                        total_breit_core_coefficient_count
                 end if
                 if (include_vacuum_polarization) write (summary_output_unit,'("Vacuum polarisation integrals: ",1i8)') &
                     & total_vacuum_polarization_integral_count
@@ -111,7 +114,7 @@ contains
         hamiltonian_energy_shift = global_diagonal_sum / dble (block_assembly_csf_count) + closed_shell_breit_shift
 
         if (mpi_rank == 0) then
-            write (summary_output_unit,'("Elements that exceed CUTOFF in the lower"," triangle of the H matrix: ",1i11)') &
+            write (summary_output_unit,'("Maximum stored lower-triangle element count per rank: ",1i11)') &
                 & max_rank_stored_element_count
             write (summary_output_unit, *)
             write (summary_output_unit, '("Average energy = ",1p,d19.12," Hartrees.")') hamiltonian_energy_shift

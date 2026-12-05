@@ -69,7 +69,7 @@ contains
                 angular_output_dump_flag = 0
             end if
         end if
-        yes = read_yes_no("Input from a CI calculation? (y/n)")
+        yes = read_yes_no("Read mixing coefficients from a configuration interaction calculation? (y/n)")
         if (yes) then
             input_mixing_file_kind = 0
         else

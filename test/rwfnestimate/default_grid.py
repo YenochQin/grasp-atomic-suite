@@ -71,8 +71,8 @@ def read_orbital_table(log: str) -> dict[str, list[str]]:
     table_start = lines.index("Initial orbitals after orthogonalization") + 1
     header = lines[table_start]
     numeric_headings = (
-        "Binding energy (Eh)", "Origin param. P0", "Origin exponent",
-        "Mean radius (a0)", "Last grid index",
+        "Binding energy (hartree)", "Origin parameter", "Origin exponent",
+        "Mean radius (Bohr radii)", "Last grid index",
     )
     assert header.startswith("Subshell ")
     numeric_edges = [header.index(heading) + len(heading) for heading in numeric_headings]
@@ -102,6 +102,10 @@ def check_default_grid(binary: Path, root: Path, point_nucleus: bool) -> None:
         write_inputs(generated, point_nucleus)
         shift_input = "0.5\n" if option == 4 else ""
         log = run(binary, generated, f"case\ny\n{option}\n*\n{shift_input}")
+        for label, expected in (("radial_grid_scale", rnt), ("transformed_grid_step", step),
+                                ("asymptotic_grid_step", 0.0), ("radial_point_count", grid_points)):
+            match = re.search(rf"^\s*{label}\s*=\s*([\d.D+\-]+)", log, re.MULTILINE)
+            assert match and math.isclose(float(match[1].replace("D", "E")), expected, rel_tol=1e-12), log
         reference = verify_orbitals(generated / "case.initial.wfn", rnt, step, grid_points)
         rows = read_orbital_table(log)
         # Compare the reported P0 and grid extent with the written, orthogonalized 2s orbital.

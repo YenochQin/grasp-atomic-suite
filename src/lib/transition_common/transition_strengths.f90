@@ -81,10 +81,10 @@ contains
             initial_orbital_count = initial_mixing%orbital_count
             initial_transition_block_count = initial_mixing%block_count
             if (report_here .and. transition_type_index == 1) then
-                write (*, *) "   nelec  = ", electron_count
-                write (*, *) "   ncftoti = ", initial_csf_count
-                write (*, *) "   nwi     = ", initial_orbital_count
-                write (*, *) "   nblocki = ", initial_transition_block_count
+                write (*, *) "  electron_count = ", electron_count
+                write (*, *) "  initial_csf_count = ", initial_csf_count
+                write (*, *) "  initial_orbital_count = ", initial_orbital_count
+                write (*, *) "  initial_transition_block_count = ", initial_transition_block_count
                 write (*, *)
             end if
 
@@ -101,10 +101,10 @@ contains
                 final_orbital_count = final_mixing%orbital_count
                 final_transition_block_count = final_mixing%block_count
                 if (report_here .and. transition_type_index == 1 .and. initial_block_index == 1) then
-                    write (*, *) "   nelec  = ", electron_count
-                    write (*, *) "   ncftotf = ", final_csf_count
-                    write (*, *) "   nwf     = ", final_orbital_count
-                    write (*, *) "   nblockf = ", final_transition_block_count
+                    write (*, *) "  electron_count = ", electron_count
+                    write (*, *) "  final_csf_count = ", final_csf_count
+                    write (*, *) "  final_orbital_count = ", final_orbital_count
+                    write (*, *) "  final_transition_block_count = ", final_transition_block_count
                     write (*, *)
                 end if
 

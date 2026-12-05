@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 
 
-CSF_RE = re.compile(r"in\s+(\d+)\s+relativistic CSFs")
-GRID_RE = re.compile(r"^\s*N\s*=\s*(\d+);", re.MULTILINE)
+CSF_RE = re.compile(r"in\s+(\d+)\s+relativistic (?:configuration state functions|CSFs)")
+GRID_RE = re.compile(r"^\s*(?:radial_point_count|N)\s*=\s*(\d+);?\s*$", re.MULTILINE)
 LEVEL_RE = re.compile(
     r"^\s*(\d+)\s+(\d+(?:/\d+)?)\s+([+-])\s+([-+0-9.DEd]+)\s+", re.MULTILINE
 )

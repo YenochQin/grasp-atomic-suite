@@ -98,7 +98,7 @@ program rci_main
         call open_summary_file (state_name)
 
         call write_run_stage("Input")
-        write (*, "(2x,a)") "CSF descriptor    "//descriptor_input_path(state_name)
+        write (*, "(2x,a)") "Basis descriptor  "//descriptor_input_path(state_name)
         call load_csf_basis_data (descriptor_input_path(state_name), core_subshell_count, maximum_input_symmetry_blocks, &
             & block_labels)
         ! Set up the state-specific restart file; determine if this is a restart.
@@ -107,7 +107,7 @@ program rci_main
         if (is_restart) write (*, "(2x,a)") "Restart state     "//restart_file_path
         call open_mixing_output (state_name, block_labels)
         if (.not. is_restart) call write_ci_restart_header()
-        call write_run_stage("CI")
+        call write_run_stage("Configuration interaction")
         call bind_matrix_run(restart_file_path, is_restart)
         ! Record the input settings in the calculation report.
         write (output_unit, *) "Calling write_input_summary..."

@@ -183,8 +183,9 @@ contains
                 reduced_cfp=-dsqrt(-dble(cfp_numerators_col_18(cfp_row))/dble(cfp_denominators_col_18(cfp_row)))
             end if
         else
-            write(error_unit,"(A,4I5)") " IT ITS JT JTS= ",bra_term_index,ket_term_index,cfp_row,cfp_column
-            write(error_unit,"(A)") " ERROR IN SUB. RMEAJJ9 "
+            write(error_unit,"(4(A,I0))") "bra_term_index = ", bra_term_index, ", ket_term_index = ", ket_term_index, &
+                ", cfp_row = ", cfp_row, ", cfp_column = ", cfp_column
+            write(error_unit,"(A)") "Unsupported term or rank in evaluate_reduced_cfp_j_nine_halves"
             stop
         end if
         return

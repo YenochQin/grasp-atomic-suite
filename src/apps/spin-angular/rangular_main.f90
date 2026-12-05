@@ -59,8 +59,8 @@ program rangular_main
     calculation_files = files_for_state(state_name)
     call write_run_stage("Input")
     if (input_options%input_filename == "") input_options%input_filename = calculation_files%descriptors
-    write (*, "(2x,a)") "CSF descriptor    "//input_options%input_filename, &
-        "CSF header        "//descriptor_header_path(input_options%input_filename, input_options%header_filename)
+    write (*, "(2x,a)") "Basis descriptor  "//input_options%input_filename, &
+        "Basis header      "//descriptor_header_path(input_options%input_filename, input_options%header_filename)
     input_format_name = "descriptors"
     program_start_count = stage_clock()
     write(*,*) "Output files: ", spin_angular_prefix, ".30, ", spin_angular_prefix, ".31, ..."
@@ -89,7 +89,7 @@ program rangular_main
     ! Start a new generation. LBL input can supply verified columns within each block.
     is_restart = .false.
     stage_start_count = stage_clock()
-    call write_run_stage("MCP")
+    call write_run_stage("Spin-angular coefficients")
     call open_mcp_outputs (mpi_rank, mpi_process_count, core_subshell_count, block_labels, spin_angular_prefix)
     if (nondefault_options_flag/=0 .and. mpi_rank==0) call write_input_summary
     call initialize_log_factorial_table
@@ -99,7 +99,7 @@ program rangular_main
         csf_count = csf_counts_by_block(symmetry_block_index)
         if (mpi_rank == 0) then
             write (output_unit, *)
-            write (output_unit, *) "Block ", symmetry_block_index, ",  ncf = ", csf_count
+            write (output_unit, *) "Block ", symmetry_block_index, ", csf_count = ", csf_count
         end if
         stage_start_count = stage_clock()
         allocate(csf_subshell_occupations(max_orbitals, csf_count))

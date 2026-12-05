@@ -22,7 +22,7 @@ contains
         use yes_no_input, only: read_yes_no
         use nucleus_data_input, only: read_nucleus_data
         use radial_stencil_weights, only: initialize_radial_stencil_weights
-        use radial_grid_setup, only: initialize_radial_grid
+        use radial_grid_setup, only: initialize_radial_grid, write_radial_grid_parameters
         use nuclear_coulomb_potential, only: calculate_nuclear_coulomb_potential
         implicit none (type, external)
 
@@ -51,32 +51,29 @@ contains
                     "atomic units is", vacuum_speed_of_light_au, ";"
                 revise_setting = read_yes_no("revise this value? (y/n)")
                 if (revise_setting) then
-                    write (stderr_unit, *) "Enter the revised value:"
+                    write (stderr_unit, *) "Enter speed_of_light_au in atomic units:"
                     call flush_answer_prompt()
                     read (input_unit, *) speed_of_light_au
                     call separate_answer()
                 end if
                 write (stderr_unit, *) "The default radial grid parameters ", &
                     "for this case are:"
-                write (stderr_unit, *) " RNT = ", radial_grid_scale, ";"
-                write (stderr_unit, *) " H = ", transformed_grid_step, ";"
-                write (stderr_unit, *) " HP = ", asymptotic_grid_step, ";"
-                write (stderr_unit, *) " N = ", radial_point_count, ";"
+                call write_radial_grid_parameters(stderr_unit)
                 revise_setting = read_yes_no("revise these values? (y/n)")
                 if (revise_setting) then
-                    write (stderr_unit, *) "Enter RNT:"
+                    write (stderr_unit, *) "Enter radial_grid_scale (Bohr radii):"
                     call flush_answer_prompt()
                     read (input_unit, *) radial_grid_scale
                     call separate_answer()
-                    write (stderr_unit, *) "Enter H:"
+                    write (stderr_unit, *) "Enter transformed_grid_step (dimensionless):"
                     call flush_answer_prompt()
                     read (input_unit, *) transformed_grid_step
                     call separate_answer()
-                    write (stderr_unit, *) "Enter HP:"
+                    write (stderr_unit, *) "Enter asymptotic_grid_step (Bohr radii, zero for an exponential grid):"
                     call flush_answer_prompt()
                     read (input_unit, *) asymptotic_grid_step
                     call separate_answer()
-                    write (stderr_unit, *) "Enter N:"
+                    write (stderr_unit, *) "Enter radial_point_count (number of grid points):"
                     call flush_answer_prompt()
                     read (input_unit, *) radial_point_count
                     call separate_answer()

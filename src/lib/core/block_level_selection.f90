@@ -32,8 +32,8 @@ contains
         character(len=256) :: selection_input
         character(len=128) :: selection_error
 
-        write (stderr_unit, *) "There are ", symmetry_block_count, " blocks  ", &
-            "(block   J/Parity   NCF):"
+        write (stderr_unit, *) "There are ", symmetry_block_count, " symmetry blocks. Columns: ", &
+            "block index, angular momentum J/parity, configuration state function count."
         write (stderr_unit, "( 4(I3, 1X, A, I8, 5X) )") (display_block_index,trim(block_labels(display_block_index)), &
             & csf_counts_by_block(display_block_index),display_block_index=1&
             ,symmetry_block_count)
@@ -42,13 +42,13 @@ contains
         highest_selected_level_by_block = 0
 
         write (stderr_unit, *)
-        write (stderr_unit, *) "Enter ASF serial numbers for each block"
-        write (stderr_unit, *) "At least one ASF root is required in every J/parity block."
+        write (stderr_unit, *) "Enter the atomic state function indices for each symmetry block"
+        write (stderr_unit, *) "Select at least one eigenstate in each block."
 
         selected_level_count = 0
         do block_index = 1, symmetry_block_count
             block_csf_count = csf_counts_by_block(block_index)
-            write (stderr_unit, *) "Block ", block_index, "   ncf = ", block_csf_count, " id = ", &
+            write (stderr_unit, *) "Block ", block_index, "  block_csf_count = ", block_csf_count, "  J/parity = ", &
                 trim(block_labels(block_index))
 
             previous_selection_count = selected_level_count
@@ -62,9 +62,10 @@ contains
                 call parse_level_selection (selected_level_count, block_csf_count, selection_input, parse_status)
             end if
             if (parse_status /= 0) then
-                write (selection_error, '("Block ",I0," (",A,") requires at least one valid ASF root in [1,",I0,"].")') &
-                    block_index, trim(adjustl(block_labels(block_index))), block_csf_count
-                if (parse_status == no_levels_selected) selection_error = "Missing ASF selection. "//trim(selection_error)
+                write (selection_error, '(A,I0,A,A,A,I0,A)') "Block ", &
+                    block_index, " (", trim(adjustl(block_labels(block_index))), &
+                    ") requires at least one valid atomic state function index in [1,", block_csf_count, "]."
+                if (parse_status == no_levels_selected) selection_error = "Missing level selection. "//trim(selection_error)
                 call fail_input_io(input_status, stdin_unit, selection_error, abort_handler)
             end if
             eigenvector_counts_by_block(block_index) = selected_level_count - previous_selection_count

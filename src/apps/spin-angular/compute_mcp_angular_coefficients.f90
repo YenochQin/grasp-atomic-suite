@@ -222,7 +222,8 @@ contains
             end do
             if (mod(bra_csf_column_index,100) == 0) then
                 if (bra_csf_column_index == 1 .or. bra_csf_column_index == csf_count .or. mod (bra_csf_column_index,100) == 0) then
-                    print *, "Row ", bra_csf_column_index, "; nnonz = ", matrix_element_position,";  block = ", symmetry_block_index
+                    print *, "Row ", bra_csf_column_index, ", matrix_element_position = ", matrix_element_position, &
+                        ", symmetry_block_index = ", symmetry_block_index
                 end if
             end if
         end do
@@ -292,7 +293,8 @@ contains
                     & int(two_electron_counts_by_rank(multipole_rank),int64), multipole_rank+32, "disk")
             end if
             if (nondefault_options_flag /= 0 .and. mpi_rank == 0)               &
-                write (summary_output_unit,*) " k = ", multipole_rank, ": ", distinct_radial_integral_count, " Slater integrals;"
+                write (summary_output_unit,*) "multipole_rank = ", multipole_rank, &
+                    ", distinct Slater integrals = ", distinct_radial_integral_count
         end do
         if (allocated(channel_coefficients)) then
             deallocate(channel_coefficients)

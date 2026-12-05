@@ -165,7 +165,7 @@ contains
                     write (*,'("solve_davidson_eigenpairs: ",1i3," loops; ",1i3," matrix-vector multiplies.")') iteration_count, &
                         & matrix_vector_product_count
                     if (mpi_error_code /= 0) then
-                        write (*,'(" Returned from solve_davidson_eigenpairs with IERR = ",1i4)') mpi_error_code
+                        write (*,'(" Davidson eigensolver returned mpi_error_code = ",1i4)') mpi_error_code
                     end if
                 end if
             end if

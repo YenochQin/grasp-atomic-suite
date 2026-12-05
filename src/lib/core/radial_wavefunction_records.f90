@@ -37,7 +37,7 @@ contains
         real(real64) :: charge_times_alpha_squared, kappa_squared, file_energy_parameter, file_origin_coefficient, &
             & original_norm_squared
         real(real64), allocatable :: file_large_component(:), file_small_component(:), file_radial_grid(:)
-        write (output_unit, *) "Loading Radial WaveFunction File ..."
+        write (output_unit, *) "Reading radial wavefunctions"
         call allocate_radial_orbital_set(current_radial_orbitals, orbital_count, storage_status)
         if (storage_status /= 0) error stop "radial_wavefunction_records: cannot allocate radial orbital set"
 
@@ -59,7 +59,8 @@ contains
         end do
         if (rmcdhf_debug_flags(3)) then
             call ensure_debug_output()
-            write (angular_debug_unit, '(/,"From SUBROUTINE LODRWF:"/," Orbital",8x,"Eigenvalue",19x,"Norm")')
+            write (angular_debug_unit, '(/,A,1X,A25,1X,A25)') &
+                "Orbital", "orbital_energy_parameters", "original_norm_squared"
         end if
         call read_wavefunction_header(wavefunction_input_unit, layout, read_status)
         if (read_status /= 0) error stop "Invalid radial wavefunction header"
@@ -85,7 +86,7 @@ contains
                     orbital_index, original_norm_squared)
                 if (rmcdhf_debug_flags(3)) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') &
+                    write (angular_debug_unit, '(3x,i2,a2,1x,1p,d25.15,1x,d25.15)') &
                         orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
                         & orbital_energy_parameters(orbital_index), original_norm_squared
                 end if

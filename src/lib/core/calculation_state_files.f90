@@ -53,8 +53,8 @@ contains
         if (present(include_orbitals)) report_orbitals = include_orbitals
         files = files_for_state(name)
         call write_run_stage("Input", unit)
-        write (unit, "(2x,a)") "State             "//trim(name), "CSF descriptor    "//files%descriptors, &
-            "CSF header        "//files%header, "Mixing            "//mixing_input_path(name, use_ci)
+        write (unit, "(2x,a)") "State             "//trim(name), "Basis descriptor  "//files%descriptors, &
+            "Basis header      "//files%header, "Mixing            "//mixing_input_path(name, use_ci)
         if (report_orbitals) write (unit, "(2x,a)") "Radial orbitals   "//files%orbitals
     end subroutine report_state_inputs
     function files_for_state(name) result(files)

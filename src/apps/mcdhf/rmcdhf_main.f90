@@ -55,7 +55,7 @@ program rmcdhf_main
     call check_orbital_output(calculation_files%orbitals, writing_initial=.false.)
     call write_run_stage("Input")
     write (*, "(2x,a)") "State             "//trim(state_name), &
-        "CSF descriptor    "//calculation_files%descriptors, "CSF header        "//calculation_files%header, &
+        "Basis descriptor  "//calculation_files%descriptors, "Basis header      "//calculation_files%header, &
         "Initial orbitals  "//calculation_files%initial_orbitals
 
     open(newunit=calculation_log_unit,file=calculation_files%scf_log,status="UNKNOWN")
@@ -81,7 +81,7 @@ program rmcdhf_main
 
     call open_summary_file (calculation_files%scf_summary)
 
-    call write_run_stage("MCP")
+    call write_run_stage("Spin-angular coefficients")
     write (*, "(2x,a)") "Angular data      "//spin_angular_input_prefix(state_name)//".NN"
     call connect_mcp_files (closed_core_subshell_count, maximum_input_symmetry_blocks, block_labels, &
         spin_angular_input_prefix(state_name))
@@ -89,8 +89,8 @@ program rmcdhf_main
     if (closed_core_subshell_count /= core_subshell_count) error stop "RMCDHF: closed-core subshell count mismatch"
 
     if (mpi_rank == 0) then
-        write (*, "(2x,a,i0)") "CSFs              ", csf_count
-        write (*, "(2x,a,i0)") "Symmetry blocks   ", symmetry_block_count
+        write (*, "(2x,a,i0)") "Configuration state functions (csf_count) = ", csf_count
+        write (*, "(2x,a,i0)") "Symmetry blocks (symmetry_block_count) = ", symmetry_block_count
     end if
 
     ! Read the SCF controls and prepare the radial orbitals.
@@ -106,7 +106,7 @@ program rmcdhf_main
 
     ! Iterate the SCF solution and save the optimized orbitals.
 
-    call write_run_stage("SCF")
+    call write_run_stage("Self-consistent field iterations")
     call run_scf_iterations (extended_optimal_level, calculation_files%orbitals)
     close (calculation_log_unit)
     call write_run_stage("Output")

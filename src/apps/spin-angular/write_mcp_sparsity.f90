@@ -41,7 +41,8 @@ contains
 
         read (mcp_temporary_units(30)) mcp_record_signature, stored_symmetry_block_index
         if (symmetry_block_index /= stored_symmetry_block_index) then
-            write (stderr_unit, *) "write_mcp_sparsity: nb = ", symmetry_block_index, ".NE. mb (=", stored_symmetry_block_index, ")"
+            write (stderr_unit, *) "write_mcp_sparsity: symmetry_block_index = ", symmetry_block_index, &
+                " differs from stored_symmetry_block_index = ", stored_symmetry_block_index
             stop
         end if
         allocate(column_end_positions(0:csf_count), stat=storage_status)

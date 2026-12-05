@@ -38,7 +38,7 @@ contains
         local_trace_level = 00
         trace_level = max(local_trace_level,global_trace_level)
         trace_level = 000
-        if(trace_level>=10) write(output_unit,*) " Entering TI1TV"
+        if(trace_level>=10) write(output_unit,*) " Applying a subshell transfer"
 
         transformed_mixing_coefficients = 0.0_real64
         if (mcp_coefficient_count == 0) return
@@ -77,13 +77,14 @@ contains
         end do
         if(trace_level>=100) then
             write(output_unit,*)
-            write(output_unit,*) " Input and output vectors from apply_subshell_transfer I,L",subshell_index,kappa_group_index
+            write(output_unit,*) "Input and output vectors for subshell_index = ", subshell_index, &
+                ", kappa_group_index = ", kappa_group_index
             call write_matrix(input_mixing_coefficients,csf_count,level_count,csf_count,level_count)
             write(output_unit,*)
             call write_matrix(transformed_mixing_coefficients,csf_count,level_count,csf_count,level_count)
             write(output_unit,*)
         end if
-        if(trace_level>=10) write(output_unit,*) " LEAVING TI1TV"
+        if(trace_level>=10) write(output_unit,*) " Finished the subshell transfer"
 
         return
     end subroutine apply_subshell_transfer

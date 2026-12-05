@@ -248,7 +248,8 @@ contains
                 & distinct_radial_integral_count, angular_debug_flags(3), symmetry_block_index, &
                 indexed_output)
             if (nondefault_options_flag /= 0 .and. mpi_rank == 0) then
-                write (summary_output_unit,*) " k = ", multipole_rank, ": ", distinct_radial_integral_count, " Slater integrals;"
+                write (summary_output_unit,*) "multipole_rank = ", multipole_rank, &
+                    ", distinct Slater integrals = ", distinct_radial_integral_count
             end if
             close (mcp_temporary_units(multipole_rank+32), status = "DELETE")
             call record_stage("sort_and_output",symmetry_block_index,stage_start_count, &
@@ -263,7 +264,8 @@ contains
             "spin-angular sort summary reduction")
         if (mpi_rank == 0) then
             write (output_unit, "(a,i0,a,i0,a,i0)") "Angular coefficients block ", symmetry_block_index, &
-                " sorted: T=", block_sorted_counts(1), ", V=", block_sorted_counts(2)
+                " sorted one-electron coefficients = ", block_sorted_counts(1), &
+                ", two-electron coefficients = ", block_sorted_counts(2)
             flush (output_unit)
         end if
         if (associated(two_electron_counts_by_rank)) then

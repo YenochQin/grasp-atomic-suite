@@ -15,6 +15,7 @@ contains
         use grasp_parameters,   only: max_radial_points
         use atomic_calculation_state,           only: speed_of_light_au, vacuum_speed_of_light_au, nuclear_charge, working_tolerance
         use calculation_input_defaults, only: nondefault_options_flag
+        use radial_grid_setup, only: write_radial_grid_parameters
         use radial_grid_state, only: radial_point_count, radial_grid_scale, transformed_grid_step, asymptotic_grid_step
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count
         use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_integer, mpi_rank
@@ -40,25 +41,22 @@ contains
             if (mpi_rank == 0) then
                 write (output_unit, *) "The default radial grid parameters"
                 write (output_unit, *) " for this case are:"
-                write (output_unit, *) " RNT = ", radial_grid_scale, ";"
-                write (output_unit, *) " H = ", transformed_grid_step, ";"
-                write (output_unit, *) " HP = ", asymptotic_grid_step, ";"
-                write (output_unit, *) " N = ", radial_point_count, ";"
+                call write_radial_grid_parameters(output_unit)
                 revise_radial_grid = read_yes_no("revise these values? (y/n)", abort_handler=terminal_abort)
                 if (revise_radial_grid) then
-                    write (output_unit, *) "Enter RNT:"
+                    write (output_unit, *) "Enter radial_grid_scale (Bohr radii):"
                     call flush_answer_prompt()
                     read (input_unit, *) radial_grid_scale
                     call separate_answer()
-                    write (output_unit, *) "Enter H:"
+                    write (output_unit, *) "Enter transformed_grid_step (dimensionless):"
                     call flush_answer_prompt()
                     read (input_unit, *) transformed_grid_step
                     call separate_answer()
-                    write (output_unit, *) "Enter HP:"
+                    write (output_unit, *) "Enter asymptotic_grid_step (Bohr radii, zero for an exponential grid):"
                     call flush_answer_prompt()
                     read (input_unit, *) asymptotic_grid_step
                     call separate_answer()
-                    write (output_unit, *) "Enter N:"
+                    write (output_unit, *) "Enter radial_point_count (number of grid points):"
                     call flush_answer_prompt()
                     read (input_unit, *) radial_point_count
                     call separate_answer()
@@ -78,7 +76,7 @@ contains
                 write (output_unit, *) " atomic units is", vacuum_speed_of_light_au, ";"
                 revise_speed_of_light = read_yes_no("revise this value? (y/n)", abort_handler=terminal_abort)
                 if (revise_speed_of_light) then
-                    write (output_unit, *) "Enter the revised value:"
+                    write (output_unit, *) "Enter speed_of_light_au in atomic units:"
                     call flush_answer_prompt()
                     read (input_unit, *) speed_of_light_au
                     call separate_answer()

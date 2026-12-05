@@ -150,8 +150,9 @@ contains
             ! Improve all orbitals in turn
 
             maximum_orbital_damping = 0.0
-            if (mpi_rank == 0) write (*, '(41x,"Self-            Damping"/,"Subshell    Energy    Method   P0    ",&
-                &"consistency  Norm-1  factor  JP"," MTP INV NNP"/)')
+            if (mpi_rank == 0) write (*, '(A8,1X,A16,1X,A6,1X,A16,1X,A16,1X,A10,1X,A7,1X,A19,1X,A15,1X,A14,1X,A12)') &
+                "Subshell", "Energy (hartree)", "Method", "Origin parameter", "Self-consistency", "Norm - 1", "Damping", &
+                "matching_grid_index", "last_grid_index", "Sign reversals", "Radial nodes"
             do orbital_index = 1, orbital_count
                 orbital_update_index = orbital_update_order(orbital_index)
                 if (is_orbital_fixed(orbital_update_index)) cycle
@@ -212,7 +213,8 @@ contains
         end do
 
         if (scf_iteration > maximum_scf_iterations) then
-            if (mpi_rank == 0) write (stderr_unit, *) " Maximum iterations in SCF Exceeded."
+            if (mpi_rank == 0) write (stderr_unit, "(A,I0)") &
+                "Self-consistent field did not converge within maximum_scf_iterations = ", maximum_scf_iterations
         else if (mpi_rank == 0) then
             write (*, "(2x,a,i0,a)") "Status           Converged after ", scf_iteration, " iterations"
         end if

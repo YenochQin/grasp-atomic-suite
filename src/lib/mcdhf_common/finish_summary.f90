@@ -30,11 +30,12 @@ contains
         real(real64) :: inverse_radius_moment, radius_moment, radius_squared_moment, radius_fourth_moment, &
             inverse_cubic_radius_moment
         ! Write out the orbital properties
-        write (summary_output_unit, &
-            '(/,"Radial wavefunction summary:"/,/,67x,"Self"/,"Subshell",6x,"e",13x,"p0",5x,"gamma",5x,"P(2)",&
-            &7x,"Q(2)",3x,"Consistency"," MTP"/)')
+        write (summary_output_unit, '(/,A,/)') "Radial wavefunction summary:"
+        write (summary_output_unit, '(a8,1x,a24,1x,a17,1x,a24,1x,a19,1x,a19,1x,a22,1x,a15)') &
+            "Subshell", "Binding energy (hartree)", "origin_parameters", "orbital_origin_exponents", &
+            "large_components(2)", "small_components(2)", "Self-consistency error", "last_grid_index"
         do orbital_index = 1, orbital_count
-            write (summary_output_unit, '(1x,i2,a2,1x,1p,d17.10,1p,d11.3,0p,f6.2,1p,3(d11.3),i5)') &
+            write (summary_output_unit, '(4x,i2,a2,1x,1p,d24.10,1x,d17.3,1x,0p,f24.2,1x,1p,2(d19.3,1x),d22.3,1x,i15)') &
                 orbital_principal_n(orbital_index),orbital_symmetry_labels(orbital_index),orbital_energy_parameters( &
                 & orbital_index), &
                 & orbitals%origin_parameters(orbital_index),orbital_origin_exponents(orbital_index),orbitals%large_components(2, &

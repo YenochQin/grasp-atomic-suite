@@ -26,7 +26,7 @@ contains
         path_length = len_trim(directory_path)
 
         if (getcwd_status/=0) then
-            call finalize_mpi_runtime ("sys_getwd: status.ne.0; myid = ", mpi_rank)
+            call finalize_mpi_runtime ("Could not read the current working directory on mpi_rank = ", mpi_rank)
 
         end if
         return

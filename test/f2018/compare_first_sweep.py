@@ -123,7 +123,8 @@ def run(binary: Path, program: str, stdin: str, work: Path) -> dict[str, object]
     if program == "rmcdhf":
         if re.findall(r"Iteration number\s+(\d+)", combined) != ["1"]:
             raise ValueError("Expected exactly one SCF iteration")
-        if combined.count("Maximum iterations in SCF Exceeded.") != 1:
+        limit_messages = ("Maximum iterations in SCF Exceeded.", "Self-consistent field did not converge within maximum_scf_iterations")
+        if sum(combined.count(marker) for marker in limit_messages) != 1:
             raise ValueError("Expected the fixed one-iteration limit, not a convergence claim")
     return {"returncode": result.returncode, "stdout": normalize(result.stdout), "stderr": normalize(result.stderr)}
 

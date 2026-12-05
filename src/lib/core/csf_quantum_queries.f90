@@ -74,7 +74,7 @@ contains
             csf_parity_code = csf_cumulative_coupling(csf_parity_slot,csf_index)
         else
             write (stderr_unit, *) "csf_parity_code: Argument csf_index is out of range."
-            write (stderr_unit, *) "ICSF =",csf_index," NCF =",csf_count
+            write (stderr_unit, *) "csf_index = ",csf_index," csf_count = ",csf_count
             stop
         end if
     end function csf_parity_code

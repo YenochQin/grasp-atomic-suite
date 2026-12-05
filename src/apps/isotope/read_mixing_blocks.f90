@@ -44,10 +44,10 @@ contains
         block_count = mixing_input%block_count
         if (int(total_csf_count,int64)*total_level_count > huge(csf_count)) &
             call fail_input_io(0, mixing_input%unit, "Mixing vector size exceeds integer index capacity", abort_handler)
-        write (*, *) "   nelec  = ", electron_count
-        write (*, *) "   ncftot = ", total_csf_count
-        write (*, *) "   nw     = ", orbital_count
-        write (*, *) "   nblock = ", block_count
+        write (*, *) "  electron_count = ", electron_count
+        write (*, *) "  total_csf_count = ", total_csf_count
+        write (*, *) "  orbital_count = ", orbital_count
+        write (*, *) "  block_count = ", block_count
         write (*, *)
 
         ! Allocate the assembled level arrays and mixing vectors.
@@ -72,12 +72,15 @@ contains
         contributing_csf_count = 0
         weighted_energy_shift_sum = 0.0_real64
 
-        write (*, *) "  block     ncf     nev    2j+1  parity"
+        write (*, '(A)') "Mixing file blocks (configuration state functions, levels, angular degeneracy and parity)"
+        write (*, '(5(1X,A))') "stored_block_index", "block_csf_count", "block_level_count", &
+            "block_two_j_plus_one", "block_parity_sign"
         do block_index = 1, block_count
 
             call next_mixing_block(mixing_input, stored_block_index, block_csf_count, block_level_count, &
                 & block_two_j_plus_one, block_parity_sign)
-            write (*, "(5I8)") stored_block_index, block_csf_count, block_level_count, block_two_j_plus_one, block_parity_sign
+            write (*, "(1X,I18,1X,I15,1X,I17,1X,I20,1X,I17)") stored_block_index, block_csf_count, block_level_count, &
+                block_two_j_plus_one, block_parity_sign
 
             if (block_level_count > 0) then
 
@@ -104,7 +107,7 @@ contains
         hamiltonian_energy_shift = weighted_energy_shift_sum/contributing_csf_count
 
         if (total_csf_count /= contributing_csf_count) write (output_unit, *) &
-            "Not all blocks are diagonalized --- Average E ", "not correct"
+            "The average energy includes only symmetry blocks with computed eigenstates."
 
         ! Express the level energies relative to the common shift.
         shifted_eigenvalues(:total_level_count) = shifted_eigenvalues(:total_level_count) - hamiltonian_energy_shift

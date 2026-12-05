@@ -21,10 +21,10 @@ contains
         ! Arguments and local declarations
         type(state_files), intent(in) :: paths(2)
 
-        write (*, *) "NWII", initial_orbital_count
+        write (*, *) "initial_orbital_count = ", initial_orbital_count
         call write_orbitals(paths(1)%orbitals, initial_radial_orbitals, &
             initial_orbital_principal_n, initial_orbital_kappa, initial_orbital_energy_parameters)
-        write (*, *) "NWFF", final_orbital_count
+        write (*, *) "final_orbital_count = ", final_orbital_count
         call write_orbitals(paths(2)%orbitals, final_radial_orbitals, &
             final_orbital_principal_n, final_orbital_kappa, final_orbital_energy_parameters)
 

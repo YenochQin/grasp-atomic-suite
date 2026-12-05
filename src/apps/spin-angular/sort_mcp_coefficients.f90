@@ -61,7 +61,7 @@ contains
         end if
         call format_integer (mcp_channel_index, channel_number_text, channel_number_text_length)
         if (channel_number_text_length > 2) then
-            write (stderr_unit, *) "sort_mcp_coefficients: nfile > 99; check fullname"
+            write (stderr_unit, *) "sort_mcp_coefficients: mcp_channel_index exceeds the two-digit filename limit"
             stop
         end if
 
@@ -76,8 +76,8 @@ contains
 
         read (mcp_temporary_units(mcp_channel_index)) mcp_record_signature, stored_symmetry_block_index
         if (symmetry_block_index /= stored_symmetry_block_index) then
-            write (stderr_unit, *) "sort_mcp_coefficients: nb = ", symmetry_block_index, ".NE. mb (=", &
-                & stored_symmetry_block_index, ")"
+            write (stderr_unit, *) "sort_mcp_coefficients: symmetry_block_index = ", symmetry_block_index, &
+                " differs from stored_symmetry_block_index = ", stored_symmetry_block_index
             stop
         end if
         if (coefficient_count > 0) then

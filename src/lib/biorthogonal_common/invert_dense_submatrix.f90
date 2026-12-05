@@ -44,7 +44,7 @@ contains
                 & inversion_status, leading_dimension)
         end if
         if (inversion_status /= 0) then
-            write (output_unit, "(A,I3)") " INVERSION PROBLEM NUMBER..", inversion_status
+            write (output_unit, "(A,I3)") "Matrix inversion failed with inversion_status = ", inversion_status
             call fail_input_io(0, -1, "Singular biorthogonal overlap matrix", abort_handler)
         end if
         trace_level = 0

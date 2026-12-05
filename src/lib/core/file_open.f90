@@ -31,7 +31,8 @@ contains
             path_length = len_trim(file_path)
             write (stderr_unit, *) "open_calculation_file: Error opening file ", file_path(1:path_length), " as "&
                 , requested_status, ";"
-            write (stderr_unit, *) "The argument RSTAT=", requested_status, " is not used !"
+            write (stderr_unit, *) "The requested file status (requested_status = ", requested_status, &
+                ") is ignored when opening with status UNKNOWN."
             open_status = 1
         end if
         return

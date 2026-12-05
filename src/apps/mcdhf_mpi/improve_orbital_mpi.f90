@@ -233,7 +233,7 @@ contains
         end if
         ! Print details of iteration
         if (mpi_rank == 0)                                                &
-            write (*, '(1x,1i2,1a2,1p,1d16.7,1x,1i2,d11.3,1d10.2,1d10.2,0p,f6.3,1x,1i5,1x,1i5,1x,1i2,1x,1i2)') &
+            write (*, '(4x,i2,a2,1x,1p,d16.7,1x,i6,6x,d11.3,7x,d10.2,1x,d10.2,1x,0p,f7.3,1x,i19,1x,i15,1x,i14,1x,i12)') &
             orbital_principal_n(orbital_index),orbital_symmetry_labels(orbital_index),orbital_energy_parameters(orbital_index), &
             & radial_solution_methods(orbital_index), &
             & orbitals%origin_parameters(orbital_index),orbital_self_consistency_errors(orbital_index), &

@@ -254,8 +254,8 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
             (2, [1, 2], 0, 1), (2, [1], 0, -1),
         ], path
 
-    root_requirement = "Block 2 (0-) requires at least one valid ASF root"
-    missing_root = "Missing ASF selection. " + root_requirement
+    root_requirement = "Block 2 (0-) requires at least one valid atomic state function index"
+    missing_root = "Missing level selection. " + root_requirement
     blank_selections = ["\n", " \t\n"]
     run(solver, "blocks\ny\n1-2\n1\n1\n1s\n\n1\n")
     path = permanent / "blocks.mix"
@@ -275,7 +275,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
         assert lines[count_line + 1] == "their indices are: 1, 2, 1."
     outputs = {item: item.read_bytes() for item in [path, *root.rglob("blocks.rci*.restart")]}
     assert len(outputs) == (3 if launcher else 2)
-    run("ci-solver" + suffix, ci_answers + "\n1\n", failure="Missing ASF selection. Block 1 (0+)")
+    run("ci-solver" + suffix, ci_answers + "\n1\n", failure="Missing level selection. Block 1 (0+)")
     assert all(item.read_bytes() == previous for item, previous in outputs.items())
     bad_choices = [(choice, missing_root) for choice in blank_selections]
     bad_choices += [(choice, root_requirement) for choice in ("0\n", "1-3\n", "1-\n")]
@@ -302,7 +302,7 @@ def workflow(binaries: Path, root: Path, launcher: list[str]) -> None:
             data[flags_index] = struct.pack("=i", 1) + data[flags_index][4:]
             write_records(channel, data)
     run(solver, "blocks\ny\n1\n1\n1\n1s\n\n1\n",
-        failure="Regenerate diagonal-only spin-angular data")
+        failure="Regenerate the angular data with spin-angular")
 
 
 if __name__ == "__main__":

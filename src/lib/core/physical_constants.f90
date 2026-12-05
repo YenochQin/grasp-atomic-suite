@@ -41,15 +41,18 @@ contains
         pi = 4.0_real64*atan(1.0_real64)
         if (general_debug_flags(2)) then
             call ensure_debug_output()
-            write (angular_debug_unit, '(/,"From SUBROUTINE SETCON:"/," AINFCM (Bohr radius in cm): ",0p,1d16.9,","/,&
-                &" ALFAI (Inverse of the fine-structure constant): ",3p,1d16.9,","/," CCMPS (Speed of light in cm/s): ",&
-                &1p,1d15.8,","/," EESU (Electron charge in esu): ",1p,1d15.8,","/," EMEG (Electron mass in g): ",1p,&
-                &1d14.7,","/," EMEAMU (Electron mass in u): ",1p,1d16.9,","/," EMPAMU (Proton mass in u): ",1p,1d16.9,","/&
-                &," HBARES (Rationalized Planck constant in erg s): ",1p,1d15.8,","/," RINFEV (Rydberg in eV): ",2p,&
-                &1d15.8,","/," RINFK (Rydberg in Kaysers): ",6p,1d17.10,".")') &
-                reference_bohr_radius_cm, inverse_fine_structure_constant, &
-                & reference_speed_of_light_cm_per_s, electron_charge_esu, electron_mass_g, reference_electron_mass_u, &
-                reference_proton_mass_u, reduced_planck_constant_erg_s, rydberg_energy_ev, rydberg_wavenumber_cm
+            write (angular_debug_unit, '(/,A)') "Reference physical constants"
+            write (angular_debug_unit, '(A,1P,D19.12,1X,A)') &
+                "reference_bohr_radius_cm = ", reference_bohr_radius_cm, "centimeters", &
+                "inverse_fine_structure_constant = ", inverse_fine_structure_constant, "dimensionless", &
+                "reference_speed_of_light_cm_per_s = ", reference_speed_of_light_cm_per_s, "centimeters per second", &
+                "electron_charge_esu = ", electron_charge_esu, "electrostatic units", &
+                "electron_mass_g = ", electron_mass_g, "grams", &
+                "reference_electron_mass_u = ", reference_electron_mass_u, "unified atomic mass units", &
+                "reference_proton_mass_u = ", reference_proton_mass_u, "unified atomic mass units", &
+                "reduced_planck_constant_erg_s = ", reduced_planck_constant_erg_s, "erg seconds", &
+                "rydberg_energy_ev = ", rydberg_energy_ev, "electronvolts", &
+                "rydberg_wavenumber_cm = ", rydberg_wavenumber_cm, "inverse centimeters"
         end if
         return
         return

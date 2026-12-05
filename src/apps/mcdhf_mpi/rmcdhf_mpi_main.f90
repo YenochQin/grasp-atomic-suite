@@ -78,8 +78,8 @@ program rmcdhf_mpi_main
     if (mpi_rank == 0) then
         call write_run_stage("Input")
         write (*, "(2x,a)") "State             "//trim(state_name), &
-            "CSF descriptor    "//trim(serial_io_directory)//"/"//calculation_files%descriptors, &
-            "CSF header        "//trim(serial_io_directory)//"/"//calculation_files%header, &
+            "Basis descriptor  "//trim(serial_io_directory)//"/"//calculation_files%descriptors, &
+            "Basis header      "//trim(serial_io_directory)//"/"//calculation_files%header, &
             "Initial orbitals  "//trim(serial_io_directory)//"/"//calculation_files%initial_orbitals
         open(newunit=calculation_log_unit,file=trim(startup_directory)//"/"//calculation_files%scf_log,status="UNKNOWN")
         write(calculation_log_unit,"(A)") trim(state_name)
@@ -94,7 +94,7 @@ program rmcdhf_mpi_main
     if (mpi_rank == 0) call open_summary_file (trim(serial_io_directory)//"/"//calculation_files%scf_summary)
 
     if (mpi_rank == 0) then
-        call write_run_stage("MCP")
+        call write_run_stage("Spin-angular coefficients")
         write (*, "(2x,a)") "Angular data      "//trim(rank_scratch_root)//"/mpi_<rank>.spin-angular-index"
     end if
     call connect_mcp_files (closed_core_subshell_count, maximum_input_symmetry_blocks, block_labels, &
@@ -104,8 +104,8 @@ program rmcdhf_mpi_main
     if (closed_core_subshell_count /= core_subshell_count) error stop "rmcdhf_mpi_main: closed-core subshell count mismatch"
 
     if (mpi_rank == 0) then
-        write (*, "(2x,a,i0)") "CSFs              ", csf_count
-        write (*, "(2x,a,i0)") "Symmetry blocks   ", symmetry_block_count
+        write (*, "(2x,a,i0)") "Configuration state functions (csf_count) = ", csf_count
+        write (*, "(2x,a,i0)") "Symmetry blocks (symmetry_block_count) = ", symmetry_block_count
     end if
 
     ! Read the SCF controls and prepare the radial orbitals.
@@ -128,7 +128,7 @@ program rmcdhf_mpi_main
     if(mpi_rank == 0) radial_output_path = trim(serial_io_directory)//"/"//calculation_files%orbitals
 
     call start_mcp_logs(trim(state_name)//".spin-angular")
-    if (mpi_rank == 0) call write_run_stage("SCF")
+    if (mpi_rank == 0) call write_run_stage("Self-consistent field iterations")
     call run_scf_iterations_mpi (extended_optimal_level, radial_output_path)
     call close_mcp_input()
     if (mpi_rank == 0) then

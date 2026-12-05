@@ -213,7 +213,7 @@ contains
         ! Loop over non-zero labels which have non-zero elements
 
         read (mcp_input_units(31), iostat=io_status) packed_orbital_label, contribution_count
-        if (io_status /= 0) error stop "IOS .NE. 0 when reading LAB, NCONTR"
+        if (io_status /= 0) error stop "Cannot read packed_orbital_label and contribution_count for a one-electron integral"
         do while(packed_orbital_label/=0 .or. contribution_count/=0)
 
             ! decode the label of I(ab)
@@ -250,8 +250,9 @@ contains
                 sparse_matrix_entry_index = buffered_matrix_positions(contribution_index)
                 wide_sparse_matrix_entry_index = sparse_matrix_entry_index
                 if (wide_sparse_matrix_entry_index > stored_matrix_element_count) then
-                    write (output_unit, *) "  Error in computing 1-e contribution"
-                    write (output_unit, *) "  LOC = ", sparse_matrix_entry_index , "  NELMNT = ", stored_matrix_element_count
+                    write (output_unit, *) "  Invalid matrix position for the one-electron contribution"
+                    write (output_unit, *) "  sparse_matrix_entry_index = ", sparse_matrix_entry_index, &
+                        "  stored_matrix_element_count = ", stored_matrix_element_count
                     error stop
                 end if
                 hamiltonian_values(sparse_matrix_entry_index) = hamiltonian_values(sparse_matrix_entry_index) + &
@@ -260,7 +261,7 @@ contains
 
             read (mcp_input_units(31), iostat=io_status) packed_orbital_label, contribution_count
             if (io_status == 0) cycle
-            error stop "IOS .NE. 0 when reading LAB, NCONTR"
+            error stop "Cannot read packed_orbital_label and contribution_count for a one-electron integral"
         end do
 
         ! Accumulate two-electron terms that require MCP coefficients
@@ -283,7 +284,7 @@ contains
             ! Loop over non-zero labels which have non-zero elements
 
             read (mcp_input_units(mcp_channel), iostat=io_status) packed_orbital_label, contribution_count
-            if (io_status /= 0) error stop "IOS .NE. 0 when reading LAB, NCONTR 2"
+            if (io_status /= 0) error stop "Cannot read packed_orbital_label and contribution_count for a two-electron integral"
             do while(packed_orbital_label/=0 .or. contribution_count/=0)
 
                 ! Unpack the orbital indices of R^k(abcd).
@@ -325,8 +326,9 @@ contains
                     sparse_matrix_entry_index = buffered_matrix_positions(contribution_index)
                     wide_sparse_matrix_entry_index = sparse_matrix_entry_index
                     if (wide_sparse_matrix_entry_index > stored_matrix_element_count) then
-                        write (output_unit, *) "  Error in computing 2-e contribution"
-                        write (output_unit, *) "  LOC= ", sparse_matrix_entry_index , "  NELMNT = ", stored_matrix_element_count
+                        write (output_unit, *) "  Invalid matrix position for the two-electron contribution"
+                        write (output_unit, *) "  sparse_matrix_entry_index = ", sparse_matrix_entry_index, &
+                            "  stored_matrix_element_count = ", stored_matrix_element_count
                         error stop
                     end if
                     hamiltonian_values(sparse_matrix_entry_index) = hamiltonian_values(sparse_matrix_entry_index) + &
@@ -335,7 +337,7 @@ contains
 
                 read (mcp_input_units(mcp_channel), iostat=io_status) packed_orbital_label, contribution_count
                 if (io_status == 0) cycle
-                error stop "IOS .NE. 0 when reading LAB, NCONTR 2"
+                error stop "Cannot read packed_orbital_label and contribution_count for a two-electron integral"
             end do
         end do
 

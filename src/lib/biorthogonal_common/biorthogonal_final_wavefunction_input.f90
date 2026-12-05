@@ -50,7 +50,7 @@ contains
         trace_level = max0(local_trace_level,global_trace_level)
         trace_level = 0
 
-        write (output_unit, *) "Loading Radial WaveFunction File for final state..."
+        write (output_unit, *) "Reading radial wavefunctions for the final state"
         call open_wavefunction_input(wavefunction_input_unit, orbital_input_path(state_name), io_status)
         if (io_status /= 0) error stop "Cannot open radial wavefunction"
         ! Keep the CSF basis labels while filling the orbitals in group order.
@@ -125,7 +125,7 @@ contains
                             final_orbital_energy_parameters(group_ordered_orbital_index)&
                         , interpolated_norm
                     if (trace_level > 1000) then
-                        write (*, *) "PF              QF             RA"
+                        write (*, *) "large_components, small_components, stored_radial_grid"
                         do trace_grid_index = 1, final_radial_orbitals%last_grid_index(group_ordered_orbital_index)
                             write (*, *) final_radial_orbitals%large_components(trace_grid_index,group_ordered_orbital_index), &
                                 final_radial_orbitals%small_components(trace_grid_index,group_ordered_orbital_index), &
@@ -146,9 +146,9 @@ contains
             deallocate(final_radial_orbitals)
             error stop "read_final_radial_wavefunctions: missing required final-state orbitals"
         end if
-        write (output_unit, *) " ... load complete;"
+        write (output_unit, *) "Finished reading radial wavefunctions for the final state."
         if (trace_level >= 100) then
-            write (*, *) "Sorted order should be the same as from kapdat"
+            write (*, *) "Sorted orbitals should follow the ordering in prepare_biorthogonal_subshells"
             do orbital_index = 1, final_orbital_count
                 write (*, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') final_orbital_principal_n(orbital_index), &
                     final_orbital_symmetry_labels(orbital_index), final_orbital_energy_parameters(orbital_index), interpolated_norm

@@ -93,7 +93,7 @@ program biorthtransform_main
             angular_output_dump_flag = 0
         end if
     end if
-    read_ci_mixing = read_yes_no("Input from a CI calculation? (y/n)")
+    read_ci_mixing = read_yes_no("Read mixing coefficients from a configuration interaction calculation? (y/n)")
     if (read_ci_mixing) then
         mixing_file_kind = 0
     else
@@ -114,7 +114,7 @@ program biorthtransform_main
     ! Resolve the input paths and prepare output for the transformed orbitals and mixing coefficients.
     call read_state_pair(state_names(1), state_names(2))
     if (state_names(1) == state_names(2)) then
-        write(*, "(a)") "Same state on both sides. Run rtransition with the original orbital and mixing files."
+        write(*, "(a)") "Same state on both sides. Run transition with the original orbital and mixing files."
         call finish_run_timer (start_clock_count, "BIORTHTRANSFORM")
         stop
     end if

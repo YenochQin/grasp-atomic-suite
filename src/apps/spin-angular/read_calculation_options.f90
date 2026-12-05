@@ -38,15 +38,15 @@ contains
             end if
             ! The first ICCUT CSFs in each block remain in the variational space.
             if (use_first_order_restriction) then
-                write (stderr_unit,*) "The contribution of CSFs 1 -- ICCUT will",&
-                    " be treated variationally;"
-                write (stderr_unit,*) "the remainder perturbatively; enter ICCUT:"
+                write (stderr_unit,*) "For each block, enter the number of configuration state functions to treat variationally."
+                write (stderr_unit,*) "The remaining functions are treated by first-order perturbation theory."
                 do symmetry_block_index = 1,symmetry_block_count
-                    write(stderr_unit,*) "Give ICCUT for block",symmetry_block_index
+                    write(stderr_unit,*) "Enter active_csf_cutoffs for block ",symmetry_block_index
                     call flush_answer_prompt()
                     read *, active_csf_cutoffs(symmetry_block_index)
                     call separate_answer()
-                    write(angular_log_unit,*) active_csf_cutoffs(symmetry_block_index), "! ICCUT FOR BLOCK",symmetry_block_index
+                    write(angular_log_unit,*) active_csf_cutoffs(symmetry_block_index), &
+                        "! active_csf_cutoffs for block ", symmetry_block_index
 
                 end do
             end if

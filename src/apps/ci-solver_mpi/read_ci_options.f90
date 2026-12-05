@@ -54,10 +54,10 @@ contains
         if (nondefault_options_flag /= 0) then
             if (mpi_rank == 0) then
                 write (stderr_unit,*) "Revise the physical speed of light (",vacuum_speed_of_light_au,  &
-                    " in a.u.) ?"
+                    " atomic units)? (y/n)"
                 revise_speed_of_light = read_yes_no(abort_handler=terminal_abort)
                 if (revise_speed_of_light) then
-                    write (stderr_unit,*) "Enter the revised value:"
+                    write (stderr_unit,*) "Enter speed_of_light_au in atomic units:"
                     call flush_answer_prompt()
                     read *,speed_of_light_au
                     call separate_answer()
@@ -90,11 +90,11 @@ contains
         ! Select the Breit interaction and optional frequency scaling.
         if (mpi_rank == 0) then
             include_transverse_interaction = read_yes_no( &
-                "Include contribution of H (Transverse)? (y/n)", abort_handler=terminal_abort)
+                "Include the transverse photon interaction? (y/n)", abort_handler=terminal_abort)
             scale_transverse_frequencies = read_yes_no( &
                 "Modify all transverse photon frequencies? (y/n)", abort_handler=terminal_abort)
             if (scale_transverse_frequencies) then
-                write (stderr_unit,*) "Enter the scale factor:"
+                write (stderr_unit,*) "Enter transverse_photon_frequency_scale:"
                 call flush_answer_prompt()
                 read *, transverse_photon_frequency_scale
                 call separate_answer()
@@ -107,17 +107,17 @@ contains
             mpi_comm_world, mpi_error_code)
         ! Select the remaining mass-shift and QED corrections.
         if (mpi_rank == 0) then
-            include_vacuum_polarization = read_yes_no("Include H (Vacuum Polarisation)? (y/n)", abort_handler=terminal_abort)
+            include_vacuum_polarization = read_yes_no("Include vacuum polarization? (y/n)", abort_handler=terminal_abort)
 
-            include_normal_mass_shift = read_yes_no("Include H (Normal Mass Shift)? (y/n)", abort_handler=terminal_abort)
+            include_normal_mass_shift = read_yes_no("Include the normal mass shift? (y/n)", abort_handler=terminal_abort)
 
-            include_specific_mass_shift = read_yes_no("Include H (Specific Mass Shift)? (y/n)", abort_handler=terminal_abort)
+            include_specific_mass_shift = read_yes_no("Include the specific mass shift? (y/n)", abort_handler=terminal_abort)
 
             estimate_self_energy = read_yes_no("Estimate self-energy? (y/n)", abort_handler=terminal_abort)
             if (estimate_self_energy.eqv..true.) then
                 write (stderr_unit,*)                                           &
-                    "Largest n quantum number for including self-energy for orbital"
-                write (stderr_unit,*) "n should be less or equal 8"
+                    "Enter self_energy_max_principal_n, the largest principal quantum number for the self-energy estimate."
+                write (stderr_unit,*) "Enter an integer from 0 to 8."
                 call flush_answer_prompt()
                 read (*, *, iostat=input_status) self_energy_max_principal_n
                 call separate_answer()
@@ -129,9 +129,9 @@ contains
             end if
 
             if (include_transverse_interaction) then
-                write(calculation_log_unit,"(a)")"y            ! Contribution of H Transverse?"
+                write(calculation_log_unit,"(a)")"y            ! Transverse photon interaction?"
             else
-                write(calculation_log_unit,"(a)")"n            ! Contribution of H Transverse?"
+                write(calculation_log_unit,"(a)")"n            ! Transverse photon interaction?"
             end if
             if (scale_transverse_frequencies) then
                 write(calculation_log_unit,"(a)") "y            ! Modify photon frequencies?"
@@ -156,7 +156,7 @@ contains
             end if
             if (estimate_self_energy) then
                 write(calculation_log_unit,"(a)") "y            ! Self energy?"
-                write(calculation_log_unit,*) self_energy_max_principal_n, "! Max n for including self energy"
+                write(calculation_log_unit,*) self_energy_max_principal_n, "! Largest principal quantum number for self energy"
             else
                 write(calculation_log_unit,"(a)") "n            ! Self energy?"
             end if
