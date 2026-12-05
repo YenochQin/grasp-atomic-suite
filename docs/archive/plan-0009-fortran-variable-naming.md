@@ -1,6 +1,6 @@
 # 普通 Fortran 变量语义重命名
 
-**2026-12-05 命名核定与修复已结项。** 以 Suite `fe0e2f3a` 加本次评审修复为结项版本。macOS arm64 使用 Netlib 后端，Check 和 Release 各通过 152/152 项。该版本在 Linux 生产环境的回归待执行。[Linux 复验范围](#linux-生产环境复验) · [现行逐作用域清单](../reference/plan_0009_compiled_scopes.tsv) · [名称、语义及退役记录](../reference/plan_0009_reconciliation.json)
+**2026-12-05 命名核定与修复已结项。** 以 Suite `fe0e2f3a` 加本次评审修复为结项版本。macOS arm64 使用 Netlib 后端，Check 和 Release 各通过 152/152 项。Linux x86_64 使用 OpenBLAS，Open MPI 共享内存后端设为 `sysv` 后，Check 和 Release 全量回归也各通过 152/152 项。[Linux 复验结果](#linux-生产环境复验) · [现行逐作用域清单](../reference/plan_0009_compiled_scopes.tsv) · [名称、语义及退役记录](../reference/plan_0009_reconciliation.json)
 
 ## 结项核定
 
@@ -42,11 +42,29 @@ end
 
 ### Linux 生产环境复验
 
-**待执行。** 仓库记录的 Linux 构建矩阵对应较早的 Suite `2224205d`。本次需要验证的是上文结项版本在目标服务器实际使用的 MPI 和 BLAS/LAPACK 后端下能否通过回归。[历史 Linux 记录](../reviews/evidence-0038-candidate-matrix.md#2224205d-linux-复采)
+2026-12-05 在 Linux x86_64（CachyOS）测试源码包 `8e8c059146be5ffe2fa7c6573e2725d54e0e4aa6`。两套构建使用 GNU Fortran 16.2.1、Open MPI 5.0.11、CMake 4.5.1 和 OpenBLAS LP64。Check 保留 `-ffpe-trap=invalid,zero,overflow`。原始配置、JUnit 和测试日志保存在回传的 `check-logs/` 与 `release-logs/`。[F2018 验收流程](../../test/f2018/README.md#acceptance-profiles-and-mandatory-runner)
 
-1. 在目标服务器用 GNU Fortran 16 和生产用的 MPI、BLAS/LAPACK 分别构建 Check 和 Release，沿用本次的串行、MPI 和 jj2lsj OpenMP 配置。Check 保留浮点陷阱。
-2. 先在 Check 下运行 `f2018_ci-solver_sparse_mpi_1`、`f2018_ci-solver_sparse_mpi_2`、`f2018_ci-solver_sparse_mpi_4`，再用生产后端跑完 Check 和 Release 的全部 152 项 CTest。若复现 `SIGILL`，保留失败日志与回溯。服务器使用 FlexiBLAS 时，可用同一批二进制切换到 `NETLIB` 重跑失败用例作对照。
-3. 将被测源码版本、GNU Fortran 和 MPI 版本、实际 BLAS/LAPACK 后端、两套回归的通过数及日志位置补入本节。两套在生产后端各通过 152/152 后，将 Linux 状态更新为已验证。[F2018 验收流程](../../test/f2018/README.md#acceptance-profiles-and-mandatory-runner)
+| 配置 | 首轮全量 CTest | `sysv` 定向 CTest | `sysv` 全量 CTest | 告警预算 |
+| --- | --- | --- | --- | --- |
+| Check | 151/152，失败 1 项，跳过 0 项 | 1/1，76.83 秒 | 152/152，636.25 秒 | 514 条诊断均在预算内，其中 156 条标为 `correctness-review` |
+| Release | 151/152，失败 1 项，跳过 0 项 | 1/1，40.09 秒 | 152/152，548.38 秒 | 生产配置未采集告警预算 |
+
+两套配置的 1、2、4 进程稀疏 MPI CI 用例均通过。Check 单独执行的三项稀疏用例也全部通过。逐作用域清单和安装后 MPI 进度报告器在两套配置中均通过。
+
+首轮唯一失败项均为 `cross_basis_interrupted_retry`。串行 LBL 阶段通过，MPI LBL 阶段因缺少预期的 808 字节截断分片而触发断言。用原有构建设置 `OMPI_MCA_shmem=sysv` 对照后，两套均完成该用例的串行与 MPI LBL、CI 中断与重试检查。回传的 `cross-basis-sysv.log` 记录了两次通过。首轮中断进程的完整日志仍缺失，提前退出的具体机制待核实。[测试驱动](../../test/test_cross_basis_retry.py) · [历史对照](plan-0013-fortran-modernization-follow-up.md#第一步实施与验收记录)
+
+**Linux 全量回归已通过。** 两套均复用原有构建，在 `OMPI_MCA_shmem=sysv` 下各跑完 152 项，失败和跳过均为 0。`cross_basis_interrupted_retry` 在全量回归中再次通过，Check 用时 76.24 秒，Release 用时 39.64 秒。复验依据为两份回传的 `ctest-sysv.log`，其中每条通过记录均已与首轮 `ctest.xml` 中的用例名单核对。回传目录中的 JUnit 文件对应首轮。
+
+从 Linux 测试包根目录可复用现有构建，按以下命令复现全量回归并保存日志。
+
+```fish
+for profile in check release
+    env OMPI_MCA_shmem=sysv TMPDIR=(path resolve work/$profile-tmp) \
+        ctest --test-dir work/$profile --parallel 4 --no-tests=error --output-on-failure \
+        --output-log work/$profile-logs/ctest-sysv.log \
+        --output-junit work/$profile-logs/ctest-sysv.xml
+end
+```
 
 以下保留各批次在其源码版本上的核定与回归记录。两个随角矩阵元工作区退役的字段 `inumb_int1` 和 `inumb_int2` 的历史语义仍待考。[旧字段核查](../archive/plan-0012-grasp-shared-legacy-fields.md)
 

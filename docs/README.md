@@ -116,7 +116,7 @@
 | [Plan 0012 · grasp_shared 角矩阵元旧字段核定](archive/plan-0012-grasp-shared-legacy-fields.md) | 2026-12-05 结项。模块已退役，下游使用范围、安装和调用方迁移均已核查。`inumb_int1` 和 `inumb_int2` 的历史语义待考。 |
 | [Plan 0011 · Suite 终端输出格式化](archive/plan-0011-terminal-output-formatting.md) | 2026-12-04 结项。覆盖 24 个应用的启动块、起止时间、问答留白和计算进度。独立提交版通过 10 项定向回归。 |
 | [Plan 0010 · Suite 应用与共享库源码注释清理](archive/plan-0010-application-comment-cleanup.md) | 2026-12-04 归档。已覆盖 19 个应用目录和 13 个共享库目录。完整警告配置矩阵待复核。 |
-| [Plan 0009 · 普通 Fortran 变量语义重命名](archive/plan-0009-fortran-variable-naming.md) | 2026-12-05 命名核定与六项修复结项，覆盖 654 份源码、1,618 个作用域和 11,970 个实体。macOS arm64 使用 Netlib 的 Check 和 Release 各通过 152/152 项。[Linux 生产环境复验待执行](archive/plan-0009-fortran-variable-naming.md#linux-生产环境复验)。 |
+| [Plan 0009 · 普通 Fortran 变量语义重命名](archive/plan-0009-fortran-variable-naming.md) | 2026-12-05 命名核定与六项修复结项，覆盖 654 份源码、1,618 个作用域和 11,970 个实体。Check 和 Release 在 macOS arm64 + Netlib、Linux x86_64 + OpenBLAS（Open MPI 使用 `sysv`）均各通过 152/152 项。[Linux 复验结果](archive/plan-0009-fortran-variable-naming.md#linux-生产环境复验) |
 | [Plan 0008 · LBL 角系数与 ML 筛选 RCI 矩阵元复用](archive/plan-0008-cross-basis-csf-pair-reuse.md) | 2026-12-02 结项。串行/MPI 的中断、重试和后续消费已验证。Ni I 相邻 ML 轮次在本机 XFS 的单次目标端耗时缩短 7.97%，Zn I 小型 LBL 层的准备开销超过生成收益。 |
 | [应用共用 Fortran 过程迁库计划](archive/plan-0007-shared-application-procedures.md) | 五步迁移已完成。覆盖 126 组应用副本，以及跨家族的径向网格、轨道重叠、混合块、调试输出与文件服务。第五步通过 25 项串行和 MPI 回归以及 Rust CTest。排除 `rmcdhf_mem` 和 `rmcdhf_mem_mpi`。 |
 | [CSF 描述符 V3 接入计划](archive/plan-0006-csf-descriptor-v3-integration.md) | 四步接入已完成，2026-11-28 归档。保留逐轨道累计耦合码设计及验收用例。 |
