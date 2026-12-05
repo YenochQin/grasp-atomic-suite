@@ -1,7 +1,7 @@
 # GRASP 辅助脚本
 
 2026-11-16：网格工具同时识别原版及语义变量名，命令行/TOML 参数保持不变。
-`atomic-suite` 覆盖登记的网格入口和两个 RCI 续算入口。串行 `rtransition` 与 `rtransition_phase` 共用 [transition_serial 的网格入口](../src/lib/transition_serial/read_transition_options.f90)。`hyperfine`、`gj`、`isotope`、`rdensity` 的串行和 MPI 版共用 [core 的性质计算网格入口](../src/lib/core/property_radial_grid.f90)。
+`atomic-suite` 覆盖登记的网格入口和两个 RCI 续算入口。串行 `rtransition` 与 `rtransition_phase` 共用 [transition_serial 的网格入口](../src/lib/transition_serial/read_transition_options.f90)。`hyperfine`、`gj`、`isotope`、`radial-density` 的串行和 MPI 版共用 [core 的性质计算网格入口](../src/lib/core/property_radial_grid.f90)。
 集中配置及 `grasp_parameters` 转导的正式名称见[共同参数说明](../docs/implemented/design-0003-shared-grid-parameters.md)。
 
 大规模 RMCDHF MPI 停顿采样使用 [sample_rmcdhf_mpi.py](sample_rmcdhf_mpi.py)，

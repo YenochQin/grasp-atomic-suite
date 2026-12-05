@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rdensity.regression import run
+from radial_density.regression import run
 
 
 def main() -> None:

@@ -1,5 +1,5 @@
 ! Read the calculation state and compute radial densities and natural orbitals in serial or MPI mode.
-program rdensity
+program radial_density
     use input_error_handling, only: flush_answer_prompt
     ! Module dependencies
     use calculation_state_files, only: report_state_inputs
@@ -10,7 +10,7 @@ program rdensity
     use calculation_input_defaults, only: nondefault_options_flag
     use debug_output_settings, only: matrix_element_screening_cutoff
     use density_parallel, only: broadcast_options, density_abort, density_fail, parallel_finish, parallel_start, &
-        mpi_rank, mpi_process_count
+        mpi_rank, mpi_process_count, radial_density_program_name
     use density_calculation, only: calculate_density
     use yes_no_input, only: read_yes_no
 
@@ -59,7 +59,8 @@ program rdensity
                 end if
             end if
         else
-            call property_state_arguments("rdensity[_mpi]", state_name, mixing_file_kind, input_status, orbital_ordering)
+            call property_state_arguments(radial_density_program_name, state_name, mixing_file_kind, &
+                input_status, orbital_ordering)
         end if
     end if
     call broadcast_options(state_name, mixing_file_kind, nondefault_options_flag, orbital_ordering, input_status)
@@ -118,4 +119,4 @@ contains
         inquire(file=input_path, exist=input_exists)
         if (.not.input_exists) call density_fail("Missing input file: "//input_path)
     end subroutine require_file
-end program rdensity
+end program radial_density

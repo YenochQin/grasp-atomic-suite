@@ -7,7 +7,7 @@ no external rCSFs checkout or reader library is needed. Python is only used for 
 
 [中文](README_ZH.md) | English
 
-`grasp-atomic-suite` is a Fortran research and development repository for relativistic atomic-structure and atomic-property calculations. It combines original RMCDHF programs with `hyperfine`, `isotope`, `rdensity`, `gj`, and their MPI support for hyperfine-structure, isotope-shift, and Landé `g_J` calculations.
+`grasp-atomic-suite` is a Fortran research and development repository for relativistic atomic-structure and atomic-property calculations. It combines MCDHF programs with serial and MPI tools for hyperfine structure, isotope shifts, radial electron densities, natural orbitals, and Landé `g_J` factors.
 
 This repository is not a minimal upstream GRASP mirror. It keeps the traditional GRASP numerical libraries and application layout, while adding CMake builds, MPI targets, an extracted `gj` program, regression data, and development notes for `g_J` and MPI optimization work.
 
@@ -23,7 +23,7 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 ├── src/
 │   ├── apps/
 │   │   ├── gj/               # standalone Landé g_J calculator
-│   │   ├── rdensity/         # serial/MPI radial density and natural orbitals
+│   │   ├── radial-density/        # serial/MPI radial density and natural orbitals
 │   │   ├── hyperfine/             # relativistic hyperfine-structure program
 │   │   ├── mcdhf{,_mpi}/          # serial and MPI GRASP solvers
 │   │   └── isotope/             # relativistic isotope-shift program
@@ -57,7 +57,7 @@ Ordinary application directories now omit the old `90` suffix; the Landé-factor
 | `energy-levels` | `src/apps/energy-levels` | Energy tables from RMCDHF `.mix` and RCI `.cimix` files with optional `jj2lsj` labels. [Usage and output format](docs/implemented/design-0025-rlevels.md). |
 | `gj` | `src/apps/gj` | `gj`, `gj_mpi` | Standalone Landé `g_J` calculator extracted from the RHFS path. It reads `nucleus.nml`, the state's CSF descriptor pair, `name.mix/name.cimix`, and `name.wfn`, then writes `name.gj/name.cigj`. |
 | `hyperfine` | `src/apps/hyperfine` | `hyperfine`, `hyperfine_mpi` | Relativistic hyperfine-structure program. It computes hyperfine constants and related matrix elements, writing `name.hyperfine/name.cihyperfine` and `name.hyperfine.off-diagonal/name.cihyperfine.off-diagonal`. |
-| `rdensity` | `src/apps/rdensity` | `rdensity`, `rdensity_mpi` | Radial electron densities and statistically averaged natural orbitals; see [implementation and validation](docs/implemented/design-0026-rdensity-mpi.md). |
+| `radial-density` | `src/apps/radial-density` | `radial-density`, `radial-density_mpi` | Radial electron densities and statistically averaged natural orbitals; see [implementation and validation](docs/implemented/design-0026-radial-density.md). |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | Relativistic isotope-shift program. It computes normal mass shift, specific mass shift, and field-shift electronic factors, writing source-specific isotope-shift reports and angular intermediate data. |
 | `isotope-line-shift` | `src/apps/isotope` | `isotope-line-shift` | Standalone [line isotope-shift postprocessor](src/apps/isotope/README.md#isotope-line-shift) for pairs of isotope reports. |
 | GRASP RMCDHF | `src/apps/mcdhf`, `src/apps/mcdhf_mpi` | `mcdhf`, `mcdhf_mpi` | Serial and MPI solvers covered by Suite development and acceptance tests. See the [solver flow and source references](docs/implemented/design-0019-rmcdhf-flow-and-state.md). |
@@ -232,7 +232,7 @@ Common output files:
 
 - `gj`: `name.gj` or `name.cigj`.
 - `hyperfine`: `name.hyperfine/name.cihyperfine` and `name.hyperfine.off-diagonal/name.cihyperfine.off-diagonal`.
-- `rdensity`: `name.mcdhf.natural-orbitals` (MCDHF) or `name.ci.natural-orbitals` (CI), with `name.density` or `name.cidensity`.
+- `radial-density`: `name.mcdhf.natural-orbitals` (MCDHF) or `name.ci.natural-orbitals` (CI), with `name.density` or `name.cidensity`.
 - `isotope`: `name.mcdhf.isotope-shift` or `name.ci.isotope-shift`, with optional `name.isotope.one-body.angular.cache` and `name.isotope.two-body.angular.cache`.
 - `jj2lsj_omp`: `name.mcdhf.lsj.labels` or `name.ci.lsj.labels`.
 - `transition` and `transition_mpi` write `initial.final.mcdhf.transition.csv` or

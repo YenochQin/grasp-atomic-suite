@@ -9,7 +9,7 @@ from pathlib import Path
 
 from mixing_stream import read_stream
 from native_fixture import descriptors
-from rdensity.regression import records, write_records
+from radial_density.regression import records, write_records
 from test_csf_descriptors import Record, Shell, text_record
 
 CSF = """Core subshells:

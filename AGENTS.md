@@ -56,7 +56,7 @@ of 215 for `orbital_index_radix`, 590 for `max_radial_points`, and 127 for
 reduced orbital capacities by subtracting 1 or 2. The grid patcher edits the central
 module for capacity changes. Applications continue to `USE grasp_parameters`.
 Each grid entry point registered in the patcher keeps its upstream point/finite-nucleus
-settings and ACCY initialization order, including RDENSITY. Finite nuclei default to
+settings and ACCY initialization order, including `radial-density`. Finite nuclei default to
 `radial_point_count=max_radial_points=590`.
 Upstream RMCDHF computes ACCY before interactive grid input; explicitly supply
 ACCY when changing H in restart inputs. Grid experiments belong in separate copies.

@@ -3,7 +3,7 @@
 2026-11-22。块索引及文件双向校验基于 Suite `72eaa7b0`、rCSFs `e45b6b3` 工作树。V3 实施基于 Suite `a2ce6c6`，原迁移基于 suite `5806884`、rCSFs `fea061f`。
 本地库构建调整基于 suite `80f6e76`：reader 源码复制自 rCSFs
 `f17a862d77c45164a6d31ae1e9cfeb4efbd04cf6`，现由 suite 自己保存、编译和维护。
-生产迁移已提交为 `8cf6b1d`，rdensity 输入补全为 `80f6e76`；已完成的迁移计划由 Git 历史保存。
+生产迁移已提交为 `8cf6b1d`，`rdensity` 输入补全为 `80f6e76`；已完成的迁移计划由 Git 历史保存。
 
 ## 生产输入契约
 
@@ -15,7 +15,7 @@
 | --- | --- |
 | `spin-angular`、`spin-angular_mpi` | 输入状态名后读取 `name_desc.parquet` 和 `name_header.toml`；`--csf-descriptors FILE.parquet --header FILE.toml` 可显式指定输入路径 |
 | `mcdhf`、`mcdhf_mpi` | 同一状态的描述符文件对、`name.initial.wfn` 和对应自旋角系数；输出 `name.wfn` 及 OL/EOL 的 `name.mix` |
-| `ci-solver{,_mpi}`、`gj{,_mpi}`、`hyperfine{,_mpi}`、`isotope{,_mpi}`、`rdensity{,_mpi}`、JJ2LSJ | 状态名 `name` 对应 `name_desc.parquet` + `name_header.toml` |
+| `ci-solver{,_mpi}`、`gj{,_mpi}`、`hyperfine{,_mpi}`、`isotope{,_mpi}`、`radial-density{,_mpi}`、JJ2LSJ | 状态名 `name` 对应 `name_desc.parquet` + `name_header.toml` |
 | `biorthtransform{,_mpi}`、`transition{,_mpi,_phase}` | 初态、末态分别提供上述状态名对应的两套文件 |
 | `wfn-estimator` | `name_header.toml` 或 `--header FILE.toml`；只读轨道表和含 core 的 `header_info.electron_count`，写出初猜 `name.initial.wfn` |
 
@@ -48,7 +48,7 @@ serial I/O 目录为基准。其他应用原有状态名及 MPI CPATH 长度限�
 重新生成。RCI 在新算例的速度选项之后询问分区，续算沿用 `.rci.restart` 中的设置。
 
 轨道表沿用 rCSFs 的 `spdfghiklmn`，最高为 `l=10`。rangular、新组装矩阵的 RCI、
-gj、hyperfine、isotope、rdensity、biorthtransform 和 rtransition 在加载基组时核查自旋角积分项表。
+gj、hyperfine、isotope、radial-density、biorthtransform 和 rtransition 在加载基组时核查自旋角积分项表。
 对于 `j ≥ 9/2` 的部分占据子壳层，项表支持一个或两个电子。即使单空穴与单电子有相同的 J，
 reader 也按实际电子数判断。超出项表范围时，串行和 MPI 都在计算前以非零状态退出，
 诊断给出块、CSF、轨道和占据数。闭壳层沿用闭壳层规则。

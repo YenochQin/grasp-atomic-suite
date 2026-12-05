@@ -1,6 +1,16 @@
 {
   "basis_revision": "fe0e2f3a",
   "compiled_scope_index": "plan_0009_compiled_scopes.tsv",
+  "moved_source_files": {
+    "src/apps/rdensity/configure_debug_output.f90": "src/apps/radial-density/configure_debug_output.f90",
+    "src/apps/rdensity/density_calculation.f90": "src/apps/radial-density/density_calculation.f90",
+    "src/apps/rdensity/density_parallel_mpi.f90": "src/apps/radial-density/density_parallel_mpi.f90",
+    "src/apps/rdensity/density_parallel_serial.f90": "src/apps/radial-density/density_parallel_serial.f90",
+    "src/apps/rdensity/natural_orbitals.f90": "src/apps/radial-density/natural_orbitals.f90",
+    "src/apps/rdensity/rdensity.f90": "src/apps/radial-density/radial_density_main.f90",
+    "src/apps/rdensity/read_mixing_blocks.f90": "src/apps/radial-density/read_mixing_blocks.f90",
+    "src/apps/rdensity/read_radial_density_input.f90": "src/apps/radial-density/read_radial_density_input.f90"
+  },
   "newly_indexed_source_files": [
     "src/lib/ci-solver_common/radial_integral_cache.f90",
     "src/lib/core/csf_progress.f90"
@@ -635,19 +645,21 @@
         "start_clock_count": "Starting SYSTEM_CLOCK tick for the application timer."
       }
     },
-    "src/apps/rdensity/density_parallel_mpi.f90": {
+    "src/apps/radial-density/density_parallel_mpi.f90": {
       "density_parallel": {
         "density_abort": "Local name of the input-failure callback imported at the declaration.",
         "read_nucleus_data": "Local binding to the procedure named by the USE association.",
-        "load_density_basis": "MPI RDENSITY entry for the collective CSF basis loader."
+        "load_density_basis": "MPI radial-density entry for the collective CSF basis loader.",
+        "radial_density_program_name": "Executable name displayed in MPI help and diagnostics."
       }
     },
-    "src/apps/rdensity/density_parallel_serial.f90": {
+    "src/apps/radial-density/density_parallel_serial.f90": {
       "density_parallel": {
-        "load_density_basis": "Serial RDENSITY name for the CSF basis loader."
+        "load_density_basis": "Serial radial-density name for the CSF basis loader.",
+        "radial_density_program_name": "Executable name displayed in serial help and diagnostics."
       }
     },
-    "src/apps/rdensity/read_mixing_blocks.f90": {
+    "src/apps/radial-density/read_mixing_blocks.f90": {
       "read_mixing_blocks_interface::read_mixing_blocks": {
         "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
       }
@@ -1360,7 +1372,7 @@
         "pair_headers": "Literal startup banner description of pair headers, including its file naming convention.",
         "pair_mixing": "Literal startup banner description of pair mixing, including its file naming convention.",
         "pair_orbitals": "Literal startup banner description of pair orbitals, including its file naming convention.",
-        "rdensity_startup": "Program-specific startup description: title and ordered input lines for rdensity.",
+        "radial_density_startup": "Program-specific startup description: title and ordered input lines for radial-density.",
         "spin_angular_startup": "Program-specific startup description: title and ordered input lines for spin angular.",
         "transition_phase_startup": "Program-specific startup description: title and ordered input lines for transition phase.",
         "transition_startup": "Program-specific startup description: title and ordered input lines for transition.",
@@ -2318,8 +2330,8 @@
         "src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90": [
           85
         ],
-        "src/apps/rdensity/rdensity.f90": [
-          96
+        "src/apps/radial-density/radial_density_main.f90": [
+          97
         ],
         "src/apps/spin-angular/configure_debug_output.f90": [
           54,
@@ -2521,8 +2533,8 @@
         "src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90": [
           278
         ],
-        "src/apps/rdensity/density_parallel_mpi.f90": [
-          45
+        "src/apps/radial-density/density_parallel_mpi.f90": [
+          46
         ],
         "src/apps/spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90": [
           210
@@ -2652,8 +2664,8 @@
         "src/apps/jj2lsj/jj2lsj_conversion.f90": [
           1448
         ],
-        "src/apps/rdensity/rdensity.f90": [
-          87
+        "src/apps/radial-density/radial_density_main.f90": [
+          88
         ]
       }
     },
@@ -2791,8 +2803,8 @@
           131,
           135
         ],
-        "src/apps/rdensity/rdensity.f90": [
-          108
+        "src/apps/radial-density/radial_density_main.f90": [
+          109
         ],
         "src/apps/spin-angular/rangular_main.f90": [
           60,
@@ -2830,5 +2842,9 @@
       }
     }
   },
-  "moved_scopes": {}
+  "moved_scopes": {
+    "src/apps/radial-density/radial_density_main.f90": {
+      "rdensity": "radial_density"
+    }
+  }
 }

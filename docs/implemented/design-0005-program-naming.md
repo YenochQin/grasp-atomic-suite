@@ -146,6 +146,7 @@ GNU Fortran 15.3.0 的干净 Release 和 Check 构建均启用串行、MPI 和 j
 | `rtransition90` | `transition` | `transition` |
 | `rtransition90_mpi` | `transition_mpi` | `transition_mpi` |
 | `rtransition90_phase` | `transition_phase` | `transition_phase` |
+| `rdensity` | `radial-density` | `radial-density`、`radial-density_mpi`，共用 `radial_density_main.f90` |
 
 2026-12-01 更新了上表五组 Suite 应用。CMake 目标与可执行文件使用同一个新名称，
 例如 `cmake --build build --target spin-angular_mpi`。源码和传统 Makefile 仍位于表中所列目录。

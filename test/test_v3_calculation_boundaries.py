@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 from mixing_stream import read_stream
-from rdensity.regression import records
+from radial_density.regression import records
 from native_fixture import descriptors
 from test_csf_descriptors import Record, Shell, text_record
 

@@ -1,4 +1,4 @@
-! Provide MPI option broadcasts, density reductions, and error handling for rdensity_mpi.
+! Provide MPI option broadcasts, density reductions, and error handling for radial-density_mpi.
 ! MPI processes isolate the mutable angular-library module state.
 module density_parallel
     ! Module dependencies
@@ -11,7 +11,7 @@ module density_parallel
     use mpi_io_errors, only: density_abort => abort_input_mpi
     use mpi_shared_csf_descriptors, only: release_shared_csf
     use mpi_utilities, only: start_mpi_application, finish_mpi_application
-    use program_banners, only: rdensity_startup
+    use program_banners, only: radial_density_startup
     use mpi_state, only: mpi_rank, mpi_process_count, processor_name, processor_name_length
     implicit none (type, external)
 
@@ -22,18 +22,19 @@ module density_parallel
     public :: load_density_basis, read_nucleus_data
 
     ! Module state
+    character(*), parameter, public :: radial_density_program_name = "radial-density_mpi"
     integer(int64) :: start_clock_count
 contains
     subroutine parallel_start
         call start_mpi_application(mpi_rank, mpi_process_count, processor_name, processor_name_length, start_clock_count, &
-            "RDENSITY_MPI", "MPI density and natural orbitals", &
+            radial_density_program_name, "MPI density and natural orbitals", &
             "nucleus.nml, descriptor Parquet/header, name.wfn, name.mix/name.cimix", &
-            "name.{mcdhf,ci}.natural-orbitals, name.(ci)density", .true., startup=rdensity_startup)
+            "name.{mcdhf,ci}.natural-orbitals, name.(ci)density", .true., startup=radial_density_startup)
     end subroutine parallel_start
 
     subroutine parallel_finish
         call release_shared_csf()
-        call finish_mpi_application(mpi_rank, start_clock_count, "RDENSITY_MPI")
+        call finish_mpi_application(mpi_rank, start_clock_count, radial_density_program_name)
     end subroutine parallel_finish
 
     subroutine broadcast_options(state_name, mixing_file_kind, nondefault_options_flag, orbital_ordering, input_status)
@@ -58,7 +59,8 @@ contains
         integer :: matrix_element_count, mpi_return_code
         real(real64) :: unused_receive_buffer(1)
 
-        matrix_element_count = checked_mpi_count(size(level_density_matrix,kind=mpi_count_kind), "RDENSITY matrix reduction")
+        matrix_element_count = checked_mpi_count(size(level_density_matrix,kind=mpi_count_kind), &
+            radial_density_program_name//" matrix reduction")
         if (mpi_rank == 0) then
             call mpi_reduce(mpi_in_place, level_density_matrix, matrix_element_count, mpi_double_precision, mpi_sum, 0, &
                 mpi_comm_world, mpi_return_code)
@@ -74,7 +76,7 @@ contains
         ! Arguments
         character(*), intent(in) :: message
 
-        write(*,*) "RDENSITY rank ", mpi_rank, ": ", message
+        write(*,*) radial_density_program_name//" rank ", mpi_rank, ": ", message
         call density_abort()
         error stop 1
     end subroutine density_fail

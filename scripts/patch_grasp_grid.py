@@ -38,7 +38,7 @@ SUITE_GRID_FILES = (
     "src/apps/transition_mpi/read_transition_options.f90",
     "src/apps/mcdhf/read_scf_options.f90",
     "src/apps/mcdhf_mpi/read_scf_options_mpi.f90",
-    "src/lib/core/property_radial_grid.f90",  # hyperfine, gj, isotope and rdensity (serial and MPI)
+    "src/lib/core/property_radial_grid.f90",  # hyperfine, gj, isotope and radial-density (serial and MPI)
 )
 SUITE_RESTART_FILES = ("src/lib/ci-solver_common/rci_restart_records.f90",)  # shared by the serial and MPI CI solvers
 SUITE_CONFIG_FILE = "src/lib/grasp_shared/cal_constants.f90"

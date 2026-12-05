@@ -12,7 +12,7 @@ from pathlib import Path
 
 from native_fixture import descriptors
 from mixing_stream import Block, mixing_blocks, read_stream
-from rdensity.regression import fixture
+from radial_density.regression import fixture
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "rmcdhf"))
 from compare_rwfn import Orbital, read_radial_stream, read_rwfn

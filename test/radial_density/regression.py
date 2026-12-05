@@ -130,7 +130,7 @@ def run(
         ).is_file()
         assert text_fixture.with_name(f"{text_fixture.stem}_header.toml").is_file()
         text_fixture.unlink()
-    assert not list(folder.glob("*.c")), "rdensity must use descriptor-only CSF inputs"
+    assert not list(folder.glob("*.c")), "radial-density must use descriptor-only CSF inputs"
     result = subprocess.run(
         command,
         check=False,
@@ -367,7 +367,7 @@ def main() -> None:
         if args.mpi
         else serial
     )
-    with tempfile.TemporaryDirectory(prefix="rdensity-regression-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="radial-density-regression-") as temporary:
         root = Path(temporary)
         for case, gap, multiblock in [("weighted", False, True), ("gap", True, False)]:
             baseline = root / (case + "-serial")
@@ -424,7 +424,8 @@ def main() -> None:
             shutil.copyfile(target / f"case{suffix}", target / f"{long_state}{suffix}")
         run(parallel + [long_state, "--nonci", "--order=1"], target)
         assert (target / f"{long_state}.density").read_bytes() == (target / "case.density").read_bytes()
-        run(parallel + ["--help"], root)
+        program_name = "radial-density_mpi" if args.mpi else "radial-density"
+        assert f"Usage: {program_name} name " in run(parallel + ["--help"], root)
         run(parallel + ["--unknown"], root, success=False)
         for invalid in ("x" * 128, "x" * 257, "two states", "case.natural"):
             output = run(parallel + [invalid], root, success=False)
@@ -480,7 +481,7 @@ def main() -> None:
         output = run(parallel + ["case", "--nonci"], target, success=False)
         assert "Mixing block J or parity does not match the CSF basis" in output, output
         assert not (target / "case.density").exists() and not (target / "case.mcdhf.natural-orbitals").exists()
-    print(f"rdensity regression passed ({args.ranks if args.mpi else 0} MPI ranks)")
+    print(f"{program_name} regression passed ({args.ranks if args.mpi else 0} MPI ranks)")
 
 
 if __name__ == "__main__":

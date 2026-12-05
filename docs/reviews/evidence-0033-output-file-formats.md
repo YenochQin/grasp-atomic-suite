@@ -131,7 +131,7 @@
 | --- | --- | --- |
 | `rtransition`、`rtransition_mpi`、`rtransition_phase` | `A.B.t` / `A.B.ct`，两侧 LSJ 标签可用时另有 `A.B.t.lsj` / `A.B.ct.lsj` | 主报告按多极类型分段，记录上下能级、`J`、宇称、能差或波长、规范、跃迁率、振子强度及线强。LSJ 报告附能级标签。相位版沿用主报告名并增加带符号的矩阵元列，同目录运行普通版和相位版可能共用路径。 [报告命名](../../src/lib/transition_common/transition_input_summary.f90) · [相位列](../../src/apps/transition_phase/README.md) |
 | 三个 `rtransition` 的缓存与临时文件 | `A.B.+1T`、`A.B.-1T` 等，`fort.93`，同态的 `S_CP.bm` / `S_CP.cbm` | `±nT` 按多极算符保存顺序无格式角系数，按两侧对称块和径向积分标签分组。尾记录 `RADKT001` 绑定有序的两侧基组、算符、`J` 筛选和 rank 布局。`fort.93` 是排序前临时记录，`_CP` 是混合流副本。 [缓存实现](../../src/lib/transition_common/transition_angular_cache.f90) · [缓存负载](../../src/lib/transition_common/sort_transition_angular_coefficients.f90) |
-| `rdensity`、`rdensity_mpi` | `S.d` / `S.cd`、`S.nw`、可选 `rdensity.dbg` | 密度文本按能级分组，记录 `r`、`r²ρ(r)`、`ρ(r)`。`.nw` 是按 `2J+1` 加权平均的自然轨道，使用 `RAD--WFN`。占据数和旋转矩阵写 stdout。同名 CI 与 MCDHF 会共用 `.nw` 路径。 [密度和自然轨道写出](../../src/apps/rdensity/density_calculation.f90) |
+| `rdensity`、`rdensity_mpi` | `S.d` / `S.cd`、`S.nw`、可选 `rdensity.dbg` | 密度文本按能级分组，记录 `r`、`r²ρ(r)`、`ρ(r)`。`.nw` 是按 `2J+1` 加权平均的自然轨道，使用 `RAD--WFN`。占据数和旋转矩阵写 stdout。同名 CI 与 MCDHF 会共用 `.nw` 路径。 [密度和自然轨道写出](../../src/apps/radial-density/density_calculation.f90) |
 | `gj`、`gj_mpi` | `S.gj` / `S.cgj` | 定宽文本，含核自旋、核矩，及每根的 `J`、宇称、`g_J`、`Δg_J` 和总 `g_J`。 [写入器](../../src/apps/gj/write_lande_g_factors.f90) |
 | `rhfs`、`rhfs_mpi` | `S.h` / `S.ch`、`S.hoffd` / `S.choffd`、可选 `hfs92.dbg` | 对角报告含 `A`、`B` 和 Landé 因子。耦合报告含能级对的相互作用常数和按 `F` 重耦合的带符号矩阵元。 [报告命名](../../src/apps/hyperfine/open_summary_file.f90) · [矩阵元写出](../../src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90) |
 | `ris4`、`ris4_mpi` | `S.i` / `S.ci`、可选 `S.IOB`、`S.ITB` 及默认名为 `rdensity.dbg` 的调试文件 | 属性文本含 NMS、SMS 及所选场位移模型的电子因子，由 `fical` 读取。`.IOB` 和 `.ITB` 分别存一体和二体角系数的顺序无格式记录。尾标 `RISANG01` 检查基组摘要、算符、轨道标签基数和截断值。 [RIS4 流程](../../src/apps/isotope/README.md) · [缓存校验](../../src/apps/isotope/open_isotope_shift_angular_cache.f90) · [调试路径](../../src/apps/isotope/configure_debug_output.f90) |
@@ -156,7 +156,7 @@
    [双正交回归](../../test/test_biorthogonal_states.py) · [跃迁回归](../../test/test_radiative_transitions.py)
 2. **自然轨道和程序读取的文本。** RDENSITY、RIS4 和 JJ2LSJ 按混合系数来源写出下文所列文件。
    Suite、GraspKit 和 Tools 的相关读取、作业检查和收集路径已同步。后续修复为自然轨道采用了专用后缀。
-   [密度回归](../../test/rdensity/regression.py) · [RIS4 与 FICAL](evidence-0031-isotope-shifts.md)
+   [密度回归](../../test/radial_density/regression.py) · [RIS4 与 FICAL](evidence-0031-isotope-shifts.md)
 3. **角缓存、RCI 重启和 MCP。** 已按用途、状态或态对命名，保留各自的复用和恢复条件。
    JJ2LSJ 变换缓存新增 V3 基组摘要、每块保留行和完成记录校验。RCI 重启文件、串行 MCP 和其余角缓存
    沿用顺序记录，MPI MCP 沿用索引流 `GMCPIDX1`。受检工作树的
@@ -173,7 +173,7 @@
   确认该路径原有的输入轨道被自然轨道替换。对 `case` 运行 CI 模式，再对具有不同混合系数的
   `case.ci` 运行 MCDHF 模式，也确认后一次替换了前一次写出的 `case.ci.natural.wfn`。
   串行和 MPI 入口共用自然轨道路径及写入逻辑。
-  [路径函数](../../src/lib/core/calculation_state_files.f90) · [径向文件写入](../../src/apps/rdensity/density_calculation.f90)
+  [路径函数](../../src/lib/core/calculation_state_files.f90) · [径向文件写入](../../src/apps/radial-density/density_calculation.f90)
 - **含点号的不同态对可覆盖同一份跃迁报告。** 在单电子夹具中依次计算
   `left.dot → right` 的 E1 和 `left → dot.right` 的 M1。两对各有双正交清单，
   角缓存路径也含有初态名长度。两次都写到 `left.dot.right.mcdhf.transition`，
@@ -182,7 +182,7 @@
 
 修复回归通过串行和 MPI 密度入口逐字节核对原有 `.wfn`，并检查同目录的 CI 与 MCDHF 自然轨道。
 三个跃迁入口均检查含点号的初态或末态在写报告前被拒绝，并用带 `-` 和 `_` 的状态验证主报告和 LSJ 报告路径。
-[密度回归](../../test/rdensity/regression.py) · [跃迁回归](../../test/test_radiative_transitions.py)
+[密度回归](../../test/radial_density/regression.py) · [跃迁回归](../../test/test_radiative_transitions.py)
 
 ### 本机验证范围
 
@@ -206,8 +206,8 @@ GraspKit 的跃迁和径向流读取用例与 Tools 的结果收集用例也通�
 
 | 产物 | MCDHF | CI |
 | --- | --- | --- |
-| RDENSITY 自然轨道 | `S.mcdhf.natural-orbitals` | `S.ci.natural-orbitals` |
-| `rdensity` 径向密度 | `S.density` | `S.cidensity` |
+| `radial-density` 自然轨道 | `S.mcdhf.natural-orbitals` | `S.ci.natural-orbitals` |
+| `radial-density` 径向密度 | `S.density` | `S.cidensity` |
 | GJ Landé 因子 | `S.gj` | `S.cigj` |
 | `hyperfine` 对角与耦合报告 | `S.hyperfine`、`S.hyperfine.off-diagonal` | `S.cihyperfine`、`S.cihyperfine.off-diagonal` |
 | `isotope` 电子因子 | `S.mcdhf.isotope-shift` | `S.ci.isotope-shift` |
@@ -222,7 +222,7 @@ GraspKit 的跃迁和径向流读取用例与 Tools 的结果收集用例也通�
 
 RCI 和 RCI_MPI 写出 `S.cimix`、`S.cisum` 和 `S.ci-solver.log`。
 
-串行 `rdensity`、`hyperfine` 和 `gj` 在启用非默认调试输出时分别使用
+串行 `radial-density`、`hyperfine` 和 `gj` 在启用非默认调试输出时分别使用
 `rdensity.dbg`、`hyperfine.dbg` 和 `gj.dbg` 作为默认文件名。三个跃迁入口使用匿名临时文件保存排序前的角系数。
 
 新写出的自然轨道沿用 `RAD--WFN`。占据数和旋转矩阵仍随 stdout 输出。

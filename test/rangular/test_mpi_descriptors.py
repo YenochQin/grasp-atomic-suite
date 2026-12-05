@@ -15,7 +15,7 @@ import unittest
 SUITE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SUITE / "test"))
 sys.path.insert(0, str(SUITE / "scripts"))
-from rdensity.regression import fixture
+from radial_density.regression import fixture
 from mixing_stream import read_stream
 from test_csf_descriptors import Record, Shell, basic_blocks, write_fixture
 import spin_angular_compare

@@ -205,6 +205,10 @@ def inventory(build: Path) -> str:
     targets = compiled_files(build)
     history = historical_decisions()
     closeout = json.loads((REFERENCE.parent / "plan_0009_reconciliation.json").read_text())
+    for former, current in closeout["moved_source_files"].items():
+        if current in history:
+            raise ValueError(f"Historical decisions already exist for {current}")
+        history[current] = history.pop(former)
     supplemental = closeout["supplemental_definitions"]
     if obsolete := (supplemental.keys() | closeout["renamed_definitions"].keys()) - targets.keys():
         raise ValueError(f"Review records for files outside the production build: {sorted(obsolete)}")

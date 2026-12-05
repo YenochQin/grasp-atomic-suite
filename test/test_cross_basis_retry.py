@@ -15,7 +15,7 @@ from pathlib import Path
 
 SUITE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SUITE / "scripts"))
-from rdensity.regression import records
+from radial_density.regression import records
 from spin_angular_compare import Dataset, compare
 from test_rci_matrix_reuse import compare_runs
 

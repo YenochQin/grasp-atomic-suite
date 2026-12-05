@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 from mixing_stream import read_stream
-from rdensity.regression import records
+from radial_density.regression import records
 from test_csf_descriptors import Record, Shell, write_fixture
 from test_rmcdhf_mcp_paths import execute
 

@@ -96,7 +96,7 @@ end
 | `rhfs90`，后为 `rhfs`、`rhfs_mpi` | `hyperfine`、`hyperfine_mpi` | [`hyperfine`](../../src/apps/hyperfine/CMakeLists.txt) |
 | `ris4`、`ris4_mpi` | `isotope`、`isotope_mpi` | [`isotope`](../../src/apps/isotope/CMakeLists.txt) |
 | `fical` | `isotope-line-shift` | [`isotope`](../../src/apps/isotope/CMakeLists.txt) |
-| `rdensity`，MPI 版为后续新增 | `rdensity`、`rdensity_mpi` | [`rdensity`](../../src/apps/rdensity/CMakeLists.txt) |
+| `rdensity`，MPI 版为后续新增 | `rdensity`、`rdensity_mpi` | [`rdensity`](../../src/apps/radial-density/CMakeLists.txt) |
 | `jj2lsj90`、`jj2lsj` | `jj2lsj_omp` | [`jj2lsj`](../../src/apps/jj2lsj/CMakeLists.txt) |
 | `rlevels` | `energy-levels` | [`energy-levels`](../../src/apps/energy-levels/CMakeLists.txt) |
 
@@ -566,10 +566,10 @@ Check 和 Release 的 3 项定向 CTest 均在改名前后通过。两种配置�
 
 | 位置 | 已处理的命名内容 |
 | --- | --- |
-| [密度组装与自然轨道](../../src/apps/rdensity/density_calculation.f90) | 区分 rank 所有的 CSF 列、能级混合向量偏移、每级一体密度矩阵、径向量 `r²ρ(r)`、按 `2J+1` 加权的 κ 块及自然轨道的占据数和径向旋转。 |
-| [自然轨道求解](../../src/apps/rdensity/natural_orbitals.f90) | 区分 κ 块大小、LAPACK 原列和最终轨道槽位。保留 LAPACK `DSYEV` 的标准接口命名。 |
-| [输入与混合系数](../../src/apps/rdensity/rdensity.f90) · [混合块读取](../../src/apps/rdensity/read_mixing_blocks.f90) | 分开程序输入状态与轨道排序读入状态，明确块内 `2J+1`、宇称、前序块偏移及按 CSF 数加权的能量平移。 |
-| [串行接口](../../src/apps/rdensity/density_parallel_serial.f90) · [MPI 接口](../../src/apps/rdensity/density_parallel_mpi.f90) | 统一基组输入、设置广播和每级密度归约的形参，明确 MPI 的元素计数和返回码。 |
+| [密度组装与自然轨道](../../src/apps/radial-density/density_calculation.f90) | 区分 rank 所有的 CSF 列、能级混合向量偏移、每级一体密度矩阵、径向量 `r²ρ(r)`、按 `2J+1` 加权的 κ 块及自然轨道的占据数和径向旋转。 |
+| [自然轨道求解](../../src/apps/radial-density/natural_orbitals.f90) | 区分 κ 块大小、LAPACK 原列和最终轨道槽位。保留 LAPACK `DSYEV` 的标准接口命名。 |
+| [输入与混合系数](../../src/apps/radial-density/radial_density_main.f90) · [混合块读取](../../src/apps/radial-density/read_mixing_blocks.f90) | 分开程序输入状态与轨道排序读入状态，明确块内 `2J+1`、宇称、前序块偏移及按 CSF 数加权的能量平移。 |
+| [串行接口](../../src/apps/radial-density/density_parallel_serial.f90) · [MPI 接口](../../src/apps/radial-density/density_parallel_mpi.f90) | 统一基组输入、设置广播和每级密度归约的形参，明确 MPI 的元素计数和返回码。 |
 
 按作用域反向映射后，592 条 Fortran 逻辑语句一致，包含声明属性、调用实参、计算顺序及输出字面量。
 GNU Fortran 16.2.1 的 Check 和 Audit 各核对 15 次应用源码编译，覆盖串行、MPI 及自然轨道测试目标。

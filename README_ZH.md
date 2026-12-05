@@ -23,7 +23,7 @@ reader 源码已内置于本仓库，随 suite 编译为 `build/lib/libcsf_descr
 ├── src/
 │   ├── apps/
 │   │   ├── gj/               # Landé g_J 独立计算程序
-│   │   ├── rdensity/         # 串行/MPI 径向电子密度与自然轨道
+│   │   ├── radial-density/        # 串行/MPI 径向电子密度与自然轨道
 │   │   ├── hyperfine/             # 相对论超精细结构程序
 │   │   ├── mcdhf{,_mpi}/          # 原版 GRASP 串行及 MPI 求解器
 │   │   └── isotope/             # 相对论同位素位移程序
@@ -57,7 +57,7 @@ reader 源码已内置于本仓库，随 suite 编译为 `build/lib/libcsf_descr
 | `energy-levels` | `src/apps/energy-levels` | 从 RMCDHF `.mix` 和 RCI `.cimix` 生成能级表，可附加 `jj2lsj` 标签。见[用法和输出格式](docs/implemented/design-0025-rlevels.md)。 |
 | `gj` | `src/apps/gj` | `gj`, `gj_mpi` | 从 RHFS 计算链路中拆出的 Landé `g_J` 因子程序，读取 `nucleus.nml`、该状态的 CSF 描述符文件对、`name.mix/name.cimix`、`name.wfn`，输出 `name.gj/name.cigj`。 |
 | `hyperfine` | `src/apps/hyperfine` | `hyperfine`, `hyperfine_mpi` | 相对论超精细结构程序，计算超精细常数和相关矩阵元，输出 `name.hyperfine/name.cihyperfine` 与 `name.hyperfine.off-diagonal/name.cihyperfine.off-diagonal`。 |
-| `rdensity` | `src/apps/rdensity` | `rdensity`、`rdensity_mpi` | 径向电子密度与按 `2J+1` 平均的自然轨道，详见[迁移与验证说明](docs/implemented/design-0026-rdensity-mpi.md)。 |
+| `radial-density` | `src/apps/radial-density` | `radial-density`、`radial-density_mpi` | 径向电子密度与按 `2J+1` 平均的自然轨道，详见[迁移与验证说明](docs/implemented/design-0026-radial-density.md)。 |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | 相对论同位素位移程序，计算正常质量位移、特殊质量位移和场位移电子因子，按混合系数来源输出电子因子报告及中间角向数据。 |
 | `isotope-line-shift` | `src/apps/isotope` | `isotope-line-shift` | 读取两份 `isotope` 态报告和核数据，计算[谱线同位素位移](src/apps/isotope/README.md#isotope-line-shift)。 |
 | 原版 RMCDHF | `src/apps/mcdhf`、`src/apps/mcdhf_mpi` | `mcdhf`、`mcdhf_mpi` | Suite 开发与验收覆盖的串行和 MPI 求解器。见[求解流程及来源](docs/implemented/design-0019-rmcdhf-flow-and-state.md)。 |
@@ -200,7 +200,7 @@ RMCDHF 和 RCI 的串行与 MPI 版本都要求为 CSF 基组中的每个 `J/Par
 
 - `gj`：`name.gj` 或 `name.cigj`。
 - `hyperfine`：`name.hyperfine/name.cihyperfine` 和 `name.hyperfine.off-diagonal/name.cihyperfine.off-diagonal`。
-- `rdensity` 写 `name.mcdhf.natural-orbitals`（MCDHF）或 `name.ci.natural-orbitals`（CI），另写 `name.density` 或 `name.cidensity`。
+- `radial-density` 写 `name.mcdhf.natural-orbitals`（MCDHF）或 `name.ci.natural-orbitals`（CI），另写 `name.density` 或 `name.cidensity`。
 - `jj2lsj_omp`：`name.mcdhf.lsj.labels` 或 `name.ci.lsj.labels`。
 - `isotope`：`name.mcdhf.isotope-shift` 或 `name.ci.isotope-shift`，并可能生成 `name.isotope.one-body.angular.cache` 和 `name.isotope.two-body.angular.cache`。
 - `transition` 和 `transition_mpi` 写 `初态.末态.mcdhf.transition.csv` 或 `初态.末态.ci.transition.csv`。

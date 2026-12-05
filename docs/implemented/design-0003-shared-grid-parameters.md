@@ -27,7 +27,7 @@
 
 ## 各入口的原版默认值
 
-`rmcdhf` 和 `rmcdhf_mpi`各自初始化网格。RHFS、g_J、RIS、RDENSITY 调用 [`core/property_radial_grid`](../../src/lib/core/property_radial_grid.f90)。
+`rmcdhf` 和 `rmcdhf_mpi`各自初始化网格。RHFS、g_J、RIS、`radial-density` 调用 [`core/property_radial_grid`](../../src/lib/core/property_radial_grid.f90)。
 运行时变量保存在 `radial_grid_state`、`atomic_calculation_state` 和 `radial_node_count_settings`。
 
 | 核模型 | RNT | H | N | HP |
@@ -45,7 +45,7 @@ RMCDHF 的 `THRESH=0.05D0`、`METHOD=3`、`ODAMP=0` 保持原版。
 
 - RMCDHF 在可选网格交互之前赋值 `ACCY=H**6`；交互修改 H 后不会自动重算。
   用户可在随后的 ACCY 提示中显式设置。续算应明确输入原 ACCY。
-- RHFS/RIS/RDENSITY 在网格交互之后赋值 `ACCY=H**6`。
+- RHFS、RIS 和 `radial-density` 在网格交互之后赋值 `ACCY=H**6`。
 - 已移除集中初始化附带的 `UPDATE_RADIAL_ACCURACY` 和 `VALIDATE_RADIAL_GRID` 调用。
   输入设置必须满足原版的网格容量和数值约束。
 
@@ -86,7 +86,7 @@ ctest --test-dir build-upstream-parameters --output-on-failure
 使用 `build-upstream-parameters/bin/` 下的本次产物，或自行安装后核实可执行文件路径。
 Linux 服务器需在服务器上重新编译。`shared_grid_capacity` 检查共享数组编译容量一致；
 网格脚本回归覆盖 Suite 登记的网格入口、两个续算入口的预览、应用、重复应用、备份与恢复。
-登记的网格入口对应十份源码。两个串行跃迁入口由 [transition_serial/read_transition_options.f90](../../src/lib/transition_serial/read_transition_options.f90) 更新，RHFS、RIS、RDENSITY 的网格由 [core/property_radial_grid.f90](../../src/lib/core/property_radial_grid.f90) 更新。
+登记的网格入口对应十份源码。两个串行跃迁入口由 [transition_serial/read_transition_options.f90](../../src/lib/transition_serial/read_transition_options.f90) 更新，RHFS、RIS、`radial-density` 的网格由 [core/property_radial_grid.f90](../../src/lib/core/property_radial_grid.f90) 更新。
 工程测试不能代替生产模型的收敛验证；候选网格仍按
 [网格实验方案](../plans/plan-0001-radial-grid-validation.md) 验收。
 

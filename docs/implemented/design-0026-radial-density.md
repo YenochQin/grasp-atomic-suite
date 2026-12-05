@@ -1,4 +1,4 @@
-# RDENSITY serial and MPI migration
+# Radial electron density and natural orbitals
 
 Status: implemented, 2026-10-09. Migration base: suite `47fd829`; upstream
 `grasp/src/appl/rdensity` at `488e875d`. The migration described here builds on
@@ -7,14 +7,16 @@ and large-CSF scaling validation.
 
 ## Build and run
 
-The normal suite build includes `rdensity_mpi` when MPI is available. To also
+The normal suite build includes `radial-density_mpi` when MPI is available. To also
 build the serial reference and enable their comparison tests:
 
-```sh
-cmake -S . -B build-all -DGRASP_BUILD_SERIAL_APPS=ON
-cmake --build build-all --parallel 1
-ctest --test-dir build-all -R rdensity --output-on-failure
-cmake --install build-all
+```fish
+set test_dir (realpath ../temp/tests)
+set build_dir "$test_dir/radial-density-build"
+cmake -S . -B "$build_dir" -DCMAKE_BUILD_TYPE=Release -DGRASP_BUILD_SERIAL_APPS=ON -DGRASP_ENABLE_MPI=ON
+cmake --build "$build_dir" --parallel 4
+env TMPDIR="$test_dir" ctest --test-dir "$build_dir" -R '^radial_density_' --output-on-failure
+cmake --install "$build_dir"
 ```
 
 The full local Debug build passed with one compilation job. Building all existing
@@ -25,9 +27,11 @@ module directories and were built successfully with four compilation jobs.
 Run in a directory containing `nucleus.nml`, `name_desc.parquet`, `name_header.toml`, `name.wfn`, and `name.mix` or
 `name.cimix`. All ranks must see the same read-only input files.
 
-```sh
-mpiexec -n 4 /path/to/grasp-atomic-suite/bin/rdensity_mpi name --ci --order=2
-/path/to/grasp-atomic-suite/bin/rdensity name --nonci --order=1
+```fish
+set bin_dir "$build_dir/install/bin"
+cd /path/to/calculation
+mpiexec -n 4 "$bin_dir/radial-density_mpi" name --ci --order=2
+"$bin_dir/radial-density" name --nonci --order=1
 ```
 
 The default mixing suffix is `.mix`. The `--ci` flag selects `.cimix`. The default ordering is
@@ -59,11 +63,11 @@ new mixing coefficients are needed.
 
 ## Parallel and numerical implementation
 
-- [rdensity.f90](../../src/apps/rdensity/rdensity.f90) is shared by both targets.
+- [`radial_density_main.f90`](../../src/apps/radial-density/radial_density_main.f90) is shared by both targets.
   Only rank zero reads interactive options, then broadcasts them. Each rank
   independently loads the read-only CSFs, nuclear data, wavefunctions and mixing
   coefficients using the existing suite libraries. No library was copied.
-- [natorbnew.f90](../../src/apps/rdensity/density_calculation.f90) assigns columns cyclically,
+- [`density_calculation.f90`](../../src/apps/radial-density/density_calculation.f90) assigns columns cyclically,
   `IC=rank+1,NCF,workers`, as in RHFS/RIS. Each process has its own mutable angular
   workspace. Exact J/parity and one-body occupation selection rules reject zero
   contributions before `ONESCALAR`; the coefficient cutoff remains `1D-10`.
@@ -82,7 +86,7 @@ new mixing coefficients are needed.
   rank**. Density-matrix storage now scales as `8*NW*NW*NVEC` bytes per rank;
   CSF and CI arrays are still replicated. The CSF pair traversal remains
   quadratic, and I/O, eigensystems and output remain serial on root.
-- [natural_orbitals.f90](../../src/apps/rdensity/natural_orbitals.f90) shares the
+- [natural_orbitals.f90](../../src/apps/radial-density/natural_orbitals.f90) shares the
   eigensolver and radial rotation between serial/MPI. Arrays use actual block
   sizes; nonconsecutive principal quantum numbers and more than 20 orbitals in
   a kappa block are supported. LAPACK status is checked. Ordering 1 requires
@@ -113,7 +117,7 @@ MPI-disabled Release build passed both RDENSITY tests. These are local regressio
 results, not a cluster speedup measurement.
 
 [CTest registration](../../test/CMakeLists.txt) and
-[regression driver](../../test/rdensity/regression.py) cover:
+[regression driver](../../test/radial_density/regression.py) cover:
 
 - The production eigensolver with a 23-orbital block, mixed/pure ordering,
   orthogonality, occupation eigenvalues, repeated calls, dominance ambiguity,

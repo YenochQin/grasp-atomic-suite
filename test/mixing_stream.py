@@ -80,7 +80,7 @@ def mixing_blocks(path: Path) -> list[Block]:
         signature = stream.read(8)
     if signature == b"CSF--MIX":
         return read_stream(path)
-    from rdensity.regression import records
+    from radial_density.regression import records
 
     data = records(path)
     assert data[0] == b"G92MIX"

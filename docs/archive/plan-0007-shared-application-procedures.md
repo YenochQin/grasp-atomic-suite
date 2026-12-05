@@ -79,7 +79,7 @@ Suite 的源码根目录为单数 `src/lib/`。新程序有独立的功能或状
 | `isotope` 与 `rdensity` 的 `configure_debug_output` | `property_debug_output` 复用调试标志初始化、文件选择及打开失败后的重试流程。 | 各入口传入程序名、默认文件名和输出单元。[共用实现](../../src/lib/core/property_debug_output.f90) |
 | 双正交写入与跃迁读取 | `state_file_services` 提供文件 SHA-256 与共享读锁、排他写锁及释放。 | `biorthogonal_state_files` 管理 manifest、输入与输出校验及锁的持有范围。[C 绑定](../../src/lib/core/state_file_services.f90) |
 
-`gj` 和 `gj_mpi` 已直接引用 `hyperfine` 的五个文件。若上述性质输入迁移触及这些文件，四个消费目标（含 `hyperfine`、`hyperfine_mpi`）须一起更新。`rdensity` 已从同一组源文件构建两个目标，其串行和 MPI 并行接口按目标选择。上述已有复用均未计入重复副本。[GJ 构建清单](../../src/apps/gj/CMakeLists.txt) · [RDENSITY 构建清单](../../src/apps/rdensity/CMakeLists.txt)
+`gj` 和 `gj_mpi` 已直接引用 `hyperfine` 的五个文件。若上述性质输入迁移触及这些文件，四个消费目标（含 `hyperfine`、`hyperfine_mpi`）须一起更新。`rdensity` 已从同一组源文件构建两个目标，其串行和 MPI 并行接口按目标选择。上述已有复用均未计入重复副本。[GJ 构建清单](../../src/apps/gj/CMakeLists.txt) · [RDENSITY 构建清单](../../src/apps/radial-density/CMakeLists.txt)
 
 ## 验收与完成条件
 

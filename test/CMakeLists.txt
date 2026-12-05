@@ -36,12 +36,12 @@ if(TARGET mpi_module)
         ENVIRONMENT "OMP_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
 endif()
 
-add_executable(test.rdensity_natural_orbitals
-    ../src/apps/rdensity/natural_orbitals.f90
-    rdensity/natural_orbitals_test.f90)
-setup_fortran_modules(test.rdensity_natural_orbitals)
-target_link_libraries_Fortran(test.rdensity_natural_orbitals PUBLIC grasp_shared core)
-add_test(NAME rdensity_natural_orbitals COMMAND test.rdensity_natural_orbitals)
+add_executable(test.radial_density_natural_orbitals
+    ../src/apps/radial-density/natural_orbitals.f90
+    radial_density/natural_orbitals_test.f90)
+setup_fortran_modules(test.radial_density_natural_orbitals)
+target_link_libraries_Fortran(test.radial_density_natural_orbitals PUBLIC grasp_shared core)
+add_test(NAME radial_density_natural_orbitals COMMAND test.radial_density_natural_orbitals)
 
 # Prefer the shared workspace environment; standalone installations can select
 # their interpreter with -DPython3_EXECUTABLE=...
@@ -127,19 +127,19 @@ if(Python3_Interpreter_FOUND)
             $<TARGET_FILE:isotope-line-shift>)
     set_tests_properties(isotope_line_shift_mixed_mass_shift_units PROPERTIES TIMEOUT 30 LABELS f2018_properties)
 
-    if(TARGET rdensity)
-        add_test(NAME rdensity_serial_regression
-            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/rdensity/regression.py
-            --serial $<TARGET_FILE:rdensity> --data ${PROJECT_SOURCE_DIR}/data)
-        set_tests_properties(rdensity_serial_regression PROPERTIES TIMEOUT 180)
-        if(TARGET rdensity_mpi AND MPIEXEC_EXECUTABLE)
+    if(TARGET radial-density)
+        add_test(NAME radial_density_serial_regression
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/radial_density/regression.py
+            --serial $<TARGET_FILE:radial-density> --data ${PROJECT_SOURCE_DIR}/data)
+        set_tests_properties(radial_density_serial_regression PROPERTIES TIMEOUT 180)
+        if(TARGET radial-density_mpi AND MPIEXEC_EXECUTABLE)
             foreach(ranks 1 2 4)
-                add_test(NAME rdensity_mpi_${ranks}
-                    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/rdensity/regression.py
-                    --serial $<TARGET_FILE:rdensity> --mpi $<TARGET_FILE:rdensity_mpi>
+                add_test(NAME radial_density_mpi_${ranks}
+                    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/radial_density/regression.py
+                    --serial $<TARGET_FILE:radial-density> --mpi $<TARGET_FILE:radial-density_mpi>
                     --mpiexec ${MPIEXEC_EXECUTABLE} --numproc-flag=${MPIEXEC_NUMPROC_FLAG}
                     --ranks ${ranks} --data ${PROJECT_SOURCE_DIR}/data)
-                set_tests_properties(rdensity_mpi_${ranks} PROPERTIES
+                set_tests_properties(radial_density_mpi_${ranks} PROPERTIES
                     TIMEOUT 180 PROCESSORS ${ranks})
             endforeach()
         endif()

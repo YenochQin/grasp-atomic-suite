@@ -209,8 +209,8 @@ set -gx OMPI_FC /usr/bin/gfortran-15
 | 现有测试 | 原有验收标准，迁移时不放宽 |
 | --- | --- |
 | [lib9290_quad](https://github.com/YenochQin/grasp-atomic-suite/blob/d181bf4c14c6aecf55f5549cc1faebabd75cb095/test/lib9290_quad.f90) | 解析积分绝对误差 `<= 1e-12` |
-| [rdensity_natural_orbitals](../../test/rdensity/natural_orbitals_test.f90) | 解析占据数、旋转/对角化及正交性相关最大误差 `<= 1e-12` |
-| [rdensity regression](../../test/rdensity/regression.py) | 数值差 `<= 2e-10 * max(1,abs(a),abs(b))`，同时保留排序/格式/相位检查 |
+| [rdensity_natural_orbitals](../../test/radial_density/natural_orbitals_test.f90) | 解析占据数、旋转/对角化及正交性相关最大误差 `<= 1e-12` |
+| [rdensity regression](../../test/radial_density/regression.py) | 数值差 `<= 2e-10 * max(1,abs(a),abs(b))`，同时保留排序/格式/相位检查 |
 | [NP support](https://github.com/YenochQin/grasp-atomic-suite/blob/8298b1ec3901e4a65143755a86e7748383440e02/test/npol/support.f90) | `abs(actual-expected) <= 64*epsilon(actual)*max(1,abs(expected))`，人工软件常数不视为核素参数 |
 | [strict restart（已移除）](../implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md) | 现有单轨道样例能量差 `<1e-10 Hartree`，P/Q 最大逐点差 `<1e-9`，公共网格点精确一致 |
 | [jj2lsj regression](../../test/jj2lsj/check.py) | 系数原始数据、标签和相应科学输出按已有测试逐字节一致，含转换文件回放 |

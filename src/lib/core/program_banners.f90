@@ -62,7 +62,7 @@ module program_banners
         header_input, orbital_input, mixing_input, "", "", ""])
     type(startup_description), parameter, public :: hyperfine_startup = startup_description( &
         "Compute hyperfine constants and matrix elements.", g_factor_startup%inputs)
-    type(startup_description), parameter, public :: rdensity_startup = startup_description( &
+    type(startup_description), parameter, public :: radial_density_startup = startup_description( &
         "Compute radial electron densities and natural orbitals.", g_factor_startup%inputs)
     type(startup_description), parameter, public :: isotope_startup = startup_description( &
         "Compute mass and field shift factors for atomic levels.", [character(128) :: nuclear_input, descriptor_input, &
