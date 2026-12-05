@@ -15,7 +15,7 @@ def main() -> None:
     for higher_order in ("n", "y"):
         with tempfile.TemporaryDirectory(prefix="ris4-cache-reuse-") as temporary:
             work = Path(temporary)
-            for name in ("isodata", "test.mix", "test.wfn", "test_desc.parquet", "test_header.toml"):
+            for name in ("nucleus.nml", "test.mix", "test.wfn", "test_desc.parquet", "test_header.toml"):
                 shutil.copyfile(data / name, work / name)
 
             answers = f"y\ntest\nn\n{higher_order}\n"

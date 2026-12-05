@@ -1,5 +1,5 @@
 EXE=mcdhf_mpi
-LIBRARIES="rmcdhf_common davidson_eigensolver grasp_mpi core grasp_shared"
+LIBRARIES="rmcdhf_common davidson_eigensolver mpi_module core grasp_shared"
 LAPACK=true
 ISMPI=true
 FILES="
@@ -10,11 +10,9 @@ build_exchange_radial_potential.f90
 build_direct_radial_potential.f90
 build_orbital_potential_mpi.f90
 check_orbital_damping.f90
-read_al_average_options_mpi.f90
 read_eol_level_weights.f90
 read_eol_average_options_mpi.f90
 read_scf_options_mpi.f90
-write_hamiltonian_records_mpi.f90
 calculate_lagrange_multipliers_mpi.f90
 improve_orbital_mpi.f90
 update_scf_mixing_mpi.f90

@@ -39,7 +39,7 @@
 | 磁偶极 ΔJ=1 | 6.94e−18 |
 | 电四极 ΔJ=0、1、2 | 各 4.44e−16 |
 
-工作区 `temp/tests/rhfs-p1/` 下的 `base/` 和 `candidate/` 保存两版的输入、日志和报告，`phase/` 保存真实 RCI 及改换根顺序和相位后的混合流，`matrices/` 保存各 rank 的原始矩阵元。`comparison.json` 和 `matrix-summary.json` 分别汇总报告与归约差异。以下命令从 Suite 根目录复跑已构建配置。Check、Release 的 14 项定向 CTest 各自全部通过。部署平台与其他活性空间仍需独立验证。[P1 实施进度](../plans/plan-0004-f2018-follow-up-validation.md)
+工作区 `temp/tests/rhfs-p1/` 下的 `base/` 和 `candidate/` 保存两版的输入、日志和报告，`phase/` 保存真实 RCI 及改换根顺序和相位后的混合流，`matrices/` 保存各 rank 的原始矩阵元。`comparison.json` 和 `matrix-summary.json` 分别汇总报告与归约差异。以下命令从 Suite 根目录复跑已构建配置。Check、Release 的 14 项定向 CTest 各自全部通过。部署平台与其他活性空间仍需独立验证。[P1 实施进度](../archive/plan-0004-f2018-follow-up-validation.md)
 
 ```fish
 set -gx TMPDIR (realpath ../temp/tests)

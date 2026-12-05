@@ -1,5 +1,21 @@
 # GRASP 共享库命名
 
+## grasp_shared 变量命名
+
+`grasp_shared` 的变量核定及调用方迁移记录在 [Plan 0009](../archive/plan-0009-fortran-variable-naming.md#grasp_shared-批次)。
+编译 Suite 外的 Fortran 调用方时，按[命名清单](../reference/grasp_shared_variable_names_snapshot.json)更新以下接口的引用，并使用现行模块文件。
+计算标题、旧调试选项、SMS 核参量、库编译参数和跃迁缓存的 19 处旧字段在同一清单的
+`legacy_fields_followup` 中列出。按关键字调用 `resize_transition_matrix_arrays` 时使用现行的缓存形参名。
+
+| 接口 | 现行命名 |
+| --- | --- |
+| 双正交 J 筛选 | `restrict_j_symmetries_flag`、`selected_initial_j_count`、`selected_final_j_count` 及对应的 `selected_*_two_j_plus_one` 数组。 |
+| 共享调试 | `closed_shell_breit_debug_flag`、`angular_debug_flags`、`general_debug_flags`。 |
+| jj 子壳层查表 | `term_counts_by_row`、`term_offsets_by_row`、`term_quantum_triples`、`term_table_row_count`。 |
+| LS–jj 系数 | `subshell_term_ls%term_index` 和 `ls_jj_me` 中按 LS 项及低、高 $j$ 伙伴区分的量子数域，系数表示使用 `coefficient_prefactor`、`ratio_numerator`、`ratio_denominator`。 |
+
+## 模块和文件迁移
+
 命名迁移基于 2026-11-20 的 suite 工作树，Git 基点为 `2d4c721`。
 
 | 项目 | 原名 | 现名 |
@@ -21,7 +37,7 @@
 使用新的 `.mod` 文件重新编译，并链接 `libgrasp_shared.a`。原模块中的数据和过程接口继续使用原有名称。
 `grasp_parameters` 转导 `cal_constants` 中的六个语义容量常量。
 `npar_C.f90` 中的两个独立模块各自迁移到同名文件。
-备用的内存分析源码沿用新模块名，文件为 `array_memory_management.f90_PROFILING`。
+历史版本另有一份未编入应用的内存分析实现，现已移除。
 
 下表中指向 `biorthogonal_common`、`transition_common` 或 `rangular_support` 的模块随各自应用库安装。外部 Fortran 调用方使用其模块目录并链接相应静态库。[应用迁库计划](../archive/plan-0007-shared-application-procedures.md)
 
@@ -33,7 +49,7 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 
 | 原文件 | 原模块 | 新模块和源文件 | 职责 |
 | --- | --- | --- | --- |
-| `AME_C.f90` | `ame_c` | [`angular_matrix_element_workspace`](../../src/lib/grasp_shared/angular_matrix_element_workspace.f90) | Angular matrix element indices and work arrays |
+| `AME_C.f90` | `ame_c` | `angular_matrix_element_workspace` 已从 `grasp_shared` 的构建和安装中移除。[外部调用方迁移](../archive/plan-0012-grasp-shared-legacy-fields.md#外部调用方迁移) | Angular matrix element indices and work arrays |
 | `bcore_C.f90` | `bcore_c` | [`breit_core_occupations`](../../src/lib/ci-solver_common/breit_core_occupations.f90) | Core occupations used for Breit contributions |
 | `bess_C.f90` | `bess_c` | [`bessel_function_workspace`](../../src/lib/grasp_shared/bessel_function_workspace.f90) | Radial Bessel and Neumann function arrays |
 | `bilst_C.f90` | `bilst_c` | [`breit_integral_tables`](../../src/lib/ci-solver_common/breit_integral_tables.f90) | Indices and values for the six Breit integral types |
@@ -42,8 +58,8 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 | `blk_C.f90` | `blk_c` | [`transition_basis_blocks`](../../src/lib/grasp_shared/transition_basis_blocks.f90) | Initial and final basis block sizes and indices for transitions |
 | `blkidx_C.f90` | `blkidx_c` | [`transition_block_indices`](../../src/lib/grasp_shared/transition_block_indices.f90) | Block index array for transitions |
 | `buffer_C.f90` | `buffer_c` | [`angular_coefficient_buffer_state`](../../src/lib/grasp_shared/angular_coefficient_buffer_state.f90) | Angular coefficient buffer capacity, labels, and values |
-| `cffmat_C.f90` | `cffmat_c` | [`final_orbital_rotation_matrix`](../../src/lib/grasp_shared/final_orbital_rotation_matrix.f90) | Final-state orbital rotation coefficients |
-| `ciimat_C.f90` | `ciimat_c` | [`initial_orbital_rotation_matrix`](../../src/lib/grasp_shared/initial_orbital_rotation_matrix.f90) | Initial-state orbital rotation coefficients |
+| `cffmat_C.f90` | `cffmat_c` | `final_orbital_rotation_matrix`（已从应用库移除） | Final-state orbital rotation coefficients |
+| `ciimat_C.f90` | `ciimat_c` | `initial_orbital_rotation_matrix`（已从应用库移除） | Initial-state orbital rotation coefficients |
 | `cimat_C.f90` | `cimat_c` | [`biorthogonal_orbital_rotations`](../../src/lib/biorthogonal_common/biorthogonal_orbital_rotations.f90) | Initial and final orbital rotation coefficients |
 | `cnc_C.f90` | `cnc_c` | [`radial_difference_coefficients`](../../src/lib/grasp_shared/radial_difference_coefficients.f90) | Radial finite-difference coefficients |
 | `coeils_C.f90` | `coeils_c` | [`coulomb_integral_table`](../../src/lib/ci-solver_common/coulomb_integral_table.f90) | Indices, values, and offsets for Coulomb integrals |
@@ -51,7 +67,7 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 | `core_C.f90` | `core_c` | [`closed_core_subshells`](../../src/lib/grasp_shared/closed_core_subshells.f90) | Count of closed-core subshells |
 | `corre_C.f90` | `corre_c` | [`correlation_orbital_flags`](../../src/lib/grasp_shared/correlation_orbital_flags.f90) | Flags identifying correlation orbitals |
 | `coun_C.f90` | `coun_c` | [`radial_node_count_settings`](../../src/lib/grasp_shared/radial_node_count_settings.f90) | Threshold and diagnostic context for radial node counting |
-| `couple_C.f90` | `couple_c` | [`angular_coupling_workspace`](../../src/lib/grasp_shared/angular_coupling_workspace.f90) | Triads and angular momenta for recoupling |
+| `couple_C.f90` | `couple_c` | `angular_coupling_workspace`（已从应用库移除） | Triads and angular momenta for recoupling |
 | `cteilsrk_C.f90` | `cteilsrk_c` | [`distributed_slater_integrals`](../../src/lib/ci-solver_common/distributed_slater_integrals.f90) | Distributed Slater integral cache and local entry count |
 | `cuto_C.f90` | `cuto_c` | [`transition_output_cutoff`](../../src/lib/transition_common/transition_output_cutoff.f90) | Cutoff for printing transition data |
 | `damp_C.f90` | `damp_c` | [`scf_damping_factors`](../../src/lib/grasp_shared/scf_damping_factors.f90) | Orbital and mixing coefficient damping factors |
@@ -75,19 +91,19 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 | `input_io.f90` | `input_io` | [`input_error_handling`](../../src/lib/grasp_shared/input_error_handling.f90) | Input error reporting and termination callback |
 | `int_C.f90` | `int_c` | [`radial_dirac_workspace`](../../src/lib/grasp_shared/radial_dirac_workspace.f90) | Working radial orbital, boundary data, and solver arrays |
 | `invt_C.f90` | `invt_c` | [`orbital_inversion_flags`](../../src/lib/grasp_shared/orbital_inversion_flags.f90) | Per-orbital flags for inversion of the radial solution |
-| `iounit_C.f90` | `iounit_c` | [`standard_io_units`](../../src/lib/grasp_shared/standard_io_units.f90) | Standard input, output, and error unit numbers |
+| `iounit_C.f90` | `iounit_c` | Retired. Import `input_unit`, `output_unit` and `error_unit` from `iso_fortran_env`. | Standard input, output, and error unit numbers |
 | `jj2lsj_C.f90` | `jj2lsj_c` | [`ls_jj_subshell_terms`](../../src/lib/grasp_shared/ls_jj_subshell_terms.f90) | LS subshell terms and LS–jj transformation data types |
-| `jj2lsjbio_C.f90` | `jj2lsjbio_c` | [`transition_lsj_labels`](../../src/lib/transition_common/transition_lsj_labels.f90) | LSJ level labels, energies, and indices for transitions |
+| `jj2lsjbio_C.f90` | `jj2lsjbio_c` | [`transition_lsj_labels`（退役前）](https://github.com/YenochQin/grasp-atomic-suite/blob/79b6ff19ef2d0a1277aad9942a9047a5564b059a/src/lib/transition_common/transition_lsj_labels.f90) | LSJ level labels, energies, and indices for transitions |
 | `jlabl_C.f90` | `jlabl_c` | [`angular_symmetry_labels`](../../src/lib/grasp_shared/angular_symmetry_labels.f90) | Text labels for angular momentum and parity |
 | `jqjc_C.f90` | `jqjc_c` | [`biorthogonal_transition_selection`](../../src/lib/grasp_shared/biorthogonal_transition_selection.f90) | Initial and final angular symmetry selections |
 | `keilst_C.f90` | `keilst_c` | [`kinetic_energy_integral_table`](../../src/lib/ci-solver_common/kinetic_energy_integral_table.f90) | Indices, values, and offsets for kinetic-energy integrals |
 | `kkstart_C.f90` | `kkstart_c` | [`coulomb_rank_offsets`](../../src/lib/ci-solver_common/coulomb_rank_offsets.f90) | Start offsets by Coulomb multipole rank |
 | `kkstartbreit_C.f90` | `kkstartbreit_c` | [`breit_rank_offsets`](../../src/lib/ci-solver_common/breit_rank_offsets.f90) | Start offsets by rank for the two Breit groups |
-| `l1_C.f90` | `l1_c` | [`csf_pair_subshell_couplings`](../../src/lib/grasp_shared/csf_pair_subshell_couplings.f90) | Bra/ket subshell and total coupling quantum numbers |
-| `l2_C.f90` | `l2_c` | [`angular_coupling_triads`](../../src/lib/grasp_shared/angular_coupling_triads.f90) | Stored recoupling triads |
+| `l1_C.f90` | `l1_c` | `csf_pair_subshell_couplings`（已从应用库移除） | Bra/ket subshell and total coupling quantum numbers |
+| `l2_C.f90` | `l2_c` | `angular_coupling_triads`（已从应用库移除） | Stored recoupling triads |
 | `lagr_C.f90` | `lagr_c` | [`orbital_lagrange_multipliers`](../../src/lib/grasp_shared/orbital_lagrange_multipliers.f90) | Lagrange multipliers and their orbital indices |
 | `left_C.f90` | `left_c` | [`initial_orbital_selection`](../../src/lib/grasp_shared/initial_orbital_selection.f90) | Selection flags for constructing initial orbitals |
-| `lib92p_C.f90` | `lib92p_c` | [`legacy_plant_settings`](../../src/lib/grasp_shared/legacy_plant_settings.f90) | Legacy NPLANT and LPLANT settings |
+| `lib92p_C.f90` | `lib92p_c` | `legacy_plant_settings`（已从应用库移除） | Legacy NPLANT and LPLANT settings |
 | `lic13_C.f90` | `lic13_c` | [`radial_derivative_stencil`](../../src/lib/grasp_shared/radial_derivative_stencil.f90) | Matrix of coefficients for the radial derivative stencil |
 | `linear_algebra_interfaces.f90` | `suite_linear_algebra` | [`blas_lapack_interfaces`](../../src/lib/grasp_shared/blas_lapack_interfaces.f90) | Explicit interfaces for external BLAS and LAPACK routines |
 | `m_C.f90` | `m_c` | [`csf_pair_angular_state`](../../src/lib/grasp_shared/csf_pair_angular_state.f90) | Bra/ket occupations and couplings plus peel/core orbital lists |
@@ -95,7 +111,7 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 | `mcpa_C.f90` | `mcpa_c` | [`mcp_file_metadata`](../../src/lib/grasp_shared/mcp_file_metadata.f90) | Maximum multipole rank in the spin-angular files |
 | `mcpb_C.f90` | `mcpb_c` | [`rmcdhf_mcp_options`](../../src/lib/grasp_shared/rmcdhf_mcp_options.f90) | spin-angular diagonal and first-order settings for RMCDHF |
 | `mcpdata_C.f90` | `mcpdata_c` | [`mcp_coefficient_storage`](../../src/lib/biorthogonal_common/mcp_coefficient_storage.f90) | spin-angular coefficients, CSF pairs, and integral indices |
-| `memory_man.f90` | `memory_man` | [`array_memory_management`](../../src/lib/grasp_shared/array_memory_management.f90) | Allocation, resizing, and deallocation wrappers |
+| `memory_man.f90` | `memory_man` | 已移除 | 应用直接分配和释放数组，由各数据模块负责扩容 |
 | `mtjj2_C.f90` | `mtjj2_c` | [`high_j_subshell_term_data`](../../src/lib/grasp_shared/high_j_subshell_term_data.f90) | Subshell term data for twice-j values 9 and 11 |
 | `mtjj_C.f90` | `mtjj_c` | [`subshell_term_multiplicities`](../../src/lib/grasp_shared/subshell_term_multiplicities.f90) | Multiplicity data for jj-coupled subshell terms |
 | `ncc_C.f90` | `ncc_c` | [`radial_quadrature_weights`](../../src/lib/grasp_shared/radial_quadrature_weights.f90) | Weights used by radial quadrature and related stencils |
@@ -110,14 +126,14 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 | `orbord_C.f90` | `orbord_c` | [`biorthogonal_orbital_order`](../../src/lib/biorthogonal_common/biorthogonal_orbital_order.f90) | Initial and final orbital ordering flags |
 | `orthct_C.f90` | `orthct_c` | [`scf_orthogonality_control`](../../src/lib/grasp_shared/scf_orthogonality_control.f90) | SCF orthogonality enforcement flag |
 | `osc_C.f90` | `osc_c` | [`transition_matrix_workspace`](../../src/lib/grasp_shared/transition_matrix_workspace.f90) | Angular, radial, and matrix arrays for transition calculations |
-| `ovl_C.f90` | `ovl_c` | [`orbital_overlap_control`](../../src/lib/grasp_shared/orbital_overlap_control.f90) | Orbital overlap control flag |
+| `ovl_C.f90` | `ovl_c` | `orbital_overlap_control`（已从应用库移除） | Orbital overlap control flag |
 | `parameter_def_M.f90` | `parameter_def` | [`grasp_parameters`](../../src/lib/grasp_shared/grasp_parameters.f90) | Public re-export of the six centrally defined capacity parameters |
 | `peav_C.f90` | `peav_c` | [`block_mean_energies`](../../src/lib/grasp_shared/block_mean_energies.f90) | Mean energy array by symmetry block |
 | `pos_C.f90` | `pos_c` | [`symmetry_block_offsets`](../../src/lib/grasp_shared/symmetry_block_offsets.f90) | Offsets into CSF, eigenvalue, and mixing coefficient arrays |
 | `pote_C.f90` | `pote_c` | [`scf_radial_potentials`](../../src/lib/grasp_shared/scf_radial_potentials.f90) | Direct and exchange radial potential arrays |
 | `prnt_C.f90` | `prnt_c` | [`selected_level_indices`](../../src/lib/grasp_shared/selected_level_indices.f90) | Selected eigenvectors and indices for the active and paired bases |
 | `qedcut_C.f90` | `qedcut_c` | [`qed_orbital_cutoffs`](../../src/lib/ci-solver_common/qed_orbital_cutoffs.f90) | Orbital cutoffs used for QED corrections |
-| `rang_Int_C.f90` | `rang_int_c` | [`csf_match_workspace`](../../src/lib/grasp_shared/csf_match_workspace.f90) | CSF match results and shell and coupling strings |
+| `rang_Int_C.f90` | `rang_int_c` | `csf_match_workspace`（已从应用库移除） | CSF match results and shell and coupling strings |
 | `ribojj11_C.f90` | `ribojj11_c` | [`jj_reduced_coefficients_11`](../../src/lib/grasp_shared/jj_reduced_coefficients_11.f90) | Reduced-coefficient tables for twice-j equal to 11 |
 | `ribojj9_C.f90` | `ribojj9_c` | [`jj_reduced_coefficients_9`](../../src/lib/grasp_shared/jj_reduced_coefficients_9.f90) | Reduced-coefficient tables for twice-j equal to 9 |
 | `ribojj_C.f90` | `ribojj_c` | [`jj_reduced_coefficients`](../../src/lib/grasp_shared/jj_reduced_coefficients.f90) | Reduced-coefficient tables for jj-coupled subshells |
@@ -128,12 +144,12 @@ GNU Fortran 15.3 构建通过。Release 启用串行、MPI 和 jj2lsj OpenMP，1
 | `scf_C.f90` | `scf_c` | [`scf_iteration_state`](../../src/lib/grasp_shared/scf_iteration_state.f90) | SCF solver controls and coefficient work arrays |
 | `stat_C.f90` | `stat_c` | [`csf_coupling_data`](../../src/lib/grasp_shared/csf_coupling_data.f90) | Stored subshell and total CSF coupling codes |
 | `stor_C.f90` | `stor_c` | [`breit_bessel_cache_keys`](../../src/lib/ci-solver_common/breit_bessel_cache_keys.f90) | Orbital-pair keys for cached Breit Bessel arrays |
-| `storage_bytes.f90` | `suite_storage` | [`array_storage_size`](../../src/lib/grasp_shared/array_storage_size.f90) | Reports array storage in bytes |
+| `storage_bytes.f90` | `suite_storage` | `array_storage_size`（已从应用库移除） | Reports array storage in bytes |
 | `suite_parameters_M.f90` | `suite_parameters` | [`cal_constants`](../../src/lib/grasp_shared/cal_constants.f90) | Shared array capacities, orbital packing radix, and CSF encoding constants |
 | `syma_C.f90` | `syma_c` | [`level_symmetry_metadata`](../../src/lib/grasp_shared/level_symmetry_metadata.f90) | Total angular momentum and parity of selected levels |
 | `tatb_C.f90` | `tatb_c` | [`radial_quadrature_workspace`](../../src/lib/grasp_shared/radial_quadrature_workspace.f90) | Radial integration work arrays and their active extent |
-| `terms_C.f90` | `terms_c` | [`subshell_term_table`](../../src/lib/grasp_shared/subshell_term_table.f90) | Allowed jj-coupled terms indexed by subshell and occupation |
-| `titl_C.f90` | `titl_c` | [`calculation_header`](../../src/lib/grasp_shared/calculation_header.f90) | Calculation title and timestamp strings |
+| `terms_C.f90` | `terms_c` | `subshell_term_table`（已从应用库移除） | Allowed jj-coupled terms indexed by subshell and occupation |
+| `titl_C.f90` | `titl_c` | `calculation_header`（已从应用库移除） | Calculation title and timestamp strings |
 | `trk_C.f90` | `trk_c` | [`jj_tensor_coupling_tables`](../../src/lib/grasp_shared/jj_tensor_coupling_tables.f90) | Tensor coupling lookup tables for jj angular algebra |
 | `vinlst_C.f90` | `vinlst_c` | [`vinti_integral_table`](../../src/lib/ci-solver_common/vinti_integral_table.f90) | Indices and values of Vinti integrals for the specific mass shift |
 | `vpilst_C.f90` | `vpilst_c` | [`vacuum_polarization_integral_table`](../../src/lib/ci-solver_common/vacuum_polarization_integral_table.f90) | Indices and values of vacuum-polarization radial integrals |

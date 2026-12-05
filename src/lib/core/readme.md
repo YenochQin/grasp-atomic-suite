@@ -2,7 +2,13 @@
 
 `core` 为 GRASP 的应用程序提供 CSF 基组输入、径向数值计算、角动量运算和通用 I/O，构建产物为 `libcore.a`。本文用公式说明计算例程的实际实现。其他例程的入口行为见各文件开头的注释。文件、模块和变量的旧名见[命名迁移](../../../docs/implemented/design-0008-core-library-naming.md)与[变量迁移表](../../../docs/implemented/design-0009-core-variable-migration.md)。
 
-下文的 $P_a(r), Q_a(r)$ 是轨道 $a$ 的大小径向分量，$\kappa_a$ 是其相对论角量子数。径向量使用原子单位，$c_0$ 表示原子单位下的光速，避免与 Fermi 核半密度半径 $c_F$ 混淆。
+下文的 $P_a(r), Q_a(r)$ 是轨道 $a$ 的大小径向分量，$\kappa_a$ 是其相对论角量子数。径向量使用原子单位，$c_0$ 表示原子单位下的光速，$c_F$ 表示 Fermi 核半密度半径。记 $\epsilon_m$ 为 `machine_precision`，$\epsilon_w$ 为 `working_tolerance`。
+
+## 基组、核参数与计算流
+
+- 描述符读取器持有 V3 Rust 读取句柄。打开后读取轨道表和块目录，按块解码 CSF。Fortran 按每个 CSF 一列存放解码数据，闭核占据由轨道的 $2j+1$ 恢复。块读取失败时清空输出数组并关闭句柄。 [描述符读取器](csf_descriptor_reader.f90)
+- 核参数读取校验 `nucleus.nml` 的 `&isodata` 字段，再将核质量从 u 转为电子质量、Fermi 参数从 fm 转为 Bohr。零质量表示静止核，质量数为零选择点核。有限核的内部参数数组依次存放半密度半径和弥散度。 [核参数读取](nucleus_data_input.f90) · [核输入约定](../../apps/nucleus/README.md)
+- 径向流用 `RAD--WFN` 标识，轨道元数据之后依次存放共享网格及各轨道的 $P,Q$ 列，各列补齐到最长的轨道有效区间。ASF 混合流按块存放根号、能量及混合系数。写入期间标记为 `GRMIXTMP`，最后一块写完且文件字节数核对通过后写入 `CSF--MIX`。 [径向流](radial_wavefunction_format.f90) · [ASF 混合流](mixing_file_format.f90) · [二进制格式说明](../../../docs/reviews/evidence-0033-output-file-formats.md)
 
 ## 径向网格、导数和求积
 
@@ -23,7 +29,7 @@ F(r;t)=\ln(1+r/r_0)+\eta r-t=0,\qquad
 \frac{dr}{dt}=\frac{r+r_0}{1+\eta(r+r_0)}.
 $$
 
-每一步 Newton 修正为 $\Delta r=-F(r;t)(dr/dt)$，满足 $\lvert\Delta r/r_{\rm new}\rvert<10^3\,\mathtt{precis}$ 时接受。例程保存 $r_i$、$r'_i$ 和 $r'_i/r_i$，其中 $r'_i=dr/dt|_{t_i}$。原点的比值在数组中置零，活动区之后还生成 10 个网格点供工作数组使用。
+每一步 Newton 修正为 $\Delta r=-F(r;t)(dr/dt)$，满足 $\lvert\Delta r/r_{\rm new}\rvert<10^3\epsilon_m$ 时接受。例程保存 $r_i$、$r'_i$ 和 $r'_i/r_i$，其中 $r'_i=dr/dt|_{t_i}$。原点的比值在数组中置零，活动区之后还生成 10 个网格点供工作数组使用。
 
 ### 差分权重与步长缩放的导数
 
@@ -35,7 +41,7 @@ L_m(u)=\prod_{\substack{\nu=1\\\nu\ne m}}^{13}
 \qquad A_{jm}=L'_m(u_j).
 $$
 
-源码以公共分母 $479001600$ 保存 $A$。`dpbdt` 对 $F=P,Q$ 分别计算
+源码以公共分母 $479001600$ 保存 $A$。`differentiate_radial_wavefunctions` 对 $F=P,Q$ 分别计算
 
 $$
 h\frac{dF}{dt}(t_i)\simeq \sum_{m=1}^{13} A_{jm}F(t_{i_m}).
@@ -85,7 +91,7 @@ T_{i,k}=
 y^{(i)}(x)=T_{i,i}.
 $$
 
-`interp` 最多用 11 点，从相邻估计中选相对变化最小的估计。`intrpq` 对 $P,Q$ 共用节点，最多用 13 点。两个新分量非零时，只有各自的 $\lvert(y^{(i)}-y^{(i-1)})/y^{(i)}\rvert$ 都低于容差才提前接受。某个估计为零时走节点上限分支。它将超出有效范围的尾部清零，并用下式归一化，返回归一化前的范数平方。
+`interpolate_aitken` 最多用 11 点，从相邻估计中选相对变化最小的估计。`interpolate_radial_orbital` 对 $P,Q$ 共用节点，最多用 13 点。两个新分量非零时，只有各自的 $\lvert(y^{(i)}-y^{(i-1)})/y^{(i)}\rvert$ 都低于容差才提前接受。某个估计为零时走节点上限分支。径向插值将超出有效范围的尾部清零，用下节的重叠积分归一化，并返回归一化前的范数平方。
 
 ### 重叠积分与 Gram–Schmidt
 
@@ -104,14 +110,14 @@ u_a\leftarrow\frac{u_a}{\sqrt{S_{aa}^{(0)}}}
 \quad\text{（做过投影时，在所有投影后归一化）}.
 $$
 
-原点系数跟随同一投影和归一化更新。归一化后，从有效区末端向内清除 $\lvert P_a\rvert<0.01\,\mathtt{accy}$ 的尾点。
+原点系数跟随同一投影和归一化更新。归一化后，从有效区末端向内清除 $\lvert P_a\rvert<0.01\epsilon_w$ 的尾点。
 
 ### 径向节点计数
 
-[`radial_node_count.f90`](radial_node_count.f90) 在跨号处分段，并记录每段绝对振幅最大的样本。以 Fortran `SIGN` 实现符号函数 $s$，分段和后续节点计数的判据都是 $\lvert s(F_i)+s(F_{i-1})\rvert\le\mathtt{accy}$。若分段极值的幅度小于
+[`radial_node_count.f90`](radial_node_count.f90) 在跨号处分段，并记录每段绝对振幅最大的样本。以 Fortran `SIGN` 实现符号函数 $s$，分段和后续节点计数的判据都是 $\lvert s(F_i)+s(F_{i-1})\rvert\le\epsilon_w$。以 $\tau$ 记 `relative_extremum_cutoff`。若分段极值的幅度小于
 
 $$
-A_{\min}=\mathtt{thresh}\,\max_{2\le i\le i_{\rm last}}\lvert F_i\rvert ,
+A_{\min}=\tau\max_{2\le i\le i_{\rm last}}\lvert F_i\rvert ,
 $$
 
 则移除该极值。在保留的相邻极值之间重新计数，并另返回首个保留极值的符号。
@@ -157,7 +163,7 @@ P&=A\sqrt{1+\varepsilon}\,W(F_1-F_2),
 \end{aligned}
 $$
 
-原点大分量系数为 $A\sqrt{1+\varepsilon}(2Z_{\rm eff}/\mathcal N)^\gamma[n_r-(\mathcal N-\kappa)]$。末尾满足 $|P_i|<0.1\,\mathtt{accy}$ 或 $|r_i|>10^{50}$ 的采样点被清零。
+原点大分量系数为 $A\sqrt{1+\varepsilon}(2Z_{\rm eff}/\mathcal N)^\gamma[n_r-(\mathcal N-\kappa)]$。末尾满足 $|P_i|<0.1\epsilon_w$ 或 $|r_i|>10^{50}$ 的采样点被清零。
 
 ### 复 Gamma
 
@@ -175,7 +181,7 @@ $$
 
 ### 网格上的 Dirac 系数和匹配点
 
-[`radial_dirac_coefficients.f90`](radial_dirac_coefficients.f90) 将 `yp` 表中的轨道势量记为 $Y_i$，将 `orbital_energy_parameters` 记为 $E$。对 $i\ge2$ 写入径向步进工作区
+[`radial_dirac_coefficients.f90`](radial_dirac_coefficients.f90) 将 `orbital_y_potential` 表中的轨道势量记为 $Y_i$，将对应的 `orbital_energy_parameters` 值记为 $E$。对 $i\ge2$ 写入径向步进工作区
 
 $$
 T_{F,i}=-\frac{h r'_i}{2c_0}\left(2c_0^2-E+\frac{Y_i}{r_i}\right),
@@ -183,7 +189,7 @@ T_{F,i}=-\frac{h r'_i}{2c_0}\left(2c_0^2-E+\frac{Y_i}{r_i}\right),
 T_{G,i}=-\frac{h r'_i}{2c_0}\left(E-\frac{Y_i}{r_i}\right).
 $$
 
-原点的两项置零。以 Fortran `SIGN` 找到首个 $T_{G,i}$ 与 $T_{G,1}$ 反号的点，具体判据是两符号之和的绝对值小于 `accy`。找不到时使用编译期最大径向点数的一半。
+原点的两项置零。以 Fortran `SIGN` 找到首个 $T_{G,i}$ 与 $T_{G,1}$ 反号的点，具体判据是两符号之和的绝对值小于 $\epsilon_w$。找不到时使用编译期最大径向点数的一半。
 
 ### 原点六点迭代
 
@@ -219,7 +225,7 @@ $$
    (g_-p_{1,\ell}+\chi zq_{1,\ell},\ g_+q_{1,\ell}-\chi zp_{1,\ell}).
 $$
 
-变分模式在 $i\ge2$ 取 $r'_i r_i^{1-\gamma}(-Q_i^{\rm old},P_i^{\rm old})/c_0$，原点源为零。用 $r_6^\gamma\max_j(|\Delta p_j|,|\Delta q_j|)$ 与 `accy` 比较，最多迭代 36 次。超过上限时以初始原点系数填充第 2 到第 6 点，随后乘回 $r^\gamma$。输出的第 1 个物理采样点置零，小分量原点系数单独返回。
+变分模式在 $i\ge2$ 取 $r'_i r_i^{1-\gamma}(-Q_i^{\rm old},P_i^{\rm old})/c_0$，原点源为零。用 $r_6^\gamma\max_j(|\Delta p_j|,|\Delta q_j|)$ 与 $\epsilon_w$ 比较，最多迭代 36 次。超过上限时以初始原点系数填充第 2 到第 6 点，随后乘回 $r^\gamma$。输出的第 1 个物理采样点置零，小分量原点系数单独返回。
 
 ## 点核与 Fermi 核
 
@@ -266,7 +272,7 @@ I_{ab}={}&
 \end{aligned}
 $$
 
-代码第一项用 `dpbdt` 给出的 $h\,dP/dt,h\,dQ/dt$ 写入求积数组并除以 $h$，后三项按 $r'_i$ 或 $r'_i/r_i$ 加权。势能项读取已装入的核库仑势 $\mathcal Z$。
+代码第一项用 `differentiate_radial_wavefunctions` 给出的 $h\,dP/dt,h\,dQ/dt$ 写入求积数组并除以 $h$，后三项按 $r'_i$ 或 $r'_i/r_i$ 加权。势能项读取已装入的核库仑势 $\mathcal Z$。
 
 ### Vinti 径向积分
 
@@ -326,17 +332,7 @@ $$
 [`reduced_angular_matrix_element.f90`](reduced_angular_matrix_element.f90) 乘上简并度和相位，返回
 $\mathrm{CRE}=(-1)^a\sqrt{(2j_a+1)(2j_b+1)}\,w_k(a,b)$。
 
-### Coulomb 允许阶数与闭壳层配对
-
-[`coulomb_tensor_rank_range.f90`](coulomb_tensor_rank_range.f90) 对一对轨道 $i,j$ 以 $s_i=2j_i+1$ 定义二倍阶数上下界
-
-$$
-2L_{ij}=|s_i-s_j|+2\mathbf 1_{\kappa_i\kappa_j<0},
-\qquad
-2U_{ij}=s_i+s_j-2-2\mathbf 1_{\kappa_i\kappa_j>0}.
-$$
-
-直接项比较 $(1,3),(2,4)$，交换项比较 $(1,4),(2,3)$。当两组下界的奇偶性相同时，首阶取 $k_{\min}=\max(L_1,L_2)$，末阶取 $k_{\max}=\min(U_1,U_2)$，步长为 2。程序返回的计数为 Fortran 整数式 $(k_{\max}-k_{\min})/2+1$。任一侧的两个轨道相同时跳过交换分支。
+### 闭壳层配对
 
 [`closed_shell_mcp.f90`](closed_shell_mcp.f90) 在同一轨道 $a=b$ 的 $k=0$ 直接项使用 $q_a(q_a-1)/2$，高阶偶数项使用 $-\lfloor q_a^2/2\rfloor\,w_k(a,a)^2$。两轨道不同的 $k=0$ 直接项使用 $q_aq_b$，交换项使用 $-q_aq_b\,w_k(a,b)^2$，其阶数从 $\big||\kappa_a|-|\kappa_b|\big|+\mathbf 1_{\kappa_a\kappa_b<0}$ 起每次加 2，止于 $|\kappa_a|+|\kappa_b|-1$。其中 $q_a,q_b$ 为占据数。交换项绝对值低于 $10^{-10}$ 时不写入缓冲。
 
@@ -355,8 +351,6 @@ $$
 $\lvert2K_{\rm prev}-2J_i\rvert\le2K_{\rm new}\le2K_{\rm prev}+2J_i$，且 $2K_{\rm prev}+2J_i-2K_{\rm new}$ 为偶数。Fortran 将总 $2J+1$ 和 $\pi$ 分别写入 `csf_total_j_slot` 和 `csf_parity_slot`，由 `csf_total_j_code` 和 `csf_parity_code` 直接读取。[CSF 量子数查询](csf_quantum_queries.f90)
 
 [`one_electron_csf_filter.f90`](one_electron_csf_filter.f90) 对 $\Delta q_i=q_i^{\rm bra}-q_i^{\rm ket}$ 要求非零差数目为 0 或 2，且 $|\Delta q_i|\le1$。[`two_electron_csf_filter.f90`](two_electron_csf_filter.f90) 要求非零差数目不超过 4，且 $|\Delta q_i|\le2$。[`angular_momentum_triangle.f90`](angular_momentum_triangle.f90) 对传入的 $s_i=2J_i+1$ 检查 $|s_2-s_3|+1\le s_1\le s_2+s_3-1$。
-
-[`subshell_parent_table.f90`](subshell_parent_table.f90) 用 $m=\min(q-1,s-(q-1))+1$ 选择电子或空穴的表项，$s=2j+1$。$m=1$ 时用第 1 行，否则行号为 $s(s-2)/8+m$。同一侧两次作用于同一子壳层时，先将第一个占据取为第二个占据减 1。[`csf_pair_quantum_numbers.f90`](csf_pair_quantum_numbers.f90) 与 [`angular_recoupling_tables.f90`](angular_recoupling_tables.f90) 用这些占据和耦合码组织左右态的耦合树，供外部重耦合计算使用。
 
 ## 稀疏矩阵运算与初始本征基
 

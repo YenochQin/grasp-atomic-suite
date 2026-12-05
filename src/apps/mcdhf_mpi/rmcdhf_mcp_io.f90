@@ -28,11 +28,13 @@ module rmcdhf_mcp_io
     integer(int64), parameter, public :: directory_buffer_bytes = directory_batch_size*mcp_group_directory_bytes
     type :: mcp_cursor
         integer :: unit, block, channel
-        integer(int64) :: index, groups_left, position, remaining, previous_label
-        integer(int64) :: groups_read, groups_skipped, contributions, skipped_contributions, bytes_read, bytes_skipped, max_group
+        integer(int64) :: next_directory_group_index, remaining_group_count, next_group_payload_position, &
+            & remaining_channel_contribution_count, previous_label
+        integer(int64) :: groups_read, groups_skipped, contributions, skipped_contributions, bytes_read, bytes_skipped, &
+            & largest_group_contribution_count
         type(mcp_group) :: group, directory_batch(directory_batch_size)
         integer(int64) :: payload_reads
-        integer :: batch_index, batch_count
+        integer :: directory_batch_index, directory_batch_group_count
     end type
     type :: mcp_buffer
         integer, allocatable :: columns(:), positions(:)
@@ -41,49 +43,50 @@ module rmcdhf_mcp_io
 contains
 
     subroutine read_mcp_options()
-        character(len=*), parameter :: option = "--spin-angular-read-batch="
-        integer :: i, status, batch
+        character(len=*), parameter :: batch_option_prefix = "--spin-angular-read-batch="
+        integer :: argument_index, option_read_status, requested_batch_records
         character(len=64) :: argument
-        character(:), allocatable :: value
-        character(len=80) :: batch_error
-        write(batch_error,'("spin-angular batch must contain 1 to ",I0," records")') max_read_batch_records
-        i = 1
-        do while (i <= command_argument_count())
-            call get_command_argument(i,argument,status=status)
-            if (status /= 0) call fail_input_io_mpi(status,-1,"spin-angular command-line option")
+        character(:), allocatable :: batch_value_text
+        character(len=80) :: batch_range_error_message
+        write(batch_range_error_message,'("spin-angular batch must contain 1 to ",I0," records")') max_read_batch_records
+        argument_index = 1
+        do while (argument_index <= command_argument_count())
+            call get_command_argument(argument_index,argument,status=option_read_status)
+            if (option_read_status /= 0) call fail_input_io_mpi(option_read_status,-1,"spin-angular command-line option")
             select case (argument)
             case ("--spin-angular-trace")
                 logging_enabled = .true.
             case ("--spin-angular-verify")
                 verification_enabled = .true.
             case default
-                if (index(argument,option) /= 1) &
+                if (index(argument,batch_option_prefix) /= 1) &
                     call fail_input_io_mpi(0,-1,"spin-angular unknown option "//trim(argument))
-                value = trim(argument(len(option)+1:))
-                if (len(value) == 0 .or. verify(value,"0123456789") /= 0) &
-                    call fail_input_io_mpi(0,-1,trim(batch_error))
-                read(value,*,iostat=status) batch
-                if (status /= 0) call fail_input_io_mpi(status,-1,"spin-angular invalid read batch size")
-                if (batch < 1 .or. batch > max_read_batch_records) call fail_input_io_mpi(0,-1,trim(batch_error))
-                read_batch_records = batch
+                batch_value_text = trim(argument(len(batch_option_prefix)+1:))
+                if (len(batch_value_text) == 0 .or. verify(batch_value_text,"0123456789") /= 0) &
+                    call fail_input_io_mpi(0,-1,trim(batch_range_error_message))
+                read(batch_value_text,*,iostat=option_read_status) requested_batch_records
+                if (option_read_status /= 0) call fail_input_io_mpi(option_read_status,-1,"spin-angular invalid read batch size")
+                if (requested_batch_records < 1 .or. &
+                    & requested_batch_records > max_read_batch_records) call fail_input_io_mpi(0,-1,trim(batch_range_error_message))
+                read_batch_records = requested_batch_records
             end select
-            i = i + 1
+            argument_index = argument_index + 1
         end do
     end subroutine read_mcp_options
 
-    subroutine start_mcp_logs(prefix)
-        character(*), intent(in) :: prefix
-        integer :: status
+    subroutine start_mcp_logs(log_file_prefix)
+        character(*), intent(in) :: log_file_prefix
+        integer :: open_status
         if (logging_enabled) then
-            open(newunit=trace_unit,file=trim(prefix)//".io.csv",status="replace",action="write",iostat=status)
-            if (status /= 0) call fail_input_io_mpi(status,trace_unit,"spin-angular open I/O log")
+            open(newunit=trace_unit,file=trim(log_file_prefix)//".io.csv",status="replace",action="write",iostat=open_status)
+            if (open_status /= 0) call fail_input_io_mpi(open_status,trace_unit,"spin-angular open I/O log")
             write(trace_unit,"(A)") "phase,source,epoch,rank,orbital,block,channel,sparse_blocks,groups_read,groups_skipped,"// &
                 "contributions,skipped_contributions,bytes_read,bytes_skipped,max_group,wall_seconds,structure_bytes,"// &
                 "table_bytes,solver_bytes,peak_estimate_bytes,reason"
         end if
         if (verification_enabled) then
-            open(newunit=bits_unit,file=trim(prefix)//".bits",status="replace",action="write",iostat=status)
-            if (status /= 0) call fail_input_io_mpi(status,bits_unit,"spin-angular open numerical comparison log")
+            open(newunit=bits_unit,file=trim(log_file_prefix)//".bits",status="replace",action="write",iostat=open_status)
+            if (open_status /= 0) call fail_input_io_mpi(open_status,bits_unit,"spin-angular open numerical comparison log")
         end if
     end subroutine start_mcp_logs
 
@@ -111,21 +114,21 @@ contains
             structure,table,solver,peak,reason
     end subroutine profile
 
-    subroutine profile_stage(phase, orbital, block, started)
+    subroutine profile_stage(phase, orbital, block, stage_start_time)
         character(*), intent(in) :: phase
         integer, intent(in) :: orbital, block
-        real(real64), intent(in) :: started
+        real(real64), intent(in) :: stage_start_time
         if (.not. logging_enabled) return
         call profile(phase,"",orbital,block,0,0,0_int64,0_int64,0_int64,0_int64,0_int64,0_int64,0_int64, &
-            mpi_wtime()-started,0_int64,0_int64,0_int64,0_int64,"")
+            mpi_wtime()-stage_start_time,0_int64,0_int64,0_int64,0_int64,"")
     end subroutine profile_stage
 
-    subroutine profile_cache(structure, table, solver, peak, reason)
-        integer(int64), intent(in) :: structure, table, solver, peak
+    subroutine profile_cache(sparse_structure_bytes, contraction_table_bytes, solver_workspace_bytes, peak_workspace_bytes, reason)
+        integer(int64), intent(in) :: sparse_structure_bytes, contraction_table_bytes, solver_workspace_bytes, peak_workspace_bytes
         character(*), intent(in) :: reason
         if (.not. logging_enabled) return
         call profile("cache","",0,0,0,0,0_int64,0_int64,0_int64,0_int64,0_int64,0_int64,0_int64, &
-            0.0_real64,structure,table,solver,peak,reason)
+            0.0_real64,sparse_structure_bytes,contraction_table_bytes,solver_workspace_bytes,peak_workspace_bytes,reason)
     end subroutine profile_cache
 
     subroutine profile_channel(source, orbital, cursor)
@@ -136,23 +139,26 @@ contains
         if (.not. logging_enabled) return
         write(detail,'("batch_records=",I0," payload_reads=",I0)') read_batch_records,cursor%payload_reads
         call profile("channel",source,orbital,cursor%block,cursor%channel,0,cursor%groups_read,cursor%groups_skipped, &
-            cursor%contributions,cursor%skipped_contributions,cursor%bytes_read,cursor%bytes_skipped,cursor%max_group, &
+            cursor%contributions,cursor%skipped_contributions,cursor%bytes_read,cursor%bytes_skipped, &
+                & cursor%largest_group_contribution_count, &
             0.0_real64,0_int64,0_int64,0_int64,0_int64,trim(detail))
     end subroutine profile_channel
 
-    subroutine profile_indexed_matrix_skip(block)
-        integer, intent(in) :: block
-        integer :: channel
-        integer(int64) :: groups, contributions, bytes
+    subroutine profile_indexed_matrix_skip(symmetry_block_index)
+        integer, intent(in) :: symmetry_block_index
+        integer :: directory_channel_index
+        integer(int64) :: skipped_group_count, skipped_contribution_count, skipped_byte_count
         if (.not. logging_enabled) return
-        bytes = 4*(indexed_input%column_counts(block)+indexed_input%row_counts(block))
-        call profile("sparse","matrix_skip",0,block,30,0,0_int64,0_int64,0_int64,0_int64,0_int64,bytes,0_int64, &
+        skipped_byte_count = 4*(indexed_input%column_counts(symmetry_block_index)+indexed_input%row_counts(symmetry_block_index))
+        call profile("sparse","matrix_skip",0,symmetry_block_index,30,0,0_int64,0_int64,0_int64,0_int64,0_int64, &
+            & skipped_byte_count,0_int64, &
             0.0_real64,0_int64,0_int64,0_int64,0_int64,"")
-        do channel = 1, indexed_input%max_rank+2
-            groups = indexed_input%group_counts(channel,block)
-            contributions = indexed_input%channel_counts(channel,block)
-            bytes = contribution_bytes*contributions + mcp_group_directory_bytes*groups
-            call profile("channel","matrix_skip",0,block,channel+30,0,0_int64,groups,0_int64,contributions,0_int64,bytes,0_int64, &
+        do directory_channel_index = 1, indexed_input%max_rank+2
+            skipped_group_count = indexed_input%group_counts(directory_channel_index,symmetry_block_index)
+            skipped_contribution_count = indexed_input%channel_counts(directory_channel_index,symmetry_block_index)
+            skipped_byte_count = contribution_bytes*skipped_contribution_count + mcp_group_directory_bytes*skipped_group_count
+            call profile("channel","matrix_skip",0,symmetry_block_index,directory_channel_index+30,0,0_int64, &
+                & skipped_group_count,0_int64,skipped_contribution_count,0_int64,skipped_byte_count,0_int64, &
                 0.0_real64,0_int64,0_int64,0_int64,0_int64,"")
         end do
     end subroutine profile_indexed_matrix_skip
@@ -175,28 +181,29 @@ contains
             transfer(value,0_int64)
     end subroutine log_bits
 
-    subroutine log_radial_grid(phase, orbital, points)
+    subroutine log_radial_grid(phase, orbital, grid_point_count)
         use scf_radial_potentials, only: orbital_y_potential, large_exchange_source, small_exchange_source
         character(*), intent(in) :: phase
-        integer, intent(in) :: orbital, points
-        integer :: i
+        integer, intent(in) :: orbital, grid_point_count
+        integer :: radial_grid_index
         if (.not. verification_enabled) return
-        do i = 1, points
-            call log_bits(phase,orbital,0,1,int(i,int64),orbital_y_potential(i))
-            call log_bits(phase,orbital,0,2,int(i,int64),large_exchange_source(i))
-            call log_bits(phase,orbital,0,3,int(i,int64),small_exchange_source(i))
+        do radial_grid_index = 1, grid_point_count
+            call log_bits(phase,orbital,0,1,int(radial_grid_index,int64),orbital_y_potential(radial_grid_index))
+            call log_bits(phase,orbital,0,2,int(radial_grid_index,int64),large_exchange_source(radial_grid_index))
+            call log_bits(phase,orbital,0,3,int(radial_grid_index,int64),small_exchange_source(radial_grid_index))
         end do
     end subroutine log_radial_grid
 
-    subroutine read_sparse(block, ends, rows, source)
-        integer, intent(in) :: block
-        integer, intent(out) :: ends(:), rows(:)
+    subroutine read_sparse(symmetry_block_index, sparse_column_ends, sparse_row_indices, source)
+        integer, intent(in) :: symmetry_block_index
+        integer, intent(out) :: sparse_column_ends(:), sparse_row_indices(:)
         character(*), intent(in) :: source
-        integer(int64) :: columns, positions
-        columns = size(ends,kind=int64)
-        positions = size(rows,kind=int64)
-        call read_indexed_sparse(indexed_input,block,ends,rows)
-        call profile_sparse(source,0,block,4*(columns+positions),columns,positions)
+        integer(int64) :: sparse_column_count, sparse_entry_count
+        sparse_column_count = size(sparse_column_ends,kind=int64)
+        sparse_entry_count = size(sparse_row_indices,kind=int64)
+        call read_indexed_sparse(indexed_input,symmetry_block_index,sparse_column_ends,sparse_row_indices)
+        call profile_sparse(source,0,symmetry_block_index,4*(sparse_column_count+sparse_entry_count), &
+            & sparse_column_count,sparse_entry_count)
     end subroutine read_sparse
 
     subroutine start_channel(cursor, block, channel)
@@ -213,40 +220,42 @@ contains
         cursor%skipped_contributions = 0
         cursor%bytes_read = 0
         cursor%bytes_skipped = 0
-        cursor%max_group = 0
-        cursor%batch_count = 0
-        cursor%batch_index = 1
-        cursor%index = indexed_input%first_groups(channel-30,block)
-        cursor%groups_left = indexed_input%group_counts(channel-30,block)
-        cursor%remaining = indexed_input%channel_counts(channel-30,block)
-        cursor%position = indexed_input%sparse_positions(block) + 4*(indexed_input%column_counts(block) + &
+        cursor%largest_group_contribution_count = 0
+        cursor%directory_batch_group_count = 0
+        cursor%directory_batch_index = 1
+        cursor%next_directory_group_index = indexed_input%first_groups(channel-30,block)
+        cursor%remaining_group_count = indexed_input%group_counts(channel-30,block)
+        cursor%remaining_channel_contribution_count = indexed_input%channel_counts(channel-30,block)
+        cursor%next_group_payload_position = indexed_input%sparse_positions(block) + 4*(indexed_input%column_counts(block) + &
             indexed_input%row_counts(block)) + contribution_bytes*sum(indexed_input%channel_counts(:channel-31,block))
     end subroutine start_channel
 
     logical function next_group(cursor) result(found)
         type(mcp_cursor), intent(inout) :: cursor
-        found = cursor%groups_left > 0
+        found = cursor%remaining_group_count > 0
         if (.not. found) then
-            if (cursor%remaining /= 0) &
+            if (cursor%remaining_channel_contribution_count /= 0) &
                 call fail_input_io_mpi(0,cursor%unit,io_context//" contribution total disagrees with channel directory")
             return
         end if
-        if (cursor%batch_index > cursor%batch_count) then
-            cursor%batch_count = int(min(int(directory_batch_size,int64),cursor%groups_left))
-            call read_indexed_directory(indexed_input,cursor%index,cursor%directory_batch(:cursor%batch_count))
-            cursor%batch_index = 1
-            cursor%index = cursor%index + cursor%batch_count
-            cursor%bytes_read = cursor%bytes_read + mcp_group_directory_bytes*cursor%batch_count
+        if (cursor%directory_batch_index > cursor%directory_batch_group_count) then
+            cursor%directory_batch_group_count = int(min(int(directory_batch_size,int64),cursor%remaining_group_count))
+            call read_indexed_directory(indexed_input,cursor%next_directory_group_index, &
+                & cursor%directory_batch(:cursor%directory_batch_group_count))
+            cursor%directory_batch_index = 1
+            cursor%next_directory_group_index = cursor%next_directory_group_index + cursor%directory_batch_group_count
+            cursor%bytes_read = cursor%bytes_read + mcp_group_directory_bytes*cursor%directory_batch_group_count
         end if
-        cursor%group = cursor%directory_batch(cursor%batch_index)
-        cursor%batch_index = cursor%batch_index + 1
-        call validate_indexed_group(indexed_input,cursor%position,cursor%remaining,cursor%previous_label, &
+        cursor%group = cursor%directory_batch(cursor%directory_batch_index)
+        cursor%directory_batch_index = cursor%directory_batch_index + 1
+        call validate_indexed_group(indexed_input,cursor%next_group_payload_position, &
+            & cursor%remaining_channel_contribution_count,cursor%previous_label, &
             cursor%group,cursor%channel==31)
-        cursor%groups_left = cursor%groups_left - 1
-        cursor%position = cursor%position + cursor%group%bytes
-        cursor%remaining = cursor%remaining - cursor%group%count
+        cursor%remaining_group_count = cursor%remaining_group_count - 1
+        cursor%next_group_payload_position = cursor%next_group_payload_position + cursor%group%bytes
+        cursor%remaining_channel_contribution_count = cursor%remaining_channel_contribution_count - cursor%group%count
         cursor%previous_label = cursor%group%label
-        cursor%max_group = max(cursor%max_group,cursor%group%count)
+        cursor%largest_group_contribution_count = max(cursor%largest_group_contribution_count,cursor%group%count)
     end function next_group
 
     subroutine skip_group(cursor)
@@ -256,43 +265,48 @@ contains
         cursor%bytes_skipped = cursor%bytes_skipped + cursor%group%bytes
     end subroutine skip_group
 
-    subroutine ensure_buffer(buffer, length, status)
+    subroutine ensure_buffer(buffer, required_contribution_capacity, allocation_status)
         type(mcp_buffer), intent(inout) :: buffer
-        integer, intent(in) :: length
-        integer, intent(out) :: status
-        status = 0
+        integer, intent(in) :: required_contribution_capacity
+        integer, intent(out) :: allocation_status
+        allocation_status = 0
         if (allocated(buffer%values)) then
-            if (length <= size(buffer%values)) return
+            if (required_contribution_capacity <= size(buffer%values)) return
             deallocate(buffer%columns,buffer%positions,buffer%values)
         end if
-        allocate(buffer%columns(length),buffer%positions(length),buffer%values(length),stat=status)
+        allocate(buffer%columns(required_contribution_capacity),buffer%positions(required_contribution_capacity), &
+            & buffer%values(required_contribution_capacity),stat=allocation_status)
     end subroutine ensure_buffer
 
-    subroutine read_segment(cursor, buffer, first, length, column_ends)
+    subroutine read_segment(cursor, buffer, first_contribution_index, segment_contribution_count, column_ends)
         type(mcp_cursor), intent(inout) :: cursor
         type(mcp_buffer), intent(inout) :: buffer
-        integer(int64), intent(in) :: first
-        integer, intent(in) :: length, column_ends(0:)
-        integer :: status, n, i, column, local_column, position
-        call ensure_buffer(buffer,length,status)
-        if (status /= 0) call fail_input_io_mpi(status,cursor%unit,io_context//" allocate contribution buffer")
-        call read_indexed_contributions(indexed_input,cursor%group,first,buffer%columns(:length), &
-            buffer%positions(:length),buffer%values(:length))
-        n = csf_counts_by_block(cursor%block)
-        do i = 1, length
-            column = buffer%columns(i)
-            position = buffer%positions(i)
-            if (column <= mpi_rank .or. column > n) &
+        integer(int64), intent(in) :: first_contribution_index
+        integer, intent(in) :: segment_contribution_count, column_ends(0:)
+        integer :: allocation_status, block_csf_count, contribution_index, csf_column_index, rank_local_column_index, &
+            & sparse_matrix_entry_index
+        call ensure_buffer(buffer,segment_contribution_count,allocation_status)
+        if (allocation_status /= 0) call fail_input_io_mpi(allocation_status,cursor%unit,io_context// &
+            & " allocate contribution buffer")
+        call read_indexed_contributions(indexed_input,cursor%group,first_contribution_index, &
+            & buffer%columns(:segment_contribution_count), &
+            buffer%positions(:segment_contribution_count),buffer%values(:segment_contribution_count))
+        block_csf_count = csf_counts_by_block(cursor%block)
+        do contribution_index = 1, segment_contribution_count
+            csf_column_index = buffer%columns(contribution_index)
+            sparse_matrix_entry_index = buffer%positions(contribution_index)
+            if (csf_column_index <= mpi_rank .or. csf_column_index > block_csf_count) &
                 call fail_input_io_mpi(0,cursor%unit,io_context//" contribution index outside rank block")
-            if (mod(column-1,mpi_process_count) /= mpi_rank) &
+            if (mod(csf_column_index-1,mpi_process_count) /= mpi_rank) &
                 call fail_input_io_mpi(0,cursor%unit,io_context//" contribution column owned by another rank")
-            local_column = (column-1)/mpi_process_count + 1
-            if (position <= column_ends(local_column-1) .or. position > column_ends(local_column)) &
+            rank_local_column_index = (csf_column_index-1)/mpi_process_count + 1
+            if (sparse_matrix_entry_index <= column_ends(rank_local_column_index-1) .or. &
+                & sparse_matrix_entry_index > column_ends(rank_local_column_index)) &
                 call fail_input_io_mpi(0,cursor%unit,io_context//" contribution position outside its sparse column")
         end do
         cursor%payload_reads = cursor%payload_reads + 1
-        if (first == 1) cursor%groups_read = cursor%groups_read + 1
-        cursor%contributions = cursor%contributions + length
-        cursor%bytes_read = cursor%bytes_read + contribution_bytes*length
+        if (first_contribution_index == 1) cursor%groups_read = cursor%groups_read + 1
+        cursor%contributions = cursor%contributions + segment_contribution_count
+        cursor%bytes_read = cursor%bytes_read + contribution_bytes*segment_contribution_count
     end subroutine read_segment
 end module rmcdhf_mcp_io

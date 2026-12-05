@@ -1,27 +1,27 @@
-# rwfnestimate 的 header.toml 输入与 TF 初猜保护
+# wfn-estimator 的 header.toml 输入与 TF 初猜保护
 
-普通串行 `rwfnestimate` 通过 suite 的 [Rust 描述符库](design-0001-native-csf-descriptors.md)
+普通串行 `wfn-estimator` 通过 Suite 的 [Rust 描述符库](design-0001-native-csf-descriptors.md)
 读取 rCSFs header TOML。初次实现及 TF 初猜保护的来由见
 [故障与迁移记录](../reviews/evidence-0008-rwfnestimate-nan-diagnosis.md)。
 
 ## 使用方式
 
-在包含 `isodata` 的计算目录中运行；以下可执行文件路径按安装位置调整：
+在包含 `nucleus.nml` 的计算目录中运行；以下可执行文件路径按安装位置调整：
 
 ```fish
 # 在 Name of state 提示处输入状态名，读取 name_header.toml
-rwfnestimate
+wfn-estimator
 
 # 显式指定 rCSFs 导出的 header
-rwfnestimate --header "configuration_header.toml"
+wfn-estimator --header "configuration_header.toml"
 
-rwfnestimate --help
+wfn-estimator --help
 ```
 
 `--header` 只能指定一次，文件路径支持空格和 Unicode。通过交互菜单选择初猜方式，
 可读取旧波函数或生成 Thomas–Fermi、屏蔽氢样、自定义 Z 初猜，正交化后写入 `name.initial.wfn`。
-从文件导入轨道时，文件名留空将读取该状态已有的 `name.wfn`。状态名本身留空时，
-使用固定的 `rcsf_header.toml`、`rwfn.inp` 和 `rwfn.out`。
+从文件导入轨道时，文件名留空将读取该状态已有的 `name.wfn`。启动时须输入状态名。
+终端和可选摘要记录实际输入及正交化后的轨道来源和径向参数。[输出字段](../../src/apps/wfn-estimator/README.md)
 
 ## Header 契约
 
@@ -59,7 +59,7 @@ core/peel 轨道顺序保持不变，`SCREENPAR` 继续根据原来的 core 定�
 
 这是原生 TOML 解析，支持注释、多行数组、字符串转义、字面字符串、inline table
 等合法语法。`block_info` 和 `conversion_stats` 不参与径向初猜；不扫描 CSF 数据行。
-输入入口见 [rwfnestimate_input.f90](../../src/apps/wfn-estimate/rwfnestimate_input.f90)。
+输入入口见 [wfn_estimator_input.f90](../../src/apps/wfn-estimator/wfn_estimator_input.f90)。
 
 ## 描述符和 header 的哈希关联
 
@@ -85,18 +85,18 @@ cmake -S . -B "$build_dir" \
     -DGRASP_FORTRAN_PROFILE=f2018-release \
     -DCMAKE_BUILD_TYPE=Release
 cmake --build "$build_dir" --parallel 4
-ctest --test-dir "$build_dir" -R wfn-estimate --output-on-failure
+ctest --test-dir "$build_dir" -R wfn-estimator --output-on-failure
 ```
 
-`rwfnestimate` 通过 `libcore` 链接现有的 `libcsf_descriptor.a`，复用 Rust 的 TOML
+`wfn-estimator` 通过 `libcore` 链接现有的 `libcsf_descriptor.a`，复用 Rust 的 TOML
 解析。只读 header 的 C 接口把有序的 `(n, kappa)`、core 轨道数和总电子数返回给 Fortran。
 构建使用 suite 已锁定的 Cargo 依赖，运行时只需提供 header 和初猜所需的常规输入文件。
 
 ## 维护测试
 
-- `wfn-estimate_Ni_high_l`、`wfn-estimate_Zn_high_l`：默认有限核网格上，各生成
+- `wfn-estimator_Ni_high_l`、`wfn-estimator_Zn_high_l`：默认有限核网格上，各生成
   `n<=10, l<=6` 的 88 个 TF 轨道；检查有限性、正束缚能、归一化和首次 h/i 无节点。
-- `wfn-estimate_header_input` 比较默认与显式 header 路径下的 TF、氢样和自定义 Z 输出；
+- `wfn-estimator_header_input` 比较默认与显式 header 路径下的 TF、氢样和自定义 Z 输出；
   覆盖空 core、纯 core、长轨道行、长路径、Unicode 和空格、TOML 语法及输入错误。
   测试也检查 header 哈希，并验证损坏的配套 Parquet 不影响初猜。
 - 测试核数据为静态、零自旋的 Ni-58 和 Zn-64，保存于

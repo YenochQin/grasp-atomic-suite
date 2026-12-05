@@ -1,0 +1,1644 @@
+{
+  "schema_version": 1,
+  "source_revision": "c147c19437a2cb70b618da2d490ddc4d47c73387",
+  "purpose": "Record scoped semantic names for the jj2lsj_omp entry point and all jj2lsj_conversion library sources.",
+  "linked_by": [
+    "jj2lsj_omp",
+    "test.jj2lsj_coefficients",
+    "test.jj2lsj_ranking",
+    "test.jj2lsj_pointer_defaults",
+    "test.f2018_strict_warning_boundaries"
+  ],
+  "shared_sources": {
+    "target": "jj2lsj_thread_kernels",
+    "tracking": "Sources compiled into this target are tracked at their shared definitions in core and spin_angular."
+  },
+  "out_of_build": [],
+  "counts": {
+    "files": 11,
+    "scopes": 54,
+    "original_entities": 625,
+    "renamed": 382,
+    "retained": 243,
+    "introduced_variables": 14,
+    "changed_files": 5,
+    "scopes_without_declarations": 1
+  },
+  "files": {
+    "src/apps/jj2lsj/ascii_digit_value.f90": {
+      "target": "jj2lsj_conversion",
+      "before_sha256": "09f13d271d55a8bc9d9c5b458117b5fdfe3901826acef6117896fa6d772f62e4",
+      "after_sha256": "09f13d271d55a8bc9d9c5b458117b5fdfe3901826acef6117896fa6d772f62e4",
+      "scopes": {
+        "ascii_digit_value": {
+          "meaning": "Match decimal character indices 0 through 9. The function result is the digit value.",
+          "arguments": [
+            "digit_character"
+          ],
+          "callers": [
+            "parse_level_selection"
+          ],
+          "renamed": {},
+          "retained": [
+            "ascii_digit_value",
+            "digit_character",
+            "digit_value",
+            "decimal_digit_characters"
+          ]
+        }
+      }
+    },
+    "src/apps/jj2lsj/jj2lsj_conversion.f90": {
+      "target": "jj2lsj_conversion",
+      "before_sha256": "3d51be43b8018b70fb4845934312bb12ad3397e03fd4eec68af8588249d3dc8f",
+      "after_sha256": "cc5a27c857a6024b69a5053226d532425b86ca927e3d90cc68ac0da098c9f411",
+      "scopes": {
+        "jj2lsj_conversion": {
+          "meaning": "Store the active LS expansion, jj cumulative two-J values, component thresholds, d-shell notation selector, and Fortran logical units of reports and transformation cache.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "ls_convention": "d_shell_label_convention",
+            "intermediate_two_j": "jj_intermediate_two_j",
+            "transformation_unit": "transformation_cache_unit",
+            "transformation_done": "transformation_completion_marker",
+            "j_vector_output_unit": "ls_expansion_unit"
+          },
+          "retained": [
+            "asf_set_ls",
+            "limit_omitted_weight",
+            "coefficient_threshold",
+            "max_omitted_percent",
+            "term_letters",
+            "max_symmetry_blocks",
+            "max_selected_levels",
+            "transformation_signature",
+            "ls_csf_output_unit",
+            "lsj_label_unit",
+            "unique_summary_unit",
+            "unique_label_unit"
+          ],
+          "entity_notes": {
+            "limit_omitted_weight": "Integer flag. One enables the early exit once all selected levels satisfy max_omitted_percent.",
+            "d_shell_label_convention": "Integer selector. Zero requests seniority notation and one requests the Nielson–Koster convention.",
+            "coefficient_threshold": "Dimensionless threshold used for jj selection and overlap truncation.",
+            "max_omitted_percent": "Allowed omitted composition, measured as a percentage.",
+            "term_letters": "Spectroscopic term letters indexed by L.",
+            "jj_intermediate_two_j": "Twice the cumulative jj angular momentum at each orbital and CSF position.",
+            "transformation_signature": "Eight-byte cache header marker LSJTRN02.",
+            "transformation_completion_marker": "Eight-byte completion marker LSJDONE1."
+          }
+        },
+        "nonrelativistic_subshell_label": {
+          "meaning": "The standard quantum numbers n and l identify the parent nonrelativistic orbital.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "n",
+            "l"
+          ]
+        },
+        "cs_function_ls": {
+          "meaning": "Store the integer occupation, seniority, term discriminator w, doubled shell and intermediate angular momenta, and parity for an LS CSF.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "two_j",
+            "parity",
+            "occupation",
+            "seniority",
+            "w",
+            "shell_two_l",
+            "shell_two_s",
+            "intermediate_two_l",
+            "intermediate_two_s"
+          ],
+          "entity_notes": {
+            "w": "Term discriminator distinguishing subshell terms with otherwise equal angular labels.",
+            "seniority": "Integer seniority 2l+1-2Q for each nonrelativistic subshell."
+          }
+        },
+        "csf_basis_ls": {
+          "meaning": "Store the generated LS CSF basis, core and total shell counts, and the associated jj partner indices.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "ls_csf_count",
+            "shell_count",
+            "closed_shell_count",
+            "number_of_electrons",
+            "shell",
+            "csf",
+            "parent"
+          ]
+        },
+        "as_function_ls": {
+          "meaning": "Store one level's block ordinal, energy in Hartree, doubled J, parity and LS eigenvector. The public legacy max_csf_index, totall and totals components have no active consumer in the conversion.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "level_no": "level_number"
+          },
+          "retained": [
+            "max_csf_index",
+            "totall",
+            "totals",
+            "two_j",
+            "parity",
+            "energy",
+            "eigenvector"
+          ],
+          "entity_notes": {
+            "max_csf_index": "Legacy declared field. There is no current assignment or read that determines an operational interpretation.",
+            "totall": "Legacy declared LS label field with no current assignment or read.",
+            "totals": "Legacy declared LS label field with no current assignment or read.",
+            "level_number": "Level number written to the LSJ report. The controller initializes it from the global level index and the transformation writes the mixing-file root number.",
+            "energy": "Absolute level energy in Hartree restored using the common energy origin."
+          }
+        },
+        "asf_basis_ls": {
+          "meaning": "Store the current LS basis and array of ASFs. The public average_energy component has no active consumer in this conversion.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "asf_count",
+            "average_energy",
+            "asf",
+            "csf_set_ls"
+          ],
+          "entity_notes": {
+            "average_energy": "Legacy declared field with no current assignment or read."
+          }
+        },
+        "parent_from_jj": {
+          "meaning": "Identify the orbital slots of the j=l-1/2 and j=l+1/2 partners; a zero slot means the partner is absent.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "parent_minus",
+            "parent_plus"
+          ]
+        },
+        "lsj_list": {
+          "meaning": "Store a list of representative global jj CSF indices and its current length.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "list_size",
+            "items"
+          ]
+        },
+        "transform_asf_to_ls": {
+          "meaning": "Assign LS rows to batches and OpenMP workers, then commit only matching rows in LS order. The cumulative sums are squared amplitudes, checked against the allowed omitted percentage.",
+          "arguments": [
+            "parity_reference_position",
+            "retained_csf_mask",
+            "selected_level_count",
+            "symmetry_block_index",
+            "selected_global_levels",
+            "first_csf_index",
+            "last_csf_index",
+            "transformation_output_mode"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion",
+            "test/jj2lsj/coefficients.f90"
+          ],
+          "renamed": {
+            "levels": "selected_global_levels",
+            "threads": "max_threads",
+            "batch_size": "ls_rows_per_batch",
+            "first": "first_ls_row",
+            "last": "last_ls_row",
+            "row": "batch_row_index",
+            "lev": "selection_index",
+            "level": "level_index",
+            "status": "environment_status",
+            "selected": "batch_level_indices",
+            "rows": "batch_amplitudes",
+            "cumulative": "cumulative_weights",
+            "active": "batch_row_active",
+            "finished": "weight_target_reached",
+            "serial_backend": "serial_backend_setting"
+          },
+          "retained": [
+            "parity_reference_position",
+            "selected_level_count",
+            "symmetry_block_index",
+            "first_csf_index",
+            "last_csf_index",
+            "transformation_output_mode",
+            "retained_csf_mask",
+            "ls_csf_index"
+          ],
+          "entity_notes": {
+            "parity_reference_position": "One-based jj-CSF position within the symmetry block for the reference parity.",
+            "batch_amplitudes": "Dimensionless work array indexed by selected level and batch-local LS row.",
+            "cumulative_weights": "Sum of squared committed LS amplitudes for each selected level."
+          }
+        },
+        "transform_ls_row": {
+          "meaning": "Produce one LS row across selected levels, using the block's parity sign, the retained jj mask and the flattened full-basis mixing stride.",
+          "arguments": [
+            "ls_csf_index",
+            "parity_reference_position",
+            "retained_csf_mask",
+            "batch_level_indices",
+            "first_csf_index",
+            "last_csf_index",
+            "ls_amplitudes",
+            "row_matches_parity"
+          ],
+          "callers": [
+            "transform_asf_to_ls"
+          ],
+          "renamed": {
+            "selected": "batch_level_indices",
+            "values": "ls_amplitudes",
+            "active": "row_matches_parity",
+            "selected_index": "selection_index",
+            "parity": "reference_parity_sign",
+            "offset": "level_mixing_offset",
+            "coefficient": "transformation_coefficient"
+          },
+          "retained": [
+            "ls_csf_index",
+            "parity_reference_position",
+            "first_csf_index",
+            "last_csf_index",
+            "retained_csf_mask",
+            "jj_csf_index",
+            "mixing_column_stride"
+          ]
+        },
+        "transform_asf_to_ls_serial": {
+          "meaning": "Accumulate LS amplitudes in jj-column order. Cache mode uses block-relative jj positions and global-within-LS-basis row numbers.",
+          "arguments": [
+            "parity_reference_position",
+            "retained_csf_mask",
+            "selected_level_count",
+            "symmetry_block_index",
+            "selected_global_levels",
+            "first_csf_index",
+            "last_csf_index",
+            "transformation_output_mode"
+          ],
+          "callers": [
+            "transform_asf_to_ls"
+          ],
+          "renamed": {
+            "levels": "selected_global_levels",
+            "jj_number": "jj_csf_index",
+            "lev": "selection_index",
+            "level": "level_index",
+            "ijj": "cached_jj_position",
+            "ils": "cached_ls_csf_index",
+            "wa_transformation": "transformation_coefficient"
+          },
+          "retained": [
+            "parity_reference_position",
+            "selected_level_count",
+            "symmetry_block_index",
+            "transformation_output_mode",
+            "first_csf_index",
+            "last_csf_index",
+            "retained_csf_mask",
+            "ls_csf_index",
+            "weight_target_reached",
+            "cache_status",
+            "ls_amplitudes",
+            "cumulative_weights",
+            "level_mixing_offset",
+            "csf_count_int64"
+          ]
+        },
+        "check_transformation_block": {
+          "meaning": "Write or compare a block's index and retained jj-CSF mask. Cache modes are 1 for writing and 2 for replay.",
+          "arguments": [
+            "transformation_output_mode",
+            "symmetry_block_index",
+            "retained_block_csf_mask"
+          ],
+          "callers": [
+            "transform_asf_to_ls_serial"
+          ],
+          "renamed": {
+            "mode": "transformation_output_mode",
+            "block": "symmetry_block_index",
+            "retained": "retained_block_csf_mask",
+            "status": "cache_read_status",
+            "stored_block": "cached_block_index",
+            "stored_mask": "cached_csf_mask"
+          },
+          "retained": []
+        },
+        "ls_jj_recoupling_coefficient": {
+          "meaning": "Convert one subshell term. Angular momentum arguments other than l_shell use twice the physical value; effective occupations describe particles or holes according to the shell filling.",
+          "arguments": [
+            "l_shell",
+            "subshell_occupation",
+            "ls_term_index",
+            "two_ls_quasispin",
+            "two_ls_term_l",
+            "two_ls_term_s",
+            "two_ls_term_j",
+            "lower_partner_orbital_two_j",
+            "lower_j_partner_occupation",
+            "lower_j_partner_two_quasispin",
+            "lower_j_partner_two_term_j",
+            "upper_partner_orbital_two_j",
+            "upper_j_partner_two_quasispin",
+            "upper_j_partner_two_term_j"
+          ],
+          "callers": [
+            "ls_jj_csf_overlap",
+            "ls_jj_shell_recoupling_factor",
+            "test/f2018/strict_warning_boundaries.f90"
+          ],
+          "renamed": {
+            "w": "ls_term_index",
+            "nn": "effective_occupation",
+            "n1": "lower_effective_occupation",
+            "n2": "upper_effective_occupation",
+            "factor": "particle_hole_phase"
+          },
+          "retained": [
+            "l_shell",
+            "subshell_occupation",
+            "two_ls_quasispin",
+            "two_ls_term_l",
+            "two_ls_term_s",
+            "two_ls_term_j",
+            "lower_partner_orbital_two_j",
+            "lower_j_partner_occupation",
+            "lower_j_partner_two_quasispin",
+            "lower_j_partner_two_term_j",
+            "upper_partner_orbital_two_j",
+            "upper_j_partner_two_quasispin",
+            "upper_j_partner_two_term_j",
+            "coefficient_value"
+          ],
+          "entity_notes": {
+            "ls_term_index": "Additional term discriminator for table lookup.",
+            "particle_hole_phase": "Integer phase factor, initially +1 and possibly -1 for a particle–hole transformation.",
+            "effective_occupation": "Electron count up to half filling; otherwise the number of holes."
+          }
+        },
+        "single_partner_ls_jj_coefficient": {
+          "meaning": "Evaluate the two-electron LS-to-jj coefficient from orbital l, doubled term angular momenta and the Wigner 9j value.",
+          "arguments": [
+            "l_shell",
+            "two_term_l",
+            "two_term_s",
+            "two_term_j",
+            "first_orbital_two_j",
+            "second_orbital_two_j"
+          ],
+          "callers": [
+            "ls_jj_recoupling_coefficient"
+          ],
+          "renamed": {
+            "l": "two_term_l",
+            "s": "two_term_s",
+            "j": "two_term_j",
+            "jm_shell": "first_orbital_two_j",
+            "jp_shell": "second_orbital_two_j",
+            "delta_j": "triangles_allowed",
+            "rac9": "wigner_9j_coefficient"
+          },
+          "retained": [
+            "l_shell",
+            "coefficient_value"
+          ]
+        },
+        "lookup_ls_jj_subshell_coefficient": {
+          "meaning": "Match the shell's occupation, term discriminator, and doubled LS/jj quantum numbers against the tabulated entries.",
+          "arguments": [
+            "l_shell",
+            "subshell_occupation",
+            "ls_term_index",
+            "two_ls_quasispin",
+            "two_ls_term_l",
+            "two_ls_term_s",
+            "two_ls_term_j",
+            "lower_j_partner_occupation",
+            "lower_j_partner_two_quasispin",
+            "lower_j_partner_two_term_j",
+            "upper_j_partner_two_quasispin",
+            "upper_j_partner_two_term_j"
+          ],
+          "callers": [
+            "ls_jj_recoupling_coefficient"
+          ],
+          "renamed": {
+            "lshell": "l_shell",
+            "w": "ls_term_index",
+            "i": "table_entry_index"
+          },
+          "retained": [
+            "subshell_occupation",
+            "two_ls_quasispin",
+            "two_ls_term_l",
+            "two_ls_term_s",
+            "two_ls_term_j",
+            "lower_j_partner_occupation",
+            "lower_j_partner_two_quasispin",
+            "lower_j_partner_two_term_j",
+            "upper_j_partner_two_quasispin",
+            "upper_j_partner_two_term_j",
+            "coefficient_value"
+          ]
+        },
+        "release_ls_expansion": {
+          "meaning": "Free the constructed LS-CSF data and the per-level expansion vectors with distinct iteration indices.",
+          "arguments": [
+            "expansion"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion",
+            "test/jj2lsj/coefficients.f90"
+          ],
+          "renamed": {
+            "asf_set_ls": "expansion",
+            "i": "ls_csf_index"
+          },
+          "retained": [],
+          "introduced_variables": [
+            "level_index"
+          ],
+          "entity_notes": {
+            "level_index": "Level whose mixing vector is released, distinct from the LS CSF index."
+          }
+        },
+        "format_ls_csf": {
+          "meaning": "Format shell multiplicity, term letter, and seniority or term discriminator; format the intermediate term separately.",
+          "arguments": [
+            "csf_index",
+            "shell_index",
+            "shell_term_label",
+            "intermediate_term_label"
+          ],
+          "callers": [
+            "write_ls_csf"
+          ],
+          "renamed": {
+            "shell_number": "shell_index",
+            "string_ls": "shell_term_label",
+            "string_xls": "intermediate_term_label",
+            "text_length": "formatted_length",
+            "string_s": "spin_multiplicity_text",
+            "string_v": "term_suffix",
+            "string_cnum": "formatted_number"
+          },
+          "retained": [
+            "csf_index"
+          ]
+        },
+        "format_ls_csf_label": {
+          "meaning": "Format the shell term in the selected seniority or Nielson–Koster convention and return the intermediate term separately.",
+          "arguments": [
+            "csf_index",
+            "shell_index",
+            "shell_term_label",
+            "intermediate_term_label"
+          ],
+          "callers": [
+            "pack_ls_csf_label"
+          ],
+          "renamed": {
+            "shell_number": "shell_index",
+            "string_ls": "shell_term_label",
+            "string_xls": "intermediate_term_label",
+            "text_length": "formatted_length",
+            "w": "term_index",
+            "tl": "shell_two_l",
+            "ts": "shell_two_s",
+            "string_s": "spin_multiplicity_text",
+            "string_v": "term_suffix",
+            "string_cnum": "formatted_number"
+          },
+          "retained": [
+            "csf_index",
+            "seniority"
+          ]
+        },
+        "select_ls_transition_labels": {
+          "meaning": "Cache each jj CSF's cumulative J at each orbital as 2J, converting the 2J+1 descriptor encoding.",
+          "arguments": [],
+          "callers": [
+            "read_ls_conversion_options"
+          ],
+          "renamed": {},
+          "retained": [
+            "csf_index",
+            "orbital_index"
+          ]
+        },
+        "enumerate_ls_subshell_terms": {
+          "meaning": "Select terms from the relevant table using the integer projection 2M_Q = N-2l-1, including analytic enumeration for the high-l one- and two-electron cases.",
+          "arguments": [
+            "l_shell",
+            "subshell_occupation",
+            "allowed_terms",
+            "allowed_term_count"
+          ],
+          "callers": [
+            "pack_ls_csf_label",
+            "count_ls_basis_jobs"
+          ],
+          "renamed": {
+            "n": "subshell_occupation",
+            "ls": "allowed_terms",
+            "number": "allowed_term_count",
+            "m_q": "two_quasispin_projection",
+            "i": "term_table_index",
+            "j": "selected_term_count"
+          },
+          "retained": [
+            "l_shell"
+          ]
+        },
+        "read_ls_conversion_options": {
+          "meaning": "Resolve descriptors and the mixing source, collect selected global levels and weighting/report options, and open the source-specific report files.",
+          "arguments": [
+            "reporting_weight_threshold",
+            "selected_global_levels",
+            "level_counts_by_block",
+            "write_csf_list",
+            "write_ls_expansion",
+            "write_unique_labels",
+            "transformation_output_mode"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion",
+            "test/jj2lsj/coefficients.f90"
+          ],
+          "renamed": {
+            "write_j_vectors": "write_ls_expansion",
+            "unique": "write_unique_labels",
+            "thresh": "reporting_weight_threshold",
+            "number_of_levels": "level_counts_by_block",
+            "levels": "selected_global_levels",
+            "phase_start": "mix_read_start",
+            "jcoup_start": "coupling_start",
+            "jcoup_elapsed": "coupling_elapsed",
+            "i": "block_index",
+            "ii": "block_level_index",
+            "isum": "global_level_index",
+            "nci": "mixing_file_kind",
+            "iblock": "requested_block",
+            "number_of_levels_tmp": "requested_level_count",
+            "yes": "reply_yes",
+            "fail": "invalid_selection",
+            "name": "state_name",
+            "record": "selection_record",
+            "csf_list_file": "csf_list_path",
+            "expansion_file": "expansion_path",
+            "label_file": "label_path",
+            "unique_file": "unique_label_path",
+            "unique_summary_file": "unique_summary_path",
+            "posi": "preceding_level_counts",
+            "levels_tmp": "requested_block_levels"
+          },
+          "retained": [
+            "write_csf_list",
+            "transformation_output_mode",
+            "csf_read_start",
+            "csf_read_elapsed",
+            "io_status",
+            "report_stem"
+          ],
+          "introduced_variables": [
+            "selection_index"
+          ],
+          "entity_notes": {
+            "mixing_file_kind": "Zero selects CI and one selects MCDHF.",
+            "reporting_weight_threshold": "Dimensionless squared-amplitude cutoff for printed LS components.",
+            "selected_global_levels": "Global mixing-vector indices stored by symmetry block and ordinal in the selection.",
+            "preceding_level_counts": "Prefix sum of available mixing-level counts in blocks before each requested block.",
+            "reply_yes": "Reused as the most recent answer to the current yes/no prompt.",
+            "selection_index": "Index in the requested block-local level list."
+          }
+        },
+        "open_transformation_cache": {
+          "meaning": "Bind the cache to its signature, descriptor basis identity, d-shell convention and ordered dimensions and block metadata.",
+          "arguments": [
+            "state_name",
+            "transformation_output_mode"
+          ],
+          "callers": [
+            "read_ls_conversion_options"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "mode": "transformation_output_mode",
+            "path": "cache_path",
+            "signature": "cached_signature",
+            "basis_id": "cached_basis_id",
+            "status": "cache_io_status",
+            "block": "block_index",
+            "convention": "cached_label_convention",
+            "dimensions": "expected_dimensions",
+            "block_header": "expected_block_record",
+            "stored": "cached_metadata"
+          },
+          "retained": [],
+          "entity_notes": {
+            "expected_dimensions": "Electron, CSF, orbital and symmetry-block counts, in serialization order.",
+            "expected_block_record": "Block ordinal, CSF count, level count and 2J+1 for one directory record.",
+            "cached_metadata": "Four integers read from the cache as a file dimension record or a block-directory record."
+          }
+        },
+        "close_transformation_cache": {
+          "meaning": "Write or check the completion marker before closing the cache logical unit.",
+          "arguments": [
+            "transformation_output_mode"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion",
+            "test/jj2lsj/coefficients.f90"
+          ],
+          "renamed": {
+            "mode": "transformation_output_mode",
+            "status": "cache_read_status",
+            "completion": "cached_completion_marker"
+          },
+          "retained": []
+        },
+        "parse_level_selection": {
+          "meaning": "Parse individual level numbers and ranges into block-relative selected roots, using a 0/1 mask and returning unique numbers in ascending order.",
+          "arguments": [
+            "selection_record",
+            "selected_level_numbers",
+            "selected_level_count",
+            "invalid_selection"
+          ],
+          "callers": [
+            "read_ls_conversion_options"
+          ],
+          "renamed": {
+            "record": "selection_record",
+            "fail": "invalid_selection",
+            "number_of_levels": "selected_level_count",
+            "levels": "selected_level_numbers",
+            "low_to": "starts_range",
+            "string": "remaining_text",
+            "a": "digit_value",
+            "i": "token_index",
+            "lower": "parsed_level_number",
+            "n": "numeric_token_count",
+            "low": "parsed_level_numbers",
+            "run": "selected_level_mask"
+          },
+          "retained": [],
+          "introduced_variables": [
+            "level_index"
+          ],
+          "entity_notes": {
+            "level_index": "Candidate one-based level number while scanning the completed mask."
+          }
+        },
+        "run_ls_coupling_conversion": {
+          "meaning": "Process symmetry blocks, screen jj CSFs, build the LS basis, transform and rank each selected level, and serialize labels and reports in the established order.",
+          "arguments": [],
+          "callers": [
+            "jj2lsj_main"
+          ],
+          "renamed": {
+            "i": "jj_csf_index",
+            "j": "component_rank",
+            "jj": "leading_ls_count",
+            "string_l": "j_text_length",
+            "write_j_vectors": "write_ls_expansion",
+            "unique": "write_unique_labels",
+            "level": "level_index",
+            "nocsf_min": "displayed_jj_count",
+            "lev": "selection_index",
+            "string_length": "label_length",
+            "nocsf_max": "ls_csf_count",
+            "sum_nocsf_min": "displayed_ls_count",
+            "before_j": "wrote_first_level",
+            "ncf_ls_jj_max": "ranking_capacity",
+            "post_lev": "post_selection_index",
+            "post_workers": "post_worker_count_used",
+            "rank_start": "ranking_start",
+            "thresh": "reporting_weight_threshold",
+            "wa": "jj_component_weight",
+            "weight_sum": "jj_weight_sum",
+            "ssms": "reported_sms",
+            "g_j": "reported_g_j",
+            "g_jls": "reported_ls_g_j",
+            "string_cnum": "j_text",
+            "string_csf_one": "component_label",
+            "number_of_levels": "level_counts_by_block",
+            "levels": "selected_global_levels",
+            "max_comp": "leading_ls_csf_indices",
+            "leading_ls": "reported_ls_csf_indices",
+            "iw": "ranked_csf_indices",
+            "weights": "ranked_component_values",
+            "weights2": "ranked_ls_weights",
+            "string_csf": "leading_level_labels"
+          },
+          "retained": [
+            "symmetry_block_index",
+            "write_csf_list",
+            "transformation_output_mode",
+            "first_csf_index",
+            "last_csf_index",
+            "rankings",
+            "phase_start",
+            "format_start",
+            "format_seconds",
+            "sum_absolute_coefficients",
+            "retained_csf_mask",
+            "level_mixing_offset",
+            "csf_count_int64"
+          ],
+          "introduced_variables": [
+            "asf_index",
+            "ls_rank_index",
+            "ls_csf_index",
+            "reported_ls_count",
+            "ls_weight_sum"
+          ],
+          "entity_notes": {
+            "ranked_component_values": "Reused rank-indexed storage. It contains squared jj amplitudes in the jj report, then signed LS amplitudes in the LS report.",
+            "ranked_csf_indices": "Rank-indexed jj block positions before the LS ranking is gathered, then LS CSF indices.",
+            "ranked_ls_weights": "Squared LS amplitudes indexed by output rank.",
+            "jj_weight_sum": "Accumulated weight of retained jj components.",
+            "ls_weight_sum": "Total squared amplitude of the LS expansion before report truncation.",
+            "displayed_ls_count": "Number of LS components considered for the leading-CSF display, capped at five.",
+            "wrote_first_level": "Integer flag controlling formatting boundaries in the ordered output.",
+            "reported_sms": "Existing zero placeholder in the optional expansion record.",
+            "reported_g_j": "Existing zero placeholder for the jj g factor in the optional expansion record.",
+            "reported_ls_g_j": "Existing zero placeholder for the LS g factor in the optional expansion record.",
+            "asf_index": "Global ASF slot when allocating expansion vectors.",
+            "ls_rank_index": "Rank at which the conversion gathers the sorted LS amplitudes.",
+            "ls_csf_index": "LS basis index when printing and writing the LS expansion.",
+            "reported_ls_count": "Number of LS components at or above the report threshold."
+          }
+        },
+        "pack_ls_csf_label": {
+          "meaning": "Construct the compact label from occupied peel shell slots, nonrelativistic orbital tags and LS term labels.",
+          "arguments": [
+            "csf_set_ls",
+            "csf_index",
+            "packed_csf_label"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion"
+          ],
+          "renamed": {
+            "string_csf": "packed_csf_label",
+            "i": "occupied_shell_index",
+            "j": "shell_index",
+            "counter": "occupied_shell_count",
+            "shell_number": "source_shell_index",
+            "occupation": "occupied_shell_indices",
+            "q": "shell_occupations",
+            "ls": "shell_term_label",
+            "xls": "intermediate_term_label",
+            "string_ls": "shell_term_labels",
+            "string_xls": "intermediate_term_labels",
+            "couple": "coupling_labels",
+            "elc": "subshell_labels",
+            "string": "principal_n_text",
+            "string_csf_pack": "packed_label",
+            "string_nl": "nl_labels",
+            "l1": "orbital_letters"
+          },
+          "retained": [
+            "csf_set_ls",
+            "csf_index",
+            "subshell_term_count",
+            "subshell_terms"
+          ]
+        },
+        "write_jj_csf": {
+          "meaning": "Format the occupied jj orbitals of one CSF and the associated doubled shell/intermediate angular momenta. The console selector is -1.",
+          "arguments": [
+            "output_unit",
+            "csf_index",
+            "csf_number_local"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion"
+          ],
+          "renamed": {
+            "stream": "output_unit",
+            "i": "occupied_orbital_index",
+            "counter": "occupied_orbital_count",
+            "occupation": "occupied_orbital_indices",
+            "string_j": "shell_j_labels",
+            "string_x": "intermediate_j_labels",
+            "string_cnum": "formatted_j",
+            "string": "principal_n_text",
+            "string_nl": "orbital_labels",
+            "l1": "orbital_letters"
+          },
+          "retained": [
+            "csf_index",
+            "csf_number_local",
+            "orbital_index",
+            "text_length"
+          ],
+          "introduced_variables": [
+            "orbital_l"
+          ],
+          "entity_notes": {
+            "orbital_l": "Bare orbital angular momentum l computed from kappa for each orbital label."
+          }
+        },
+        "write_ls_csf": {
+          "meaning": "Write one LS configuration, including occupied shells and shell/intermediate terms, to the selected logical unit or the console.",
+          "arguments": [
+            "output_unit",
+            "csf_set_ls",
+            "csf_index"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion",
+            "write_ls_csf_list"
+          ],
+          "renamed": {
+            "stream": "output_unit",
+            "i": "occupied_shell_index",
+            "j": "shell_index",
+            "counter": "occupied_shell_count",
+            "occupation": "occupied_shell_indices",
+            "ls": "shell_term_label",
+            "xls": "intermediate_term_label",
+            "string_ls": "shell_term_labels",
+            "string_xls": "intermediate_term_labels",
+            "string_cnum": "formatted_j",
+            "string": "principal_n_text",
+            "string_nl": "nl_labels",
+            "l1": "orbital_letters"
+          },
+          "retained": [
+            "csf_index",
+            "csf_set_ls",
+            "text_length"
+          ]
+        },
+        "write_ls_csf_list": {
+          "meaning": "Write closed-core orbital labels at the start of the report and then emit each CSF in the block.",
+          "arguments": [
+            "output_unit",
+            "csf_set_ls",
+            "wrote_first_level"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion"
+          ],
+          "renamed": {
+            "stream": "output_unit",
+            "before_j": "wrote_first_level",
+            "i": "core_shell_index",
+            "j": "label_index",
+            "string": "principal_n_text",
+            "string_nl": "core_shell_labels",
+            "l1": "orbital_letters"
+          },
+          "retained": [
+            "csf_set_ls"
+          ],
+          "introduced_variables": [
+            "ls_csf_index"
+          ],
+          "entity_notes": {
+            "ls_csf_index": "Index of the LS CSF written to the report."
+          }
+        },
+        "build_ls_basis": {
+          "meaning": "Group jj orbitals by packed n*100+l, associate the lower and upper j partners, identify representative jj CSFs, and count and fill the allowed LS basis.",
+          "arguments": [
+            "retained_csf_mask",
+            "first_csf_index",
+            "last_csf_index"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion",
+            "test/jj2lsj/coefficients.f90"
+          ],
+          "renamed": {
+            "shell_temp": "unique_shell_labels",
+            "nllsval": "ls_nl_codes",
+            "nljjval": "jj_nl_codes",
+            "nonequiv_csfs_jj": "representative_csfs",
+            "isubc": "ls_shell_index",
+            "isubc2": "comparison_orbital_index",
+            "icsf_jj": "jj_csf_index",
+            "icsf_jj2": "earlier_jj_csf_index",
+            "icsf_jj_real": "representative_csf_index",
+            "icsf_ls": "next_ls_csf_index",
+            "n": "generated_csf_count",
+            "action_type": "basis_action",
+            "new_one": "is_new_entry",
+            "all_occupation": "ls_occupations",
+            "li": "shell_two_l",
+            "si": "shell_two_s",
+            "l_i": "coupled_two_l",
+            "s_i": "coupled_two_s",
+            "w": "shell_term_indices",
+            "q": "shell_two_quasispin",
+            "j": "target_two_j"
+          },
+          "retained": [
+            "retained_csf_mask",
+            "first_csf_index",
+            "last_csf_index",
+            "found_parent_minus",
+            "found_parent_plus"
+          ],
+          "introduced_variables": [
+            "jj_orbital_index",
+            "representative_list_index",
+            "allocated_ls_csf_index"
+          ],
+          "entity_notes": {
+            "ls_nl_codes": "Packed n*100+l for distinct LS shells.",
+            "jj_nl_codes": "Packed n*100+l for jj orbitals, independent of their j partner.",
+            "representative_csfs": "One retained jj CSF for each distinct combination of occupation, J and parity relevant to LS enumeration.",
+            "target_two_j": "Doubled total J to be reproduced by the allowed LS couplings.",
+            "is_new_entry": "Uniqueness test reused during orbital grouping and representative CSF selection.",
+            "jj_orbital_index": "Global jj orbital index in the initial n,l grouping.",
+            "representative_list_index": "Slot in the representative-CSF list, separate from the global jj CSF index.",
+            "allocated_ls_csf_index": "LS CSF whose shell arrays are being allocated in the fill pass setup."
+          }
+        },
+        "build_ls_basis/apply_ls_basis_action": {
+          "meaning": "Select count mode (1) or write the quantum numbers for the current allowed coupling.",
+          "arguments": [
+            "basis_action",
+            "generated_csf_count"
+          ],
+          "callers": [
+            "count_ls_basis_jobs"
+          ],
+          "renamed": {},
+          "retained": [
+            "basis_action",
+            "generated_csf_count"
+          ]
+        },
+        "build_ls_basis/add_ls_quantum_numbers": {
+          "meaning": "Fill one LS CSF from the host's allowed shell/total quantum numbers. Seniority is 2l+1 minus twice the quasispin.",
+          "arguments": [],
+          "callers": [
+            "apply_ls_basis_action"
+          ],
+          "renamed": {},
+          "retained": [
+            "shell_index"
+          ]
+        },
+        "build_ls_basis/count_ls_basis_jobs": {
+          "meaning": "Enumerate allowed shell terms and intermediate L/S couplings, all in doubled units, then test the final J triangle. The refreshed term count receives the repeat enumeration's result.",
+          "arguments": [
+            "shell_index",
+            "generated_csf_count"
+          ],
+          "callers": [
+            "build_ls_basis",
+            "count_ls_basis_jobs"
+          ],
+          "renamed": {
+            "isubc": "shell_index",
+            "rez": "generated_csf_count",
+            "iterm": "term_index",
+            "number": "allowed_term_count",
+            "numbergg": "refreshed_term_count",
+            "templmax": "max_coupled_two_l",
+            "templmin": "min_coupled_two_l",
+            "tempsmax": "max_coupled_two_s",
+            "tempsmin": "min_coupled_two_s",
+            "temps": "trial_two_s",
+            "templ": "trial_two_l",
+            "n": "subshell_occupation"
+          },
+          "retained": [
+            "ls_terms",
+            "l_shell"
+          ]
+        },
+        "build_ls_basis/are_ls_csfs_equivalent": {
+          "meaning": "Test whether two jj CSFs define the same LS enumeration problem by J, parity and combined occupation of each nonrelativistic shell.",
+          "arguments": [
+            "first_csf_index",
+            "second_csf_index"
+          ],
+          "callers": [
+            "build_ls_basis"
+          ],
+          "renamed": {
+            "isubc_ls": "ls_shell_index",
+            "nls1": "first_ls_occupation",
+            "nls2": "second_ls_occupation"
+          },
+          "retained": [
+            "first_csf_index",
+            "second_csf_index",
+            "equivalent",
+            "orbital_index"
+          ]
+        },
+        "ls_jj_csf_overlap": {
+          "meaning": "Start at the first peel shell and form the full overlap, keeping jj orbital indices, occupations, doubled quasispins, and doubled shell and total angular momenta distinct.",
+          "arguments": [
+            "jj_csf_index",
+            "ls_csf_index"
+          ],
+          "callers": [
+            "transform_ls_row",
+            "transform_asf_to_ls_serial"
+          ],
+          "renamed": {
+            "total_number": "peel_shell_count",
+            "number_minus": "lower_j_orbital_index",
+            "number_plus": "upper_j_orbital_index",
+            "jj_minus": "lower_orbital_two_j",
+            "n_minus": "lower_occupation",
+            "q_minus": "lower_two_quasispin",
+            "j_1_minus": "lower_term_two_j",
+            "jj_plus": "upper_orbital_two_j",
+            "n_plus": "upper_occupation",
+            "q_plus": "upper_two_quasispin",
+            "j_1_plus": "upper_term_two_j",
+            "j_1": "first_peel_coupled_two_j",
+            "n_ls": "ls_occupation",
+            "w_1": "ls_term_index",
+            "q_1": "ls_two_quasispin",
+            "l_1": "ls_term_two_l",
+            "s_1": "ls_term_two_s"
+          },
+          "retained": [
+            "jj_csf_index",
+            "ls_csf_index",
+            "coefficient_value",
+            "shell_number",
+            "l_shell"
+          ]
+        },
+        "ls_jj_shell_recoupling_factor": {
+          "meaning": "Combine Wigner 6j and 9j factors to couple the previous shells with the current shell. Internal angular momenta represent twice their physical values.",
+          "arguments": [
+            "shell_number",
+            "jj_csf_index",
+            "ls_csf_index"
+          ],
+          "callers": [
+            "ls_jj_csf_overlap"
+          ],
+          "renamed": {
+            "wa_sum": "recoupling_sum",
+            "rac6": "wigner_6j_coefficient",
+            "rac9": "wigner_9j_coefficient",
+            "delta_j": "triangles_allowed",
+            "number_minus": "lower_j_orbital_index",
+            "number_plus": "upper_j_orbital_index",
+            "number_plus_1": "previous_last_jj_orbital",
+            "jj_minus": "lower_orbital_two_j",
+            "n_minus": "lower_occupation",
+            "q_minus": "lower_two_quasispin",
+            "jj_plus": "upper_orbital_two_j",
+            "n_plus": "upper_occupation",
+            "q_plus": "upper_two_quasispin",
+            "j_i_min": "min_shell_two_j",
+            "j_i_max": "max_shell_two_j",
+            "j_i_minus": "lower_term_two_j",
+            "j_i_plus": "upper_term_two_j",
+            "j_i": "shell_two_j",
+            "j_1_i": "through_shell_two_j",
+            "jp_1_i": "through_lower_two_j",
+            "j_1_i1": "previous_shell_two_j",
+            "n_ls": "ls_occupation",
+            "w_i": "ls_term_index",
+            "q_i": "ls_two_quasispin",
+            "l_i": "shell_two_l",
+            "s_i": "shell_two_s",
+            "l_1_i": "through_shell_two_l",
+            "s_1_i": "through_shell_two_s",
+            "l_1_i1": "previous_shell_two_l",
+            "s_1_i1": "previous_shell_two_s"
+          },
+          "retained": [
+            "shell_number",
+            "jj_csf_index",
+            "ls_csf_index",
+            "coefficient_value",
+            "l_shell"
+          ]
+        },
+        "assign_unique_lsj_labels": {
+          "meaning": "Read the original label report by J groups and assign unused component labels, prioritizing the largest unassigned leading weight. The inputs store signed coefficients and squared weights separately.",
+          "arguments": [
+            "lsj_label_unit",
+            "unique_summary_unit",
+            "unique_label_unit"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion",
+            "test/jj2lsj/check_unique_io.py"
+          ],
+          "renamed": {
+            "coupling": "component_labels",
+            "comp": "component_weights",
+            "mix": "component_amplitudes",
+            "str_no": "level_number_text",
+            "str_j": "level_j_text",
+            "str_p": "level_parity_text",
+            "opt_coupling": "assigned_labels",
+            "tmp_coupling": "reordered_labels",
+            "energy": "level_energies",
+            "pro": "level_weight_percentages",
+            "tmp_comp": "reordered_weights",
+            "tmp_mix": "reordered_amplitudes",
+            "mas_max": "level_component_counts",
+            "icount": "unassigned_level_flags",
+            "iprgg": "level_component_rank_offsets",
+            "record": "report_header",
+            "str": "record_prefix",
+            "max_comp": "largest_leading_weight",
+            "inum": "component_count",
+            "num_lev": "block_level_count",
+            "i1": "level_index",
+            "i2": "candidate_level_index",
+            "i3": "assigned_label_index",
+            "i4": "reordered_component_count",
+            "ipr": "unused_component_index",
+            "iprf": "assigned_component_rank",
+            "num_opt": "assigned_label_count",
+            "lev_opt": "chosen_level_index",
+            "new_j": "last_block_flag"
+          },
+          "retained": [
+            "lsj_label_unit",
+            "unique_summary_unit",
+            "unique_label_unit",
+            "level_capacity",
+            "component_capacity",
+            "input_record",
+            "phase_start",
+            "io_status"
+          ],
+          "introduced_variables": [
+            "component_index"
+          ],
+          "entity_notes": {
+            "record_prefix": "Seven-character leading field that distinguishes component records from the next level.",
+            "level_weight_percentages": "Reported total LS composition expressed as a percentage.",
+            "level_component_rank_offsets": "Per-level one-based cumulative offset after promoting candidate components through the reordered list.",
+            "last_block_flag": "One at the last block, zero after a separator requires another block.",
+            "component_index": "Index of the component written under the current level."
+          }
+        }
+      }
+    },
+    "src/apps/jj2lsj/jj2lsj_main.f90": {
+      "target": "jj2lsj_omp",
+      "before_sha256": "863c51c0844f1d8bf087072e6ef4f5f23b9c39b9dbe9483662062ebf6f612b38",
+      "after_sha256": "863c51c0844f1d8bf087072e6ef4f5f23b9c39b9dbe9483662062ebf6f612b38",
+      "scopes": {
+        "jj2lsj_main": {
+          "meaning": "Initialize the atomic state and run timer, then dispatch the LSJ conversion.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "start_clock_count"
+          ]
+        }
+      }
+    },
+    "src/apps/jj2lsj/jj2lsj_postprocessing.f90": {
+      "target": "jj2lsj_conversion",
+      "before_sha256": "fe619fb8a9ba180ad3cd416f3665eb4312b466a15143dcfa8f5361c32c51ace8",
+      "after_sha256": "a5c6a9c8c263cc78e8f88dace8dd70d9b2365f10ec224f45ff55825ac37117bc",
+      "scopes": {
+        "ls_ranking": {
+          "meaning": "Return the permutation of original coefficient indices, the sum of squared amplitudes in original order, and optional ranking time in seconds.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "order": "component_order",
+            "norm": "squared_norm",
+            "seconds": "ranking_seconds"
+          },
+          "retained": []
+        },
+        "post_worker_count": {
+          "meaning": "Determine the ranking team size from the number of levels and the serial override environment variables.",
+          "arguments": [
+            "level_count"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion"
+          ],
+          "renamed": {
+            "workers": "worker_count",
+            "levels": "level_count",
+            "setting": "serial_setting",
+            "status": "environment_status"
+          },
+          "retained": []
+        },
+        "rank_ls_components": {
+          "meaning": "Stably merge rank order by squared amplitude while accumulating the norm in the input order.",
+          "arguments": [
+            "amplitudes",
+            "ranking"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion",
+            "test/jj2lsj/ranking.f90"
+          ],
+          "renamed": {
+            "values": "amplitudes",
+            "squares": "component_weights",
+            "scratch": "merged_component_order",
+            "n": "component_count",
+            "i": "component_index",
+            "width": "merge_run_width",
+            "first": "first_merge_index",
+            "middle": "last_left_index",
+            "last": "last_merge_index",
+            "left": "left_run_index",
+            "right": "right_run_index",
+            "out": "output_index"
+          },
+          "retained": [
+            "ranking"
+          ]
+        }
+      }
+    },
+    "src/apps/jj2lsj/jj2lsj_profile.f90": {
+      "target": "jj2lsj_conversion",
+      "before_sha256": "5d1027ad9112b00c7fbe3a0c63f6feca4af9fe63fdfbe8fc39cde5f2d944d23e",
+      "after_sha256": "d9fe61df43eab124c5dcd7675886b9feaa533478933b2637eb8ee80251e61127",
+      "scopes": {
+        "jj2lsj_profile": {
+          "meaning": "Maintain the profiling flag and CSV logical unit, along with the clock tick rate and start time in seconds.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "enabled": "profiling_enabled",
+            "stream": "profile_unit",
+            "rate": "clock_ticks_per_second",
+            "beginning": "run_start_seconds"
+          },
+          "retained": []
+        },
+        "profile_start": {
+          "meaning": "Read the profiling environment option and record the initial system clock when enabled.",
+          "arguments": [],
+          "callers": [
+            "jj2lsj_main"
+          ],
+          "renamed": {
+            "setting": "profile_setting",
+            "status": "environment_status"
+          },
+          "retained": []
+        },
+        "profile_open": {
+          "meaning": "Open the source-specific profiling CSV and write its column header.",
+          "arguments": [
+            "profile_path"
+          ],
+          "callers": [
+            "read_ls_conversion_options"
+          ],
+          "renamed": {
+            "path": "profile_path",
+            "status": "open_status"
+          },
+          "retained": []
+        },
+        "profile_time": {
+          "meaning": "Convert the system-clock count to seconds, returning zero when profiling is disabled.",
+          "arguments": [],
+          "callers": [
+            "profile_start",
+            "profile_emit",
+            "profile_file_size",
+            "read_ls_conversion_options",
+            "run_ls_coupling_conversion",
+            "assign_unique_lsj_labels"
+          ],
+          "renamed": {
+            "count": "clock_tick_count"
+          },
+          "retained": [
+            "seconds"
+          ]
+        },
+        "profile_emit": {
+          "meaning": "Report a phase, optional block and level indices and item count, and the duration in seconds. Missing indices and counts are written as zero.",
+          "arguments": [
+            "phase",
+            "started",
+            "block",
+            "level",
+            "items",
+            "elapsed"
+          ],
+          "callers": [
+            "read_ls_conversion_options",
+            "run_ls_coupling_conversion",
+            "assign_unique_lsj_labels",
+            "profile_file_size",
+            "profile_finish"
+          ],
+          "renamed": {
+            "b": "block_index",
+            "l": "level_index",
+            "n": "item_count",
+            "duration": "duration_seconds"
+          },
+          "retained": [
+            "phase",
+            "started",
+            "block",
+            "level",
+            "items",
+            "elapsed"
+          ]
+        },
+        "profile_file_size": {
+          "meaning": "Flush the given logical unit, report the time spent flushing, and record the size of the output file in bytes.",
+          "arguments": [
+            "phase",
+            "output_unit"
+          ],
+          "callers": [
+            "run_ls_coupling_conversion"
+          ],
+          "renamed": {
+            "unit": "output_unit",
+            "bytes": "byte_count",
+            "status": "io_status",
+            "started": "flush_start"
+          },
+          "retained": [
+            "phase"
+          ]
+        },
+        "profile_finish": {
+          "meaning": "Report the total measured time and close the profiling CSV.",
+          "arguments": [],
+          "callers": [
+            "jj2lsj_main"
+          ],
+          "renamed": {},
+          "retained": []
+        }
+      }
+    },
+    "src/apps/jj2lsj/ls_jj_coefficients_f6.f90": {
+      "target": "jj2lsj_conversion",
+      "before_sha256": "e55d2c66313c696a566b1eb1012ef588cc6697bcb7855739a1a62fcc53e398ed",
+      "after_sha256": "e55d2c66313c696a566b1eb1012ef588cc6697bcb7855739a1a62fcc53e398ed",
+      "scopes": {
+        "ls_jj_coefficients_f6": {
+          "meaning": "Retain the existing named fragments and complete coefficient array for six f electrons. The fragment number gives assembly order; all coefficient records are dimensionless constants.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "ls_jj_f_6_1",
+            "ls_jj_f_6_2",
+            "ls_jj_f_6_3",
+            "ls_jj_f_6_4",
+            "ls_jj_f_6_5",
+            "ls_jj_f_6_6",
+            "ls_jj_f_6_7",
+            "ls_jj_f_6_8",
+            "ls_jj_f_6"
+          ],
+          "entity_notes": {
+            "ls_jj_f_6_1": "LS–jj transformation coefficient fragment 1, in assembly order.",
+            "ls_jj_f_6_2": "LS–jj transformation coefficient fragment 2, in assembly order.",
+            "ls_jj_f_6_3": "LS–jj transformation coefficient fragment 3, in assembly order.",
+            "ls_jj_f_6_4": "LS–jj transformation coefficient fragment 4, in assembly order.",
+            "ls_jj_f_6_5": "LS–jj transformation coefficient fragment 5, in assembly order.",
+            "ls_jj_f_6_6": "LS–jj transformation coefficient fragment 6, in assembly order.",
+            "ls_jj_f_6_7": "LS–jj transformation coefficient fragment 7, in assembly order.",
+            "ls_jj_f_6_8": "LS–jj transformation coefficient fragment 8, in assembly order.",
+            "ls_jj_f_6": "Complete dimensionless LS–jj table for f^6."
+          }
+        }
+      }
+    },
+    "src/apps/jj2lsj/ls_jj_coefficients_f7.f90": {
+      "target": "jj2lsj_conversion",
+      "before_sha256": "7b36bc163038b025efc5f48fa8833a7a29be1da4ebef1a9ee67e98342ab4cff2",
+      "after_sha256": "7b36bc163038b025efc5f48fa8833a7a29be1da4ebef1a9ee67e98342ab4cff2",
+      "scopes": {
+        "ls_jj_coefficients_f7": {
+          "meaning": "Retain the existing named fragments and complete coefficient array for seven f electrons. The fragment number gives assembly order; all coefficient records are dimensionless constants.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "ls_jj_f_7_1",
+            "ls_jj_f_7_2",
+            "ls_jj_f_7_3",
+            "ls_jj_f_7_4",
+            "ls_jj_f_7_5",
+            "ls_jj_f_7_6",
+            "ls_jj_f_7_7",
+            "ls_jj_f_7_8",
+            "ls_jj_f_7"
+          ],
+          "entity_notes": {
+            "ls_jj_f_7_1": "LS–jj transformation coefficient fragment 1, in assembly order.",
+            "ls_jj_f_7_2": "LS–jj transformation coefficient fragment 2, in assembly order.",
+            "ls_jj_f_7_3": "LS–jj transformation coefficient fragment 3, in assembly order.",
+            "ls_jj_f_7_4": "LS–jj transformation coefficient fragment 4, in assembly order.",
+            "ls_jj_f_7_5": "LS–jj transformation coefficient fragment 5, in assembly order.",
+            "ls_jj_f_7_6": "LS–jj transformation coefficient fragment 6, in assembly order.",
+            "ls_jj_f_7_7": "LS–jj transformation coefficient fragment 7, in assembly order.",
+            "ls_jj_f_7_8": "LS–jj transformation coefficient fragment 8, in assembly order.",
+            "ls_jj_f_7": "Complete dimensionless LS–jj table for f^7."
+          }
+        }
+      }
+    },
+    "src/apps/jj2lsj/ls_jj_coefficients_low_j.f90": {
+      "target": "jj2lsj_conversion",
+      "before_sha256": "56e15ad083d74b994f820580014cdde3f99afbd9bd4b8958ead23863dee9a691",
+      "after_sha256": "56e15ad083d74b994f820580014cdde3f99afbd9bd4b8958ead23863dee9a691",
+      "scopes": {
+        "ls_jj_coefficients_low_j": {
+          "meaning": "Retain the coefficient arrays whose names encode orbital l by its spectroscopic letter and the shell occupation. The four f^5 fragments are assembled in numeric order.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "ls_jj_p_3",
+            "ls_jj_p_4",
+            "ls_jj_p_5",
+            "ls_jj_p_6",
+            "ls_jj_d_3",
+            "ls_jj_d_4",
+            "ls_jj_d_5",
+            "ls_jj_d_6",
+            "ls_jj_d_7",
+            "ls_jj_d_8",
+            "ls_jj_d_9",
+            "ls_jj_d_10",
+            "ls_jj_f_3",
+            "ls_jj_f_4",
+            "ls_jj_f_5_1",
+            "ls_jj_f_5_2",
+            "ls_jj_f_5_3",
+            "ls_jj_f_5_4",
+            "ls_jj_f_5"
+          ],
+          "entity_notes": {
+            "ls_jj_p_3": "Complete dimensionless LS–jj table for p^3.",
+            "ls_jj_p_4": "Complete dimensionless LS–jj table for p^4.",
+            "ls_jj_p_5": "Complete dimensionless LS–jj table for p^5.",
+            "ls_jj_p_6": "Complete dimensionless LS–jj table for p^6.",
+            "ls_jj_d_3": "Complete dimensionless LS–jj table for d^3.",
+            "ls_jj_d_4": "Complete dimensionless LS–jj table for d^4.",
+            "ls_jj_d_5": "Complete dimensionless LS–jj table for d^5.",
+            "ls_jj_d_6": "Complete dimensionless LS–jj table for d^6.",
+            "ls_jj_d_7": "Complete dimensionless LS–jj table for d^7.",
+            "ls_jj_d_8": "Complete dimensionless LS–jj table for d^8.",
+            "ls_jj_d_9": "Complete dimensionless LS–jj table for d^9.",
+            "ls_jj_d_10": "Complete dimensionless LS–jj table for d^10.",
+            "ls_jj_f_3": "Complete dimensionless LS–jj table for f^3.",
+            "ls_jj_f_4": "Complete dimensionless LS–jj table for f^4.",
+            "ls_jj_f_5_1": "LS–jj transformation coefficient fragment 1, in assembly order.",
+            "ls_jj_f_5_2": "LS–jj transformation coefficient fragment 2, in assembly order.",
+            "ls_jj_f_5_3": "LS–jj transformation coefficient fragment 3, in assembly order.",
+            "ls_jj_f_5_4": "LS–jj transformation coefficient fragment 4, in assembly order.",
+            "ls_jj_f_5": "Complete dimensionless LS–jj table for f^5."
+          }
+        }
+      }
+    },
+    "src/apps/jj2lsj/orbital_letter_to_l.f90": {
+      "target": "jj2lsj_conversion",
+      "before_sha256": "f2d237d6e6a06182720b8f7d5c6bb01598b448f0265ef4e1fbb84f5d8e6161bd",
+      "after_sha256": "f2d237d6e6a06182720b8f7d5c6bb01598b448f0265ef4e1fbb84f5d8e6161bd",
+      "scopes": {
+        "orbital_letter_to_l": {
+          "meaning": "Translate a spectroscopic orbital letter to the conventional zero-based orbital angular momentum l.",
+          "arguments": [
+            "symbol"
+          ],
+          "callers": [
+            "pack_ls_subshell_label"
+          ],
+          "renamed": {},
+          "retained": [
+            "orbital_letter_to_l",
+            "symbol",
+            "letter_position",
+            "orbital_letters"
+          ]
+        }
+      }
+    },
+    "src/apps/jj2lsj/pack_ls_subshell_label.f90": {
+      "target": "jj2lsj_conversion",
+      "before_sha256": "e25dd18403e869ed33b8ed1d1791f836552bd473f076fec2fcce0ed37cba3850",
+      "after_sha256": "42fffc9e1e861993bf84a144f4ec3afeeb792f629a877ebe737f039049817ec7",
+      "scopes": {
+        "pack_ls_subshell_label": {
+          "meaning": "Pack the orbital, occupation, shell-term and cumulative-term fields into a compact label. Capacities and occupations are integer electron counts and positions are one-based character offsets.",
+          "arguments": [
+            "subshell_count",
+            "subshell_labels",
+            "subshell_occupations",
+            "coupling_labels",
+            "packed_label"
+          ],
+          "callers": [
+            "pack_ls_csf_label"
+          ],
+          "renamed": {
+            "full1": "previous_shell_capacity",
+            "full": "shell_capacity",
+            "const": "case_code_offset",
+            "j": "write_position",
+            "i": "shell_index",
+            "k": "field_width",
+            "n": "shell_occupation",
+            "n1": "previous_shell_occupation",
+            "nn": "units_digit",
+            "icore": "preceding_shell_vacancies",
+            "previous_q": "preceding_input_occupation",
+            "ch1": "orbital_or_term_letter",
+            "ch3": "term_label"
+          },
+          "retained": [
+            "subshell_count",
+            "packed_label",
+            "subshell_occupations",
+            "subshell_labels",
+            "coupling_labels",
+            "l"
+          ],
+          "entity_notes": {
+            "previous_shell_occupation": "Occupation of the previous nonempty shell visited during packing.",
+            "preceding_input_occupation": "Occupation at the immediately preceding input-array position, which can be zero.",
+            "preceding_shell_vacancies": "Sum of vacancies in preceding nonempty subshells used by the compact-label rules."
+          }
+        }
+      }
+    },
+    "src/apps/jj2lsj/read_mixing_blocks.f90": {
+      "target": "jj2lsj_conversion",
+      "before_sha256": "23f88018b1ecd20cf5ff08767ab4c68d453363599c963e94cd4154a0948ec130",
+      "after_sha256": "1d39fe7ec6bf42ab97b9a1c1f02dd9d71f3b85ceaf14a765291dbc5b891d6124",
+      "scopes": {
+        "read_mixing_blocks": {
+          "meaning": "Match the CSF--MIX directory to the descriptor and place each block's levels and amplitudes in full-basis arrays. Weighted energy origins are in Hartree and offsets count levels, CSFs or coefficient elements.",
+          "arguments": [
+            "state_name",
+            "mixing_file_kind"
+          ],
+          "callers": [
+            "read_ls_conversion_options"
+          ],
+          "renamed": {
+            "ci_input_mode": "mixing_file_kind",
+            "nvectot": "total_level_count",
+            "nvecpat": "preceding_level_count",
+            "ncfpat": "preceding_csf_count",
+            "neavsum": "energy_shift_csf_count",
+            "eavsum": "csf_weighted_energy_shift",
+            "nvecsizpat": "preceding_mixing_value_count",
+            "ncftot_i8": "mixing_vector_stride",
+            "file_path": "mixing_file_path"
+          },
+          "retained": [
+            "mix_electron_count",
+            "mix_orbital_count",
+            "state_name",
+            "total_csf_count",
+            "block_count",
+            "expected_block_index",
+            "block_index",
+            "block_csf_count",
+            "block_level_count",
+            "two_j_plus_one",
+            "parity_sign",
+            "input_file"
+          ]
+        }
+      }
+    }
+  }
+}

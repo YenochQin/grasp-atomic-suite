@@ -20,7 +20,6 @@ contains
 !-----------------------------------------------
 !   M o d u l e s
 !-----------------------------------------------
-      use array_memory_management, only: alloc, ralloc
       use hamiltonian_symmetry_blocks, only: csf_counts_by_block, eigenvector_counts_by_block, &
           highest_selected_level_by_block, symmetry_block_count
       use orbital_csf_basis, only: csf_count
@@ -42,6 +41,7 @@ contains
 !-----------------------------------------------
 !   L o c a l   V a r i a b l e s
 !-----------------------------------------------
+      integer, allocatable :: counts(:)
       integer :: iqadum
       integer :: ierr
 !-----------------------------------------------
@@ -49,10 +49,11 @@ contains
 
 ! node-0 does exactly the same as the serial code does
 
-      call alloc (csf_counts_by_block, nblkin + 1, "csf_counts_by_block", "CSLH")
+      allocate(counts(nblkin))
 
-      call setcsll (csf_input_unit, name, nblkin, symmetry_block_count, csf_counts_by_block, csf_count, idblk)
-      call ralloc (csf_counts_by_block, symmetry_block_count + 1, "csf_counts_by_block", "CSLH")
+      call setcsll (csf_input_unit, name, nblkin, symmetry_block_count, counts, csf_count, idblk)
+      allocate(csf_counts_by_block(symmetry_block_count+1))
+      csf_counts_by_block(:symmetry_block_count) = counts(:symmetry_block_count)
       rewind (csf_input_unit)
       read (csf_input_unit, *)
       !..Load header of <name> file

@@ -1,5 +1,14 @@
 # libcore 变量与常量命名迁移
 
+## 现行 core 作为调用依赖
+
+Plan 0009 的 [core 批次](../archive/plan-0009-fortran-variable-naming.md#core-批次) 核对了当时编译的 77 份源码。
+外部 Fortran 调用方可从[现行逐作用域清单](../reference/plan_0009_compiled_scopes.tsv)查找类型成员名和形参。批次改名见[历史映射](../reference/core_variable_names_snapshot.json)。
+例如 `mixing_file` 通过 `block_directory` 和 `current_block_index` 表达块目录与读写位置，
+`biorthogonal_pair` 通过 `original_files` 和 `transition_files` 暴露原始文件及跃迁读取文件。
+
+## 2026-11-20 迁移记录
+
 下表记录这批迁移当时的名称。后续改动已将重复的共享状态别名移至定义端，并更新了库过程名。[后续实施与回归](../reviews/evidence-0015-fortran-alias-audit.md#清理后的命名与验证) · [现行过程对照](design-0007-shared-library-procedure-names.md)
 
 日期 2026-11-20。源码基准为 `2d4c721` 加同一工作树中的 CSF 查询模块合并。
@@ -43,7 +52,7 @@
 
 保留 `arctan`。
 
-## [calendar_clock.f90](../../src/lib/core/calendar_clock.f90)
+## `calendar_clock.f90`（已从应用库移除）
 
 ### `calendar_clock → calen`
 
@@ -633,7 +642,7 @@
 | `dcbsrw` | `tatb_c::ta` | `ta` | `first_series_coefficients` |
 | `dcbsrw` | `tatb_c::tb` | `tb` | `second_series_coefficients` |
 
-## [real_vector_initialization.f90](../../src/lib/core/real_vector_initialization.f90)
+## `real_vector_initialization.f90`（已从应用库移除）
 
 ### `real_vector_initialization → dinit`
 
@@ -845,7 +854,7 @@
 
 保留 `ichop`。
 
-## [integer_vector_copy.f90](../../src/lib/core/integer_vector_copy.f90)
+## `integer_vector_copy.f90`（已从应用库移除）
 
 ### `integer_vector_copy → icopy`
 
@@ -1062,9 +1071,9 @@
 
 保留 `ldigit`。
 
-## [isotope_data_records.f90](../../src/lib/core/isotope_data_records.f90)
+## 核参数读取
 
-### `isotope_data_records → lodiso`
+原 `lodiso` 的参数现由 [`nucleus_data_input`](../../src/lib/core/nucleus_data_input.f90) 从 `nucleus.nml` 读取。
 
 | 原名 | 迁移后 | 角色 |
 | --- | --- | --- |
@@ -1132,7 +1141,7 @@
 | `lodstate` | `def_c::iccmin` | `iccmin` | `selected_level_indices` |
 | `lodstate` | `hblock_c::ncmaxblk` | `ncmaxblk` | `highest_selected_level_by_block` |
 
-## [subshell_parent_table.f90](../../src/lib/core/subshell_parent_table.f90)
+## subshell_parent_table.f90（已从应用库移除）
 
 ### `subshell_parent_table → ltab`
 
@@ -1185,7 +1194,7 @@
 | `s3rcba` | `radius_inverse_cube_sum` | 变量 |
 | `set` | `found_first_exterior_point` | 变量 |
 
-## [file_open.f90](../../src/lib/core/file_open.f90)
+## `file_open.f90`（已退役）
 
 ### `file_open → openfl`
 
@@ -1226,7 +1235,7 @@
 | --- | --- | --- | --- |
 | `orthsc` | `def_c::accy` | `accy` | `working_tolerance` |
 
-## [csf_byte_packing.f90](../../src/lib/core/csf_byte_packing.f90)
+## csf_byte_packing.f90（已从应用库移除）
 
 ### `csf_byte_packing → pack_csf_subshell_byte`
 
@@ -1391,13 +1400,13 @@
 
 保留 `status`。
 
-## [isotope_data_input.f90](../../src/lib/core/isotope_data_input.f90)
+## [nucleus_data_input.f90](../../src/lib/core/nucleus_data_input.f90)
 
-### `isotope_data_input → setiso`
+### `nucleus_data_input → setiso`
 
 | 原名 | 迁移后 | 角色 |
 | --- | --- | --- |
-| `fname` | `isotope_file_path` | 形参 |
+| `fname` | `nucleus_file_path` | 形参 |
 | `status` | `requested_status` | 常量 |
 | `myname` | `routine_name` | 常量 |
 | `form` | `record_format` | 常量 |
@@ -1408,7 +1417,7 @@
 | `found` | `file_exists` | 变量 |
 | `str` | `file_header` | 变量 |
 
-## [angular_recoupling_tables.f90](../../src/lib/core/angular_recoupling_tables.f90)
+## angular_recoupling_tables.f90（已从应用库移除）
 
 ### `angular_recoupling_tables → setj`
 
@@ -1556,7 +1565,7 @@
 | `ios` | `read_status` | 变量 |
 | `g92rwf` | `file_signature` | 变量 |
 
-## [coulomb_tensor_rank_range.f90](../../src/lib/core/coulomb_tensor_rank_range.f90)
+## coulomb_tensor_rank_range.f90（已从应用库移除）
 
 ### `coulomb_tensor_rank_range → skrc`
 

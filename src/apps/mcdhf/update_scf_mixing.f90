@@ -7,18 +7,12 @@ module update_scf_mixing_interface
     public :: update_scf_mixing
 contains
 
-    ! This routine computes the level weights, the generalized occupa-
-    ! tion numbers,  and average energy for  EOL calculations;  this
-    ! information and the eigenvectors are then printed out.
-    !
-    ! Last revision: 24 Dec 1992
-    ! Block version by Xinghong He. Last revision: 05 Aug 1998
-    ! Modified by G. Gaigalas. 05 Feb 2017
+    ! Recompute the EOL weights, generalized occupations, and weighted energy.
     subroutine update_scf_mixing(weighted_average_energy)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
-        use debug_output_settings, only: ldbpg
+        use debug_output_settings, only: general_debug_flags
         use atomic_calculation_state, only: requested_level_indices, selected_level_count, requested_level_weights, &
             level_average_weights
         use eigenstate_expansions, only: shifted_eigenvalues, csf_mixing_coefficients
@@ -56,7 +50,6 @@ contains
             if (requested_weight == (-2.0_real64)) then
                 level_average_weights(weight_index) = 1.0_real64
             else if (requested_weight == (-1.0_real64)) then
-                ! WT(J) = IATJPO(J)
                 weight_block_index = level_block_indices(weight_index)     ! Block number of this state
                 level_average_weights(weight_index) = abs(packed_block_symmetries(weight_block_index))
             else
@@ -67,7 +60,6 @@ contains
 
         level_average_weights(:selected_level_count) = level_average_weights(:selected_level_count)/weight_sum
         ! Compute generalised occupation numbers
-        ! <----- Distributed ----->
         use_extended_optimal_level = .true.
 
         do orbital_index = 1, orbital_count
@@ -91,7 +83,7 @@ contains
             write (*, '("Level ",1i2,4x,"Energy = ",1p,1d19.12,4x,"Weight = ",1d12.5)') &
                 & requested_level_indices(selected_level_index), level_energy, &
                 level_average_weights(selected_level_index)
-            if (ldbpg(5)) then
+            if (general_debug_flags(5)) then
                 call ensure_debug_output()
                 write (angular_debug_unit, *) selected_level_index, symmetry_block_index, &
                     & csf_counts_by_block(symmetry_block_index), &

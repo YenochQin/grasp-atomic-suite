@@ -6,16 +6,11 @@ module open_summary_file_interface
     public :: open_summary_file
 contains
 
-    ! Open the  .sum  files on stream 24 and 29
-    !
-    ! Written by Farid A. Parpia. Last revision: 24 Dec 1992
-    !
-    ! Updated by Per Jonsson                               28 Oct 1999
+    ! Open the formatted hyperfine result files.
     subroutine open_summary_file(state_name, mixing_file_kind)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
         use calculation_file_units, only: hyperfine_output_unit, summary_output_unit
-        use file_open, only: open_calculation_file
         implicit none (type, external)
 
         ! Arguments
@@ -23,27 +18,26 @@ contains
         character(*), intent(in) :: state_name
 
         ! Local declarations
-        integer   :: state_name_end, open_status
-        character :: file_path*256, hyperfine_file_path*256, form*11, status*3
-        ! File  hfs92.sum  is FORMATTED
-        state_name_end = index(state_name," ")
+        integer   :: state_name_first_blank, open_status
+        character :: diagonal_report_path*256, off_diagonal_report_path*256
+        state_name_first_blank = index(state_name," ")
         if (mixing_file_kind == 0) then
-            file_path = state_name(1:state_name_end-1)//".cihyperfine"
-            hyperfine_file_path = state_name(1:state_name_end-1)//".cihyperfine.off-diagonal"
+            diagonal_report_path = state_name(1:state_name_first_blank-1)//".cihyperfine"
+            off_diagonal_report_path = state_name(1:state_name_first_blank-1)//".cihyperfine.off-diagonal"
         else
-            file_path = state_name(1:state_name_end-1)//".hyperfine"
-            hyperfine_file_path = state_name(1:state_name_end-1)//".hyperfine.off-diagonal"
+            diagonal_report_path = state_name(1:state_name_first_blank-1)//".hyperfine"
+            off_diagonal_report_path = state_name(1:state_name_first_blank-1)//".hyperfine.off-diagonal"
         end if
-        form = "FORMATTED"
-        status = "NEW"
-        call open_calculation_file (hyperfine_output_unit, file_path, form, status, open_status)
+        open (newunit=hyperfine_output_unit, file=diagonal_report_path, form="formatted", status="unknown", &
+            position="rewind", iostat=open_status)
         if (open_status /= 0) then
-            write (output_unit, *) "Error when opening", file_path
+            write (output_unit, *) "Error when opening", diagonal_report_path
             stop
         end if
-        call open_calculation_file (summary_output_unit, hyperfine_file_path, form, status, open_status)
+        open (newunit=summary_output_unit, file=off_diagonal_report_path, form="formatted", status="unknown", &
+            position="rewind", iostat=open_status)
         if (open_status /= 0) then
-            write (output_unit, *) "Error when opening", hyperfine_file_path
+            write (output_unit, *) "Error when opening", off_diagonal_report_path
             stop
         end if
         return

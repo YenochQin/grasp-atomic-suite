@@ -54,8 +54,8 @@ contains
                 reduced_w_element=dsqrt(dble(28))
             end if
         else
-            write(error_unit,"(A,4I5)") " J1 J2 = ",bra_term_index,ket_term_index
-            write(error_unit,"(A)") " ERROR IN SUB. RMEW3JJ "
+            write(error_unit,"(2(A,I0))") "bra_term_index = ", bra_term_index, ", ket_term_index = ", ket_term_index
+            write(error_unit,"(A)") "Unsupported term or rank in evaluate_reduced_w_j_three_halves"
             stop
         end if
         return

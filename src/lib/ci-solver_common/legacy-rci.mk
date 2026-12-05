@@ -9,6 +9,10 @@ endif
 # Link the filtered RCI collector explicitly, ahead of the fallback in the Breit library.
 APP_EXTRA_OBJECTS = rci_breit_collector.o
 APP_RETIRED_MODULES = lookup_slater_integral_interface.mod
+ifeq ($(APP_NAME),ci-solver)
+APP_RETIRED_MODULES += electron_screening_factor_interface.mod
+APP_EXTRA_CLEAN_FILES += electron_screening_factor.o
+endif
 RCI_COLLECTOR_SOURCE = ../../lib/ci-solver_common/collect_breit_angular_coefficient.f90
 include ../../lib/legacy-application.mk
 

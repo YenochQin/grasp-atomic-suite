@@ -18,8 +18,8 @@ The regular CMake/CTest flow registers:
   path. Tests include quoted paths, failure states, short buffers, shell wait
   status, exit status and buffered file output. Run on Linux/POSIX.
 
-The separate baseline comparison uses two independent builds that accept V3
-descriptors and write the current radial and mixing streams. It prepares a
+The separate baseline comparison uses two independent builds that read `nucleus.nml`
+and V3 descriptors and write the current radial and mixing streams. It prepares a
 synthetic finite-nucleus Z=10 `1s^2` descriptor and header with the V3
 `RCSFS_TEST_CLI`, copies the same input bytes to each run directory, runs
 preparation followed by **one SCF iteration**, and compares binary
@@ -58,8 +58,8 @@ regressions cover occupied and empty ranks at 2 and 4 processes.
 The orbopt programs are retired; their old binaries are not current test targets.
 
 `f2018_davidson_contracts` and `f2018_davidson_mpi_1/2/4` call production
-`initialize_real_vector`, `estimate_davidson_sparse_eigenpairs`, `estimate_sparse_initial_basis`,
-`multiply_sparse_symmetric_matrix`, and `solve_davidson_eigenpairs`. They check stride/guard values, diagonal
+`estimate_sparse_initial_basis`,
+`multiply_sparse_symmetric_matrix`, and `solve_davidson_eigenpairs`. They check diagonal
 initial estimates, sparse multiplication, and the lowest eigenpair of a fully
 coupled 6-by-6 tridiagonal matrix against its analytic eigenvalue and residual
 (1e-12). These protect the callback interfaces and the MGS zero-column boundary.
@@ -185,18 +185,21 @@ capture on an older build, use a fresh directory or rebuild with `--clean-first`
 The launcher adds only diagnostic-format flags, preserving numerical options.
 
 The [GNU 16.2 JSON baseline](../../docs/reference/f2018/gfortran16-warning-baseline.json)
-is the reviewed Suite `2224205d` snapshot from GNU Fortran 16.2.1 on Linux x86-64.
-All 16 strict configurations passed, covering 11,040 compilations.
-[Linux budget verification](../../docs/reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验) ·
-[Current per-file index](../../docs/reference/f2018/evidence-0019-gnu16-warning-baseline.md)
-The biorthogonal transform entries use the current `biorthtransform` and
-`biorthtransform_mpi` paths and targets with their recorded warning counts and source hashes.
+records all 16 Check and Audit feature combinations from the Plan 0013 working tree
+based on Suite `5bb4b6a5`, compiled with GNU Fortran 16.2.0 on macOS arm64.
+The [per-file index](../../docs/reference/f2018/evidence-0019-gnu16-warning-baseline.md)
+includes zero-warning compilations. The [previous Linux verification](../../docs/reviews/evidence-0038-candidate-matrix.md#2224205d-严格告警预算定向复验)
+covers Suite `2224205d` with GNU Fortran 16.2.1. The four MPI Audit configurations
+retain its one `column_ends` diagnostic in `test.f2018_ci_mcdhf_mpi` for the same
+source hash and target. With the serial CI matrix summary regression, the matrix covers 10,136
+compilations and 711 files. The warning budgets for the affected sources were
+verified across all 16 configurations with GNU Fortran 16.2.0 on macOS arm64.
+
 Diagnostic identity includes target, source, position, warning option and message;
 counts are separate for each configuration. A new diagnostic cannot be offset by
 removing another, or by removing it from another target. The default budget
 accepts 16.2 patch releases, including 16.2.1, and applies the same source,
-target, and warning checks on each. The checked-in snapshot is byte-identical
-to the reviewed Linux budget. When reading it at the default path, the checker
+target, and warning checks on each. When reading it at the default path, the checker
 applies the GNU 16.2 patch-series policy. External budgets specify a compatible
 series with `compiler_series` or require their recorded compiler version.
 The runner records the exact compiler version used. Platform-specific diagnostics
@@ -285,7 +288,7 @@ against the analytic sine modes. The production applications pass limits of
 
 ## RCI restart records
 
-`ci-solver_restart_serial` and `ci-solver_restart_mpi_{1,2,4}` use `wfn-estimate` and
+`ci-solver_restart_serial` and `ci-solver_restart_mpi_{1,2,4}` use `wfn-estimator` and
 the production RCI writer to prepare a four-CSF block with two selected roots.
 Each test compares a fresh calculation, a restart with a complete matrix and
 a restart where one file ends cleanly before its matrix block. Each layout

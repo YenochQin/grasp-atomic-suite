@@ -1,5 +1,5 @@
 EXE=transition_mpi
-LIBRARIES="transition_common davidson_eigensolver spin_angular breit_angular_support grasp_mpi core grasp_shared"
+LIBRARIES="transition_common davidson_eigensolver spin_angular breit_angular_support mpi_module core grasp_shared"
 LAPACK=true
 ISMPI=true
 FILES="

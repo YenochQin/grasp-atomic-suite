@@ -28,10 +28,15 @@ CASES = {
     "mismatch": ((1, 2), (2, 1)),
     "unordered": ((2, 1, 3), (2, 1, 3)),
     "singular": ((1, 2), (1, 2)),
+    "missing_initial": ((1, 2), (1, 2)),
+    "missing_final": ((1, 2), (1, 2)),
 }
 ISOTOPE = (
-    "Atomic number:\n1\nMass number:\n1\nFermi a:\n0.5233875553\nFermi c:\n1\n"
-    "Mass:\n1\nSpin:\n0.5\nDipole:\n1\nQuadrupole:\n0\n"
+    "&isodata\n"
+    "    nuclear_charge = 1\n    nuclear_mass_number = 1\n"
+    "    fermi_diffuseness_fm = 0.5233875553\n    fermi_half_density_radius_fm = 1\n"
+    "    nuclear_mass_u = 1\n    nuclear_spin = 0.5\n"
+    "    nuclear_magnetic_dipole_moment = 1\n    nuclear_electric_quadrupole_moment = 0\n/\n"
 )
 
 
@@ -52,6 +57,7 @@ def state(
     singular: bool,
     *,
     swap_csfs: bool = False,
+    omit_radial_orbital: int | None = None,
 ) -> None:
     csf = work / f"{name}.c"
     csf.write_text(
@@ -68,6 +74,8 @@ def state(
     right = name == "right"
     rows = []
     for n in order:
+        if n == omit_radial_orbital:
+            continue
         origin = orbital_values(n, right, singular, 0.0) / math.hypot(1, 0.05)
         p = [
             r * orbital_values(n, right, singular, r) / math.hypot(1, 0.05)
@@ -111,6 +119,7 @@ def check_result(
     outputs = []
     coefficients = []
     state_error = 0.0
+    origin_error = 0.0
     pair = work / "biorth/left/right/mcdhf"
     assert (pair / "manifest").is_file()
     for stem, side, order in zip(("left", "right"), ("initial", "final"), orders, strict=True):
@@ -146,6 +155,9 @@ def check_result(
                 math.isclose(r, s, rel_tol=1e-12, abs_tol=1e-18)
                 for r, s in zip(a.r, b.r)
             )
+        original_origin = math.fsum(c * original[n, -1].origin for c, n in zip(vectors[0], order, strict=True))
+        rotated_origin = math.fsum(c * result[n, -1].origin for c, n in zip(vectors[1], order, strict=True))
+        origin_error = max(origin_error, abs(original_origin - rotated_origin))
         for component in ("p", "q"):
             before = expansion(original, order, vectors[0], component)
             after = expansion(result, order, vectors[1], component)
@@ -173,6 +185,7 @@ def check_result(
     return {
         "overlap_error": gram_error,
         "spinor_error": state_error,
+        "origin_error": origin_error,
         "matrix_element_error": abs(expected - transformed),
     }
 
@@ -204,10 +217,11 @@ def execute(
 def run_case(root: Path, label: str, binary: Path, launcher: list[str]) -> None:
     work = root / label
     work.mkdir()
-    (work / "isodata").write_text(ISOTOPE)
+    (work / "nucleus.nml").write_text(ISOTOPE)
     orders = CASES[label]
     for stem, order in zip(("left", "right"), orders, strict=True):
-        state(work, stem, order, label == "singular" and stem == "right")
+        missing = (label, stem) in (("missing_initial", "left"), ("missing_final", "right"))
+        state(work, stem, order, label == "singular" and stem == "right", omit_radial_orbital=2 if missing else None)
     scratch_dirs = [work / rank for rank in ("000", "001")] if launcher else [work]
     for directory in scratch_dirs:
         directory.mkdir(exist_ok=True)
@@ -219,6 +233,8 @@ def run_case(root: Path, label: str, binary: Path, launcher: list[str]) -> None:
         "mismatch": "initial and final orbital order must match",
         "unordered": "orbital order is neither normal nor reversed",
         "singular": "singular biorthogonal overlap matrix",
+        "missing_initial": "missing required initial-state orbitals",
+        "missing_final": "missing required final-state orbitals",
     }
     if label in errors:
         assert (
@@ -227,6 +243,8 @@ def run_case(root: Path, label: str, binary: Path, launcher: list[str]) -> None:
             and "Execution complete" not in log
         ), (work, log)
         assert not list(work.rglob("manifest")), work
+        if label.startswith("missing_"):
+            assert "Overlap matrix before orbital rotations" not in log, (work, log)
     else:
         assert code == 0 and "Execution complete" in log, (work, log)
         assert (
@@ -234,7 +252,7 @@ def run_case(root: Path, label: str, binary: Path, launcher: list[str]) -> None:
             if label == "reverse"
             else "Normal orbital ordering"
         ) in log
-        assert log.count("NWII") == log.count("NWFF") == 1, (work, log)
+        assert log.count("initial_orbital_count = ") == log.count("final_orbital_count = ") == 1, (work, log)
         metrics = check_result(work, orders)
         print(label, metrics, flush=True)
         (work / "metrics.json").write_text(json.dumps(metrics) + "\n")
@@ -242,6 +260,59 @@ def run_case(root: Path, label: str, binary: Path, launcher: list[str]) -> None:
             work,
             metrics,
         )
+
+
+def check_rotated_support(root: Path, binary: Path, launcher: list[str]) -> None:
+    # These inputs describe the same two orbitals. Only the recorded extent of
+    # the zero-ended 2s differs. Its rotation mixes in the longer 1s tail.
+    reference = root / "forward"
+    results = {}
+    short_points = 300
+    for mode in ("short", "padded", "invalid"):
+        work = root / f"support-{mode}"
+        work.mkdir()
+        for source in reference.iterdir():
+            if source.suffix in (".nml", ".toml", ".parquet", ".mix"):
+                shutil.copyfile(source, work / source.name)
+        for stem in ("left", "right"):
+            rows = []
+            for orb in read_radial_stream(reference / f"{stem}.wfn").values():
+                p, q = orb.p, orb.q
+                if orb.n == 2:
+                    # A smooth cutoff leaves a zero buffer before the shorter endpoint.
+                    taper = [min(1.0, max(0.0, (275 - j) / 20)) for j in range(len(p))]
+                    p = [v * w for v, w in zip(p, taper, strict=True)]
+                    q = [v * w for v, w in zip(q, taper, strict=True)]
+                    if mode == "short":
+                        p, q = p[:short_points], q[:short_points]
+                    elif mode == "invalid" and stem == "right":
+                        p, q = p[:2], q[:2]
+                rows.append((orb.n, orb.kappa, orb.energy, orb.origin, p, q))
+            write_radial_stream(work / f"{stem}.wfn", GRID, rows)
+        code, log = execute(work, binary, launcher)
+        if mode == "invalid":
+            assert code != 0 and "fewer than three supported target points" in log, log
+            assert not list(work.rglob("manifest"))
+            continue
+        assert code == 0 and "Execution complete" in log, (work, log)
+        pair = work / "biorth/left/right/mcdhf"
+        for side in ("initial", "final"):
+            result = read_radial_stream(pair / f"{side}.biorth.wfn")
+            for key, orbital in result.items():
+                # For these analytic s orbitals P(r)/r is regular. Extrapolate
+                # the first two nonzero samples to obtain P0 independently.
+                r1, r2 = orbital.r[1:3]
+                p1, p2 = orbital.p[1:3]
+                origin = (r2 * p1 / r1 - r1 * p2 / r2) / (r2 - r1)
+                assert math.isclose(orbital.origin, origin, rel_tol=1e-10, abs_tol=1e-12), (side, key, orbital.origin, origin)
+            results[mode, side] = result
+    for side in ("initial", "final"):
+        short, padded = results["short", side], results["padded", side]
+        for key, orbital in short.items():
+            control = padded[key]
+            assert orbital.r == control.r and orbital.origin == control.origin, (side, key)
+            assert orbital.p == control.p and orbital.q == control.q, (side, key)
+        assert any(short[2, -1].p[short_points:]) and any(short[2, -1].q[short_points:]), side
 
 
 def check_caches(root: Path, binary: Path, launcher: list[str]) -> None:
@@ -258,7 +329,7 @@ def check_caches(root: Path, binary: Path, launcher: list[str]) -> None:
     assert repeat("warm").count("Angular data read from file:") == 2 * ranks
     donor = root / "donor"
     donor.mkdir()
-    (donor / "isodata").write_text(ISOTOPE)
+    (donor / "nucleus.nml").write_text(ISOTOPE)
     for stem in ("left", "right"):
         state(donor, stem, (1, 2), False, swap_csfs=(stem == "left"))
     code, log = execute(donor, binary, launcher)
@@ -330,7 +401,7 @@ def main() -> None:
         work.mkdir(exist_ok=True)
         invalid = work / "invalid-state"
         invalid.mkdir()
-        (invalid / "isodata").write_text(ISOTOPE)
+        (invalid / "nucleus.nml").write_text(ISOTOPE)
         code, log = execute(invalid, args.binary.resolve(), launcher, "y\nn\nleft\n../right\n")
         assert code != 0 and "Invalid state name" in log, log
         assert log.count("Initial state - Name of state:") == 1, log
@@ -338,6 +409,7 @@ def main() -> None:
         assert not (invalid / "biorth").exists()
         for label in CASES:
             run_case(work, label, args.binary.resolve(), launcher)
+        check_rotated_support(work, args.binary.resolve(), launcher)
         check_caches(work, args.binary.resolve(), launcher)
 
 

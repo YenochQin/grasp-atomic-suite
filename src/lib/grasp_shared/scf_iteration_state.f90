@@ -15,6 +15,29 @@ module scf_iteration_state
         initial_upper_trial_energy_bound, asymptotic_nuclear_charge
     integer :: direct_coefficient_count, exchange_coefficient_count, y_potential_coefficient_count, &
         direct_coefficient_capacity, exchange_coefficient_capacity, y_potential_coefficient_capacity
-    real(real64), pointer :: direct_coefficients(:), exchange_coefficients(:), y_potential_coefficients(:)
-    integer, pointer :: direct_orbital_indices(:), exchange_coefficient_labels(:), y_potential_coefficient_labels(:)
+    real(real64), allocatable :: direct_coefficients(:), exchange_coefficients(:), y_potential_coefficients(:)
+    integer, allocatable :: direct_orbital_indices(:), exchange_coefficient_labels(:), y_potential_coefficient_labels(:)
+contains
+    subroutine reserve_potential_coefficients(labels, coefficients, capacity, required)
+        integer, allocatable, intent(inout) :: labels(:)
+        real(real64), allocatable, intent(inout) :: coefficients(:)
+        integer, intent(inout) :: capacity
+        integer, intent(in) :: required
+        integer :: new_capacity
+        integer, allocatable :: new_labels(:)
+        real(real64), allocatable :: new_coefficients(:)
+
+        if (required <= capacity) return
+        if (capacity > huge(capacity)-capacity) error stop "SCF coefficient capacity overflow"
+        new_capacity = max(64, 2*capacity, required)
+        allocate(new_labels(new_capacity), new_coefficients(new_capacity))
+        ! A request comes when the next coefficient would exceed the current table.
+        if (capacity > 0) then
+            new_labels(:capacity) = labels(:capacity)
+            new_coefficients(:capacity) = coefficients(:capacity)
+        end if
+        call move_alloc(new_labels, labels)
+        call move_alloc(new_coefficients, coefficients)
+        capacity = new_capacity
+    end subroutine reserve_potential_coefficients
 end module scf_iteration_state

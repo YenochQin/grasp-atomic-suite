@@ -10,11 +10,11 @@ module csf_coupling_data
 
     ! Module state
     ! Subshell codes are indexed by orbital, then by (seniority, w, 2J+1), then by CSF.
-    ! The active arrays use signed bytes. The paired left arrays use default integers.
-    integer, allocatable :: left_subshell_quantum_codes(:, :, :)
+    ! Both bases store the signed byte codes from the input descriptors.
+    integer(int8), allocatable :: left_subshell_quantum_codes(:, :, :)
     integer(int8), allocatable :: csf_subshell_quantum_codes(:, :, :)
     ! The first orbital_count entries are cumulative 2K+1 codes in orbital order.
     ! The total 2J+1 and parity occupy separate slots beyond orbital capacity.
-    integer, allocatable :: left_angular_codes(:, :)
+    integer(int8), allocatable :: left_angular_codes(:, :)
     integer(int8), allocatable :: csf_angular_codes(:, :)
 end module csf_coupling_data

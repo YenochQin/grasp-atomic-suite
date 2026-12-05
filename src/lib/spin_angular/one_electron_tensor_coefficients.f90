@@ -35,10 +35,10 @@ contains
         integer :: two_rank_plus_one,orbital_index,total_occupation_difference,bra_shell_position,ket_shell_position, &
             peel_position,occupation_difference,active_shell_count,diagonal_orbital,shell_position,shift_step, &
             first_orbital,shift_count,  &
-            two_bra_j_plus_one,two_ket_j_plus_one,orbital_difference,peel_coupling_count,subshell_occupation
+            two_bra_j_plus_one,two_ket_j_plus_one,orbital_difference,peel_coupling_count,diagonal_occupation_class
         real(real64) :: angular_coefficient
 
-        ! A zero bra orbital index signals that no coefficient channel has been identified.
+        ! Zero bra index signals rejection. A zero operator parity requests no parity filter.
         bra_orbital_index = 0
         two_rank_plus_one = tensor_rank+tensor_rank+1
         if(satisfies_angular_triangle(csf_total_j_code(bra_csf_index),csf_total_j_code(ket_csf_index),two_rank_plus_one)==0)return
@@ -85,9 +85,9 @@ contains
             if (total_occupation_difference /= 2) then
                 diagonal_orbital = diagonal_orbital+1
                 if (diagonal_orbital > orbital_count) return
-                subshell_occupation = classify_subshell_occupation(diagonal_orbital,bra_csf_index)
-                if (subshell_occupation == -1) cycle
-                if (subshell_occupation == 0) then
+                diagonal_occupation_class = classify_subshell_occupation(diagonal_orbital,bra_csf_index)
+                if (diagonal_occupation_class == -1) cycle
+                if (diagonal_occupation_class == 0) then
                     active_shell_count = peel_orbital_count
                     do peel_position = 1,peel_orbital_count
                         orbital_difference = diagonal_orbital-peel_orbital_indices(peel_position)

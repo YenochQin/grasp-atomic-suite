@@ -78,7 +78,8 @@ include(cmake/BlasLapackLP64.cmake)
 #
 set(Fortran_MODULE_DIRECTORY_root ${CMAKE_CURRENT_BINARY_DIR}/modules)
 # Retire the former interfaces when upgrading an existing build or installation.
-foreach(obsolete_module IN ITEMS core/csf_byte_packing_impl.mod core/radial_node_count_impl.mod
+foreach(obsolete_module IN ITEMS core/csf_byte_packing_impl.mod core/radial_node_count_impl.mod core/isotope_data_records.mod
+        core/isotope_data_format.mod core/isotope_data_input.mod grasp_mpi/mpi_isotope_input.mod
         core/run_timer_start.mod core/run_timer_finish.mod breit_angular_support/breit_angular_coefficient_dispatch.mod
         isotope/vinti_radial_integral_interface.mod isotope_mpi/vinti_radial_integral_interface.mod
         rci/vinti_radial_integral_interface.mod rci_mpi/vinti_radial_integral_interface.mod)
@@ -194,22 +195,23 @@ add_subdirectory("src/lib/mcdhf_common")
 add_subdirectory("src/lib/transition_common")
 
 # GRASP application programs
+add_subdirectory("src/apps/nucleus")
 add_subdirectory("src/apps/gj")
 add_subdirectory("src/apps/hyperfine")
 add_subdirectory("src/apps/rdensity")
 add_subdirectory("src/apps/isotope")
 add_subdirectory("src/apps/jj2lsj")
-add_subdirectory("src/apps/rlevels")
+add_subdirectory("src/apps/energy-levels")
 # add_subdirectory("src/apps/rhfszeeman95")
 
 if(GRASP_BUILD_SERIAL_APPS)
-    foreach(app spin-angular wfn-estimate ci-solver biorthtransform
+    foreach(app spin-angular wfn-estimator ci-solver biorthtransform
                 transition transition_phase)
         add_subdirectory("src/apps/${app}")
     endforeach()
     add_subdirectory("src/apps/mcdhf")
 endif()
-if(TARGET grasp_mpi)
+if(TARGET mpi_module)
     foreach(app spin-angular_mpi ci-solver_mpi biorthtransform_mpi transition_mpi)
         add_subdirectory("src/apps/${app}")
     endforeach()
@@ -238,7 +240,7 @@ set(GJ_REGRESSION_SCRIPT "${PROJECT_SOURCE_DIR}/tests/gj_regression.sh")
 set(GJ_MPI_REGRESSION_SCRIPT "${PROJECT_SOURCE_DIR}/tests/gj_mpi_regression.sh")
 if(TARGET gj
    AND EXISTS "${GJ_REGRESSION_SCRIPT}"
-   AND EXISTS "${GJ_REGRESSION_DATA_DIR}/isodata"
+   AND EXISTS "${GJ_REGRESSION_DATA_DIR}/nucleus.nml"
    AND EXISTS "${GJ_REGRESSION_DATA_DIR}/${GJ_REGRESSION_CASE}.c"
    AND EXISTS "${GJ_REGRESSION_DATA_DIR}/${GJ_REGRESSION_CASE}.m"
    AND EXISTS "${GJ_REGRESSION_DATA_DIR}/${GJ_REGRESSION_CASE}.w"
@@ -255,7 +257,7 @@ if(TARGET gj
 endif()
 if(TARGET gj_mpi
    AND EXISTS "${GJ_MPI_REGRESSION_SCRIPT}"
-   AND EXISTS "${GJ_REGRESSION_DATA_DIR}/isodata"
+   AND EXISTS "${GJ_REGRESSION_DATA_DIR}/nucleus.nml"
    AND EXISTS "${GJ_REGRESSION_DATA_DIR}/${GJ_REGRESSION_CASE}.c"
    AND EXISTS "${GJ_REGRESSION_DATA_DIR}/${GJ_REGRESSION_CASE}.m"
    AND EXISTS "${GJ_REGRESSION_DATA_DIR}/${GJ_REGRESSION_CASE}.w"

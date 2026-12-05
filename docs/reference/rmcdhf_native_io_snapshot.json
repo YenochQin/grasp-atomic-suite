@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "purpose": "Use intrinsic standard streams and native file OPEN and WRITE statements in the retained MCDHF programs.",
+  "previous_manifest_sha256": "ee2f3e6fc13cdfec5531da374eff344bbbc38252f42d716cf06214db32457728",
+  "files": {
+    "src/appl/rmcdhf/csfwgt.f90": {
+      "before_suite_sha256": "259ff16cc2a294a0193ef5754f426276fda296090e67126e146cf2ba7132742b",
+      "after_suite_sha256": "e940bef96ad70d6aff43f9a46305cdb6530f9c3e6986593210342cc4d1637dca"
+    },
+    "src/appl/rmcdhf/getold.f90": {
+      "before_suite_sha256": "6fed09f57f3ecfa9bd3ee6e075dbe37259a6b3514590fdfba5365f0ca4e5fd65",
+      "after_suite_sha256": "d28aa68cbe27fd2fcbcffecab621fa55b86052b5b639a615fd99c069aaa59d01"
+    },
+    "src/appl/rmcdhf/getoldwt.f90": {
+      "before_suite_sha256": "fae550a0a1261f9d8a01f781677a6850799aabda42f954acd10b009fa7c1346b",
+      "after_suite_sha256": "42a8e9ea608b40db88e527b4af4470d52bd19772640f8b94eca3ceb83c85aabd"
+    },
+    "src/appl/rmcdhf/getscd.f90": {
+      "before_suite_sha256": "29f734efecbf2bd0f5710e20e7e899f1261c51db6bd6a0eaa9ca16b9899740ba",
+      "after_suite_sha256": "2afa47970e8b6f1529afb8f8c53db0777a44d8a344e3a79a55dcc9aa9876bf60"
+    },
+    "src/appl/rmcdhf/prtrsl.f90": {
+      "before_suite_sha256": "20c3d368cc3c4b34832eaf840bb3850ccd4dde6ad87eecabc7b3e20af6df0486",
+      "after_suite_sha256": "23f76fb1c74cdf52b56a8bb5d8b20b21565ec3b1dacb51a9cbdadc5bb374f351"
+    },
+    "src/appl/rmcdhf/scf.f90": {
+      "before_suite_sha256": "4c002fce58ecf0a7a5878d5f7ed29dfa6a135fd2f5c60228220399e93649a15d",
+      "after_suite_sha256": "3b56a12379df5c7602a734a29dc672c9d976cf8c8c0221a252afbdf2fce3d5a4"
+    },
+    "src/appl/rmcdhf/setcof.f90": {
+      "before_suite_sha256": "81280d1839c8170e5268330afcf8349544471be85c53d6fa92035e93150f3233",
+      "after_suite_sha256": "3f21470a3a7f35171c22208c25363328ebaa1cbda151fa6dfc24c4edaf98d8f3"
+    },
+    "src/appl/rmcdhf/setdbg.f90": {
+      "before_suite_sha256": "003a110d03f09fbe55cbd5143acb77680d8cb41acc764cb88f47de24a35c3259",
+      "after_suite_sha256": "91ca843b042d5e446b8cea7d20d8f12d04872282727a40f2e1f1e48df47a8eb1"
+    },
+    "src/appl/rmcdhf/setham.f90": {
+      "before_suite_sha256": "7751a55fe1b8cc1b3c5508b6d33897f65a8fadc6db5e15d7905f34ef36045f17",
+      "after_suite_sha256": "226cd17c4d9af61e7891254261a2f640d16c9c148f3d1b8f031bea40226886de"
+    },
+    "src/appl/rmcdhf/setmcp.f90": {
+      "before_suite_sha256": "9aa7bf11657cc8f54e56d3a0cf1300d3c240a9cdf3ff81fa660182a5dee6377a",
+      "after_suite_sha256": "9ef1293d7fc2e5b43f141488f23aba674c3a717591d731d338ac90f11b7ad764"
+    },
+    "src/appl/rmcdhf/setsum.f90": {
+      "before_suite_sha256": "fcc51d78e6cb3ac8c6bf08d4061f416f1c131981c18449b4cd73b642a51286b3",
+      "after_suite_sha256": "a41674a3c19f33d8a88643b6a63d95cc72b59ce4af2b8c5d73e6c6c2be4bf63b"
+    },
+    "src/appl/rmcdhf_mpi/csfwgt.f90": {
+      "before_suite_sha256": "259ff16cc2a294a0193ef5754f426276fda296090e67126e146cf2ba7132742b",
+      "after_suite_sha256": "e940bef96ad70d6aff43f9a46305cdb6530f9c3e6986593210342cc4d1637dca"
+    },
+    "src/appl/rmcdhf_mpi/getoldmpi.f90": {
+      "before_suite_sha256": "d3c038d036101a165fbe8fb98da4a7e289568557b0ef6cb6eda79b99125c46ff",
+      "after_suite_sha256": "21c296f045da5f89772595895af86f462dd8b90beb40f6c75a0139a33c0262f3"
+    },
+    "src/appl/rmcdhf_mpi/getoldwt.f90": {
+      "before_suite_sha256": "9b6c17ce82605ebdc4530fcaad3ffe6d4167a2312edaee4e2e1f5dfb9d81d6fd",
+      "after_suite_sha256": "1e8621a82a2074ee68f6bae29b7a0d80f69dbba2e267643c9b62e20666939e19"
+    },
+    "src/appl/rmcdhf_mpi/getscdmpi.f90": {
+      "before_suite_sha256": "a68db6f6b080bb76c8fc0f733f3ebfe4c3af229bec98aa42fac0fabe499eb256",
+      "after_suite_sha256": "c8a28863801924a350401fb17efdd8012aab04b365419e2b187e2a291cc7edba"
+    },
+    "src/appl/rmcdhf_mpi/prtrsl.f90": {
+      "before_suite_sha256": "20c3d368cc3c4b34832eaf840bb3850ccd4dde6ad87eecabc7b3e20af6df0486",
+      "after_suite_sha256": "23f76fb1c74cdf52b56a8bb5d8b20b21565ec3b1dacb51a9cbdadc5bb374f351"
+    },
+    "src/appl/rmcdhf_mpi/scfmpi.f90": {
+      "before_suite_sha256": "72796c08198e6c0f1582b59d13ebe478e8f022e5709daf0a3d3c4844b8d634c0",
+      "after_suite_sha256": "90f43119a45a1ceb7187371351ae456fb7fc95eebbd656d263fab25d6bd5d638"
+    },
+    "src/appl/rmcdhf_mpi/setdbg.f90": {
+      "before_suite_sha256": "3c75d973491ad2f6bb59c8cfd70ecc68f8cdea70b6692c1e181385fc72e3122d",
+      "after_suite_sha256": "9734a526c81c9e57112b9a3d685464a1ef85f53bf7762d461745b77dd1f8e56e"
+    },
+    "src/appl/rmcdhf_mpi/setsum.f90": {
+      "before_suite_sha256": "fcc51d78e6cb3ac8c6bf08d4061f416f1c131981c18449b4cd73b642a51286b3",
+      "after_suite_sha256": "a41674a3c19f33d8a88643b6a63d95cc72b59ce4af2b8c5d73e6c6c2be4bf63b"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-! Restore the saved CI matrix blocks for diagonalization.
+! Compute the block energy shift and report the stored Hamiltonian statistics.
 module assemble_ci_matrix_from_restart_interface
     implicit none (type, external)
 
@@ -7,11 +7,7 @@ module assemble_ci_matrix_from_restart_interface
     public :: assemble_ci_matrix_from_restart
 contains
 
-    !   Get eav and do writings to the summary file .cisum
-    !   The mpi version (genmat2mpi) also gets nelmnt_a and elsto
-    !
-    ! Xinghong He 98-06-15
-    subroutine assemble_ci_matrix_from_restart(restart_header_status, nelmnt_a, closed_shell_breit_shift)
+    subroutine assemble_ci_matrix_from_restart(restart_header_status, max_rank_stored_element_count, closed_shell_breit_shift)
         ! Module dependencies
         use calculation_file_units, only: summary_output_unit
         use, intrinsic :: iso_fortran_env, only: real64, int64
@@ -27,30 +23,28 @@ contains
 
         ! Arguments
         integer, intent(in)        :: restart_header_status
-        integer(int64), intent(out) :: nelmnt_a
+        integer(int64), intent(out) :: max_rank_stored_element_count
         real(real64), intent(in)   :: closed_shell_breit_shift
 
         ! Local declarations
-        real(real64) :: density
+        real(real64) :: matrix_density
         integer(int64) :: block_size
-        ! Transfer parameters around and print out on node-0.
-        !  .Temporary variables (ending with "_a") are used to store the
-        !   sums over nodes;
-        !  .Outputs to stream 24 are done on node-0;
-        ! The following parameters are accumulated in setham which will not
-        ! contain the correct values in restart mode. And thus is skipped.
-        if (restart_header_status /= 0) then                    ! non-restart mode
-            write (summary_output_unit, '("CUTOFF set to ",1p,d17.10)') block_matrix_element_cutoff
-            write (summary_output_unit, '("Dirac-Coulomb one-e radial integrals:",1i8)') block_coulomb_one_body_integral_count
-            write (summary_output_unit, '("One-e angular integrals that exceed CUTOFF: ",1i8)') &
+        ! Report integral counts only when the block was assembled in this run.
+        if (restart_header_status /= 0) then
+            write (summary_output_unit, '("block_matrix_element_cutoff = ",1p,d17.10)') block_matrix_element_cutoff
+            write (summary_output_unit, '("Dirac-Coulomb one-electron radial integrals:",1i8)') &
+                block_coulomb_one_body_integral_count
+            write (summary_output_unit, '("One-electron angular coefficients above the cutoff: ",1i8)') &
                 block_coulomb_one_body_coefficient_count
-            write (summary_output_unit, '("Coulomb two-e radial integrals: ",1i8)') block_slater_integral_count
-            write (summary_output_unit, '("Two-e angular integrals that exceed CUTOFF: ",1i8)') &
+            write (summary_output_unit, '("Coulomb two-electron radial integrals: ",1i8)') block_slater_integral_count
+            write (summary_output_unit, '("Two-electron angular coefficients above the cutoff: ",1i8)') &
                 block_coulomb_two_body_coefficient_count
             if (include_transverse_interaction) then
-                write (summary_output_unit, '("Transverse two-e radial integrals: "/,6i8)') block_breit_integral_counts
-                write (summary_output_unit, '("MCBP coefficients that exceed CUTOFF: ",1i8)') block_breit_coefficient_count
-                write (summary_output_unit, '("Core coefficients that exceed CUTOFF: ",1i8)') block_breit_core_coefficient_count
+                write (summary_output_unit, '("Transverse two-electron radial integrals by type: "/,6i8)') &
+                    block_breit_integral_counts
+                write (summary_output_unit, '("Breit coefficients above the cutoff: ",1i8)') block_breit_coefficient_count
+                write (summary_output_unit, '("Closed-shell Breit coefficients above the cutoff: ",1i8)') &
+                    block_breit_core_coefficient_count
             end if
             if (include_vacuum_polarization) write (summary_output_unit, '("Vacuum polarisation integrals: ",1i8)') &
                 block_vacuum_polarization_integral_count
@@ -59,24 +53,20 @@ contains
             if (include_specific_mass_shift) write (summary_output_unit, '("Vinti integrals: ",1i8)') block_vinti_integral_count
         else
             write (summary_output_unit, *) "Restart mode --- no report on radial integrals"
-        end if                                      !(irestart .NE. 0) ! non-restart mode
+        end if
 
-        ! ELSTO, EAV are not only for print-out, but also used later.
-        ! density of the Hamiltonian matrix is only for print-out.
-        ! At this place Hamiltonian matrix elements (EMT on each node) do
-        !   _not_ contain ELSTO. ELSTO will be added to the total energy
-        !  later with EAV.
+        ! The stored diagonal excludes the constant closed-shell Breit shift.
 
-        nelmnt_a = block_stored_element_count
+        max_rank_stored_element_count = block_stored_element_count
 
         block_size = block_assembly_csf_count
-        density = real(block_stored_element_count, real64) / real(block_size*(block_size+1_int64)/2_int64, real64)
+        matrix_density = real(block_stored_element_count, real64) / real(block_size*(block_size+1_int64)/2_int64, real64)
 
         hamiltonian_energy_shift = hamiltonian_energy_shift/dble(block_assembly_csf_count) + closed_shell_breit_shift
 
-        write (summary_output_unit, '("Elements that exceed CUTOFF in the lower"," triangle of the H matrix: ",i0)') &
+        write (summary_output_unit, '("Stored lower-triangle Hamiltonian elements: ",i0)') &
             block_stored_element_count
-        write (summary_output_unit, '("Density of the H(amiltonian) matrix: ",1p,d22.15)') density
+        write (summary_output_unit, '("Density of the H(amiltonian) matrix: ",1p,d22.15)') matrix_density
         write (summary_output_unit, *)
         write (summary_output_unit, '("Average energy = ",1p,d19.12," Hartrees.")') hamiltonian_energy_shift
         write (summary_output_unit, *) hamiltonian_energy_shift, closed_shell_breit_shift, block_assembly_csf_count

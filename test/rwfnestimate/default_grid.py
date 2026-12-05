@@ -7,6 +7,7 @@ from itertools import combinations
 import json
 import math
 from pathlib import Path
+import re
 import struct
 import subprocess
 import sys
@@ -54,10 +55,10 @@ def verify_orbitals(path: Path, rnt: float, step: float, grid_points: int) -> di
 
 def write_inputs(directory: Path, point_nucleus: bool) -> None:
     directory.mkdir()
-    isodata = (Path(__file__).parent / "fixtures/Ni.isodata").read_text().splitlines()
+    isodata = (Path(__file__).parent / "fixtures/Ni.nucleus.nml").read_text().splitlines()
     if point_nucleus:
-        isodata[3] = "0"
-    (directory / "isodata").write_text("\n".join(isodata) + "\n")
+        isodata[2] = "    nuclear_mass_number = 0"
+    (directory / "nucleus.nml").write_text("\n".join(isodata) + "\n")
     peel = "".join(field(n, symbol) for n, symbol in ((1, "s"), (2, "s"), (2, "p-"), (2, "p")))
     header = ["Core subshells:", "", "Peel subshells:", peel, "CSF(s):"]
     (directory / "case_header.toml").write_text(
@@ -65,15 +66,65 @@ def write_inputs(directory: Path, point_nucleus: bool) -> None:
     )
 
 
+def read_orbital_table(log: str) -> dict[str, list[str]]:
+    lines = log.splitlines()
+    table_start = lines.index("Initial orbitals after orthogonalization") + 1
+    header = lines[table_start]
+    numeric_headings = (
+        "Binding energy (hartree)", "Origin parameter", "Origin exponent",
+        "Mean radius (Bohr radii)", "Last grid index",
+    )
+    assert header.startswith("Subshell ")
+    numeric_edges = [header.index(heading) + len(heading) for heading in numeric_headings]
+    source_start = header.index("Initial source")
+    assert lines[table_start + 1].replace(" ", "").strip("-") == ""
+
+    rows = {}
+    for line in lines[table_start + 2:]:
+        if not line.strip():
+            break
+        cells = list(re.finditer(r"\S+", line[:source_start]))
+        assert len(cells) == 6 and cells[0].start() == 0
+        assert [cell.end() for cell in cells[1:]] == numeric_edges, (header, line)
+        source = line[source_start:].rstrip()
+        assert source and not source[0].isspace(), line
+        rows[cells[0].group()] = [cell.group() for cell in cells[1:]] + [source]
+    assert list(rows) == ["1s", "2s", "2p-", "2p"]
+    return rows
+
+
 def check_default_grid(binary: Path, root: Path, point_nucleus: bool) -> None:
     rnt = (math.exp(-65 / 16) if point_nucleus else 2e-6) / 28
     step = 0.0625 if point_nucleus else 0.05
     grid_points = 220 if point_nucleus else 590
-    for name, option in (("tf", 2), ("hydrogenic", 3)):
+    for name, option in (("tf", 2), ("hydrogenic", 3), ("custom", 4)):
         generated = root / name
         write_inputs(generated, point_nucleus)
-        run(binary, generated, f"case\ny\n{option}\n*\n")
+        shift_input = "0.5\n" if option == 4 else ""
+        log = run(binary, generated, f"case\ny\n{option}\n*\n{shift_input}")
+        for label, expected in (("radial_grid_scale", rnt), ("transformed_grid_step", step),
+                                ("asymptotic_grid_step", 0.0), ("radial_point_count", grid_points)):
+            match = re.search(rf"^\s*{label}\s*=\s*([\d.D+\-]+)", log, re.MULTILINE)
+            assert match and math.isclose(float(match[1].replace("D", "E")), expected, rel_tol=1e-12), log
         reference = verify_orbitals(generated / "case.initial.wfn", rnt, step, grid_points)
+        rows = read_orbital_table(log)
+        # Compare the reported P0 and grid extent with the written, orthogonalized 2s orbital.
+        assert math.isclose(float(rows["2s"][1]), reference[2, -1].origin, rel_tol=5e-9)
+        assert int(rows["2s"][4]) == len(reference[2, -1].r)
+        for row in rows.values():
+            source = row[5]
+            if option == 2:
+                assert source == "Thomas-Fermi potential"
+            else:
+                match = re.fullmatch(
+                    r"Screened hydrogenic \(Z_eff = ([^,)]+)(?:, custom Z shift = ([^,)]+))?\)", source,
+                )
+                assert match, source
+                assert float(match[1]) == (28.5 if option == 4 else 28.0)
+                if option == 4:
+                    assert float(match[2]) == 0.5
+                else:
+                    assert match[2] is None
 
         imported = root / f"{name}-import"
         write_inputs(imported, point_nucleus)
@@ -84,8 +135,9 @@ def check_default_grid(binary: Path, root: Path, point_nucleus: bool) -> None:
              [-p for p in orbital.p], [-q for q in orbital.q])
             for orbital in reversed(list(reference.values()))
         ]
-        write_radial_stream(imported / "seed.wfn", grid, seed)
-        run(binary, imported, "case\ny\n1\nseed.wfn\n*\n")
+        write_radial_stream(imported / "saved seed Hyd", grid, seed)
+        log = run(binary, imported, "case\ny\n1\nsaved seed Hyd\n*\n")
+        assert all(row[5] == 'Saved wavefunction "saved seed Hyd"' for row in read_orbital_table(log).values())
         restored = verify_orbitals(imported / "case.initial.wfn", rnt, step, grid_points)
         for key, old in reference.items():
             new = restored[key]
@@ -142,7 +194,10 @@ def check_coarse_input(binary: Path, root: Path) -> None:
     write_inputs(root, point_nucleus=False)
     # Two distinct source radii span many target points on the default grid.
     write_radial_stream(root / "seed.wfn", [0.0, 0.05], [(1, -1, 1.0, 20.0, [0.0, 1.0], [0.0, 0.01])])
-    run(binary, root, "case\ny\n1\nseed.wfn\n*\n3\n*\n")
+    log = run(binary, root, "case\ny\n1\nseed.wfn\n*\n3\n*\n")
+    rows = read_orbital_table(log)
+    assert rows["1s"][5] == 'Saved wavefunction "seed.wfn"'
+    assert all(rows[subshell][5].startswith("Screened hydrogenic (Z_eff = ") for subshell in ("2s", "2p-", "2p"))
     imported = read_radial_stream(root / "case.initial.wfn")[(1, -1)]
     assert imported.energy == 1.0 and len(imported.p) > 2
     assert all(math.isclose(q, 0.01 * p, rel_tol=1e-12) for p, q in zip(imported.p, imported.q, strict=True))

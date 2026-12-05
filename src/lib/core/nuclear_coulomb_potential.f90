@@ -77,7 +77,9 @@ contains
         end if
         if (rmcdhf_debug_flags(2)) then
             call ensure_debug_output()
-            write (angular_debug_unit, '(/,"From SUBROUTINE NUCPOT:"/,3(" -------- r -------- ----- -r*V(r) -----"))')
+            write (angular_debug_unit, '(/,A)') "Nuclear Coulomb potential on the radial grid"
+            write (angular_debug_unit, '(3(1X,A19,1X,A31))') "radial_grid", "negative_radius_times_potential", &
+                "radial_grid", "negative_radius_times_potential", "radial_grid", "negative_radius_times_potential"
             points_per_column = radial_point_count/3
             if (3*points_per_column == radial_point_count) then
                 table_row_count = points_per_column
@@ -90,7 +92,7 @@ contains
                 third_column_index = second_column_index + table_row_count
                 if (third_column_index <= radial_point_count) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(1p,6(1x,1d19.12))') &
+                    write (angular_debug_unit, '(1p,3(1x,d19.12,1x,d31.12))') &
                         radial_grid(first_column_index), negative_radius_times_potential(first_column_index), &
                         & radial_grid(second_column_index), &
                         & negative_radius_times_potential(second_column_index), radial_grid(third_column_index), &
@@ -98,13 +100,13 @@ contains
                         )
                 else if (second_column_index <= radial_point_count) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(1p,6(1x,1d19.12))') &
+                    write (angular_debug_unit, '(1p,3(1x,d19.12,1x,d31.12))') &
                         radial_grid(first_column_index), negative_radius_times_potential(first_column_index), &
                         & radial_grid(second_column_index), &
                         & negative_radius_times_potential(second_column_index)
                 else
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(1p,6(1x,1d19.12))') &
+                    write (angular_debug_unit, '(1p,3(1x,d19.12,1x,d31.12))') &
                         radial_grid(first_column_index), negative_radius_times_potential(first_column_index)
                 end if
             end do

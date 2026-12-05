@@ -36,11 +36,15 @@ contains
         integer, intent(in) :: column_ends(0:)
 
         integer(int64) :: diagonal_element_index
-        integer :: block_csf_offset, orbital_index, csf_index, itmp, km, k, k0, ib, &
-            first_orbital_two_j, second_orbital_two_j, kmin, kmax, i, loc, mcp_channel, length, orbitals(4)
-        integer(int64) :: first
-        real(real64) :: diaa, coef, f0aa, fkaa, f0ab, gkab, radial_integral_value
-        logical :: set
+        integer :: block_csf_offset, orbital_index, csf_index, csf_orbital_occupation, highest_relevant_multipole_rank, &
+            & multipole_rank, same_orbital_rank_limit, partner_orbital_index, &
+            first_orbital_two_j, second_orbital_two_j, minimum_exchange_rank, maximum_exchange_rank, &
+                & contribution_index, sparse_matrix_entry_index, mcp_channel, segment_contribution_count, &
+                & decoded_integral_orbital_indices(4)
+        integer(int64) :: first_contribution_index
+        real(real64) :: diagonal_one_electron_integral, angular_coefficient, same_orbital_monopole_integral, &
+            & same_orbital_direct_integral, distinct_orbital_monopole_integral, exchange_radial_integral, radial_integral_value
+        logical :: radial_integral_evaluated
         type(mcp_cursor) :: cursor
         type(mcp_buffer) :: buffer
 
@@ -50,144 +54,151 @@ contains
         ! Piece involving I(a,a) integrals
 
         do orbital_index = 1, orbital_count
-            set = .false.
+            radial_integral_evaluated = .false.
             do csf_index = mpi_rank + 1, csf_count, mpi_process_count
-                itmp = csf_occupation(orbital_index,csf_index + block_csf_offset)
-                if (itmp <= 0) cycle
+                csf_orbital_occupation = csf_occupation(orbital_index,csf_index + block_csf_offset)
+                if (csf_orbital_occupation <= 0) cycle
                 ! Occupation number not zero ...
-                if (.not.set) then
-                    diaa = integrate_one_electron_radial(orbital_index,orbital_index,0)
-                    set = .true.
+                if (.not.radial_integral_evaluated) then
+                    diagonal_one_electron_integral = integrate_one_electron_radial(orbital_index,orbital_index,0)
+                    radial_integral_evaluated = .true.
                 end if
-                ! IDIAG = IENDC(IR-1)+1
-                diagonal_element_index = stored_segment_end_offsets(csf_index)                    ! lower-triangle-by-rows mode
-                hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + itmp*diaa
+                diagonal_element_index = stored_segment_end_offsets(csf_index)
+                hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + &
+                    & csf_orbital_occupation*diagonal_one_electron_integral
             end do
         end do
 
-        !                  0
-        ! Piece involving F (a,a) integrals
+        ! Accumulate the monopole direct Slater integrals F^0(a,a).
 
         do orbital_index = 1, orbital_count
-            set = .false.
+            radial_integral_evaluated = .false.
             do csf_index = mpi_rank + 1, csf_count, mpi_process_count
-                coef = direct_angular_coefficient(0,csf_index + block_csf_offset,orbital_index,orbital_index)
-                if (coef == 0.0_real64) cycle
+                angular_coefficient = direct_angular_coefficient(0,csf_index + block_csf_offset,orbital_index,orbital_index)
+                if (angular_coefficient == 0.0_real64) cycle
                 ! Angular coefficient not zero ...
-                if (.not.set) then
-                    f0aa = calculate_slater_radial_integral(orbital_index,orbital_index,orbital_index,orbital_index,0)
-                    set = .true.
+                if (.not.radial_integral_evaluated) then
+                    same_orbital_monopole_integral = calculate_slater_radial_integral(orbital_index,orbital_index, &
+                        & orbital_index,orbital_index,0)
+                    radial_integral_evaluated = .true.
                 end if
-                ! IDIAG = IENDC(IR-1)+1
                 diagonal_element_index = stored_segment_end_offsets(csf_index)
-                hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*f0aa
+                hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + &
+                    & angular_coefficient*same_orbital_monopole_integral
             end do
         end do
 
-        !                  k
-        ! Piece involving F (a,a) integrals
+        ! Accumulate the higher even ranks of the direct Slater integrals F^k(a,a).
 
-        km = 0
-        k = 0
+        highest_relevant_multipole_rank = 0
+        multipole_rank = 0
         do
-            k = k + 2
+            multipole_rank = multipole_rank + 2
             do orbital_index = 1, orbital_count
-                k0 = orbital_two_j(orbital_index) - 1
-                km = max0(k0,km)
-                if (k > k0) cycle
-                set = .false.
+                same_orbital_rank_limit = orbital_two_j(orbital_index) - 1
+                highest_relevant_multipole_rank = max0(same_orbital_rank_limit,highest_relevant_multipole_rank)
+                if (multipole_rank > same_orbital_rank_limit) cycle
+                radial_integral_evaluated = .false.
 
                 do csf_index = mpi_rank + 1, csf_count, mpi_process_count
-                    coef = direct_angular_coefficient(k,csf_index + block_csf_offset,orbital_index,orbital_index)
-                    if (coef == 0.0_real64) cycle
-                    if (.not.set) then
-                        fkaa = calculate_slater_radial_integral(orbital_index,orbital_index,orbital_index,orbital_index,k)
-                        set = .true.
+                    angular_coefficient = direct_angular_coefficient(multipole_rank,csf_index + block_csf_offset, &
+                        & orbital_index,orbital_index)
+                    if (angular_coefficient == 0.0_real64) cycle
+                    if (.not.radial_integral_evaluated) then
+                        same_orbital_direct_integral = calculate_slater_radial_integral(orbital_index,orbital_index, &
+                            & orbital_index,orbital_index,multipole_rank)
+                        radial_integral_evaluated = .true.
                     end if
-                    ! IDIAG = IENDC(IR-1)+1
                     diagonal_element_index = stored_segment_end_offsets(csf_index)
-                    hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*fkaa
+                    hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + &
+                        & angular_coefficient*same_orbital_direct_integral
                 end do
             end do
-            if (k >= km) exit
+            if (multipole_rank >= highest_relevant_multipole_rank) exit
         end do
 
-        !                  0
-        ! Piece involving F (a,b) integrals
+        ! Accumulate direct Slater integrals F^0(a,b) between distinct orbitals.
 
         do orbital_index = 1, orbital_count - 1
-            do ib = orbital_index + 1, orbital_count
-                set = .false.
+            do partner_orbital_index = orbital_index + 1, orbital_count
+                radial_integral_evaluated = .false.
                 do csf_index = mpi_rank + 1, csf_count, mpi_process_count
-                    coef = direct_angular_coefficient(0,csf_index + block_csf_offset,orbital_index,ib)
-                    if (coef == 0.0_real64) cycle
-                    if (.not.set) then
-                        f0ab = calculate_slater_radial_integral(orbital_index,ib,orbital_index,ib,0)
-                        set = .true.
+                    angular_coefficient = direct_angular_coefficient(0,csf_index + block_csf_offset,orbital_index, &
+                        & partner_orbital_index)
+                    if (angular_coefficient == 0.0_real64) cycle
+                    if (.not.radial_integral_evaluated) then
+                        distinct_orbital_monopole_integral = calculate_slater_radial_integral(orbital_index, &
+                            & partner_orbital_index,orbital_index,partner_orbital_index,0)
+                        radial_integral_evaluated = .true.
                     end if
-                    ! IDIAG = IENDC(IR-1)+1
                     diagonal_element_index = stored_segment_end_offsets(csf_index)
-                    hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*f0ab
+                    hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + &
+                        & angular_coefficient*distinct_orbital_monopole_integral
                 end do
             end do
         end do
 
-        !                  k
-        ! Piece involving G (a,b) integrals
+        ! Accumulate exchange Slater integrals G^k(a,b) between distinct orbitals.
 
-        km = 0
-        k = -1
+        highest_relevant_multipole_rank = 0
+        multipole_rank = -1
         do
-            k = k + 1
+            multipole_rank = multipole_rank + 1
             do orbital_index = 1, orbital_count - 1
                 first_orbital_two_j = orbital_two_j(orbital_index)
-                do ib = orbital_index + 1, orbital_count
-                    second_orbital_two_j = orbital_two_j(ib)
-                    set = .false.
-                    if (orbital_kappa(orbital_index)*orbital_kappa(ib) > 0) then
-                        kmin = abs((first_orbital_two_j - second_orbital_two_j)/2)
+                do partner_orbital_index = orbital_index + 1, orbital_count
+                    second_orbital_two_j = orbital_two_j(partner_orbital_index)
+                    radial_integral_evaluated = .false.
+                    if (orbital_kappa(orbital_index)*orbital_kappa(partner_orbital_index) > 0) then
+                        minimum_exchange_rank = abs((first_orbital_two_j - second_orbital_two_j)/2)
                     else
-                        kmin = abs((first_orbital_two_j - second_orbital_two_j)/2) + 1
+                        minimum_exchange_rank = abs((first_orbital_two_j - second_orbital_two_j)/2) + 1
                     end if
-                    if (mod(k - kmin,2) /= 0) cycle
+                    if (mod(multipole_rank - minimum_exchange_rank,2) /= 0) cycle
 
-                    kmax = (first_orbital_two_j + second_orbital_two_j)/2
-                    km = max0(kmax,km)
-                    if (k<kmin .or. k>kmax) cycle
+                    maximum_exchange_rank = (first_orbital_two_j + second_orbital_two_j)/2
+                    highest_relevant_multipole_rank = max0(maximum_exchange_rank,highest_relevant_multipole_rank)
+                    if (multipole_rank<minimum_exchange_rank .or. multipole_rank>maximum_exchange_rank) cycle
 
                     do csf_index = mpi_rank + 1, csf_count, mpi_process_count
-                        coef = exchange_angular_coefficient(k,csf_index + block_csf_offset,orbital_index,ib)
-                        if (coef == 0.0_real64) cycle
-                        if (.not.set) then
-                            gkab = calculate_slater_radial_integral(orbital_index,ib,ib,orbital_index,k)
-                            set = .true.
+                        angular_coefficient = exchange_angular_coefficient(multipole_rank,csf_index + block_csf_offset, &
+                            & orbital_index,partner_orbital_index)
+                        if (angular_coefficient == 0.0_real64) cycle
+                        if (.not.radial_integral_evaluated) then
+                            exchange_radial_integral = calculate_slater_radial_integral(orbital_index, &
+                                & partner_orbital_index,partner_orbital_index,orbital_index,multipole_rank)
+                            radial_integral_evaluated = .true.
                         end if
-                        ! IDIAG = IENDC(IR-1)+1
                         diagonal_element_index = stored_segment_end_offsets(csf_index)
-                        hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + coef*gkab
+                        hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) + &
+                            & angular_coefficient*exchange_radial_integral
                     end do
                 end do
             end do
-            if (k >= km) exit
+            if (multipole_rank >= highest_relevant_multipole_rank) exit
         end do
 
         ! Read the groups in their original order and use the current radial integrals.
         do mcp_channel = 31, 32 + max_mcp_file_multipole_rank
             call start_channel(cursor,symmetry_block_index,mcp_channel)
             do while (next_group(cursor))
-                call decode_mcp_label(int(cursor%group%label),mcp_channel==31,orbitals)
+                call decode_mcp_label(int(cursor%group%label),mcp_channel==31,decoded_integral_orbital_indices)
                 if (mcp_channel == 31) then
-                    radial_integral_value = integrate_one_electron_radial(orbitals(1),orbitals(2),0)
+                    radial_integral_value = integrate_one_electron_radial(decoded_integral_orbital_indices(1), &
+                        & decoded_integral_orbital_indices(2),0)
                 else
-                    radial_integral_value = calculate_slater_radial_integral(orbitals(1),orbitals(2),orbitals(3), &
-                        orbitals(4),mcp_channel-32)
+                    radial_integral_value = calculate_slater_radial_integral(decoded_integral_orbital_indices(1), &
+                        & decoded_integral_orbital_indices(2),decoded_integral_orbital_indices(3), &
+                        decoded_integral_orbital_indices(4),mcp_channel-32)
                 end if
-                do first = 1, cursor%group%count, read_batch_records
-                    length = int(min(int(read_batch_records,int64),cursor%group%count-first+1))
-                    call read_segment(cursor,buffer,first,length,column_ends)
-                    do i = 1, length
-                        loc = buffer%positions(i)
-                        hamiltonian_values(loc) = hamiltonian_values(loc) + radial_integral_value*buffer%values(i)
+                do first_contribution_index = 1, cursor%group%count, read_batch_records
+                    segment_contribution_count = int(min(int(read_batch_records,int64),cursor%group%count- &
+                        & first_contribution_index+1))
+                    call read_segment(cursor,buffer,first_contribution_index,segment_contribution_count,column_ends)
+                    do contribution_index = 1, segment_contribution_count
+                        sparse_matrix_entry_index = buffer%positions(contribution_index)
+                        hamiltonian_values(sparse_matrix_entry_index) = hamiltonian_values(sparse_matrix_entry_index) + &
+                            & radial_integral_value*buffer%values(contribution_index)
                     end do
                 end do
             end do

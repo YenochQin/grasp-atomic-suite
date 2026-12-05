@@ -1,4 +1,4 @@
-! Count inversions of four active subshell positions to obtain the permutation sign.
+! Return (-1)**inversions for the four supplied peel positions. A repeated position adds no inversion for that pair.
 module subshell_permutation_sign
     implicit none (type, external)
 

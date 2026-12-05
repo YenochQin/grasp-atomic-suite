@@ -12,7 +12,7 @@ module ls_jj_subshell_terms
     type :: subshell_term_ls
         ! Components
         integer :: subshell_l
-        integer :: w
+        integer :: term_index
         integer :: subshell_two_quasispin
         integer :: subshell_two_l
         integer :: subshell_two_s
@@ -22,9 +22,10 @@ module ls_jj_subshell_terms
     ! A lookup record represents factor * sqrt(nom / denom).
     type :: ls_jj_me
         ! Components
-        integer       :: w, q, l, s, j, nm, qm, jm, qp, jp
-        integer       :: factor
-        integer(int64) :: nom, denom
+        integer       :: ls_term_index, ls_two_quasispin, ls_two_l, ls_two_s, ls_two_j, lower_j_occupation, &
+            lower_two_quasispin, lower_term_two_j, upper_two_quasispin, upper_term_two_j
+        integer       :: coefficient_prefactor
+        integer(int64) :: ratio_numerator, ratio_denominator
     end type ls_jj_me
 
     ! Module constants

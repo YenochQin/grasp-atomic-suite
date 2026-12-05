@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "purpose": "Apply main’s reviewed angular input names to the native I/O implementations.",
+  "previous_manifest_sha256": "f3c7b11531b65915642429c992f7385f1cca3b623f21008f101412cac9294365",
+  "main_manifest_sha256": "377b025de6258f7fb573ecaad2cfede955f60f0616648ad51ec65b0ef61da1a2",
+  "files": {
+    "src/appl/rmcdhf/rscfvu.f90": {
+      "before_suite_sha256": "0dcbb786cfa3149da1519d73d6865348bec9f2b9ecd875618d13a125f78f7066",
+      "after_suite_sha256": "c0c440ad99a9e9329987f56d04470d8be7e790267cffa2b42b6cee7f060bb12f"
+    },
+    "src/appl/rmcdhf_mpi/rscfmpivu.f90": {
+      "before_suite_sha256": "40181a6d7c49c6fb4b88b8be596c7f6f9208134555f8f33624676fbc214f12f8",
+      "after_suite_sha256": "3755b138f4dadd04c76e49245908f471709c8995d5635b298ff67076042ca26f"
+    },
+    "src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90": {
+      "before_suite_sha256": "2881ef4f2213f93ad1730996175e789036200660a2107ab6cbcbf766a48a5d8d",
+      "after_suite_sha256": "955cf05ae701c90841843b12e87bfc89fe41b2974f9b14d5f5344a66da7e2a69"
+    }
+  }
+}

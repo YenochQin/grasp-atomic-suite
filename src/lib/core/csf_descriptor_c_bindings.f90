@@ -16,18 +16,21 @@ module csf_descriptor_c_bindings
     interface
         subroutine rust_descriptor_basis_id(handle, digest) bind(C, name="rcsfs_descriptor_basis_id")
             import c_ptr, c_char
+            implicit none (type, external)
             type(c_ptr), value :: handle
             character(kind=c_char), intent(out) :: digest(*)
         end subroutine rust_descriptor_basis_id
         function rust_descriptor_abi_version() bind(C, name="rcsfs_descriptor_abi_version") result(status)
             ! Module dependencies
             import c_int32_t
+            implicit none (type, external)
 
             ! Arguments
             integer(c_int32_t) :: status
         end function
         function rust_descriptor_format_version() bind(C, name="rcsfs_descriptor_format_version") result(version)
             import c_int32_t
+            implicit none (type, external)
             integer(c_int32_t) :: version
         end function
         function rust_descriptor_read_radial_header(header_path, orbital_table, orbital_capacity, header_counts, &
@@ -35,6 +38,7 @@ module csf_descriptor_c_bindings
             bind(C, name="rcsfs_descriptor_read_radial_header") result(status)
             ! Module dependencies
             import c_char, c_size_t, c_int32_t
+            implicit none (type, external)
 
             ! Arguments
             character(kind=c_char), intent(in) :: header_path(*)
@@ -47,6 +51,7 @@ module csf_descriptor_c_bindings
             bind(C, name="rcsfs_descriptor_open") result(status)
             ! Module dependencies
             import c_ptr, c_char, c_size_t, c_int32_t
+            implicit none (type, external)
 
             ! Arguments
             character(kind=c_char), intent(in) :: descriptor_path(*), header_path(*)
@@ -58,6 +63,7 @@ module csf_descriptor_c_bindings
         function rust_descriptor_check_spin_angular(handle, error_message, message_capacity) &
             bind(C, name="rcsfs_descriptor_check_spin_angular") result(status)
             import c_ptr, c_char, c_size_t, c_int32_t
+            implicit none (type, external)
             type(c_ptr), value :: handle
             character(kind=c_char), intent(out) :: error_message(*)
             integer(c_size_t), value :: message_capacity
@@ -67,6 +73,7 @@ module csf_descriptor_c_bindings
             bind(C, name="rcsfs_descriptor_info") result(status)
             ! Module dependencies
             import c_ptr, c_char, c_size_t, c_int32_t, c_int64_t
+            implicit none (type, external)
 
             ! Arguments
             type(c_ptr), value :: handle
@@ -80,6 +87,7 @@ module csf_descriptor_c_bindings
             bind(C, name="rcsfs_descriptor_tables") result(status)
             ! Module dependencies
             import c_ptr, c_char, c_size_t, c_int32_t, c_int64_t
+            implicit none (type, external)
 
             ! Arguments
             type(c_ptr), value :: handle
@@ -93,6 +101,7 @@ module csf_descriptor_c_bindings
             bind(C, name="rcsfs_descriptor_zero_order_counts") result(status)
             ! Module dependencies
             import c_ptr, c_char, c_size_t, c_int32_t, c_int64_t
+            implicit none (type, external)
 
             ! Arguments
             type(c_ptr), value :: handle
@@ -104,6 +113,7 @@ module csf_descriptor_c_bindings
         function rust_descriptor_select_block(handle, block, error_message, message_capacity) &
             bind(C, name="rcsfs_descriptor_select_block") result(status)
             import c_ptr, c_char, c_size_t, c_int32_t
+            implicit none (type, external)
             type(c_ptr), value :: handle
             integer(c_size_t), value :: block, message_capacity
             character(kind=c_char), intent(out) :: error_message(*)
@@ -113,6 +123,7 @@ module csf_descriptor_c_bindings
             bind(C, name="rcsfs_descriptor_read") result(status)
             ! Module dependencies
             import c_ptr, c_char, c_size_t, c_int32_t, c_int8_t
+            implicit none (type, external)
 
             ! Arguments
             type(c_ptr), value :: handle
@@ -124,6 +135,7 @@ module csf_descriptor_c_bindings
         subroutine rust_descriptor_close(handle) bind(C, name="rcsfs_descriptor_close")
             ! Module dependencies
             import c_ptr
+            implicit none (type, external)
 
             ! Arguments
             type(c_ptr), intent(inout) :: handle

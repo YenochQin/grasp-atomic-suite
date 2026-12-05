@@ -18,11 +18,9 @@ OBJS = \
 	connect_mcp_files.o \
 	open_mixing_output.o \
 	build_orbital_potential.o \
-	read_al_average_options.o \
 	read_eol_level_weights.o \
 	read_eol_average_options.o \
 	read_scf_options.o \
-	write_hamiltonian_records.o \
 	diagonalize_hamiltonian_block.o \
 	solve_hamiltonian_blocks.o \
 	update_scf_mixing.o \

@@ -1,4 +1,5 @@
 module read_eol_level_weights_interface
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -6,15 +7,11 @@ module read_eol_level_weights_interface
     public :: read_eol_level_weights
 contains
 
-    ! Interactively determines the weights for EOL calculation.
-    ! It's modified to always ask the question for the weight
-    !
-    ! Written by Xinghong He. Last revision: 19 Mar 1999
+    ! Select and normalize the weights for the requested EOL states.
     subroutine read_eol_level_weights(nondefault_options_flag, selected_level_count, level_weights)
         ! Module dependencies
         use calculation_file_units, only: calculation_log_unit
-        use, intrinsic :: iso_fortran_env, only: real64
-        use standard_io_units, only: stderr_unit, stdin_unit
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit, input_unit
         implicit none (type, external)
 
         ! Arguments
@@ -23,63 +20,65 @@ contains
         real(real64), intent(inout) :: level_weights(selected_level_count)
 
         ! Local declarations
-        integer :: i, weighting_mode
+        integer :: level_index, weighting_mode
         real(real64) :: weight_sum
 
-        ! Standard weights: ncmin=1, OL calculation
+        ! A single selected level has unit weight.
 
         if (selected_level_count == 1) then
             level_weights(1) = -1.0_real64
             return
         end if
 
-        ! Select a method to assign level weights for ncmin > 1 case
+        ! Select a weighting method for multiple levels.
 
-        write (stderr_unit, *) "level weights (1 equal;  5 standard;  9 user)"
+        write (error_unit, *) "level weights (1 equal;  5 standard;  9 user)"
 
-        ! Let user try 10 times to get the correct input. 10 is BIG
-        ! enough since the idea here is to allow user mistakes and
-        ! at the same time to avoid an infinity loop.
+        ! Allow up to ten attempts to enter a supported weighting method.
 
-        do i = 1, 10
-            read (stdin_unit, *) weighting_mode
+        do level_index = 1, 10
+            call flush_answer_prompt()
+            read (input_unit, *) weighting_mode
+            write (error_unit, "(a)") ""
             if (weighting_mode==1 .or. weighting_mode==5 .or. weighting_mode==9) exit
-            write (stderr_unit, *) "Input not correct, do it again. tried=", i
+            write (error_unit, *) "Input not correct, do it again. tried=", level_index
         end do
 
         if (nondefault_options_flag==0) then
             write(calculation_log_unit,*) weighting_mode,"! level weights"
         end if
 
-        if (i > 10) error stop
+        if (level_index > 10) error stop
 
-        select case (weighting_mode)                         ! Equal weight
+        select case (weighting_mode)
         case (1)
             level_weights = -2.0_real64
         case (5)                                   ! Standard weight
             level_weights = -1.0_real64
         case (9)                                   ! User-input weight
             do
-                write (stderr_unit, *) "Enter the (relative) weights of the", selected_level_count, &
+                write (error_unit, *) "Enter the (relative) weights of the", selected_level_count, &
                     " levels :"
-                read (stdin_unit, *) (level_weights(i),i=1,selected_level_count)
+                call flush_answer_prompt()
+                read (input_unit, *) (level_weights(level_index),level_index=1,selected_level_count)
+                write (error_unit, "(a)") ""
 
                 weight_sum = 0.0_real64
-                do i = 1, selected_level_count
-                    if (level_weights(i) <= 0.0_real64) then
-                        write (stderr_unit, *) "Weights must exceed 0;"
+                do level_index = 1, selected_level_count
+                    if (level_weights(level_index) <= 0.0_real64) then
+                        write (error_unit, *) "Weights must exceed 0;"
                         exit
                     else
-                        weight_sum = weight_sum + level_weights(i)
+                        weight_sum = weight_sum + level_weights(level_index)
                     end if
                 end do
-                if (i > selected_level_count) exit
+                if (level_index > selected_level_count) exit
             end do
             weight_sum = 1.0_real64/weight_sum
             level_weights = weight_sum*level_weights
 
         case default
-            write (stderr_unit, *) "Impossible ! Because it was guarded"
+            write (error_unit, *) "Impossible ! Because it was guarded"
             error stop
         end select
 

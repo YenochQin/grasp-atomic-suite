@@ -1,4 +1,4 @@
-! Invert the banded matrix used in the orbital transformation.
+! Invert the leading square matrix by plane rotations followed by triangular back substitution.
 module invert_banded_matrix_interface
     implicit none (type, external)
 
@@ -9,13 +9,7 @@ contains
 
     subroutine invert_banded_matrix(matrix, inverse_workspace, matrix_order, determinant, singularity_tolerance, &
                 & inversion_status, leading_dimension)
-        !  Module dependencies
-        !
-        !        DOUBLE PRECISION MATRIX INVERSION SUBROUTINE
-        !        FROM "DLYTAP".
-        !
-        ! *      DOUBLE PRECISION E,F
-        ! *      DOUBLE PRECISION A,EL,D,DSQRT,C,S,DETERP
+        ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         implicit none (type, external)
 
@@ -39,12 +33,12 @@ contains
         end if
         diagonal_step = 0
         back_substitution_mode = 2
-        ! SET EL = IDENTITY MATRIX
+        ! Start the accumulated row rotations from the identity matrix.
         do row_index = 1, matrix_order
             inverse_workspace(row_index,:matrix_order) = 0.0_real64
             inverse_workspace(row_index,row_index) = 1.0_real64
         end do
-        ! TRIANGULARIZE A, FORM EL
+        ! Apply each row rotation to both the matrix and the accumulator.
         penultimate_column = matrix_order - 1
         first_active_index = 2
         do column_index = 1, penultimate_column
@@ -71,13 +65,13 @@ contains
             end do
             first_active_index = first_active_index + 1
         end do
-        ! CALCULATE THE DETERMINANT
+        ! The determinant is the product of the rotated matrix's diagonal entries.
         diagonal_product = matrix(1,1)
         do row_index = 2, matrix_order
             diagonal_product = diagonal_product*matrix(row_index,row_index)
         end do
         determinant = diagonal_product
-        ! IS MATRIX SINGULAR
+        ! Test the ratio of the smallest to largest absolute diagonal pivots.
         largest_diagonal_pivot = matrix(1,1)
         smallest_diagonal_pivot = matrix(1,1)
         do row_index = 2, matrix_order
@@ -97,7 +91,7 @@ contains
             inversion_status = 1
             return
         end if
-        ! INVERT TRIANGULAR MATRIX
+        ! Invert the upper triangular matrix by back substitution.
         column_index = matrix_order
         do backward_column_step = 1, matrix_order
             row_index = column_index
@@ -123,7 +117,7 @@ contains
             column_index = column_index - 1
         end do
 
-        !        PREMULTIPLY EL BY INVERTED TRIANGULAR MATRIX
+        ! Multiply the inverse triangular factor by the accumulated row rotations.
         first_active_index = 1
         do row_index = 1, matrix_order
             do column_index = 1, matrix_order
@@ -134,7 +128,7 @@ contains
             end do
             first_active_index = first_active_index + 1
         end do
-        ! RECOPY EL TO A
+        ! Return the inverse in the leading square of the input matrix.
         matrix(:matrix_order,:matrix_order) = inverse_workspace(:matrix_order,:matrix_order)
         inversion_status = 0
         return

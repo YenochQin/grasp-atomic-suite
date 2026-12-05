@@ -30,9 +30,14 @@ def solver_output(work: Path) -> str:
     return (work / "scf.stdout").read_text()
 
 
+def reached_iteration_limit(output: str) -> bool:
+    return ("Self-consistent field did not converge within maximum_scf_iterations" in output
+            or "Maximum iterations in SCF Exceeded" in output)
+
+
 def converged_iterations(work: Path) -> int:
     output = solver_output(work)
-    if "RMCDHF_MPI: Execution complete." not in output or "Maximum iterations in SCF Exceeded" in output:
+    if "RMCDHF_MPI: Execution complete." not in output or reached_iteration_limit(output):
         raise ValueError(f"{work}: solver did not finish at its SCF convergence criterion")
     numbers = list(map(int, re.findall(r"^\s*Iteration number\s+(\d+)\s*$", output, re.M)))
     if not numbers or numbers != list(range(1, len(numbers) + 1)):
@@ -59,7 +64,7 @@ def logged_science(work: Path, iterations: int, pairs: int, roots: int) -> dict:
     if len(weighted) != iterations + 1:
         raise ValueError(f"{work}: incomplete weighted energy sequence")
     return dict(roots=levels, weighted_energies=weighted, multipliers=multipliers,
-                iteration_limit="Maximum iterations in SCF Exceeded" in output)
+                iteration_limit=reached_iteration_limit(output))
 
 
 def science(work: Path, state: str, iterations: int, pairs: int, logs: Path | None = None) -> dict:
@@ -158,7 +163,7 @@ def compare(before: Path, after: Path, state: str, ranks: int, iterations: int |
         rank_dirs = {p.name for p in work.iterdir() if p.name.isdecimal() and p.is_dir()}
         if rank_dirs != {f"{rank:03d}" for rank in range(ranks)}:
             raise ValueError(f"{work}: rank directories do not match requested layout")
-    for name in ("isodata", f"{state}_desc.parquet", f"{state}_header.toml", f"{state}.initial.wfn"):
+    for name in ("nucleus.nml", f"{state}_desc.parquet", f"{state}_header.toml", f"{state}.initial.wfn"):
         if digest(before / name) != digest(after / name):
             raise ValueError(f"input mismatch: {name}")
     baseline = science(before, state, iterations, pairs, baseline_logs)

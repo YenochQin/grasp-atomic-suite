@@ -7,10 +7,6 @@ module load_final_transition_basis_interface
     public :: load_final_transition_basis
 contains
 
-    ! Written by Farid A. Parpia. Last revision: 23 Dec 1992
-    !
-    ! Translated by Charlotte Froese Fischer
-    !                        Gediminas Gaigalas  10/05/17
     subroutine load_final_transition_basis(final_core_subshell_count, state_name)
         ! Module dependencies
         use csf_descriptor_reader, only: loaded_csf_basis_id
@@ -32,8 +28,7 @@ contains
 
         ! Local declarations
         integer :: io_status, ncorer
-        !
-        ! Load the descriptor pair for this state.
+        ! Keep the final CSFs in the active arrays for the common-basis merge.
         call load_csf_basis(trim(state_name),ncorer,io_status,spin_angular=.true.)
         if (io_status /= 0) error stop "Transition descriptor load failed"
         if (transition_block_count > size(final_cumulative_csf_counts)) error stop "Transition block capacity exceeded"

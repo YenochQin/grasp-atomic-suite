@@ -14,15 +14,12 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
-        use grasp_parameters,   only: max_radial_points
-        use array_memory_management, only: alloc, dalloc
         use debug_output_settings, only: rmcdhf_debug_flags
         use atomic_calculation_state,           only: speed_of_light_au, nuclear_charge
-        use radial_grid_state, only: radial_point_count
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count
         use orbital_csf_basis, only: orbital_count, orbital_energy_parameters, orbital_kappa, orbital_origin_exponents, &
             orbital_principal_n, orbital_symmetry_labels
-        use radial_wavefunctions,          only: orbital_origin_parameters, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: allocate_radial_orbital_set, current_radial_orbitals
         use radial_orbital_interpolation, only: interpolate_radial_orbital
         use radial_orbital_orthogonalization, only: orthogonalize_radial_orbitals
         implicit none (type, external)
@@ -34,22 +31,19 @@ contains
         type(wavefunction_layout) :: layout
 
         ! Local declarations
-        integer :: orbital_index, abs_orbital_kappa, loaded_orbital_count, read_status, file_principal_n, &
+        integer :: storage_status
+        integer :: orbital_index, abs_orbital_kappa, read_status, file_principal_n, &
             & file_kappa, file_grid_size
         real(real64) :: charge_times_alpha_squared, kappa_squared, file_energy_parameter, file_origin_coefficient, &
             & original_norm_squared
-        real(real64), pointer :: file_large_component(:), file_small_component(:), file_radial_grid(:)
-        write (output_unit, *) "Loading Radial WaveFunction File ..."
-        call alloc(radial_large_components, max_radial_points, orbital_count, "radial_large_components", &
-            "read_radial_wavefunction_records")
-        call alloc(radial_small_components, max_radial_points, orbital_count, "radial_small_components", &
-            "read_radial_wavefunction_records")
+        real(real64), allocatable :: file_large_component(:), file_small_component(:), file_radial_grid(:)
+        write (output_unit, *) "Reading radial wavefunctions"
+        call allocate_radial_orbital_set(current_radial_orbitals, orbital_count, storage_status)
+        if (storage_status /= 0) error stop "radial_wavefunction_records: cannot allocate radial orbital set"
 
         charge_times_alpha_squared = nuclear_charge/speed_of_light_au
         charge_times_alpha_squared = charge_times_alpha_squared*charge_times_alpha_squared
         do orbital_index = 1, orbital_count
-            radial_large_components(:radial_point_count,orbital_index) = 0.0_real64
-            radial_small_components(:radial_point_count,orbital_index) = 0.0_real64
             orbital_energy_parameters(orbital_index) = -1.0_real64
             abs_orbital_kappa = abs(orbital_kappa(orbital_index))
             if (nuclear_model_parameter_count > 0) then
@@ -65,20 +59,20 @@ contains
         end do
         if (rmcdhf_debug_flags(3)) then
             call ensure_debug_output()
-            write (angular_debug_unit, '(/,"From SUBROUTINE LODRWF:"/," Orbital",8x,"Eigenvalue",19x,"Norm")')
+            write (angular_debug_unit, '(/,A,1X,A25,1X,A25)') &
+                "Orbital", "orbital_energy_parameters", "original_norm_squared"
         end if
         call read_wavefunction_header(wavefunction_input_unit, layout, read_status)
         if (read_status /= 0) error stop "Invalid radial wavefunction header"
-        loaded_orbital_count = 0
         ! Load each binary record in file order and install it only in matching orbital slots.
         do
             call read_orbital_metadata(layout, file_principal_n, file_kappa, &
                 file_energy_parameter, file_grid_size, read_status)
             if (is_iostat_end(read_status)) exit
             if (read_status /= 0) error stop "Invalid orbital metadata"
-            call alloc (file_large_component,file_grid_size, "file_large_component", "read_radial_wavefunction_records")
-            call alloc (file_small_component,file_grid_size, "file_small_component", "read_radial_wavefunction_records")
-            call alloc (file_radial_grid,file_grid_size, "file_radial_grid", "read_radial_wavefunction_records")
+            allocate(file_large_component(file_grid_size), file_small_component(file_grid_size), &
+                file_radial_grid(file_grid_size), stat=storage_status)
+            if (storage_status /= 0) error stop "read_radial_wavefunction_records: cannot allocate orbital samples"
 
             call read_orbital_payload(layout, file_origin_coefficient, file_large_component, &
                 file_small_component, file_radial_grid)
@@ -86,28 +80,25 @@ contains
             do orbital_index = 1, orbital_count
                 if (.not.(orbital_energy_parameters(orbital_index)<0.0_real64 .and. &
                     & file_principal_n==orbital_principal_n(orbital_index) .and. file_kappa==orbital_kappa(orbital_index))) cycle
-                orbital_origin_parameters(orbital_index) = file_origin_coefficient
+                current_radial_orbitals%origin_parameters(orbital_index) = file_origin_coefficient
                 orbital_energy_parameters(orbital_index) = file_energy_parameter
-                call interpolate_radial_orbital(file_large_component, file_small_component, file_grid_size, file_radial_grid, &
-                    & orbital_index, &
-                    & original_norm_squared)
+                call interpolate_radial_orbital(file_large_component, file_small_component, file_radial_grid, &
+                    orbital_index, original_norm_squared)
                 if (rmcdhf_debug_flags(3)) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(2x,i2,a2,4x,1p,1d22.15,4x,1d22.15)') &
+                    write (angular_debug_unit, '(3x,i2,a2,1x,1p,d25.15,1x,d25.15)') &
                         orbital_principal_n(orbital_index), orbital_symmetry_labels(orbital_index), &
                         & orbital_energy_parameters(orbital_index), original_norm_squared
                 end if
-                loaded_orbital_count = loaded_orbital_count + 1
             end do
-            call dalloc (file_large_component, "file_large_component", "read_radial_wavefunction_records" )
-            call dalloc (file_small_component, "file_small_component", "read_radial_wavefunction_records")
-            call dalloc (file_radial_grid, "file_radial_grid", "read_radial_wavefunction_records")
+            deallocate(file_large_component, file_small_component, file_radial_grid)
         end do
         if (rmcdhf_debug_flags(3)) then
             call ensure_debug_output()
             write (angular_debug_unit, *) " orbitals renormalised;"
         end if
-        if (loaded_orbital_count < orbital_count) then
+        if (any(current_radial_orbitals%last_grid_index == 0)) then
+            deallocate(current_radial_orbitals)
             load_status = 1
             return
         end if

@@ -6,18 +6,12 @@ add_library(transition_common STATIC
     transition_level_pairs.f90
     transition_line_report.f90
     build_transition_bessel_functions.f90
-    check_transition_mixing_coefficients.f90
     map_merged_orbitals.f90
     read_transition_mixing_coefficients.f90
     resize_transition_coefficient_arrays.f90
     resize_transition_integral_arrays.f90
     resize_transition_label_arrays.f90
     resize_transition_matrix_arrays.f90
-    right_csf_intermediate_coupling.f90
-    right_csf_parity.f90
-    right_csf_subshell_occupation.f90
-    right_csf_subshell_quantum_number.f90
-    right_csf_two_j_plus_one.f90
     single_particle_transition_element.f90
     sort_transition_angular_coefficients.f90
     transition_angular_cache.f90
@@ -41,20 +35,22 @@ function(install_transition_libraries)
     foreach(library IN LISTS ARGV)
         setup_fortran_modules(${library})
     endforeach()
-    retire_transition_text_modules()
+    retire_transition_modules()
 endfunction()
 
 if(GRASP_BUILD_SERIAL_APPS)
     add_subdirectory("../transition_serial" "${PROJECT_BINARY_DIR}/src/lib/transition_serial")
 else()
-    # Require a serial install to replace a legacy serial archive that still
-    # contains the retired report routines.
+    # A serial install also replaces the matching archive in an older prefix.
     string(CONFIGURE [[
         set(serial_archive "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/lib/@CMAKE_STATIC_LIBRARY_PREFIX@transition_serial@CMAKE_STATIC_LIBRARY_SUFFIX@")
         if(EXISTS "${serial_archive}")
             execute_process(COMMAND "@CMAKE_AR@" t "${serial_archive}" OUTPUT_VARIABLE members
                 COMMAND_ERROR_IS_FATAL ANY)
-            if(members MATCHES "(load_(initial|final)_lsj_labels|write_lsj_transition_probability|write_transition_level_energies)\\.f90\\.o")
+            string(CONCAT retired_member "(load_(initial|final)_lsj_labels|write_lsj_transition_probability|"
+                "write_transition_level_energies|open_transition_angular_cache|"
+                "(read|write)_transition_angular_coefficients|write_transition_csf_weights)\\.f90\\.o")
+            if(members MATCHES "${retired_member}")
                 message(FATAL_ERROR "Upgrade this prefix with GRASP_BUILD_SERIAL_APPS=ON to replace both transition archives.")
             endif()
         endif()

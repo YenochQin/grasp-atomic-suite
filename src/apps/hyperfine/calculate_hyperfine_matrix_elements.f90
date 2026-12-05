@@ -7,23 +7,12 @@ module calculate_hyperfine_matrix_elements_interface
     public :: calculate_hyperfine_matrix_elements
 contains
 
-    ! This routine controls the main sequence of routine calls for the
-    ! calculation  of the  hyperfine structure parameters.
-    !
-    ! Written by Per Jonsson and Farid A. Parpia
-    !
-    ! Modified by Per Jonsson to evaluate g_j factors
-    !
-    ! Last revision: 22 Oct 1999
-    ! Modified by Gediminas Gaigalas for new spin-angular integration.
-    ! Last revision: Nov 2017
     subroutine calculate_hyperfine_matrix_elements
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: output_unit
+        use csf_progress, only: csf_progress_reporter, report_csf_completion
         use calculation_file_units, only: hyperfine_output_unit, summary_output_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: max_orbitals
-        use array_memory_management, only: alloc, dalloc
         use hamiltonian_correction_flags, only: use_first_order_csf_perturbation
         use atomic_calculation_state, only: vacuum_speed_of_light_au
         use hyperfine_nuclear_factors, only: calculate_nuclear_factors
@@ -45,7 +34,6 @@ contains
         use hyperfine_one_electron_element_interface, only: hyperfine_one_electron_element
 
         ! Module dependencies
-        use integer_format, only: format_integer
         use csf_quantum_queries, only: csf_parity_code, csf_total_j_code
         use one_electron_tensor_coefficients, only: calculate_one_electron_tensor_coefficients
         use racah_coefficients_scott_fischer, only: scott_fischer_racah_coefficient
@@ -55,110 +43,100 @@ contains
         real(real64), parameter :: contribution_magnitude_cutoff = 1.0e-10_real64
 
         ! Local declarations
-        integer :: lowest_two_f, highest_two_f, two_f, first_orbital_index, second_orbital_index, tensor_rank, operator_parity, &
-                & column_csf_index, text_length, row_csf_index, &
-            & column_csf_j_code, row_csf_j_code&
-            , csf_j_code_difference, bra_orbital_index, ket_orbital_index, first_level_index, second_level_index, &
-                & first_mixing_offset, second_mixing_offset, second_output_level, first_output_level, two_nuclear_spin, &
-                & first_level_two_j_plus_one, second_level_two_j_plus_one, first_recoupled_level, second_recoupled_level, &
+        integer :: storage_status
+        type(csf_progress_reporter) :: progress
+        integer :: lowest_two_f, highest_two_f, two_f, table_bra_orbital_index, table_ket_orbital_index, tensor_rank, &
+            & operator_parity, &
+                & column_csf_index, row_csf_index, &
+            & column_two_j_plus_one, row_two_j_plus_one&
+            , csf_two_j_difference, bra_orbital_index, ket_orbital_index, first_level_index, second_level_index, &
+                & first_level_coefficient_offset, second_level_coefficient_offset, second_report_level, first_report_level, &
+                    & two_nuclear_spin, &
+                & first_level_two_j_plus_one, second_level_two_j_plus_one, first_recoupling_level, second_recoupling_level, &
                 & first_level_two_j, second_level_two_j, wrote_matrix_heading
+        integer :: diagonal_orbital_index
         real(real64) :: shell_coefficients(max_orbitals)
         real(real64) :: hyperfine_radial_integrals(2, max_orbitals, max_orbitals), hyperfine_angular_factors(2, max_orbitals, &
                 & max_orbitals)
-        real(real64) :: lande_g_radial_integrals(max_orbitals, max_orbitals), radial_overlap_integrals(max_orbitals, &
+        real(real64) :: magnetic_radial_integrals(max_orbitals, max_orbitals), radial_overlap_integrals(max_orbitals, &
             & max_orbitals), &
-            lande_g_angular_factors(max_orbitals, max_orbitals), lande_g_correction_angular_factors(max_orbitals, max_orbitals)
-        ! .. Local pointer arrays
+            magnetic_angular_factors(max_orbitals, max_orbitals), anomalous_angular_factors(max_orbitals, max_orbitals)
+        ! Matrix-element accumulators
         real(real64), pointer :: reduced_hyperfine_elements(:, :)
-        real(real64), pointer :: reduced_lande_g_elements(:), reduced_lande_correction_elements(:)
-        real(real64) ::  hyperfine_angular_factor, lande_g_angular_factor, lande_g_correction_angular_factor, &
+        real(real64), pointer :: reduced_magnetic_elements(:), reduced_anomalous_elements(:)
+        real(real64) ::  hyperfine_angular_factor, magnetic_angular_factor, anomalous_angular_factor, &
                 & hyperfine_csf_matrix_element,  &
-            & lande_g_csf_matrix_element, lande_g_correction_csf_matrix_element,&
-            hyperfine_contribution, lande_g_contribution, lande_g_correction_contribution, &
+            & csf_magnetic_element, csf_anomalous_element,&
+            level_pair_hyperfine_contribution, level_pair_magnetic_contribution, level_pair_anomalous_contribution, &
                 & magnetic_dipole_mhz_scale, electric_quadrupole_mhz_scale, electronic_j, &
-            inverse_j_norm, dipole_same_j_scale, dipole_delta_j_one_scale, quadrupole_same_j_scale, &
+            inverse_angular_momentum_norm, dipole_same_j_scale, dipole_delta_j_one_scale, quadrupole_same_j_scale, &
                 & quadrupole_delta_j_one_scale, quadrupole_delta_j_two_scale, lande_g, lande_g_correction, reduced_nuclear_dipole, &
             reduced_nuclear_quadrupole, recoupling_phase, recoupling_prefactor, dipole_racah_coefficient, &
-                & quadrupole_racah_coefficient, dipole_hyperfine_element, quadrupole_hyperfine_element, &
+                & quadrupole_racah_coefficient, dipole_element_hartree, quadrupole_element_hartree, &
                 & first_level_column_amplitude, first_level_row_amplitude,&
             second_level_column_amplitude, second_level_row_amplitude
-        character :: number_text*11
-        ! Matrix elements smaller than CUTOFF are not accumulated
-        !
         ! Allocate storage for local arrays
-        call alloc (reduced_hyperfine_elements, 5, active_level_count*active_level_count, "reduced_hyperfine_elements", &
-            "calculate_hyperfine_matrix_elements")
-        call alloc (reduced_lande_g_elements, active_level_count*active_level_count, "reduced_lande_g_elements", &
-            "calculate_hyperfine_matrix_elements")
-        call alloc (reduced_lande_correction_elements, active_level_count*active_level_count, "reduced_lande_correction_elements", &
-            "calculate_hyperfine_matrix_elements")
+        allocate(reduced_hyperfine_elements(5, active_level_count*active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_hyperfine_matrix_elements: cannot allocate reduced_hyperfine_elements"
+        allocate(reduced_magnetic_elements(active_level_count*active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_hyperfine_matrix_elements: cannot allocate reduced_magnetic_elements"
+        allocate(reduced_anomalous_elements(active_level_count*active_level_count), stat=storage_status)
+        if (storage_status /= 0) error stop "calculate_hyperfine_matrix_elements: cannot allocate reduced_anomalous_elements"
         ! Initialise
         reduced_hyperfine_elements(:,:active_level_count*active_level_count) = 0.0_real64
-        reduced_lande_g_elements(:active_level_count*active_level_count) = 0.0_real64
-        reduced_lande_correction_elements(:active_level_count*active_level_count) = 0.0_real64
+        reduced_magnetic_elements(:active_level_count*active_level_count) = 0.0_real64
+        reduced_anomalous_elements(:active_level_count*active_level_count) = 0.0_real64
 
         ! Calculate and save the radial integrals and angular
         ! matrix elements for the two multipolarities
         do tensor_rank = 1, 2
-            do first_orbital_index = 1, orbital_count
-                do second_orbital_index = 1, orbital_count
+            do table_bra_orbital_index = 1, orbital_count
+                do table_ket_orbital_index = 1, orbital_count
                     if (tensor_rank == 1) then
-                        hyperfine_radial_integrals(tensor_rank,first_orbital_index, &
-                & second_orbital_index) = hyperfine_radial_integral(first_orbital_index,second_orbital_index,-2)
-                        lande_g_radial_integrals(first_orbital_index, &
-                & second_orbital_index) = hyperfine_radial_integral(first_orbital_index,second_orbital_index,1)
+                        hyperfine_radial_integrals(tensor_rank,table_bra_orbital_index, &
+                & table_ket_orbital_index) = hyperfine_radial_integral(table_bra_orbital_index,table_ket_orbital_index,-2)
+                        magnetic_radial_integrals(table_bra_orbital_index, &
+                & table_ket_orbital_index) = hyperfine_radial_integral(table_bra_orbital_index,table_ket_orbital_index,1)
                     else
-                        hyperfine_radial_integrals(tensor_rank,first_orbital_index, &
-                & second_orbital_index) = integrate_weighted_radial_overlap(first_orbital_index,second_orbital_index,-3)
-                        radial_overlap_integrals(first_orbital_index, &
-                & second_orbital_index) = integrate_weighted_radial_overlap(first_orbital_index,second_orbital_index,0)
+                        hyperfine_radial_integrals(tensor_rank,table_bra_orbital_index, &
+                & table_ket_orbital_index) = integrate_weighted_radial_overlap(table_bra_orbital_index,table_ket_orbital_index,-3)
+                        radial_overlap_integrals(table_bra_orbital_index, &
+                & table_ket_orbital_index) = integrate_weighted_radial_overlap(table_bra_orbital_index,table_ket_orbital_index,0)
                     end if
-                    call hyperfine_one_electron_element (first_orbital_index, tensor_rank, second_orbital_index, &
-                & hyperfine_angular_factor, lande_g_angular_factor, &
-                        & lande_g_correction_angular_factor)
-                    hyperfine_angular_factors(tensor_rank,first_orbital_index,second_orbital_index) = hyperfine_angular_factor
+                    call hyperfine_one_electron_element (table_bra_orbital_index, tensor_rank, table_ket_orbital_index, &
+                & hyperfine_angular_factor, magnetic_angular_factor, &
+                        & anomalous_angular_factor)
+                    hyperfine_angular_factors(tensor_rank,table_bra_orbital_index,table_ket_orbital_index) = &
+                        & hyperfine_angular_factor
                     if (tensor_rank /= 1) cycle
-                    lande_g_angular_factors(first_orbital_index,second_orbital_index) = lande_g_angular_factor
-                    lande_g_correction_angular_factors(first_orbital_index,second_orbital_index) = lande_g_correction_angular_factor
+                    magnetic_angular_factors(table_bra_orbital_index,table_ket_orbital_index) = magnetic_angular_factor
+                    anomalous_angular_factors(table_bra_orbital_index,table_ket_orbital_index) = anomalous_angular_factor
                 end do
             end do
         end do
         ! Set the parity of the one-body operators
         operator_parity = 1
-        ! Sweep through the Hamiltonian matrix to determine the
-        ! diagonal and off-diagonal hyperfine constants
+        ! Contract the electronic hyperfine operators over CSF pairs.
         do column_csf_index = 1, csf_count
-            column_csf_j_code = csf_total_j_code(column_csf_index)
-            ! Output IC on the screen to show how far the calculation has preceede
-            if (mod(column_csf_index,100) == 0) then
-                call format_integer (column_csf_index, number_text, text_length)
-                write (output_unit, *) "Column "//number_text(1:text_length)//" complete;"
-            end if
+            call progress%report("Hyperfine matrix elements", csf_index=column_csf_index, &
+                csf_count=csf_count)
+            column_two_j_plus_one = csf_total_j_code(column_csf_index)
             do row_csf_index = 1, csf_count
-                ! If LFORDR is .TRUE., a `first order' calculation is indicated;
-                ! only the CSFs with serial numbers exceeding IC are treated specially
-                ! only diagonal elements are evaluated for the `first order' CSFs
+                ! In first-order mode, columns above the CSF cutoff contribute only on the diagonal.
                 if (use_first_order_csf_perturbation .and. column_csf_index>first_order_csf_cutoff .and. column_csf_index/= &
                 & row_csf_index) cycle
-                row_csf_j_code = csf_total_j_code(row_csf_index)
-                csf_j_code_difference = column_csf_j_code - row_csf_j_code
+                row_two_j_plus_one = csf_total_j_code(row_csf_index)
+                csf_two_j_difference = column_two_j_plus_one - row_two_j_plus_one
                 ! Loop over the multipolarities
                 do tensor_rank = 1, 2
                     ! Initialise the accumulator
                     hyperfine_csf_matrix_element = 0.0_real64
-                    lande_g_csf_matrix_element = 0.0_real64
-                    lande_g_correction_csf_matrix_element = 0.0_real64
-                    ! Consider 3 cases
-                    !             (k)
-                    ! (1) < J || T   || J >    , k = 1,2  and IR >= IC
-                    !
-                    !             (k)
-                    ! (2) < J || T   || J-1 >  , k = 1,2
-                    !
-                    !             (k)
-                    ! (3) < J || T   || J-2 >  , k = 2
-                    if (.not.(csf_j_code_difference==0 .and. row_csf_index>=column_csf_index .or. csf_j_code_difference==2 .or. &
-                & csf_j_code_difference==4&
+                    csf_magnetic_element = 0.0_real64
+                    csf_anomalous_element = 0.0_real64
+                    ! Use one triangle for same-J CSF pairs. Both ranks admit a difference of one in J.
+                    ! A difference of two in J occurs only for the rank-2 tensor.
+                    if (.not.(csf_two_j_difference==0 .and. row_csf_index>=column_csf_index .or. csf_two_j_difference==2 .or. &
+                & csf_two_j_difference==4&
                         .and. tensor_rank==2)) cycle
                     call calculate_one_electron_tensor_coefficients(tensor_rank,operator_parity,column_csf_index,row_csf_index, &
                 & bra_orbital_index, &
@@ -166,30 +144,30 @@ contains
                     !    Accumulate the contribution from the one-body operators;
                     if (bra_orbital_index /= 0) then
                         if (bra_orbital_index == ket_orbital_index) then
-                            if (tensor_rank/=1 .or. csf_j_code_difference/=0) then
-                                do bra_orbital_index = 1, orbital_count
-                                    if (abs(shell_coefficients(bra_orbital_index)) <= contribution_magnitude_cutoff) cycle
+                            if (tensor_rank/=1 .or. csf_two_j_difference/=0) then
+                                do diagonal_orbital_index = 1, orbital_count
+                                    if (abs(shell_coefficients(diagonal_orbital_index)) <= contribution_magnitude_cutoff) cycle
                                     hyperfine_csf_matrix_element = hyperfine_csf_matrix_element + &
-                & hyperfine_angular_factors(tensor_rank,bra_orbital_index,bra_orbital_index)* &
-                & hyperfine_radial_integrals(tensor_rank,bra_orbital_index,bra_orbital_index)*&
-                                        shell_coefficients(bra_orbital_index)
+                & hyperfine_angular_factors(tensor_rank,diagonal_orbital_index,diagonal_orbital_index)* &
+                & hyperfine_radial_integrals(tensor_rank,diagonal_orbital_index,diagonal_orbital_index)*&
+                                        shell_coefficients(diagonal_orbital_index)
                                     cycle
                                 end do
                             else
-                                do bra_orbital_index = 1, orbital_count
-                                    if (abs(shell_coefficients(bra_orbital_index)) <= contribution_magnitude_cutoff) cycle
+                                do diagonal_orbital_index = 1, orbital_count
+                                    if (abs(shell_coefficients(diagonal_orbital_index)) <= contribution_magnitude_cutoff) cycle
                                     hyperfine_csf_matrix_element = hyperfine_csf_matrix_element + &
-                & hyperfine_angular_factors(tensor_rank,bra_orbital_index,bra_orbital_index)* &
-                & hyperfine_radial_integrals(tensor_rank,bra_orbital_index,bra_orbital_index)*&
-                                        shell_coefficients(bra_orbital_index)
-                                    lande_g_csf_matrix_element = lande_g_csf_matrix_element + &
-                                & lande_g_angular_factors(bra_orbital_index,bra_orbital_index) &
-                                    & *lande_g_radial_integrals(bra_orbital_index,bra_orbital_index)*&
-                                        shell_coefficients(bra_orbital_index)
-                                    lande_g_correction_csf_matrix_element = lande_g_correction_csf_matrix_element + &
-                                & lande_g_correction_angular_factors(bra_orbital_index,bra_orbital_index) &
-                                    & *radial_overlap_integrals(bra_orbital_index,bra_orbital_index&
-                                        )*shell_coefficients(bra_orbital_index)
+                & hyperfine_angular_factors(tensor_rank,diagonal_orbital_index,diagonal_orbital_index)* &
+                & hyperfine_radial_integrals(tensor_rank,diagonal_orbital_index,diagonal_orbital_index)*&
+                                        shell_coefficients(diagonal_orbital_index)
+                                    csf_magnetic_element = csf_magnetic_element + &
+                                & magnetic_angular_factors(diagonal_orbital_index,diagonal_orbital_index) &
+                                    & *magnetic_radial_integrals(diagonal_orbital_index,diagonal_orbital_index)*&
+                                        shell_coefficients(diagonal_orbital_index)
+                                    csf_anomalous_element = csf_anomalous_element + &
+                                & anomalous_angular_factors(diagonal_orbital_index,diagonal_orbital_index) &
+                                    & *radial_overlap_integrals(diagonal_orbital_index,diagonal_orbital_index&
+                                        )*shell_coefficients(diagonal_orbital_index)
                                 end do
                             end if
                         else
@@ -198,13 +176,13 @@ contains
                 & hyperfine_angular_factors(tensor_rank,bra_orbital_index,ket_orbital_index)* &
                 & hyperfine_radial_integrals(tensor_rank,bra_orbital_index,ket_orbital_index)*&
                                     shell_coefficients(1)
-                                if (tensor_rank==1 .and. csf_j_code_difference==0) then
-                                    lande_g_csf_matrix_element = lande_g_csf_matrix_element + &
-                                & lande_g_angular_factors(bra_orbital_index,ket_orbital_index) &
-                                    & *lande_g_radial_integrals(bra_orbital_index,ket_orbital_index)*&
+                                if (tensor_rank==1 .and. csf_two_j_difference==0) then
+                                    csf_magnetic_element = csf_magnetic_element + &
+                                & magnetic_angular_factors(bra_orbital_index,ket_orbital_index) &
+                                    & *magnetic_radial_integrals(bra_orbital_index,ket_orbital_index)*&
                                         shell_coefficients(1)
-                                    lande_g_correction_csf_matrix_element = lande_g_correction_csf_matrix_element + &
-                                & lande_g_correction_angular_factors(bra_orbital_index,ket_orbital_index) &
+                                    csf_anomalous_element = csf_anomalous_element + &
+                                & anomalous_angular_factors(bra_orbital_index,ket_orbital_index) &
                                     & *radial_overlap_integrals(bra_orbital_index,ket_orbital_index&
                                         )*shell_coefficients(1)
                                 end if
@@ -214,65 +192,66 @@ contains
                     ! Multiply with the configuration expansion coefficients and add the
                     ! contributions from the matrix elements to obtain total contributions
                     if (abs(hyperfine_csf_matrix_element) <= contribution_magnitude_cutoff .and. &
-                        & abs(lande_g_csf_matrix_element) <= contribution_magnitude_cutoff .and. &
-                        abs(lande_g_correction_csf_matrix_element) <= contribution_magnitude_cutoff) cycle
+                        & abs(csf_magnetic_element) <= contribution_magnitude_cutoff .and. &
+                        abs(csf_anomalous_element) <= contribution_magnitude_cutoff) cycle
                     do first_level_index = 1, active_level_count
-                        first_mixing_offset = (first_level_index - 1)*csf_count
-                        first_level_column_amplitude = csf_mixing_coefficients(column_csf_index + first_mixing_offset)
-                        first_level_row_amplitude = csf_mixing_coefficients(row_csf_index + first_mixing_offset)
+                        first_level_coefficient_offset = (first_level_index - 1)*csf_count
+                        first_level_column_amplitude = csf_mixing_coefficients(column_csf_index + first_level_coefficient_offset)
+                        first_level_row_amplitude = csf_mixing_coefficients(row_csf_index + first_level_coefficient_offset)
                         do second_level_index = 1, active_level_count
-                            second_mixing_offset = (second_level_index - 1)*csf_count
-                            second_level_column_amplitude = csf_mixing_coefficients(column_csf_index + second_mixing_offset)
-                            second_level_row_amplitude = csf_mixing_coefficients(row_csf_index + second_mixing_offset)
-                            if (csf_j_code_difference==0 .and. row_csf_index/=column_csf_index) then
-                                hyperfine_contribution = hyperfine_csf_matrix_element*(first_level_column_amplitude* &
+                            second_level_coefficient_offset = (second_level_index - 1)*csf_count
+                            second_level_column_amplitude = csf_mixing_coefficients(column_csf_index + &
+                                & second_level_coefficient_offset)
+                            second_level_row_amplitude = csf_mixing_coefficients(row_csf_index + second_level_coefficient_offset)
+                            if (csf_two_j_difference==0 .and. row_csf_index/=column_csf_index) then
+                                level_pair_hyperfine_contribution = hyperfine_csf_matrix_element*(first_level_column_amplitude* &
                 & second_level_row_amplitude + first_level_row_amplitude*second_level_column_amplitude)
-                                lande_g_contribution = lande_g_csf_matrix_element*(first_level_column_amplitude* &
+                                level_pair_magnetic_contribution = csf_magnetic_element*(first_level_column_amplitude* &
                 & second_level_row_amplitude + first_level_row_amplitude*second_level_column_amplitude)
-                                lande_g_correction_contribution = lande_g_correction_csf_matrix_element* &
+                                level_pair_anomalous_contribution = csf_anomalous_element* &
                 & (first_level_column_amplitude*second_level_row_amplitude + &
                                 & first_level_row_amplitude*second_level_column_amplitude)
                             else
-                                hyperfine_contribution = hyperfine_csf_matrix_element*first_level_column_amplitude* &
+                                level_pair_hyperfine_contribution = hyperfine_csf_matrix_element*first_level_column_amplitude* &
                 & second_level_row_amplitude
-                                lande_g_contribution = lande_g_csf_matrix_element*first_level_column_amplitude* &
+                                level_pair_magnetic_contribution = csf_magnetic_element*first_level_column_amplitude* &
                 & second_level_row_amplitude
-                                lande_g_correction_contribution = lande_g_correction_csf_matrix_element* &
+                                level_pair_anomalous_contribution = csf_anomalous_element* &
                 & first_level_column_amplitude*second_level_row_amplitude
                             end if
                             ! Magnetic dipole and the two operators of the g_j factor
                             if (tensor_rank == 1) then
-                                if (csf_j_code_difference == 0) then
+                                if (csf_two_j_difference == 0) then
                                     reduced_hyperfine_elements(1,active_level_count*(first_level_index-1)+ &
                 & second_level_index) = reduced_hyperfine_elements(1,active_level_count*(first_level_index-1)+ &
-                & second_level_index) + hyperfine_contribution
-                                    reduced_lande_g_elements(active_level_count*(first_level_index-1)+ &
-                & second_level_index) = reduced_lande_g_elements(active_level_count*(first_level_index-1)+second_level_index) + &
-                & lande_g_contribution
-                                    reduced_lande_correction_elements(active_level_count*(first_level_index-1)+ &
-                & second_level_index) = reduced_lande_correction_elements(active_level_count*(first_level_index-1)+ &
+                & second_level_index) + level_pair_hyperfine_contribution
+                                    reduced_magnetic_elements(active_level_count*(first_level_index-1)+ &
+                & second_level_index) = reduced_magnetic_elements(active_level_count*(first_level_index-1)+second_level_index) + &
+                & level_pair_magnetic_contribution
+                                    reduced_anomalous_elements(active_level_count*(first_level_index-1)+ &
+                & second_level_index) = reduced_anomalous_elements(active_level_count*(first_level_index-1)+ &
                 & second_level_index) + &
-                                        lande_g_correction_contribution
-                                else if (column_csf_j_code - row_csf_j_code == 2) then
+                                        level_pair_anomalous_contribution
+                                else if (column_two_j_plus_one - row_two_j_plus_one == 2) then
                                     reduced_hyperfine_elements(2,active_level_count*(first_level_index-1)+ &
                 & second_level_index) = reduced_hyperfine_elements(2,active_level_count*(first_level_index-1)+ &
-                & second_level_index) + hyperfine_contribution
+                & second_level_index) + level_pair_hyperfine_contribution
                                 end if
                             ! Electric quadrupole
                             else if (tensor_rank == 2) then
-                                select case (csf_j_code_difference)
+                                select case (csf_two_j_difference)
                                 case (0)
                                     reduced_hyperfine_elements(3,active_level_count*(first_level_index-1)+ &
                 & second_level_index) = reduced_hyperfine_elements(3,active_level_count*(first_level_index-1)+ &
-                & second_level_index) + hyperfine_contribution
+                & second_level_index) + level_pair_hyperfine_contribution
                                 case (2)
                                     reduced_hyperfine_elements(4,active_level_count*(first_level_index-1)+ &
                 & second_level_index) = reduced_hyperfine_elements(4,active_level_count*(first_level_index-1)+ &
-                & second_level_index) + hyperfine_contribution
+                & second_level_index) + level_pair_hyperfine_contribution
                                 case (4)
                                     reduced_hyperfine_elements(5,active_level_count*(first_level_index-1)+ &
                 & second_level_index) = reduced_hyperfine_elements(5,active_level_count*(first_level_index-1)+ &
-                & second_level_index) + hyperfine_contribution
+                & second_level_index) + level_pair_hyperfine_contribution
                                 end select
                             end if
                         end do
@@ -280,6 +259,7 @@ contains
                 end do
             end do
         end do
+        call report_csf_completion("Hyperfine matrix elements", csf_count)
         call calculate_nuclear_factors(magnetic_dipole_mhz_scale, electric_quadrupole_mhz_scale, &
             reduced_nuclear_dipole, reduced_nuclear_quadrupole)
         ! Output the hyperfine interaction constants
@@ -288,16 +268,16 @@ contains
         write (hyperfine_output_unit, '(/,/," Interaction constants:"/,/," Level1  J Parity ",8x,"A (MHz)",13x,"B (MHz)",13x,&
             &"g_J",14x,&
             &"delta g_J",11x,"total g_J"/)')
-        do first_output_level = 1, active_level_count
-            do second_output_level = 1, active_level_count
-                first_level_two_j_plus_one = level_two_j_plus_one(first_output_level)
-                second_level_two_j_plus_one = level_two_j_plus_one(second_output_level)
+        do first_report_level = 1, active_level_count
+            do second_report_level = 1, active_level_count
+                first_level_two_j_plus_one = level_two_j_plus_one(first_report_level)
+                second_level_two_j_plus_one = level_two_j_plus_one(second_report_level)
                 if (.not.(first_level_two_j_plus_one==second_level_two_j_plus_one .and. second_level_two_j_plus_one>1 .or. &
                 & first_level_two_j_plus_one>second_level_two_j_plus_one)) cycle
                 electronic_j = 0.5_real64*dble(first_level_two_j_plus_one - 1)
-                inverse_j_norm = sqrt(1.0_real64/(electronic_j*(electronic_j + 1.0_real64)))
+                inverse_angular_momentum_norm = sqrt(1.0_real64/(electronic_j*(electronic_j + 1.0_real64)))
 
-                dipole_same_j_scale = magnetic_dipole_mhz_scale*inverse_j_norm
+                dipole_same_j_scale = magnetic_dipole_mhz_scale*inverse_angular_momentum_norm
 
                 if (first_level_two_j_plus_one == 2) then
                     dipole_delta_j_one_scale = 0.0_real64
@@ -325,68 +305,66 @@ contains
                 ! Diagonal (J,J) A and B factors
                 select case (first_level_two_j_plus_one - second_level_two_j_plus_one)
                 case (0)
-                    if (first_output_level <= second_output_level) then
-                        ! GJ = CVAC*GJA1*GJC(NVEC*(I-1)+II)
-                        ! DGJ = 0.001160D0*GJA1*DGJC(NVEC*(I-1)+II)
+                    if (first_report_level <= second_report_level) then
 
                         write (summary_output_unit, '(1x,1i3,5x,2a,2x,1i3,5x,2a,1p,2d20.10)') active_level_indices( &
-                & first_output_level), &
+                & first_report_level), &
                             & format_j_label(first_level_two_j_plus_one), &
-                            parity_labels((level_parity_signs(first_output_level)+3)/2), &
-                            active_level_indices(second_output_level), format_j_label(second_level_two_j_plus_one), &
-                                parity_labels((level_parity_signs(second_output_level)+3)/2), dipole_same_j_scale* &
+                            parity_labels((level_parity_signs(first_report_level)+3)/2), &
+                            active_level_indices(second_report_level), format_j_label(second_level_two_j_plus_one), &
+                                parity_labels((level_parity_signs(second_report_level)+3)/2), dipole_same_j_scale* &
                 & reduced_hyperfine_elements(1,&
-                            active_level_count*(first_output_level-1)+second_output_level), quadrupole_same_j_scale* &
-                & reduced_hyperfine_elements(3,active_level_count*(first_output_level-1)+second_output_level)
+                            active_level_count*(first_report_level-1)+second_report_level), quadrupole_same_j_scale* &
+                & reduced_hyperfine_elements(3,active_level_count*(first_report_level-1)+second_report_level)
                         ! Output diagonal hfs and g_j factors to file <name>.hyperfine or <name>.cihyperfine
-                        if (first_output_level == second_output_level) then
-                            lande_g = vacuum_speed_of_light_au*inverse_j_norm*reduced_lande_g_elements(active_level_count* &
-                & (first_output_level-1)+second_output_level)
-                            lande_g_correction = 0.001160_real64*inverse_j_norm* &
-                & reduced_lande_correction_elements(active_level_count*(first_output_level-1)+second_output_level)
-                            write (hyperfine_output_unit, '(1x,1i3,5x,2a,1p,5d20.10)') active_level_indices(first_output_level), &
+                        if (first_report_level == second_report_level) then
+                            lande_g = vacuum_speed_of_light_au*inverse_angular_momentum_norm*reduced_magnetic_elements( &
+                                & active_level_count* &
+                & (first_report_level-1)+second_report_level)
+                            lande_g_correction = 0.001160_real64*inverse_angular_momentum_norm* &
+                & reduced_anomalous_elements(active_level_count*(first_report_level-1)+second_report_level)
+                            write (hyperfine_output_unit, '(1x,1i3,5x,2a,1p,5d20.10)') active_level_indices(first_report_level), &
                                 format_j_label(first_level_two_j_plus_one), &
-                                & parity_labels((level_parity_signs(first_output_level)+3)/2), &
-                                dipole_same_j_scale*reduced_hyperfine_elements(1,active_level_count*(first_output_level-1)+ &
-                & second_output_level), quadrupole_same_j_scale*reduced_hyperfine_elements(3,active_level_count* &
-                & (first_output_level-1)+second_output_level), &
+                                & parity_labels((level_parity_signs(first_report_level)+3)/2), &
+                                dipole_same_j_scale*reduced_hyperfine_elements(1,active_level_count*(first_report_level-1)+ &
+                & second_report_level), quadrupole_same_j_scale*reduced_hyperfine_elements(3,active_level_count* &
+                & (first_report_level-1)+second_report_level), &
                                 lande_g, lande_g_correction, lande_g + lande_g_correction
                         end if
                     end if
                 ! Off diagonal (J,J-1) A and B factors
                 case (2)
                     write (summary_output_unit, '(1x,1i3,5x,2a,2x,1i3,5x,2a,1p,2d20.10)') &
-                        active_level_indices(first_output_level), format_j_label(first_level_two_j_plus_one), &
-                & parity_labels((level_parity_signs(first_output_level)+3)/2), &
+                        active_level_indices(first_report_level), format_j_label(first_level_two_j_plus_one), &
+                & parity_labels((level_parity_signs(first_report_level)+3)/2), &
                             active_level_indices(&
-                        second_output_level), format_j_label(second_level_two_j_plus_one), &
-                & parity_labels((level_parity_signs(second_output_level)+3)/2), dipole_delta_j_one_scale* &
+                        second_report_level), format_j_label(second_level_two_j_plus_one), &
+                & parity_labels((level_parity_signs(second_report_level)+3)/2), dipole_delta_j_one_scale* &
                 & reduced_hyperfine_elements(2, &
-                            active_level_count*(first_output_level-1&
-                        )+second_output_level), quadrupole_delta_j_one_scale*reduced_hyperfine_elements(4,active_level_count* &
-                & (first_output_level-1)+second_output_level)
+                            active_level_count*(first_report_level-1&
+                        )+second_report_level), quadrupole_delta_j_one_scale*reduced_hyperfine_elements(4,active_level_count* &
+                & (first_report_level-1)+second_report_level)
                 ! Off diagonal (J,J-2) B factor
                 case (4)
                     write (summary_output_unit, '(1x,1i3,5x,2a,2x,1i3,5x,2a,1p,2d20.10)') &
-                        active_level_indices(first_output_level), format_j_label(first_level_two_j_plus_one), &
-                & parity_labels((level_parity_signs(first_output_level)+3)/2), &
+                        active_level_indices(first_report_level), format_j_label(first_level_two_j_plus_one), &
+                & parity_labels((level_parity_signs(first_report_level)+3)/2), &
                             active_level_indices(&
-                        second_output_level), format_j_label(second_level_two_j_plus_one), &
-                & parity_labels((level_parity_signs(second_output_level)+3)/2), 0.0_real64, quadrupole_delta_j_two_scale* &
+                        second_report_level), format_j_label(second_level_two_j_plus_one), &
+                & parity_labels((level_parity_signs(second_report_level)+3)/2), 0.0_real64, quadrupole_delta_j_two_scale* &
                 & reduced_hyperfine_elements(5,&
-                        active_level_count*(first_output_level-1)+second_output_level)
+                        active_level_count*(first_report_level-1)+second_report_level)
                 end select
             end do
         end do
-        ! II = 2*I
         two_nuclear_spin = nint(2.0_real64*nuclear_spin)
-        ! Calculate the F-dependent matrix elemnts
+        ! Recouple the electronic tensors to total angular momentum F.
         !
         ! Loop over the states
-        do first_recoupled_level = 1, active_level_count
-            do second_recoupled_level = 1, active_level_count
-                first_level_two_j = level_two_j_plus_one(first_recoupled_level) - 1
-                second_level_two_j = level_two_j_plus_one(second_recoupled_level) - 1
+        do first_recoupling_level = 1, active_level_count
+            do second_recoupling_level = 1, active_level_count
+                first_level_two_j = level_two_j_plus_one(first_recoupling_level) - 1
+                second_level_two_j = level_two_j_plus_one(second_recoupling_level) - 1
                 if (.not.(second_level_two_j==first_level_two_j .and. second_level_two_j>0 .or. first_level_two_j> &
                 & second_level_two_j)) cycle
                 ! Determine the possible F quantum numbers for the matrix element
@@ -410,69 +388,81 @@ contains
                 & first_level_two_j,two_f,4,quadrupole_racah_coefficient)
                     ! Obtain and output matrix elements for J,J
                     if (second_level_two_j - first_level_two_j == 0) then
-                        dipole_hyperfine_element = recoupling_prefactor*dipole_racah_coefficient*reduced_hyperfine_elements(1, &
-                & active_level_count*(first_recoupled_level-1)+second_recoupled_level)*reduced_nuclear_dipole
-                        quadrupole_hyperfine_element = recoupling_prefactor*quadrupole_racah_coefficient* &
-                & reduced_hyperfine_elements(3,active_level_count*(first_recoupled_level-1)+second_recoupled_level)* &
+                        dipole_element_hartree = recoupling_prefactor*dipole_racah_coefficient*reduced_hyperfine_elements(1, &
+                & active_level_count*(first_recoupling_level-1)+second_recoupling_level)*reduced_nuclear_dipole
+                        quadrupole_element_hartree = recoupling_prefactor*quadrupole_racah_coefficient* &
+                & reduced_hyperfine_elements(3,active_level_count*(first_recoupling_level-1)+second_recoupling_level)* &
                 & reduced_nuclear_quadrupole
-                        if (abs(dipole_hyperfine_element + quadrupole_hyperfine_element) > &
+                        if (abs(dipole_element_hartree + quadrupole_element_hartree) > &
                             & contribution_magnitude_cutoff*10.0e-5_real64) then
                             if (wrote_matrix_heading == 0) write (summary_output_unit, '(/,/," Matrix elements:"/,/,&
                                 &" Level1  J Parity  Level2  J Parity    F ",4x,"Matrix element (a.u.)"/)')
                             wrote_matrix_heading = 1
                             write (summary_output_unit, '(1x,1i3,5x,2a,2x,1i3,5x,2a,1x,a,4x,1p,1d20.10)') &
-                                active_level_indices(first_recoupled_level), format_j_label(first_level_two_j+1), &
-                & parity_labels((level_parity_signs(first_recoupled_level)+3)&
-                                /2), active_level_indices(second_recoupled_level), format_j_label(second_level_two_j+1), &
-                                    parity_labels((level_parity_signs(second_recoupled_level)+3)/2), &
-                                format_j_label(two_f+1), dipole_hyperfine_element + quadrupole_hyperfine_element
+                                active_level_indices(first_recoupling_level), format_j_label(first_level_two_j+1), &
+                & parity_labels((level_parity_signs(first_recoupling_level)+3)&
+                                /2), active_level_indices(second_recoupling_level), format_j_label(second_level_two_j+1), &
+                                    parity_labels((level_parity_signs(second_recoupling_level)+3)/2), &
+                                format_j_label(two_f+1), dipole_element_hartree + quadrupole_element_hartree
                         end if
                     ! Obtain and output matrix elements for J,J-1
                     else if (abs(second_level_two_j - first_level_two_j) == 2) then
-                        dipole_hyperfine_element = recoupling_prefactor*dipole_racah_coefficient*reduced_hyperfine_elements(2, &
-                & active_level_count*(first_recoupled_level-1)+second_recoupled_level)*reduced_nuclear_dipole
-                        quadrupole_hyperfine_element = recoupling_prefactor*quadrupole_racah_coefficient* &
-                & reduced_hyperfine_elements(4,active_level_count*(first_recoupled_level-1)+second_recoupled_level)* &
+                        dipole_element_hartree = recoupling_prefactor*dipole_racah_coefficient*reduced_hyperfine_elements(2, &
+                & active_level_count*(first_recoupling_level-1)+second_recoupling_level)*reduced_nuclear_dipole
+                        quadrupole_element_hartree = recoupling_prefactor*quadrupole_racah_coefficient* &
+                & reduced_hyperfine_elements(4,active_level_count*(first_recoupling_level-1)+second_recoupling_level)* &
                 & reduced_nuclear_quadrupole
-                        if (abs(dipole_hyperfine_element + quadrupole_hyperfine_element) > &
+                        if (abs(dipole_element_hartree + quadrupole_element_hartree) > &
                             & contribution_magnitude_cutoff*10.0e-5_real64) then
                             if (wrote_matrix_heading == 0) write (summary_output_unit, '(/,/," Matrix elements:"/,/,&
                                 &" Level1  J Parity  Level2  J Parity    F ",4x,"Matrix element (a.u.)"/)')
                             wrote_matrix_heading = 1
                             write (summary_output_unit, '(1x,1i3,5x,2a,2x,1i3,5x,2a,1x,a,4x,1p,1d20.10)') &
-                                active_level_indices(first_recoupled_level), format_j_label(first_level_two_j+1), &
-                & parity_labels((level_parity_signs(first_recoupled_level)+3)&
-                                /2), active_level_indices(second_recoupled_level), format_j_label(second_level_two_j+1), &
-                                    parity_labels((level_parity_signs(second_recoupled_level)+3)/2), &
-                                format_j_label(two_f+1), dipole_hyperfine_element + quadrupole_hyperfine_element
+                                active_level_indices(first_recoupling_level), format_j_label(first_level_two_j+1), &
+                & parity_labels((level_parity_signs(first_recoupling_level)+3)&
+                                /2), active_level_indices(second_recoupling_level), format_j_label(second_level_two_j+1), &
+                                    parity_labels((level_parity_signs(second_recoupling_level)+3)/2), &
+                                format_j_label(two_f+1), dipole_element_hartree + quadrupole_element_hartree
                         end if
                     ! Obtain and output matrix elements for J,J-2
                     else if (abs(second_level_two_j - first_level_two_j) == 4) then
-                        dipole_hyperfine_element = 0.0_real64
-                        quadrupole_hyperfine_element = recoupling_prefactor*quadrupole_racah_coefficient* &
-                & reduced_hyperfine_elements(5,active_level_count*(first_recoupled_level-1)+second_recoupled_level)* &
+                        dipole_element_hartree = 0.0_real64
+                        quadrupole_element_hartree = recoupling_prefactor*quadrupole_racah_coefficient* &
+                & reduced_hyperfine_elements(5,active_level_count*(first_recoupling_level-1)+second_recoupling_level)* &
                 & reduced_nuclear_quadrupole
-                        if (abs(dipole_hyperfine_element + quadrupole_hyperfine_element) > &
+                        if (abs(dipole_element_hartree + quadrupole_element_hartree) > &
                             & contribution_magnitude_cutoff*10.0e-5_real64) then
                             if (wrote_matrix_heading == 0) write (summary_output_unit, '(/,/," Matrix elements:"/,/,&
                                 &" Level1  J Parity  Level2  J Parity    F ",4x,"Matrix element (a.u.)"/)')
                             wrote_matrix_heading = 1
                             write (summary_output_unit, '(1x,1i3,5x,2a,2x,1i3,5x,2a,1x,a,4x,1p,1d20.10)') &
-                                active_level_indices(first_recoupled_level), format_j_label(first_level_two_j+1), &
-                & parity_labels((level_parity_signs(first_recoupled_level)+3)&
-                                /2), active_level_indices(second_recoupled_level), format_j_label(second_level_two_j+1), &
-                                    parity_labels((level_parity_signs(second_recoupled_level)+3)/2), &
-                                format_j_label(two_f+1), dipole_hyperfine_element + quadrupole_hyperfine_element
+                                active_level_indices(first_recoupling_level), format_j_label(first_level_two_j+1), &
+                & parity_labels((level_parity_signs(first_recoupling_level)+3)&
+                                /2), active_level_indices(second_recoupling_level), format_j_label(second_level_two_j+1), &
+                                    parity_labels((level_parity_signs(second_recoupling_level)+3)/2), &
+                                format_j_label(two_f+1), dipole_element_hartree + quadrupole_element_hartree
                         end if
                     else
-                        dipole_hyperfine_element = 0.0_real64
-                        quadrupole_hyperfine_element = 0.0_real64
+                        dipole_element_hartree = 0.0_real64
+                        quadrupole_element_hartree = 0.0_real64
                     end if
                 end do
             end do
         end do
-        call dalloc (reduced_hyperfine_elements, "reduced_hyperfine_elements", "calculate_hyperfine_matrix_elements")
-        call dalloc (reduced_lande_g_elements, "reduced_lande_g_elements", "calculate_hyperfine_matrix_elements")
-        call dalloc (reduced_lande_correction_elements, "reduced_lande_correction_elements", "calculate_hyperfine_matrix_elements")
+        if (associated(reduced_hyperfine_elements)) then
+            deallocate(reduced_hyperfine_elements)
+        else
+            write(*,'(a)') "calculate_hyperfine_matrix_elements: reduced_hyperfine_elements is not allocated"
+        end if
+        if (associated(reduced_magnetic_elements)) then
+            deallocate(reduced_magnetic_elements)
+        else
+            write(*,'(a)') "calculate_hyperfine_matrix_elements: reduced_magnetic_elements is not allocated"
+        end if
+        if (associated(reduced_anomalous_elements)) then
+            deallocate(reduced_anomalous_elements)
+        else
+            write(*,'(a)') "calculate_hyperfine_matrix_elements: reduced_anomalous_elements is not allocated"
+        end if
     end subroutine calculate_hyperfine_matrix_elements
 end module calculate_hyperfine_matrix_elements_interface

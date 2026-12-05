@@ -2,9 +2,15 @@
 
 `grasp_shared` 为各 GRASP 程序提供共享状态、查找表和基础接口。每个 `.f90` 文件对应一个同名模块。库和模块的旧名对照见[命名迁移表](../../../docs/implemented/design-0006-shared-library-naming.md)。
 
-[轨道与 CSF 基组](orbital_csf_basis.f90)、[径向网格](radial_grid_state.f90)、[径向波函数](radial_wavefunctions.f90)和[本征态展开](eigenstate_expansions.f90)等模块保存由调用方填充的数据。[BLAS/LAPACK 接口](blas_lapack_interfaces.f90)声明外部例程的调用约定。下文给出库内实际执行的运算，以及读取查找表所需的编码约定。公式依据当前 suite 工作树，Git 基点为 `2d4c721`。
+[轨道与 CSF 基组](orbital_csf_basis.f90)、[径向网格](radial_grid_state.f90)、[径向波函数](radial_wavefunctions.f90)和[本征态展开](eigenstate_expansions.f90)等模块保存调用方填充的数据。[BLAS/LAPACK 接口](blas_lapack_interfaces.f90)声明外部例程的 LP64 调用约定。
 
-## 库内计算
+## 常量、单位与共享状态
+
+- Core 的初始化例程写入 `atomic_calculation_state`。机器精度和指数范围来自 LAPACK 的 `DLAMCH`，物理常量例程按源码内的参考值初始化转换因子。Hartree 乘相应因子可转成 `cm⁻¹` 或 `eV`，Einstein A 系数从原子单位转成 `s⁻¹`。`vacuum_speed_of_light_au` 存真空值 $1/\alpha$，`speed_of_light_au` 存输入选定的计算值。 [机器常量](../core/machine_constants.f90) · [物理常量](../core/physical_constants.f90) · [共享计算状态](atomic_calculation_state.f90)
+- 核输入将质量从 u 转为电子质量，将 Fermi 半密度半径和弥散度从 fm 转为 Bohr。核自旋以 $\hbar$ 为单位，磁偶极矩用核磁子，电四极矩用 barn。核势数组在活动网格上保存 $-rV_{\rm nuc}$，点核对应常量 $Z$。 [核输入](../core/nucleus_data_input.f90) · [同位素属性](isotope_properties.f90) · [核势状态](nuclear_potential_state.f90)
+- 这些模块的状态属于各自进程。应用负责初始化和分配所需数组。活动径向网格包含原点，网格构造另填十个工作点。径向波函数按网格点和轨道索引，跃迁调用方为初、末态保留各自的数组。混合系数按根连续存放，能量恢复时将相应的平移量加到本征值上。 [径向网格](radial_grid_state.f90) · [径向波函数](radial_wavefunctions.f90) · [本征态展开](eigenstate_expansions.f90)
+
+## 数组与积分接口
 
 ### 每个 MPI rank 负责的 Slater 积分数
 
@@ -20,39 +26,13 @@ N_r=q+
 q=\left\lfloor\frac{N}{P}\right\rfloor.
 $$
 
-余下的 $s$ 个条目从 rank 1 开始分配。比如 $N=10$、$P=4$ 时，rank 0 到 3 分别计算 $2,3,3,2$ 个条目，合计 10 个。函数要求 $N\ge0$、$P\ge1$ 且 $0\le r<P$。`GENINTRK` 在每个 rank 上仍为全部 $N$ 个条目分配缓存。
+余下的 $s$ 个条目从 rank 1 开始分配。比如 $N=10$、$P=4$ 时，rank 0 到 3 分别计算 $2,3,3,2$ 个条目，合计 10 个。函数要求 $N\ge0$、$P\ge1$ 且 $0\le r<P$。`tabulate_slater_integrals` 在每个 rank 上仍为全部 $N$ 个条目分配缓存。
 
-### 数组有效载荷的字节数
+### 数组所有权与扩容
 
-[array_storage_size.f90](array_storage_size.f90) 的 `storage_bytes(x)` 用 `STORAGE_SIZE(x)` 取得每个元素的位数 $b$。数组的维数为 $d$、各维长度为 $n_k$ 时，返回
+应用用 Fortran 的 `allocate` 和 `deallocate` 管理工作数组。能级选择列表按解析进度复制有效序号，SCF 势系数表把轨道标签和对应的系数成对扩容。新数组准备好后，`move_alloc` 将其交给原变量。 [能级选择](../core/level_selection_parser.f90) · [SCF 势系数](scf_iteration_state.f90)
 
-$$
-B=\left\lfloor\frac{b}{8}\right\rfloor\prod_{k=1}^{d}n_k.
-$$
-
-除以 8 使用整数除法。标量的空乘积为 1，零长度数组的乘积为 0。比如形状为 $3\times4$ 的 `real64` 数组占 96 个有效载荷字节。返回值使用 `int64`，统计范围为实参元素的存储。
-
-### 数组重新分配时的数据保留范围
-
-[array_memory_management.f90](array_memory_management.f90) 的 `ralloc` 先分配新目标。对于使用一基索引的重载，设第 $k$ 维的旧长度、新长度分别为 $s_k$ 和 $t_k$，它复制以下索引范围内的元素，再释放旧目标并重绑定指针。
-
-$$
-m_k=\min(s_k,t_k),
-\qquad
-A_{\mathrm{new}}(i_1,\ldots,i_d)=A_{\mathrm{old}}(i_1,\ldots,i_d)
-\quad\text{对所有 } 1\le i_k\le m_k.
-$$
-
-带显式上下界 $[\ell,u]$ 的一维整数与字节重载使用旧目标的元素数 $s$ 计算复制终点。这个表达式把 $s-1$ 当作旧目标的末索引，对应旧目标从 0 开始编号。
-
-$$
-u_{\mathrm{copy}}=\min(s,u+1)-1,
-\qquad
-A_{\mathrm{new}}(i)=A_{\mathrm{old}}(i)
-\quad\text{对所有 } \ell\le i\le u_{\mathrm{copy}}.
-$$
-
-新目标中超出复制范围的元素由调用方按需初始化。
+串行角系数排序缓冲的第一维是条目，第二维是通道。扩容时按列复制各通道已缓存的条目，四个新数组都分配成功后再替换旧缓冲。分配失败时调用方仍可把原缓冲写入临时文件。 [排序缓冲](../../apps/spin-angular/try_allocate_sort_buffers.f90)
 
 ### 编译期容量
 
@@ -66,33 +46,6 @@ $$
 [grasp_parameters.f90](grasp_parameters.f90) 直接转导这些常量。实际径向网格点数由 [radial_grid_state.f90](radial_grid_state.f90) 中的 `radial_point_count` 保存。
 
 ## 查找表的读取公式
-
-### jj 子壳层项的行号与三元组
-
-[subshell_term_table.f90](subshell_term_table.f90) 用 `itab` 保存每行项数，`jtab` 保存该行第一个三元组前的偏移，`ntab` 保存各项的 $(v,w,2J+1)$。这里 $v$ 为 seniority，$w$ 区分具有相同 seniority 和 $J$ 的项，$J$ 为子壳层总角动量。
-
-按 [CSF 描述符读取器](../core/csf_descriptor_reader.f90) 的查表约定，设单电子角动量为 $j$、子壳层占据数为 $n$、容量为 $g=2j+1$。粒子与空穴共用一行。
-
-$$
-m=\min(n,g-n),
-\qquad
-r=
-\begin{cases}
-1 & m=0,\\
-g(g-2)/8+m+1 & m>0.
-\end{cases}
-$$
-
-空壳和满壳的第 1 行是 $(0,0,1)$。开壳层的第 $k$ 项取自以下位置，其中 $1\le k\le \texttt{itab}(r)$。
-
-$$
-o=\texttt{jtab}(r)+3(k-1),
-\qquad
-(v,w,2J+1)=
-\bigl(\texttt{ntab}(o+1),\,\texttt{ntab}(o+2),\,\texttt{ntab}(o+3)\bigr).
-$$
-
-例如 $j=7/2$、$n=2$ 对应第 9 行，第一项是 `ntab(40:42) = (0, 0, 1)`，即 $v=0$、$J=0$。当前表的开壳层范围到 $2j=17$，其中 $2j>9$ 的各组只填入 $m=1$ 和 $m=2$。
 
 ### jj 项代码的低三组数字
 
@@ -108,10 +61,10 @@ $$
 
 ### LS–jj 变换系数
 
-[ls_jj_subshell_terms.f90](ls_jj_subshell_terms.f90) 定义 LS 子壳层项及系数记录 `ls_jj_me`。具体的系数表在 [jj2lsj 的数据模块](../../apps/jj2lsj/ls_jj_coefficients_low_j.f90)等文件中。[coeflsjjs](../../apps/jj2lsj/jj2lsj_conversion.f90) 匹配记录中的量子数，再将整数域 `factor`、`nom`、`denom` 转为实数系数。
+[ls_jj_subshell_terms.f90](ls_jj_subshell_terms.f90) 定义 LS 子壳层项及系数记录 `ls_jj_me`。具体的系数表在 [jj2lsj 的数据模块](../../apps/jj2lsj/ls_jj_coefficients_low_j.f90)等文件中。[转换器](../../apps/jj2lsj/jj2lsj_conversion.f90) 匹配记录中的量子数，再将整数域 `coefficient_prefactor`、`ratio_numerator`、`ratio_denominator` 分别作为倍率 $a$、分子 $n$、分母 $d$ 还原实数系数。
 
 $$
-C_{\mathrm{LS},jj}=\texttt{factor}\sqrt{\frac{\texttt{nom}}{\texttt{denom}}}.
+C_{\mathrm{LS},jj}=a\sqrt{\frac{n}{d}}.
 $$
 
 例如记录 $(-1,2,3)$ 对应 $-\sqrt{2/3}$。$f^7$ 分支先分别对分子和分母开平方，再相除。

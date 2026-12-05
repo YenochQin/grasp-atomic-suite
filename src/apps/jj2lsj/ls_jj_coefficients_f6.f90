@@ -1,9 +1,5 @@
 ! Tabulate the LS–jj transformation coefficients for the f^6 shell.
-!     Set-up the LS-jj transformation coefficients
-!       * for f^N shell, N = 6
-!
-! Written by G. Gaigalas,
-! NIST                                     last update: May 2011
+! Tables cover f^N shell, N = 6
 module ls_jj_coefficients_f6
     ! Module dependencies
     use ls_jj_subshell_terms, only: ls_jj_me, ls_jj_number_d10, ls_jj_number_d3, ls_jj_number_d4, &

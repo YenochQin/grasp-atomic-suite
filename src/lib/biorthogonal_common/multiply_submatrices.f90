@@ -6,15 +6,7 @@ module multiply_submatrices_interface
     public :: multiply_submatrices
 contains
 
-    !  MULTIPLY A AND B TO GIVE C
-    !
-    !      C = A * B             FOR ITRNSP = 0
-    !
-    !      C = A(TRANSPOSED) * B FOR ITRNSP = 1
-    !
-    !      C = A * B(TRANSPOSED) FOR ITRNSP = 2
-    !
-    !  JEPPE OLSEN, LAST REVISION JULY 24 1987
+    ! Form C = A*B, transpose(A)*B, or A*transpose(B) for transpose_mode 0, 1, or 2, respectively.
     subroutine multiply_submatrices(product_matrix, left_matrix, right_matrix, product_row_count, product_column_count, &
                 & left_row_count, left_column_count, right_row_count, right_column_count, &
         transpose_mode)
@@ -24,7 +16,6 @@ contains
 
         ! Procedure interfaces
         use write_matrix_interface, only: write_matrix
-        use fill_vector_interface, only: fill_vector
         implicit none (type, external)
 
         ! Arguments
@@ -46,15 +37,16 @@ contains
         trace_level = 0
         if (trace_level /= 0) then
             write (output_unit, *)
-            write (output_unit, *) " A AND B MATRIX FROM multiply_submatrices "
+            write (output_unit, *) " Left and right input matrices"
             write (output_unit, *)
             call write_matrix (left_matrix, left_row_count, left_column_count, left_row_count, left_column_count)
             call write_matrix (right_matrix, right_row_count, right_column_count, right_row_count, right_column_count)
-            write (output_unit, *) " NCROW NCCOL NAROW NACOL NBROW NBCOL "
+            write (output_unit, *) "product_row_count, product_column_count, left_row_count, left_column_count, ", &
+                "right_row_count, right_column_count"
             write (output_unit, "(6I6)") product_row_count, product_column_count, left_row_count, left_column_count, &
                 & right_row_count, right_column_count
         end if
-        call fill_vector (product_matrix, 0.0_real64, product_row_count*product_column_count)
+        product_matrix = 0.0_real64
         if (transpose_mode == 0) then
             do product_column = 1, product_column_count
                 do contracted_index = 1, right_row_count
@@ -66,7 +58,6 @@ contains
         end if
 
         if (transpose_mode == 1) then
-            ! ... C = A(T) * B
             do product_column = 1, product_column_count
                 do contracted_index = 1, right_row_count
                     right_element = right_matrix(contracted_index,product_column)
@@ -76,7 +67,6 @@ contains
             end do
         end if
         if (transpose_mode == 2) then
-            ! ... C = A*B(T)
             do product_column = 1, product_column_count
                 do contracted_index = 1, right_column_count
                     transposed_right_element = right_matrix(product_column,contracted_index)
@@ -88,7 +78,7 @@ contains
 
         if (trace_level /= 0) then
             write (output_unit, *)
-            write (output_unit, *) " C MATRIX FROM multiply_submatrices "
+            write (output_unit, *) " Product matrix"
             write (output_unit, *)
             call write_matrix (product_matrix, product_row_count, product_column_count, product_row_count, product_column_count)
         end if

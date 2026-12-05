@@ -3,13 +3,13 @@
 `mcdhf` 通过自洽场（SCF）迭代优化径向轨道及组态态函数的混合系数。
 在组装哈密顿量和构造轨道方程时，程序按需从磁盘读取自旋角系数数据。
 
-输入包括 `isodata`、`name_desc.parquet`、`name_header.toml`、`rwfnestimate` 生成的
+输入包括 `nucleus.nml`、`name_desc.parquet`、`name_header.toml`、`wfn-estimator` 生成的
 `name.initial.wfn`，以及 `rangular` 生成的 `spin-angular.NN` 通道。
 
 程序写出 `name.wfn`、`name.rmcdhf.summary` 和 `name.rmcdhf.log`。OL/EOL 计算还写出
 `name.mix`。优化后的轨道可用于 RCI 和原子性质计算。
 
-[初猜](../wfn-estimate/README.md) · [角系数](../spin-angular/README.md) · [RCI](../ci-solver/README.md)
+[初猜](../wfn-estimator/README.md) · [角系数](../spin-angular/README.md) · [RCI](../ci-solver/README.md)
 
 [SCF 计算流程](../../../docs/implemented/design-0019-rmcdhf-flow-and-state.md) · [MPI 版](../mcdhf_mpi/README.md)
 
@@ -32,11 +32,9 @@
 | [`configure_debug_output.f90`](../mcdhf/configure_debug_output.f90) | 初始化 SCF 径向、角向、矩阵与正交化诊断位，按需打开指定 `.dbg` 路径。 |
 | [`connect_mcp_files.f90`](../mcdhf/connect_mcp_files.f90) | 从 `spin-angular.30` 读闭核数、块长度、标签和最大多极阶。逐通道核对编号、rank 布局、基组尺寸和描述符 SHA-256。缺少基组摘要的旧通道需由 `spin-angular` 重新生成。 |
 | [`load_csf_basis_data.f90`](../mcdhf/load_csf_basis_data.f90) | 以已经读出的自旋角系数元数据调用 RMCDHF 描述符适配器，核查轨道、CSF 和对称性块，随后装入占据及块量子数，供 SCF 用统一的全基组下标访问。 |
-| [`read_al_average_options.f90`](../mcdhf/read_al_average_options.f90) | 设置 AL/EAL 的权重、迭代上限及正交化策略，将 CSF 占据按选定权重收缩成各轨道的平均占据。 |
-| [`read_al_level_weights.f90`](../../lib/mcdhf_common/read_al_level_weights.f90) | 按等权、$2J+1$ 或用户给出的正权重填入向量，对总和归一化供平均能量与占据计算。 |
 | [`read_eol_average_options.f90`](../mcdhf/read_eol_average_options.f90) | 逐块读取需优化的能级并登记块偏移。设置固定和关联轨道、更新次序、能级权重及混合／轨道阻尼。 |
 | [`read_eol_level_weights.f90`](../mcdhf/read_eol_level_weights.f90) | 等权与统计权用标记保留到根求出后确定。自定义输入要求正权重，立即除以权重总和。 |
-| [`read_scf_options.f90`](../mcdhf/read_scf_options.f90) | 读取 `isodata`、网格及收敛设置，初始化核库仑势。载入初猜径向轨道，随后设置变分轨道、能级、权重、阻尼和迭代上限。 |
+| [`read_scf_options.f90`](../mcdhf/read_scf_options.f90) | 读取 `nucleus.nml`、网格及收敛设置，初始化核库仑势。载入初猜径向轨道，随后设置变分轨道、能级、权重、阻尼和迭代上限。 |
 | [`rmcdhf_main.f90`](../mcdhf/rmcdhf_main.f90) | 选择状态及默认设置，先打开磁盘自旋角系数通道，再核对描述符身份和块数据。设置核势、初始轨道和 SCF 选项，打开 OL/EOL 的混合输出后运行串行 SCF。 |
 
 ### 矩阵与角向系数
@@ -57,18 +55,18 @@
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`apply_lagrange_constraints.f90`](../../lib/mcdhf_common/apply_lagrange_constraints.f90) | 扫描与当前轨道有关的正交约束，按占据或代码给定的归一化权重选取乘子，将约束轨道的径向分量加入对应源项。 |
-| [`apply_off_diagonal_integrals.f90`](../../lib/mcdhf_common/apply_off_diagonal_integrals.f90) | 对非对角一电子积分的来源轨道计算径向导数，以能量、核势、$\kappa$ 和系数构造耦合项，更新大小分量交换源。 |
+| [`apply_lagrange_constraints.f90`](../../lib/mcdhf_common/apply_lagrange_constraints.f90) | 解包与当前轨道相关的乘子，按该轨道的广义占据和光速缩放，在 MPI 归约前再除以进程数。将配对轨道的径向分量加入交换源。 |
+| [`apply_off_diagonal_integrals.f90`](../../lib/mcdhf_common/apply_off_diagonal_integrals.f90) | 对非对角一电子积分的配对轨道求径向导数，用光速、核势、$\kappa$ 和系数构造耦合项，更新大、小分量的交换源。 |
 | [`build_direct_radial_potential.f90`](../mcdhf/build_direct_radial_potential.f90) | 以核势为起点，根据直接势系数记录提取每个轨道对，逐阶计算 Hartree $Y^k$ 径向函数并按系数累加到当前轨道的 $Y(r)$ 势。 |
 | [`build_exchange_radial_potential.f90`](../mcdhf/build_exchange_radial_potential.f90) | 解包每项的径向积分轨道与源轨道，计算 Hartree 相互作用，将它与源轨道的 $P,Q$ 乘积分别累加进大小分量交换源。 |
 | [`build_orbital_potential.f90`](../mcdhf/build_orbital_potential.f90) | 依次收缩当前轨道的角系数、构造直接势及交换源，再把拉格朗日约束及非对角一电子积分并入径向方程。 |
-| [`build_radial_inhomogeneous_terms.f90`](../../lib/mcdhf_common/build_radial_inhomogeneous_terms.f90) | 以交换源、网格因子与步长构造 $P,Q$ 的非齐次右端并形成相邻步进需要的源数组。 |
+| [`build_radial_inhomogeneous_terms.f90`](../../lib/mcdhf_common/build_radial_inhomogeneous_terms.f90) | 按网格因子与步长组合相邻的交换源样本，加上延迟差分修正，供 $P,Q$ 向内和向外积分使用。 |
 | [`build_variation_source_term.f90`](../../lib/mcdhf_common/build_variation_source_term.f90) | 以 $-Q$ 与 $P$ 分别乘半步长、Jacobian 和 $1/c$，累加相邻网格的右端项，形成随轨道能量变化的线性响应源。 |
 | [`calculate_deferred_corrections.f90`](../../lib/mcdhf_common/calculate_deferred_corrections.f90) | 从第三个活动网格点开始，对上一轮 $P,Q$ 施加权重为 `1,-15,40` 除以 `120` 的差分组合，得到径向步进的延迟修正，边界处置零。 |
 | [`calculate_lagrange_multipliers.f90`](../mcdhf/calculate_lagrange_multipliers.f90) | 对合格的同 $\kappa$ 轨道对，重建势和交换源后径向积分。两轨道可变时根据广义占据的相对差是否大于 `0.1`，选择势差／倒数差或势和／倒数和表达式，保存轨道对及乘子。 |
 | [`check_orbital_damping.f90`](../mcdhf/check_orbital_damping.f90) | 比较连续两次相对能量变化。启用自适应阻尼时，若乘积小于 `-1e-4` 则加强阻尼，否则将阻尼减半，并保存本次变化。 |
 | [`clear_radial_inhomogeneous_terms.f90`](../../lib/mcdhf_common/clear_radial_inhomogeneous_terms.f90) | 把当前大小分量的两个径向源数组置零，使下一次积分先按齐次方程推进。 |
-| [`damp_orbital_update.f90`](../../lib/mcdhf_common/damp_orbital_update.f90) | 按阻尼因子混合新旧大、小分量与原点参数，处理有效网格长度和符号，重新归一化并检查径向节点。 |
+| [`damp_orbital_update.f90`](../../lib/mcdhf_common/damp_orbital_update.f90) | 阻尼启用时按旧解权重混合新旧径向分量和原点参数，再归一化、处理首振荡符号并截断径向尾部。试探工作区保存本次更新前的径向分量和末格点。 |
 | [`energy_outside_bounds.f90`](../../lib/mcdhf_common/energy_outside_bounds.f90) | 将候选能量与当前上下界做严格开区间比较，落在区间外或等于端点时通知更新例程采取修正。 |
 | [`estimate_orbital_energy.f90`](../../lib/mcdhf_common/estimate_orbital_energy.f90) | 由 $n,\kappa$ 与选取的核电荷构造氢样 Dirac 能量尺度，建立当前轨道允许的试探能量上下界。 |
 | [`evaluate_radial_self_consistency.f90`](../../lib/mcdhf_common/evaluate_radial_self_consistency.f90) | 在新旧轨道共有的有效网格上取 $\max_r(\lvert\Delta P\rvert+\lvert\Delta Q\rvert)$，再乘广义占据的平方根，写入当前轨道的自洽误差。 |
@@ -77,7 +75,6 @@
 | [`integrate_radial_inward.f90`](../../lib/mcdhf_common/integrate_radial_inward.f90) | 以前向消元建立尾部五带系统的三角因子，按尾振幅与网格边界选取外端，再逆向回代至接点。 |
 | [`integrate_radial_outward.f90`](../../lib/mcdhf_common/integrate_radial_outward.f90) | 从已给出的前三个原点样本开始，用变换网格的步长、$\kappa r'/r$ 及邻点源项逐步推进耦合 $P,Q$，一直到内外解接点。 |
 | [`orthogonalize_same_kappa_orbitals.f90`](../../lib/mcdhf_common/orthogonalize_same_kappa_orbitals.f90) | 按固定／可变轨道策略从同 $\kappa$ 轨道减去相互投影，随径向分量一起变换原点系数，再做归一化及有效网格处理。 |
-| [`orthogonalize_to_more_consistent_orbitals.f90`](../../lib/mcdhf_common/orthogonalize_to_more_consistent_orbitals.f90) | 选择同 $\kappa$ 且优化误差更小的参考轨道，计算重叠并减去投影。检查归一化及节点计数，才使用经修正的试探解。 |
 | [`solve_radial_eigenvalue.f90`](../../lib/mcdhf_common/solve_radial_eigenvalue.f90) | 用当前数值轨道分别积分交换、直接势、小分量静质量、$\kappa/r$ 和导数项，将五项相加得到轨道能量参数。 |
 | [`solve_radial_orbital.f90`](../../lib/mcdhf_common/solve_radial_orbital.f90) | 为试探能量建立径向系数和原点条件，先求齐次解再按需加入交换／约束源。分别由内外积分到接点，检查节点数、能量括区和接点失配，用变分源修正能量并归一化试探轨道。 |
 | [`update_trial_orbital_energy.f90`](../../lib/mcdhf_common/update_trial_orbital_energy.f90) | 根据当前节点数、目标节点数和能量修正移动括区。选择限制步长、区间内插或重新估计能量，并传播找不到允许能量时的状态。 |
@@ -90,9 +87,8 @@
 | [`open_mixing_output.f90`](../mcdhf/open_mixing_output.f90) | 为 OL/EOL 创建混合文件并建立 `CSF--MIX` 块目录，供每轮矩阵求解写各块系数。 |
 | [`rmcdhf_summary_file.f90`](../../lib/mcdhf_common/rmcdhf_summary_file.f90) | 将状态摘要路径连接到 SCF 文本单元，检查是否成功打开，供初始设置和结束时的能量表写入。 |
 | [`print_radial_wavefunction.f90`](../../lib/mcdhf_common/print_radial_wavefunction.f90) | 按列打印网格上的大、小分量及相关势的诊断样本，可调用 ASCII 绘图例程查看径向形状。 |
-| [`print_scf_results.f90`](../../lib/mcdhf_common/print_scf_results.f90) | 把轨道编号转换为谱学标签，列出将优化的轨道及其控制选项，供交互核对轨道选择。 |
+| [`print_scf_results.f90`](../../lib/mcdhf_common/print_scf_results.f90) | 在交互选择前列出已加载的子壳层标签，供输入可变轨道时查用。 |
 | [`write_csf_weights.f90`](../../lib/mcdhf_common/write_csf_weights.f90) | 据每块 CSF、根和混合系数偏移扫过本征向量，选出幅值最大的组态分量，以块内 CSF 序号、符号和对称性输出。 |
-| [`write_hamiltonian_records.f90`](../mcdhf/write_hamiltonian_records.f90) | 遍历稀疏列的起止区间，按调试选项报告矩阵行列与元素，供核对稀疏结构和径向积分组装。 |
 | [`rmcdhf_input_summary.f90`](../../lib/mcdhf_common/rmcdhf_input_summary.f90) | 记录核模型、离化电荷、基组规模、径向网格、优化轨道和目标能级设置，建立计算报告的输入部分。 |
 | [`write_scf_energies.f90`](../../lib/mcdhf_common/write_scf_energies.f90) | 对请求的根恢复块平均能量偏移，按 `2J+1` 和宇称标注级能量，打印 Hartree、cm⁻¹ 和 eV 及当前模式要求的能差。 |
 | [`write_scf_radial_wavefunctions.f90`](../../lib/mcdhf_common/write_scf_radial_wavefunctions.f90) | 按 `RAD--WFN` 写优化轨道和共享径向网格。 |
@@ -101,6 +97,4 @@
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`basis_csf_parity.f90`](../../lib/mcdhf_common/basis_csf_parity.f90) | 把 CSF 序号交给 RMCDHF 基组查询接口，由占据／块标签状态读取该 CSF 宇称。 |
-| [`basis_csf_two_j_plus_one.f90`](../../lib/mcdhf_common/basis_csf_two_j_plus_one.f90) | 从 CSF 对应的块状态取得角动量编码 $2J+1$，供统计权重和能级输出使用。 |
 | [`serial_mpi_context.f90`](../mcdhf/serial_mpi_context.f90) | 声明串行内核复用的进程编号和进程数，由串行入口设为 0 和 1。 |

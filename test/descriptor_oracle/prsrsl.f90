@@ -22,7 +22,7 @@ contains
 !   M o d u l e s
 !-----------------------------------------------
       use grasp_parameters, only: max_orbitals
-      use standard_io_units, only: stderr_unit, stdin_unit, stdout_unit
+      use, intrinsic :: iso_fortran_env, only: error_unit
       use orbital_csf_basis, only: max_orbitals, orbital_count, orbital_kappa, orbital_l, orbital_principal_n, &
           orbital_symmetry_labels, orbital_two_j
 !-----------------------------------------------
@@ -81,7 +81,7 @@ contains
 !              READ (RECORD(IEND-1:IEND),'(1A2)',IOSTAT = IOS) SYM
                sym = record(iend-1:iend)
                if (ios /= 0) then
-                  write (stderr_unit, *) "PRSRSL: Symmetry ", record(iend-1:iend), &
+                  write (error_unit, *) "PRSRSL: Symmetry ", record(iend-1:iend), &
                      " could not be decoded."
                   stop
                end if
@@ -91,7 +91,7 @@ contains
 !              READ (RECI,'(1A1)',IOSTAT = IOS) SYM(1:1)
                sym(1:1) = reci
                if (ios /= 0) then
-                  write (stderr_unit, *) "PRSRSL: Symmetry ", reci, " could not", &
+                  write (error_unit, *) "PRSRSL: Symmetry ", reci, " could not", &
                      " be decoded."
                   stop
                end if
@@ -101,7 +101,7 @@ contains
                if (sym /= symlst(ii)) cycle
                orbital_count = orbital_count + 1
                if (orbital_count > max_orbitals) then
-                  write (stderr_unit, *) "PRSRSL: Number of subshells ", &
+                  write (error_unit, *) "PRSRSL: Number of subshells ", &
                      "exceeds allocation: plant NW was set to", max_orbitals
                   stop
                end if
@@ -119,13 +119,13 @@ contains
                form = "(1I"//cteger(1:lteger)//")"
                read (record(istart:iend), fmt=form, iostat=ios) orbital_principal_n(orbital_count)
                if (ios /= 0) then
-                  write (stderr_unit, *) "PRSRSL: Principal quantum number ", record(&
+                  write (error_unit, *) "PRSRSL: Principal quantum number ", record(&
                      istart:iend), " could not be decoded."
                   stop
                end if
                goto 3
             end do
-            write (stderr_unit, *) "PRSRSL: Symmetry ", sym, " could not be decoded."
+            write (error_unit, *) "PRSRSL: Symmetry ", sym, " could not be decoded."
             stop
     3       continue
             istart = 0

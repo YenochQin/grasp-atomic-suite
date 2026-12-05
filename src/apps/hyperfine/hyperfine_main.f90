@@ -1,21 +1,4 @@
 ! Calculate hyperfine constants and Landé factors for selected relativistic states.
-!***********************************************************************
-!***********************************************************************
-!***********************************************************************
-!**                                                                  ***
-!**                                                                  ***
-!**           **   **  *******   *****    *****    *****             ***
-!**           **   **  **       **   **  **   **  **   **            ***
-!**           **   **  **       **       **   **      **             ***
-!**           *******  ****      *****    *****      **              ***
-!**           **   **  **            **      **     **               ***
-!**           **   **  **       **   **     **     **                ***
-!**           **   **  **        *****    **      *******            ***
-!**                                                                  ***
-!**            Relativistic Hyperfine Structure Program              ***
-!**                         GRASP92 Version                          ***
-!**                         Dynamic Storage                          ***
-!**                                                                  ***
 !**   ============================================================   ***
 !**   Copyright (c) 1995 by P Jonsson, F A Parpia, and C F Fischer   ***
 !**   ============================================================   ***
@@ -37,18 +20,14 @@
 !**   accompanying documentation,  you do so entirely  at your own   ***
 !**   risk;  the authors disclaim all liability for direct or con-   ***
 !**   sequential damage.                                             ***
-!**                                                                  ***
-!***********************************************************************
-!***********************************************************************
-!***********************************************************************
-! Written by Farid A. Parpia. Last revision: 24 Dec 1992
-! Modified by Gediminas Gaigalas for new spin-angular integration.
-! Last revision: Nov 2017
 program hyperfine_main
     ! Module dependencies
-    use, intrinsic :: iso_fortran_env, only: int64
+    use, intrinsic :: iso_fortran_env, only: int64, error_unit
+    use calculation_state_files, only: report_state_inputs
+    use run_timer, only: write_run_stage
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
-    use standard_io_units, only: stderr_unit
+    use program_banners, only: hyperfine_banner, hyperfine_startup
     use run_timer, only: begin_run_timer, finish_run_timer
     use calculation_state_files, only: state_name_length, read_state_name
     use yes_no_input, only: read_yes_no
@@ -59,6 +38,7 @@ program hyperfine_main
     ! Module dependencies
     use machine_constants, only: initialize_machine_constants
     use physical_constants, only: initialize_physical_constants
+    use nucleus_data_input, only: read_nucleus_data
 
     ! Procedure interfaces
     use open_summary_file_interface, only: open_summary_file
@@ -78,30 +58,25 @@ program hyperfine_main
     use calculate_hyperfine_matrix_elements_interface, only: calculate_hyperfine_matrix_elements
     implicit none (type, external)
     integer   :: mixing_file_kind, unused_core_subshell_count
-    logical   :: prompt_answer
-    character(state_name_length+1) :: name
+    logical   :: use_default_settings
+    logical :: read_ci_mixing
+    character(state_name_length+1) :: state_name
     integer(int64) :: start_clock_count
 
-    call begin_run_timer (start_clock_count, "HYPERFINE", log_unit=stderr_unit)
-    write (stderr_unit, *) "This is the hyperfine structure program"
-    write (stderr_unit, *) "Input files:  isodata, name_desc.parquet, name_header.toml, name.mix/name.cimix, name.wfn"
-    write (stderr_unit, *) "Output files: name.(ci)hyperfine, name.(ci)hyperfine.off-diagonal"
+    call begin_run_timer (start_clock_count, "HYPERFINE", log_unit=error_unit, banner=hyperfine_banner, &
+        startup=hyperfine_startup)
+    write (error_unit, *) "Output files: name.(ci)hyperfine, name.(ci)hyperfine.off-diagonal"
 
-    write (stderr_unit, *)
-    write (stderr_unit, *) "Default settings?"
-    prompt_answer = read_yes_no()
-    write (stderr_unit, *)
-    if (prompt_answer) then
+    use_default_settings = read_yes_no("Default settings? (y/n)")
+    if (use_default_settings) then
         nondefault_options_flag = 0
     else
         nondefault_options_flag = 1
     end if
 
-    call read_state_name(name)
-    write (stderr_unit, *)
-    write (stderr_unit, *) "Mixing coefficients from a CI calc.?"
-    prompt_answer = read_yes_no()
-    if (prompt_answer) then
+    call read_state_name(state_name)
+    read_ci_mixing = read_yes_no("Mixing coefficients from a CI calc.? (y/n)")
+    if (read_ci_mixing) then
         mixing_file_kind = 0
     else
         mixing_file_kind = 1
@@ -111,21 +86,24 @@ program hyperfine_main
     call initialize_machine_constants
     ! Initialize physical constants.
     call initialize_physical_constants
-    ! Open the  .sum  file
-    call open_summary_file (name, mixing_file_kind)
+    ! Open the diagonal and off-diagonal hyperfine reports.
+    call open_summary_file (state_name, mixing_file_kind)
     ! Load the configuration state functions from the descriptor pair.
-    call load_angular_csf_basis (name, unused_core_subshell_count)
-    ! Get the remaining information
-    call read_hyperfine_options (name)
-    !    Get the eigenvectors
-    call read_mixing_blocks (name, mixing_file_kind)
+    call report_state_inputs(state_name, mixing_file_kind == 0, error_unit)
+    call load_angular_csf_basis (state_name, unused_core_subshell_count)
+    ! Prepare the radial grid and load the orbitals.
+    call read_nucleus_data(nucleus_data_filename)
+    call read_hyperfine_options (state_name)
+    ! Read the selected mixing coefficients.
+    call read_mixing_blocks (state_name, mixing_file_kind)
     ! Record the input settings in the calculation report.
     call write_input_summary
     ! Initialize the log-factorial table for angular algebra.
     call initialize_log_factorial_table
     ! Proceed with the HFS calculation
+    call write_run_stage("Hyperfine structure", error_unit)
     call calculate_hyperfine_matrix_elements
 
-    call finish_run_timer (start_clock_count, "HYPERFINE", log_unit=stderr_unit)
+    call finish_run_timer (start_clock_count, "HYPERFINE", log_unit=error_unit)
     stop
 end program hyperfine_main

@@ -7,16 +7,12 @@ module configure_ci_debug_output_interface
     public :: configure_ci_debug_output
 contains
 
-    !   This subroutine sets the arrays that control debug printout from
-    !   the radial and angular modules of the GRASP92 suite.
-    !
-    ! Written by Farid A Parpia. Last update: 21 Oct 1992
     subroutine configure_ci_debug_output
         ! Module dependencies
-        use debug_output_settings, only: ldbpa, ldbpg, rmcdhf_debug_flags
+        use debug_output_settings, only: angular_debug_flags, general_debug_flags, rmcdhf_debug_flags
         implicit none (type, external)
-        ldbpa = .false.
-        ldbpg = .false.
+        angular_debug_flags = .false.
+        general_debug_flags = .false.
 
         rmcdhf_debug_flags = .false.
 

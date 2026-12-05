@@ -11,8 +11,11 @@ import tempfile
 from check_upstream import main as verify
 from check_upstream import (
     FROZEN_MULTIPLIER_SNAPSHOT,
+    NUCLEUS_DATA_SNAPSHOT,
     SPIN_ANGULAR_NAMES_SNAPSHOT,
     APP_COMMENTS_SNAPSHOT,
+    APP_COMMENT_CLEANUP_SNAPSHOT,
+    APP_LOCAL_NAMES_SNAPSHOT,
     APP_MODULES_SNAPSHOT,
     APP_SYMBOLS_SNAPSHOT,
     AUDITED_NAMES_SNAPSHOT,
@@ -22,8 +25,15 @@ from check_upstream import (
     VARIATION_STEP_SNAPSHOT,
     COULOMB_INITIALIZATION_SNAPSHOT,
     DIAGNOSTIC_LABELS_SNAPSHOT,
+    COMMON_VARIABLE_NAMES_SNAPSHOT,
+    UNUSED_PROCEDURES_SNAPSHOT,
+    NATIVE_ARRAY_STORAGE_SNAPSHOT,
+    RADIAL_ORBITAL_SETS_SNAPSHOT,
+    OUTPUT_LABELS_SNAPSHOT,
+    NATIVE_IO_SNAPSHOT,
     MCP_COLUMN_BOUNDS_SNAPSHOT,
     MPI_MCP_IO_SNAPSHOT,
+    MPI_MODULE_TARGET_SNAPSHOT,
     MPI_RUN_LOGGING_SNAPSHOT,
     MIXING_STREAM_SNAPSHOT,
     NAMED_MCP_SNAPSHOT,
@@ -31,7 +41,9 @@ from check_upstream import (
     REQUIRED_ASF_ROOTS_SNAPSHOT,
     RUN_TIMER_SNAPSHOT,
     SERIAL_MCP_IDENTITY_SNAPSHOT,
+    SHARED_COMMENT_CLEANUP_SNAPSHOT,
     SHARED_PROCEDURES_SNAPSHOT,
+    SHARED_VARIABLE_IMPORTS_SNAPSHOT,
     STATE_INPUT_SNAPSHOT,
     SPARSE_STORAGE_SNAPSHOT,
     V3_J_LABELS_SNAPSHOT,
@@ -52,6 +64,8 @@ def main() -> None:
         audited_names = read_snapshot(root / AUDITED_NAMES_SNAPSHOT)
         mcp_snapshot = read_snapshot(root / MPI_MCP_IO_SNAPSHOT)
         removed = set(migration["removed"]) | set(app_modules["merged_interfaces"]) | set(mcp_snapshot["removed"])
+        cleanup = read_snapshot(root / UNUSED_PROCEDURES_SNAPSHOT)
+        removed.update(cleanup["removed"])
         renamed_paths = {name: record["suite_path"] for name, record in app_symbols["files"].items()}
         renamed_paths.update({
             name: record["suite_path"] for name, record in audited_names["files"].items() if "suite_path" in record
@@ -74,18 +88,30 @@ def main() -> None:
             shutil.copyfile(source, target)
         with contextlib.redirect_stdout(io.StringIO()):
             verify(work)
-        for relative in ("src/lib/mcdhf_common/basis_csf_two_j_plus_one.f90", "src/apps/mcdhf/load_csf_basis_data.f90", "src/apps/mcdhf/run_scf_iterations.f90", "src/lib/mcdhf_common/solve_radial_orbital.f90",
+        restored = suite_source_path(work, next(iter(cleanup["removed"])), renamed_paths)
+        restored.touch()
+        try:
+            verify(work)
+        except AssertionError as error:
+            assert "Retired MCDHF source restored" in str(error)
+        else:
+            raise AssertionError(f"Retired source accepted: {restored}")
+        restored.unlink()
+        for relative in ("src/lib/mcdhf_common/estimate_orbital_energy.f90", "src/apps/mcdhf/load_csf_basis_data.f90", "src/apps/mcdhf/run_scf_iterations.f90", "src/lib/mcdhf_common/solve_radial_orbital.f90",
                          "src/lib/mcdhf_common/direct_angular_coefficient.f90",
                          "src/apps/mcdhf/serial_mpi_context.f90",
                          "src/apps/mcdhf/connect_mcp_files.f90",
                          "src/apps/mcdhf/rmcdhf_main.f90",
                          "src/apps/mcdhf/diagonalize_hamiltonian_block.f90",
+                         "src/apps/mcdhf/configure_debug_output.f90",
                          "src/apps/mcdhf/CMakeLists.txt",
                          "src/apps/mcdhf_mpi/Makefile",
-                         "src/apps/mcdhf_mpi/read_al_average_options_mpi.f90",
+                         "src/apps/mcdhf_mpi/read_eol_average_options_mpi.f90",
                          "src/lib/mcdhf_common/rmcdhf_input_summary.f90",
                          "docs/reference/rmcdhf_source_directory_snapshot.json",
                          FROZEN_MULTIPLIER_SNAPSHOT,
+                         NUCLEUS_DATA_SNAPSHOT,
+                         APP_COMMENT_CLEANUP_SNAPSHOT,
                          "docs/reference/rmcdhf_io_units_snapshot.json",
                          "docs/reference/rmcdhf_app_variable_names_snapshot.json",
                          "docs/reference/rmcdhf_app_symbols_snapshot.json",
@@ -93,6 +119,12 @@ def main() -> None:
                          "docs/reference/rmcdhf_app_modules_snapshot.json",
                          "docs/reference/rmcdhf_semantic_names_snapshot.json",
                          AUDITED_NAMES_SNAPSHOT,
+                         APP_LOCAL_NAMES_SNAPSHOT,
+                         SHARED_COMMENT_CLEANUP_SNAPSHOT,
+                         SHARED_VARIABLE_IMPORTS_SNAPSHOT,
+                         MPI_MODULE_TARGET_SNAPSHOT, UNUSED_PROCEDURES_SNAPSHOT, NATIVE_ARRAY_STORAGE_SNAPSHOT,
+                         RADIAL_ORBITAL_SETS_SNAPSHOT, OUTPUT_LABELS_SNAPSHOT, NATIVE_IO_SNAPSHOT,
+                         COMMON_VARIABLE_NAMES_SNAPSHOT,
                          DIAGNOSTIC_LABELS_SNAPSHOT,
                          V3_J_LABELS_SNAPSHOT,
                          APP_COMMENTS_SNAPSHOT,
@@ -150,7 +182,10 @@ def main() -> None:
                             COULOMB_INITIALIZATION_SNAPSHOT, SHARED_PROCEDURES_SNAPSHOT, SERIAL_MCP_IDENTITY_SNAPSHOT,
                             MCP_COLUMN_BOUNDS_SNAPSHOT, CI_ROOT_PHASE_SNAPSHOT, VARIATION_STEP_SNAPSHOT, READ_BATCH_SNAPSHOT,
                             SPIN_ANGULAR_NAMES_SNAPSHOT, "docs/reference/rmcdhf_source_directory_snapshot.json",
-                            FROZEN_MULTIPLIER_SNAPSHOT):
+                            FROZEN_MULTIPLIER_SNAPSHOT, NUCLEUS_DATA_SNAPSHOT, APP_COMMENT_CLEANUP_SNAPSHOT,
+                            APP_LOCAL_NAMES_SNAPSHOT, SHARED_COMMENT_CLEANUP_SNAPSHOT, SHARED_VARIABLE_IMPORTS_SNAPSHOT,
+                            MPI_MODULE_TARGET_SNAPSHOT, COMMON_VARIABLE_NAMES_SNAPSHOT, UNUSED_PROCEDURES_SNAPSHOT,
+                            NATIVE_ARRAY_STORAGE_SNAPSHOT, RADIAL_ORBITAL_SETS_SNAPSHOT, OUTPUT_LABELS_SNAPSHOT, NATIVE_IO_SNAPSHOT):
                 snapshot = json.loads(original)
                 name = next(iter(read_snapshot(target)["files"]))
                 snapshot["files"][name]["after_suite_sha256"] = "0" * 64

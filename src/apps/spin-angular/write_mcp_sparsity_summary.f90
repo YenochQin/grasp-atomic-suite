@@ -21,11 +21,11 @@ contains
         character(len=*), parameter :: routine_name ="write_mcp_sparsity_summary"
 
         ! Local declarations
-        integer :: nnonz_a
-        nnonz_a = nonzero_element_count
+        integer :: reported_nonzero_count
+        reported_nonzero_count = nonzero_element_count
 
         write(output_unit, *)" ... complete; density of non-zero elements of H(DC):", &
-            nnonz_a, "/", (csf_count*(csf_count + 1))/2
+            reported_nonzero_count, "/", (csf_count*(csf_count + 1))/2
 
         if (print_details) then
             call ensure_debug_output()
@@ -33,7 +33,7 @@ contains
             call ensure_debug_output()
             write (angular_debug_unit, *) "From ", routine_name, " :"
             call ensure_debug_output()
-            write (angular_debug_unit, '(" Number of nonzero elements in H(DC): ",1i4)') nnonz_a
+            write (angular_debug_unit, '(" Number of nonzero elements in H(DC): ",1i4)') reported_nonzero_count
 
             write (output_unit, *) "This part not finished. See ", routine_name
             call ensure_debug_output()

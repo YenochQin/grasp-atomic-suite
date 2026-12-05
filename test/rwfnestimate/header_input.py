@@ -1,4 +1,4 @@
-"""Exercise rwfnestimate's header-only input."""
+"""Exercise wfn-estimator's header-only input and reports."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ class HeaderInput(unittest.TestCase):
         self.counter += 1
         directory = self.root / str(self.counter)
         directory.mkdir()
-        shutil.copyfile(FIXTURES / "Ni.isodata", directory / "isodata")
+        shutil.copyfile(FIXTURES / "Ni.nucleus.nml", directory / "nucleus.nml")
         command = [str(BINARY)]
         original = None
         if toml is not None:
@@ -76,7 +76,7 @@ class HeaderInput(unittest.TestCase):
 
     def assert_success(self, result: subprocess.CompletedProcess[str]) -> None:
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("RWFNESTIMATE: Execution complete.", result.stderr)
+        self.assertIn("wfn-estimator: Execution complete.", result.stdout)
 
     def assert_rejected(self, toml: str, message: str) -> None:
         result, directory = self.run_case(toml=toml)
@@ -92,7 +92,7 @@ class HeaderInput(unittest.TestCase):
                 new, toml_dir = self.run_case(toml=encode_header(self.lines), stdin=stdin)
                 self.assert_success(old)
                 self.assert_success(new)
-                self.assertIn("core subshells=7, orbitals=88, total electrons=28", new.stdout)
+                self.assertIn("Electrons: 28 | Orbitals: 88 | Closed-core subshells: 7", new.stdout)
                 self.assertEqual((text_dir / "case.initial.wfn").read_bytes(), (toml_dir / "case.initial.wfn").read_bytes())
                 self.assertFalse((toml_dir / "rcsf.inp").exists())
                 if mode == "tf":
@@ -142,13 +142,23 @@ class HeaderInput(unittest.TestCase):
         )
         self.assert_success(result)
 
-    def test_nondefault_summary_uses_summary_suffix(self) -> None:
+    def test_nondefault_reports_use_estimator_name(self) -> None:
         result, directory = self.run_case(
-            toml=encode_header(self.lines), stdin="n\nn\n\nn\n3\n*\nn\n",
+            toml=encode_header(self.lines), stdin="n\ny\n\nn\nn\nn\nn\nn\nn\n\nn\n3\n*\nn\n",
         )
         self.assert_success(result)
-        summary = directory / "case.rwfnestimate.summary"
-        self.assertIn("ERWF run at", summary.read_text())
+        summary = directory / "case.wfn-estimator.summary"
+        report = summary.read_text()
+        self.assertTrue(report.startswith("wfn-estimator\n"))
+        self.assertIn("TOML header: header.toml", report)
+        self.assertNotIn("CSFs", report)
+        self.assertTrue((directory / "case.wfn-estimator.dbg").is_file())
+        self.assertIn("Orbital estimates before orthogonalization", result.stderr)
+        final_report = report.split("Initial orbitals after orthogonalization", 1)[1]
+        self.assertIn("Binding energy (hartree)", final_report)
+        self.assertIn("Screened hydrogenic (Z_eff = ", final_report)
+        self.assertIn("Wrote initial wavefunction: case.initial.wfn", final_report)
+        self.assertIn(final_report, result.stdout)
         self.assertFalse(summary.with_suffix(".summary.txt").exists())
 
     def test_missing_and_invalid_electron_counts(self) -> None:
@@ -198,7 +208,7 @@ class HeaderInput(unittest.TestCase):
     def test_cli_errors_and_help(self) -> None:
         help_result, directory = self.run_case(arguments=["--help"], stdin="")
         self.assertEqual(help_result.returncode, 0)
-        self.assertIn("--header", help_result.stdout)
+        self.assertIn("Usage: wfn-estimator [--header FILE.toml]", help_result.stdout)
         self.assertFalse((directory / "case.initial.wfn").exists())
         for arguments, diagnostic in [(["--header"], "missing command argument"),
                                       (["--unknown"], "unknown option"),
@@ -206,7 +216,8 @@ class HeaderInput(unittest.TestCase):
                                       (["--header", "a", "--header", "b"], "duplicate --header"),
                                       (["--header", "missing.toml"], "cannot parse TOML header"),
                                       (["--header", "case.initial.wfn"], "reserved output name"),
-                                      (["--header", "case.rwfnestimate.summary"], "reserved output name")]:
+                                      (["--header", "case.wfn-estimator.summary"], "reserved output name"),
+                                      (["--header", "case.wfn-estimator.dbg"], "reserved output name")]:
             with self.subTest(arguments=arguments):
                 result, _ = self.run_case(arguments=arguments)
                 self.assertNotEqual(result.returncode, 0)

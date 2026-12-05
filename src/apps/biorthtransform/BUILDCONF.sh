@@ -19,9 +19,6 @@ prepare_biorthogonal_mcp.f90
 transform_ci_coefficients.f90
 transform_orbital_sets.f90
 biorthtransform_main.f90
-
-# The original makefile omitted this implementation.
-#one_electron_occupation_allowed.f90
 "
 LEGACY_MAKE_RULES=../../lib/biorthogonal_common/legacy-biorthogonal.mk
 . ../../lib/generate_legacy_makefile.sh || return

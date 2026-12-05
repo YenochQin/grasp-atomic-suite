@@ -30,7 +30,7 @@ strict/diag 独立变体已按用户决定[移除](adr-0002-retire-strict-and-di
 
 | 输入或输出 | 作用与主要读写者 |
 | --- | --- |
-| `isodata` | 核与同位素输入，由 `GETSCD → SETISO` 读取。 |
+| `nucleus.nml` | 核与同位素输入，由串行和 MPI 选项读取例程调用公共读入模块。 |
 | `name_desc.parquet` 与配套 TOML | `load_csf_basis_data` 安装 V3 占据和对称块信息，并与自旋角系数元数据核对。 |
 | `name.initial.wfn` | 径向初猜或续算轨道。 |
 | `spin-angular.30`、`spin-angular.31`、`spin-angular.(32+k)` | 稀疏结构、一电子/二电子角系数及选项元数据；初始化后在矩阵和系数构造中复读。 |
@@ -94,7 +94,7 @@ IF (ABS((WTAEV - WTAEV0)/WTAEV) < 0.001*ACCY) CONVG = .TRUE.
 
 因此能量条件可以单独触发停止，不要求轨道条件同时通过。
 `WTAEV0` 在进入循环前置零，之后逐轮更新。达到 `NSCF` 上限仍会进入收尾并保留输出，
-但会报告 `Maximum iterations in SCF Exceeded`，不能归为已收敛。
+但会报告 `Self-consistent field did not converge within maximum_scf_iterations`，不能归为已收敛。
 
 另一个需保留的源码边界是：上述能量判断位于 `IF(EOL)` 外，而本过程的
 `WTAEV` 由 EOL 分支的 `NEWCO` 赋值。EAL 分支的该变量定义路径需要单独正确性复核；
@@ -253,4 +253,4 @@ IMPROV
 - [RMCDHF 内存版与普通版对比](../reviews/evidence-0007-rmcdhf-memory-variant-comparison.md)：对应主循环相同，但自旋角系数存储、乘子筛选、MPI 乘子公式和径向边界处理存在差异。
 - [已否决变体的移除](adr-0002-retire-strict-and-diagnostic-rmcdhf.md)：普通求解器不继承被否决分支的停止策略或比较时序。
 - [单节点 MPI 诊断计划](../plans/plan-0003-rmcdhf-mpi-stall-diagnostics.md)：实际性能现象及待执行诊断，与本次静态流程梳理互补。
-- [F2018 迁移计划](../plans/plan-0004-f2018-follow-up-validation.md)：标准符合性、接口与状态审计背景；串行正确性和线程安全需分别验证。
+- [F2018 迁移计划](../archive/plan-0004-f2018-follow-up-validation.md)：标准符合性、接口与状态审计背景；串行正确性和线程安全需分别验证。

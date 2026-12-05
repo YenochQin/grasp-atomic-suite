@@ -7,11 +7,7 @@ module open_mcp_outputs_interface
     public :: open_mcp_outputs
 contains
 
-    ! A wrapper for setmcp/getinf. setmcp/getinf are then shared by serial
-    ! and MPI programs.
-    !
-    ! Written by Xinghong He. Last revision: 30 Jun 1998
-    subroutine open_mcp_outputs(mpi_rank, mpi_process_count, core_subshell_count, block_labels, filehead)
+    subroutine open_mcp_outputs(mpi_rank, mpi_process_count, core_subshell_count, block_labels, output_file_prefix)
         ! Module dependencies
         use mcp_generation_options, only: mcp_output_units
         use csf_block_cutoffs, only: active_csf_cutoffs
@@ -26,24 +22,23 @@ contains
         integer, intent(in) :: mpi_rank
         integer  :: mpi_process_count
         integer  :: core_subshell_count
-        character  :: filehead*(*)
+        character  :: output_file_prefix*(*)
         character  :: block_labels(*)*8
 
         ! Local declarations
-        integer :: k
+        integer :: mcp_channel_index
 
-        call connect_mcp_files (mpi_rank, mpi_process_count, core_subshell_count, block_labels, filehead)
-
-        ! DIAG, ICCUTblk, LFORDR are set in GETINF
+        call connect_mcp_files (mpi_rank, mpi_process_count, core_subshell_count, block_labels, output_file_prefix)
 
         if (mpi_rank == 0) call read_calculation_options
 
-        do k = 30, 32 + max_coulomb_multipole_rank
-            write (mcp_output_units(k)) diagonal_only, active_csf_cutoffs(1), use_first_order_restriction
+        ! Record the interaction flags and first block cutoff in each channel header.
+        do mcp_channel_index = 30, 32 + max_coulomb_multipole_rank
+            write (mcp_output_units(mcp_channel_index)) diagonal_only, active_csf_cutoffs(1), use_first_order_restriction
         end do
 
-        do k = 30, 32 + max_coulomb_multipole_rank
-            close(mcp_output_units(k))
+        do mcp_channel_index = 30, 32 + max_coulomb_multipole_rank
+            close(mcp_output_units(mcp_channel_index))
         end do
 
         return

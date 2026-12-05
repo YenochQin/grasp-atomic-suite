@@ -1,4 +1,4 @@
-! Replay complete, SHA-256-bound LBL prefix columns into the ordinary target sorter.
+! Validate SHA-256-bound LBL prefix columns for replay through the target's T/V sort path.
 module lbl_angular_reuse
     use iso_c_binding, only: c_null_char
     use iso_fortran_env, only: int32, int64, real64, error_unit
@@ -11,6 +11,9 @@ module lbl_angular_reuse
     private
     public :: prefix_record, lbl_prefix_block, open_lbl_block, read_lbl_column, finish_lbl_block, save_lbl_source
 
+    ! Each stream record has three int32 fields and one real64 value (20 bytes).
+    ! Channel 30 starts a sparse row within this column. Subsequent T/V records
+    ! carry that row, a packed integral label, and the signed coefficient.
     type :: prefix_record
         integer(int32) :: row, channel, label
         real(real64) :: coefficient
@@ -38,6 +41,7 @@ contains
         open(newunit=unit, file=prefix//".lbl-source", status="replace", action="write")
         write(unit,'(a)') "GRASP-LBL-SOURCE-1", basis_id
         write(unit,'(i0,1x,es24.16e3)') orbital_index_radix, angular_coefficient_cutoff
+        ! Hash every serial output channel or the single indexed shard for this rank.
         do channel = 30, 32 + max_coulomb_multipole_rank
             path = prefix
             if (.not. indexed) then
@@ -65,6 +69,7 @@ contains
         write(number,'(i0)') block
         path = directory//"/block-"//trim(number)
         reason = check_block_file(path, basis_id, block, rows, prefix)
+        ! Validate the payload after checking the target identity, options and column directory.
         valid = verify_block_payload(path, len(reason) == 0, prefix%payload_position, prefix%offsets, 20, verify_rows)
         if (.not. valid .and. len(reason) == 0) reason = "missing or invalid block checksum"
         if (len(reason) /= 0) then
@@ -109,6 +114,7 @@ contains
         payload_bytes = bytes - prefix%payload_position + 1
         if (mod(payload_bytes,20_int64) /= 0 .or. prefix%offsets(0) /= 0) return
         if (prefix%offsets(prefix_rows) /= payload_bytes/20) return
+        ! Offsets count records. Every retained column has at least one sparse-row record.
         if (any(prefix%offsets(1:) <= prefix%offsets(:prefix_rows-1))) return
         reason = ""
     end function
@@ -117,33 +123,35 @@ contains
         type(lbl_prefix_block), intent(inout) :: prefix
         integer, intent(in) :: column
         type(prefix_record), allocatable, intent(out) :: records(:)
-        integer(int64) :: count
-        integer :: status, i, row, channel
+        integer(int64) :: column_record_count
+        integer :: allocation_or_read_status, record_index, last_sparse_row_index, record_channel
         replayed = .false.
         if (.not. allocated(prefix%offsets)) return
         if (column > ubound(prefix%offsets,1)) return
-        count = prefix%offsets(column)-prefix%offsets(column-1)
-        if (count >= huge(i)) then
+        column_record_count = prefix%offsets(column)-prefix%offsets(column-1)
+        if (column_record_count >= huge(record_index)) then
             write(error_unit,'(a,i0)') "LBL column exceeds sort capacity, recomputing ",column
             return
         end if
-        allocate(records(count),stat=status)
-        if (status == 0) read(prefix%unit,pos=prefix%payload_position+20*prefix%offsets(column-1),iostat=status) records
-        ! Check the entire column before writing even the first target temporary record.
-        row = 0
-        if (status == 0) then
-            do i = 1, size(records)
-                channel = records(i)%channel
-                if (channel == 30) then
-                    if (records(i)%row <= row .or. records(i)%row > column) exit
-                    row = records(i)%row
+        allocate(records(column_record_count),stat=allocation_or_read_status)
+        if (allocation_or_read_status == 0) read(prefix%unit,pos=prefix%payload_position+20*prefix%offsets(column-1),iostat= &
+            allocation_or_read_status) records
+        ! Accept the whole column only after its rows and coefficients pass validation through the diagonal.
+        last_sparse_row_index = 0
+        if (allocation_or_read_status == 0) then
+            do record_index = 1, size(records)
+                record_channel = records(record_index)%channel
+                if (record_channel == 30) then
+                    if (records(record_index)%row <= last_sparse_row_index .or. records(record_index)%row > column) exit
+                    last_sparse_row_index = records(record_index)%row
                 else
-                    if (row == 0 .or. records(i)%row /= row .or. records(i)%label <= 0) exit
-                    if (channel < 31 .or. channel > 32+max_coulomb_multipole_rank) exit
-                    if (.not. ieee_is_finite(records(i)%coefficient)) exit
+                    if (last_sparse_row_index == 0 .or. records(record_index)%row /= last_sparse_row_index .or. &
+                        records(record_index)%label <= 0) exit
+                    if (record_channel < 31 .or. record_channel > 32+max_coulomb_multipole_rank) exit
+                    if (.not. ieee_is_finite(records(record_index)%coefficient)) exit
                 end if
             end do
-            replayed = i > size(records) .and. row == column
+            replayed = record_index > size(records) .and. last_sparse_row_index == column
         end if
         if (.not. replayed) then
             write(error_unit,'(a,i0)') "Invalid or unreadable LBL column, recomputing ",column

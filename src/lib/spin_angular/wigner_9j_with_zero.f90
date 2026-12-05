@@ -1,4 +1,4 @@
-! Reduce a Wigner 9j symbol containing zero to a single Wigner 6j symbol.
+! Reduce a Wigner 9j symbol with a zero doubled argument to one 6j, a phase and a normalization.
 module wigner_9j_with_zero
     implicit none (type, external)
 

@@ -6,42 +6,15 @@ module factor_lower_upper_interface
     public :: factor_lower_upper
 contains
 
-    ! LU DECOMPOSITION OF MATRIX A
-    !
-    !     A = L * U
-    !
-    ! WHERE L IS A LOWER TRIANGULAR MATRIX WITH A
-    ! UNIT DIAGONAL AND U IS AN UPPER DIAGONAL
-    !
-    ! L AND U ARE STORED AS ONE DIMENSIONAL ARRAYS
-    !
-    !   L(I,J) = L(I*(I-1)/2 + J ) ( I .GE. J )
-    !
-    !   U(I,J) = U(J*(J-1)/2 + I ) ( J .GE. I )
-    !
-    ! THIS ADRESSING SCHEMES SUPPORTS VECTORIZATION OVER COLUMNS
-    ! FOR L AND  OVER ROWS FOR U .
-    !
-    ! NO PIVOTING IS DONE HERE , SO THE SCHEME GOES :
-    !
-    !     LOOP OVER R=1, NDIM
-    !        LOOP OVER J = R, NDIM
-    !          U(R,J) = A(R,J) - SUM(K=1,R-1) L(R,K) * U(K,J)
-    !        END OF LOOP OVER J
-    !
-    !        LOOP OVER I = R+1, NDIM
-    !          L(I,R) = (A(I,R) - SUM(K=1,R-1)L(I,K) * U(K,R) ) /U(R,R)
-    !        END OF LOOP OVER I
-    !     END OF LOOP OVER R
-    !
-    ! JEPPE OLSEN , OCTOBER 1988
+    ! Compute A = L*U without pivoting. L has a unit diagonal. Both packed triangles include the diagonal.
+    ! For one-based indices, pack L(i,j) by row at i*(i-1)/2+j and U(i,j) by column at j*(j-1)/2+i.
+    ! At each pivot, form the rest of the row of U before dividing by its diagonal to obtain the column of L.
     subroutine factor_lower_upper(input_matrix, packed_lower_factor, packed_upper_factor, matrix_order)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
         use, intrinsic :: iso_fortran_env, only: real64
 
         ! Procedure interfaces
-        use vector_inner_product_interface, only: vector_inner_product
         use print_matrix_symmetry_interface, only: print_matrix_symmetry
         implicit none (type, external)
 
@@ -53,22 +26,24 @@ contains
 
         ! Local declarations
         integer :: pivot_index, column_index, row_index, trace_level
+        integer :: pivot_offset, column_offset, row_offset
         real(real64) :: inverse_upper_pivot
 
         do pivot_index = 1, matrix_order
+            pivot_offset = pivot_index*(pivot_index-1)/2
             do column_index = pivot_index, matrix_order
-                packed_upper_factor(column_index*(column_index-1)/2+pivot_index) = input_matrix(pivot_index,column_index) - &
-                & vector_inner_product(packed_lower_factor(pivot_index*(pivot_index-1)/2+1),packed_upper_factor(column_index* &
-                & (column_index-1)/2+1),pivot_index-1)
+                column_offset = column_index*(column_index-1)/2
+                packed_upper_factor(column_offset+pivot_index) = input_matrix(pivot_index,column_index) - &
+                    dot_product(packed_lower_factor(pivot_offset+1:pivot_offset+pivot_index-1), &
+                                packed_upper_factor(column_offset+1:column_offset+pivot_index-1))
             end do
-            inverse_upper_pivot = 1.0_real64/packed_upper_factor(pivot_index*(pivot_index+ &
-                & 1)/2)
-            packed_lower_factor(pivot_index*(pivot_index+1)/2) = 1.0_real64
+            inverse_upper_pivot = 1.0_real64/packed_upper_factor(pivot_offset+pivot_index)
+            packed_lower_factor(pivot_offset+pivot_index) = 1.0_real64
             do row_index = pivot_index + 1, matrix_order
-                packed_lower_factor(row_index*(row_index-1)/2+pivot_index) = (input_matrix(row_index,pivot_index)- &
-                & vector_inner_product(packed_lower_factor(row_index*(row_index-1)/2+1),packed_upper_factor(pivot_index* &
-                & (pivot_index-1)/2+1),pivot_index-1))&
-                    *inverse_upper_pivot
+                row_offset = row_index*(row_index-1)/2
+                packed_lower_factor(row_offset+pivot_index) = (input_matrix(row_index,pivot_index) - &
+                    dot_product(packed_lower_factor(row_offset+1:row_offset+pivot_index-1), &
+                                packed_upper_factor(pivot_offset+1:pivot_offset+pivot_index-1)))*inverse_upper_pivot
             end do
         end do
         trace_level = 0

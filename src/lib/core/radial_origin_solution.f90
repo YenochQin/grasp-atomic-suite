@@ -18,7 +18,7 @@ contains
         use orbital_csf_basis, only: orbital_energy_parameters, orbital_kappa, orbital_origin_exponents
         use scf_radial_potentials, only: orbital_y_potential, large_exchange_source, small_exchange_source
         use scf_iteration_state,           only: direct_coefficient_count, direct_orbital_indices, direct_coefficients
-        use radial_wavefunctions,          only: orbital_origin_parameters, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         implicit none (type, external)
 
         ! Arguments
@@ -31,14 +31,16 @@ contains
 
         ! Local declarations
         integer, parameter :: maximum_iterations = 36
-        integer :: orbital_kappa_value, radial_or_coefficient_index, direct_orbital_index, iteration_count, start_grid_index
+        integer :: orbital_kappa_value, radial_index, direct_orbital_index, iteration_count, start_grid_index
         real(real64) :: large_equation_coupling(6), small_equation_coupling(6), large_equation_source(6), small_equation_source(6)
         real(real64) :: large_component_estimates(2:6), small_component_estimates(2:6)
         real(real64) :: inverse_speed_of_light, charge_over_c, origin_exponent, kappa_real, one_minus_origin_exponent, &
             one_minus_exponent_minus_kappa, one_minus_exponent_plus_kappa, large_origin_source_sum, small_origin_source_sum, &
             direct_orbital_origin_parameter, large_origin_value, small_origin_value, large_equation_sum, small_equation_sum, &
-            factor, c_squared, twice_c_squared, binding_energy, twice_c_squared_minus_energy, radius, grid_derivative, &
+            direct_coefficient, c_squared, twice_c_squared, binding_energy, twice_c_squared_minus_energy, radius, grid_derivative, &
             radius_times_derivative, potential_times_derivative, unscaled_maximum_change, maximum_change, start_grid_radius
+        integer :: direct_coefficient_index
+        real(real64) :: origin_grid_derivative, exchange_source_scale, variational_source_scale, outer_radius_power, radius_power
         inverse_speed_of_light = 1.0_real64/speed_of_light_au
         charge_over_c = nuclear_charge*inverse_speed_of_light
         origin_exponent = orbital_origin_exponents(orbital_index)
@@ -71,9 +73,9 @@ contains
             else
                 large_origin_source_sum = 0.0_real64
                 small_origin_source_sum = 0.0_real64
-                do radial_or_coefficient_index = 1, direct_coefficient_count
-                    direct_orbital_index = direct_orbital_indices(radial_or_coefficient_index)
-                    direct_orbital_origin_parameter = orbital_origin_parameters(direct_orbital_index)
+                do direct_coefficient_index = 1, direct_coefficient_count
+                    direct_orbital_index = direct_orbital_indices(direct_coefficient_index)
+                    direct_orbital_origin_parameter = orbitals%origin_parameters(direct_orbital_index)
                     if (nuclear_model_parameter_count == 0) then
                         large_origin_value = direct_orbital_origin_parameter
                         if (orbital_kappa_value < 0) then
@@ -94,20 +96,20 @@ contains
                         large_equation_sum = 0.0_real64
                         small_equation_sum = 0.0_real64
                     end if
-                    factor = direct_coefficients(radial_or_coefficient_index)
-                    large_origin_source_sum = large_origin_source_sum + factor*(large_equation_sum + &
+                    direct_coefficient = direct_coefficients(direct_coefficient_index)
+                    large_origin_source_sum = large_origin_source_sum + direct_coefficient*(large_equation_sum + &
                         & one_minus_exponent_minus_kappa*large_origin_value)
-                    small_origin_source_sum = small_origin_source_sum + factor*(small_equation_sum + &
+                    small_origin_source_sum = small_origin_source_sum + direct_coefficient*(small_equation_sum + &
                         & one_minus_exponent_plus_kappa*small_origin_value)
                 end do
-                factor = radial_grid_derivative(1)
-                large_equation_source(1) = factor*large_origin_source_sum
-                small_equation_source(1) = factor*small_origin_source_sum
-                do radial_or_coefficient_index = 2, 6
-                    factor = -radial_grid_derivative(radial_or_coefficient_index)*radial_grid(radial_or_coefficient_index)**(- &
+                origin_grid_derivative = radial_grid_derivative(1)
+                large_equation_source(1) = origin_grid_derivative*large_origin_source_sum
+                small_equation_source(1) = origin_grid_derivative*small_origin_source_sum
+                do radial_index = 2, 6
+                    exchange_source_scale = -radial_grid_derivative(radial_index)*radial_grid(radial_index)**(- &
                         & origin_exponent)
-                    large_equation_source(radial_or_coefficient_index) = factor*large_exchange_source(radial_or_coefficient_index)
-                    small_equation_source(radial_or_coefficient_index) = factor*small_exchange_source(radial_or_coefficient_index)
+                    large_equation_source(radial_index) = exchange_source_scale*large_exchange_source(radial_index)
+                    small_equation_source(radial_index) = exchange_source_scale*small_exchange_source(radial_index)
                 end do
             end if
         ! The variational mode starts at zero and builds its source from the current orbital.
@@ -116,12 +118,12 @@ contains
             small_component_values(1) = 0.0_real64
             large_equation_source(1) = 0.0_real64
             small_equation_source(1) = 0.0_real64
-            do radial_or_coefficient_index = 2, 6
-                factor = inverse_speed_of_light*radial_grid_derivative(radial_or_coefficient_index)* &
-                    & radial_grid(radial_or_coefficient_index)**one_minus_origin_exponent
-                large_equation_source(radial_or_coefficient_index) = &
-                    & -factor*radial_small_components(radial_or_coefficient_index,orbital_index)
-                small_equation_source(radial_or_coefficient_index) = factor*radial_large_components(radial_or_coefficient_index, &
+            do radial_index = 2, 6
+                variational_source_scale = inverse_speed_of_light*radial_grid_derivative(radial_index)* &
+                    & radial_grid(radial_index)**one_minus_origin_exponent
+                large_equation_source(radial_index) = &
+                    & -variational_source_scale*orbitals%small_components(radial_index,orbital_index)
+                small_equation_source(radial_index) = variational_source_scale*orbitals%large_components(radial_index, &
                     & orbital_index)
             end do
         end if
@@ -130,14 +132,14 @@ contains
         twice_c_squared = c_squared + c_squared
         binding_energy = orbital_energy_parameters(orbital_index)
         twice_c_squared_minus_energy = twice_c_squared - binding_energy
-        do radial_or_coefficient_index = 1, 6
-            radius = radial_grid(radial_or_coefficient_index)
-            grid_derivative = radial_grid_derivative(radial_or_coefficient_index)
+        do radial_index = 1, 6
+            radius = radial_grid(radial_index)
+            grid_derivative = radial_grid_derivative(radial_index)
             radius_times_derivative = radius*grid_derivative
-            potential_times_derivative = orbital_y_potential(radial_or_coefficient_index)*grid_derivative
-            large_equation_coupling(radial_or_coefficient_index) = &
+            potential_times_derivative = orbital_y_potential(radial_index)*grid_derivative
+            large_equation_coupling(radial_index) = &
                 & -inverse_speed_of_light*(twice_c_squared_minus_energy*radius_times_derivative + potential_times_derivative)
-            small_equation_coupling(radial_or_coefficient_index) = &
+            small_equation_coupling(radial_index) = &
                 & -inverse_speed_of_light*(binding_energy*radius_times_derivative - potential_times_derivative)
         end do
         iteration_count = 0
@@ -148,7 +150,7 @@ contains
         large_component_values(2:6) = large_origin_value
         small_component_values(2:6) = small_origin_value
         ! Measure convergence in the scaled-back radial components at the edge of the starting interval.
-        factor = radial_grid(6)**origin_exponent
+        outer_radius_power = radial_grid(6)**origin_exponent
         do
             iteration_count = iteration_count + 1
             maximum_change = 0.0_real64
@@ -170,7 +172,7 @@ contains
             large_component_values(2:6) = large_component_estimates(:6)
             small_component_values(2:6) = small_component_estimates(:6)
             unscaled_maximum_change = maximum_change
-            maximum_change = maximum_change*factor
+            maximum_change = maximum_change*outer_radius_power
             if (.not.(maximum_change > working_tolerance)) exit
             if (iteration_count >= maximum_iterations) exit
         end do
@@ -181,10 +183,10 @@ contains
         end if
         large_component_values(1) = 0.0_real64
         small_component_values(1) = 0.0_real64
-        do radial_or_coefficient_index = 2, 6
-            factor = radial_grid(radial_or_coefficient_index)**origin_exponent
-            large_component_values(radial_or_coefficient_index) = factor*large_component_values(radial_or_coefficient_index)
-            small_component_values(radial_or_coefficient_index) = factor*small_component_values(radial_or_coefficient_index)
+        do radial_index = 2, 6
+            radius_power = radial_grid(radial_index)**origin_exponent
+            large_component_values(radial_index) = radius_power*large_component_values(radial_index)
+            small_component_values(radial_index) = radius_power*small_component_values(radial_index)
         end do
         return
         return

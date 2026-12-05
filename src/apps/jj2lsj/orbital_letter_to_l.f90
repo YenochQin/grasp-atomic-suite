@@ -7,10 +7,6 @@ module orbital_letter_to_l_interface
     public :: orbital_letter_to_l
 contains
 
-    ! Modified by Gediminas Gaigalas,                   September 1997
-    ! Modified by G. Gaigalas,. May 2011
-    !
-    ! ...Switches:
     integer function orbital_letter_to_l (symbol)
         implicit none (type, external)
 

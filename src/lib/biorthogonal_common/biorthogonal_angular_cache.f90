@@ -1,17 +1,20 @@
-! Identify completed biorthogonal angular-coefficient files in the rank's working directory.
+! Validate completed biorthogonal angular caches. MPI callers use a private file per rank.
 module biorthogonal_angular_cache
     use csf_descriptor_reader, only: loaded_csf_basis_id
     use biorthogonal_subshell_layout, only: kappa_by_group, kappa_group_count, max_biorthogonal_kappa_groups
-    use biorthogonal_transition_selection, only: ntrans, itjqj1, itjqj2, jqj1, jqj2
+    use biorthogonal_transition_selection, only: restrict_j_symmetries_flag, selected_initial_two_j_plus_one, &
+        selected_final_two_j_plus_one, selected_initial_j_count, selected_final_j_count
     use orbital_csf_basis, only: csf_count, orbital_count
     implicit none (type, external)
     private
     public :: angular_cache_key, current_cache_key, open_cache_file, finish_cache_file
 
+    ! The trailing record identifies the basis, process layout, kappa groups and selected symmetries.
     type :: angular_cache_key
         character(8) :: signature = "BIOTB001"
         character(64) :: basis
-        integer :: dimensions(4), groups(max_biorthogonal_kappa_groups), selection(size(itjqj1)), selection_count
+        integer :: dimensions(4), groups(max_biorthogonal_kappa_groups), selection(size(selected_initial_two_j_plus_one)), &
+            selection_count
     end type
 
 contains
@@ -23,14 +26,15 @@ contains
         key%dimensions = [csf_count, orbital_count, ranks, rank]
         key%groups = kappa_by_group
         key%selection = 0
+        ! A selection count of -1 represents all symmetries.
         key%selection_count = -1
-        if (ntrans == 0) return
+        if (restrict_j_symmetries_flag == 0) return
         if (side == 1) then
-            key%selection_count = jqj1
-            key%selection(:jqj1) = itjqj1(:jqj1)
+            key%selection_count = selected_initial_j_count
+            key%selection(:selected_initial_j_count) = selected_initial_two_j_plus_one(:selected_initial_j_count)
         else
-            key%selection_count = jqj2
-            key%selection(:jqj2) = itjqj2(:jqj2)
+            key%selection_count = selected_final_j_count
+            key%selection(:selected_final_j_count) = selected_final_two_j_plus_one(:selected_final_j_count)
         end if
     end function current_cache_key
 
@@ -47,6 +51,7 @@ contains
         available = .false.
         inquire(file=path, exist=exists)
         if (exists) then
+            ! Check the completion record first, then verify the leading block counts.
             open(newunit=unit,file=path,status="old",action="read",form="unformatted",position="append")
             backspace(unit,iostat=status)
             if (status == 0) read(unit,iostat=status) stored
@@ -69,6 +74,7 @@ contains
             close(unit)
             write(*,*) "Rebuilding incompatible or incomplete angular cache: ", path
         end if
+        ! The caller writes the same angular records to a persistent or scratch file.
         if (save_cache) then
             open(newunit=unit,file=path,status="replace",form="unformatted")
         else
@@ -79,6 +85,7 @@ contains
     subroutine finish_cache_file(unit, key)
         integer, intent(in) :: unit
         type(angular_cache_key), intent(in) :: key
+        ! Append the key after all coefficient blocks have been written.
         write(unit) key
     end subroutine finish_cache_file
 end module biorthogonal_angular_cache

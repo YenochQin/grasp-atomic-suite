@@ -13,7 +13,7 @@ program breit_procedure_hooks
     angular_coefficient_count = 0
     angular_coefficient_debug_flag = 0
     call manage_angular_coefficient_buffer(1)
-    call emit_test_coefficient(store_breit_angular_coefficient, 3.0_real64)
+    call store_breit_angular_coefficient([3, 4, 5, 6, 2, 7], 3.0_real64)
     if (angular_coefficient_count /= 1) error stop "The direct store used the external collector"
     if (any(angular_coefficient_labels(:,1) /= [3, 4, 5, 6, 2, 7])) error stop "Unexpected Breit coefficient labels"
     if (angular_coefficients(1) /= 3.0_real64) error stop "Unexpected Breit coefficient value"

@@ -1,8 +1,8 @@
-! Expose mpi_f08 and the suite's shared process data.
+! Re-export mpi_f08 and hold this process's rank, communicator size and processor name.
 module mpi_state
     ! Module dependencies
     use mpi_f08
-    use mpi_runtime, only: initialize_mpi_runtime, create_contiguous_mpi_byte_datatype
+    use mpi_runtime, only: initialize_mpi_runtime
     implicit none (type, external)
 
     ! Module state

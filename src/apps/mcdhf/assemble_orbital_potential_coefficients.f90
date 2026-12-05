@@ -8,28 +8,21 @@ module assemble_orbital_potential_coefficients_interface
     public :: assemble_orbital_potential_coefficients
 contains
 
-    ! This  subroutine  sets  up the coefficients and orbital pointers
-    ! for the direct and exchange potentials for orbital  J .  It also
-    ! sets  up  the  coefficients  and  pointers for the inhomogeneous
-    ! terms arising from off-diagonal I (a,b) integrals.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 21 Dec 1992
-    ! Modified by Xinghong He. Last update: 21 Dec 1997
+    ! Form direct, exchange, and off-diagonal one-electron coefficients for the current orbital.
     subroutine assemble_orbital_potential_coefficients(extended_optimal_level, orbital_index)
         ! Module dependencies
         use mcp_file_metadata, only: mcp_input_units
-        use, intrinsic :: iso_fortran_env, only: real64, int64
+        use, intrinsic :: iso_fortran_env, only: real64, int64, error_unit
         use grasp_parameters,    only: orbital_index_radix
-        use array_memory_management, only: alloc, dalloc, ralloc
         use input_error_handling, only: fail_input_io
         use orbital_csf_basis, only: csf_count, orbital_count, orbital_kappa, orbital_two_j
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
         use sparse_hamiltonian_storage, only: stored_matrix_element_count, matrix_partner_indices
-        use standard_io_units, only: stderr_unit
         use mcp_file_metadata, only: max_mcp_file_multipole_rank
         use serial_mpi_context, only: mpi_process_count, mpi_rank
         use symmetry_block_offsets, only: csf_offsets_by_block
-        use scf_iteration_state, only: orbital_occupation_weights, direct_coefficient_count, exchange_coefficient_count, &
+        use scf_iteration_state, only: reserve_potential_coefficients, &
+            orbital_occupation_weights, direct_coefficient_count, exchange_coefficient_count, &
             y_potential_coefficient_count, direct_coefficient_capacity, exchange_coefficient_capacity, &
             y_potential_coefficient_capacity, direct_coefficients, exchange_coefficients, y_potential_coefficients, &
             direct_orbital_indices, exchange_coefficient_labels, y_potential_coefficient_labels
@@ -49,27 +42,35 @@ contains
         real(real64), parameter :: eps = 1.0e-10_real64
 
         ! Local declarations
+        integer :: storage_status
+        integer :: one_electron_partner_orbital_index
         integer  :: decoded_integral_orbital_indices(4)
         integer :: coefficient_buffer_size, current_orbital_kappa, current_orbital_two_j, packed_orbital_label_offset, &
             & packed_orbital_label_stride, partner_orbital_index, multipole_rank, symmetry_block_index, csf_index, &
             & partner_orbital_two_j, maximum_multipole_rank, &
-            minimum_multipole_rank, nfile, i, jblock, jblockt, iendcdum, coefficient_count, io_status, lab, contribution_count, &
-            ia, ic, ithis, irank, iind, il, iorb, iyo1, iyo2, ifound, loc1, loc2, &
-            ithis2, selected_integral_orbital_index, channel_record_count
-        real(real64) :: current_orbital_weight, sumr, ykab, xkab, sum,  contr
-        character :: mcp_channel_label*3
-        ! Locals
+            minimum_multipole_rank, mcp_channel, coefficient_index, coefficient_symmetry_block_index, &
+                & stored_symmetry_block_index, discarded_column_end, stored_channel_coefficient_count, io_status, &
+                & packed_integral_label, contribution_count, &
+            first_scalar_orbital_index, csf_column_index, packed_potential_label, current_orbital_occurrence_count, &
+                & integral_orbital_slot, partner_integral_slot, exchange_source_orbital_index, &
+                & first_potential_orbital_index, second_potential_orbital_index, matched_orbital_count, &
+                & first_matching_slot, second_matching_slot, &
+            packed_exchange_label, selected_integral_orbital_index, channel_record_count
+        real(real64) :: current_orbital_weight, diagonal_density_sum, direct_potential_coefficient, &
+            & exchange_potential_coefficient, contracted_coefficient,  weighted_coefficient_contribution
+        character :: mcp_record_signature*3
         real(real64), pointer :: channel_coefficients(:)
         integer, pointer :: channel_csf_columns(:), channel_matrix_positions(:)
 
         ! Initializations
 
         coefficient_buffer_size = 1
-        call alloc (channel_coefficients, coefficient_buffer_size, "channel_coefficients", &
-            "assemble_orbital_potential_coefficients" )
-        call alloc (channel_csf_columns, coefficient_buffer_size, "channel_csf_columns", "assemble_orbital_potential_coefficients")
-        call alloc (channel_matrix_positions, coefficient_buffer_size, "channel_matrix_positions", &
-            "assemble_orbital_potential_coefficients")
+        allocate(channel_coefficients(coefficient_buffer_size), stat=storage_status)
+        if (storage_status /= 0) error stop "assemble_orbital_potential_coefficients: cannot allocate channel_coefficients"
+        allocate(channel_csf_columns(coefficient_buffer_size), stat=storage_status)
+        if (storage_status /= 0) error stop "assemble_orbital_potential_coefficients: cannot allocate channel_csf_columns"
+        allocate(channel_matrix_positions(coefficient_buffer_size), stat=storage_status)
+        if (storage_status /= 0) error stop "assemble_orbital_potential_coefficients: cannot allocate channel_matrix_positions"
 
         direct_coefficient_count = 0
         exchange_coefficient_count = 0
@@ -79,8 +80,7 @@ contains
         current_orbital_two_j = orbital_two_j(orbital_index)
         current_orbital_weight = orbital_occupation_weights(orbital_index)
 
-        ! Generate YA coefficients that do not require MCP output list.
-        ! Computation distributed and then collected.
+        ! Accumulate direct potential coefficients from the diagonal density.
 
         packed_orbital_label_offset = 0
         packed_orbital_label_stride = orbital_index_radix*(orbital_index_radix + 1)
@@ -93,54 +93,36 @@ contains
             end if
             do multipole_rank = 0, maximum_multipole_rank, 2
 
-                ! <<< mpi distribute calculation <<<<<<<<<<<<<<<<<<<<<<
-                sumr = 0.0_real64
+                diagonal_density_sum = 0.0_real64
                 do symmetry_block_index = 1, symmetry_block_count
                     do csf_index = mpi_rank + 1, csf_counts_by_block(symmetry_block_index), mpi_process_count
-                        sumr = sumr + csf_density_matrix_element(extended_optimal_level,csf_index,csf_index, &
+                        diagonal_density_sum = diagonal_density_sum + &
+                            & csf_density_matrix_element(extended_optimal_level,csf_index,csf_index, &
                             & symmetry_block_index)*direct_angular_coefficient(multipole_rank, &
                             & csf_index + csf_offsets_by_block(symmetry_block_index),orbital_index,&
                             partner_orbital_index)
                     end do
                 end do
-                ! >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
                 if (partner_orbital_index == orbital_index) then
-                    ykab = 2.0_real64*sumr/current_orbital_weight
+                    direct_potential_coefficient = 2.0_real64*diagonal_density_sum/current_orbital_weight
                 else
-                    ykab = sumr/current_orbital_weight
+                    direct_potential_coefficient = diagonal_density_sum/current_orbital_weight
                 end if
 
-                ! The following IF has to be removed since YKAB
-                ! is incomplete in multiprocessor case
+                ! Keep the locally accumulated contribution, which can differ across ranks.
                 y_potential_coefficient_count = y_potential_coefficient_count + 1
-                if (y_potential_coefficient_count > y_potential_coefficient_capacity ) then
-                    if (y_potential_coefficient_capacity > 0) then
-                        y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                        ! cjb RALLOC ALLOC NYA, YA, (NYDIM NYCOF)
-                        call ralloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                            "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                        call ralloc(y_potential_coefficients, y_potential_coefficient_capacity, "y_potential_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-
-                    else
-                        ! cjb similar here
-                        y_potential_coefficient_capacity = 64
-                        call alloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                            "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                        call alloc(y_potential_coefficients, y_potential_coefficient_capacity, "y_potential_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        !                  NYDIM = NYCOF
-                    end if
+                if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
+                    call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                        y_potential_coefficient_capacity, y_potential_coefficient_count)
                 end if
-                y_potential_coefficients(y_potential_coefficient_count) = ykab
+                y_potential_coefficients(y_potential_coefficient_count) = direct_potential_coefficient
                 y_potential_coefficient_labels(y_potential_coefficient_count) = multipole_rank + packed_orbital_label_offset
 
             end do
         end do
 
-        ! Generate XA coefficients that do not require MCP output list
-        ! Computation distributed and then collected.
+        ! Accumulate exchange potential coefficients from the diagonal density.
 
         packed_orbital_label_offset = orbital_index_radix*orbital_index
         packed_orbital_label_stride = orbital_index_radix*orbital_index_radix*(orbital_index_radix + 1)
@@ -157,84 +139,65 @@ contains
 
             do multipole_rank = minimum_multipole_rank, maximum_multipole_rank, 2
 
-                ! <<< mpi distribute calculation <<<<<<<<<<<<<<<<<<<<<<
-                sumr = 0.0_real64
+                diagonal_density_sum = 0.0_real64
                 do symmetry_block_index = 1, symmetry_block_count
                     do csf_index = mpi_rank + 1, csf_counts_by_block(symmetry_block_index), mpi_process_count
-                        sumr = sumr + csf_density_matrix_element(extended_optimal_level,csf_index,csf_index, &
+                        diagonal_density_sum = diagonal_density_sum + &
+                            & csf_density_matrix_element(extended_optimal_level,csf_index,csf_index, &
                             & symmetry_block_index)*exchange_angular_coefficient(multipole_rank, &
                             & csf_index + csf_offsets_by_block(symmetry_block_index),orbital_index,&
                             partner_orbital_index)
                     end do
                 end do
-                ! >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
-                xkab = sumr/current_orbital_weight
+                exchange_potential_coefficient = diagonal_density_sum/current_orbital_weight
 
-                ! The following IF has to be removed since YKAB
-                ! is incomplete in multiprocessor case
+                ! Keep the locally accumulated contribution, which can differ across ranks.
                 exchange_coefficient_count = exchange_coefficient_count + 1
                 if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                    if (exchange_coefficient_capacity > 0) then
-                        exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                        ! cjb RALLOC ALLOC NXA, XA, (NXDIM NXCOF)
-                        call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, "exchange_coefficient_labels", &
-                            "assemble_orbital_potential_coefficients")
-
-                    else
-                        exchange_coefficient_capacity = 64
-                        call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, "exchange_coefficient_labels", &
-                            "assemble_orbital_potential_coefficients")
-                        !                   NXDIM = NXCOF
-                    end if
+                    call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                        exchange_coefficient_capacity, exchange_coefficient_count)
                 end if
-                exchange_coefficients(exchange_coefficient_count) = xkab
+                exchange_coefficients(exchange_coefficient_count) = exchange_potential_coefficient
                 exchange_coefficient_labels(exchange_coefficient_count) = multipole_rank + packed_orbital_label_offset
             end do
         end do
 
-        ! Subroutine setham called from matrix had gone through the mcp
-        ! files once. setcof will do it again. (Go to setmcp to see
-        ! contents of these records.
+        ! Rewind the MCP channels for the orbital-equation contractions.
 
-        do nfile = 30, 32 + max_mcp_file_multipole_rank
-            rewind (mcp_input_units(nfile), iostat=io_status)
-            if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
+        do mcp_channel = 30, 32 + max_mcp_file_multipole_rank
+            rewind (mcp_input_units(mcp_channel), iostat=io_status)
+            if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(mcp_channel), &
                 "spin-angular orbital potential rewind")
-            if (nfile /= 30) then
-                do i = 1, 3
-                    read (mcp_input_units(nfile), iostat=io_status)
-                    if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
+            if (mcp_channel /= 30) then
+                do coefficient_index = 1, 3
+                    read (mcp_input_units(mcp_channel), iostat=io_status)
+                    if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(mcp_channel), &
                         "spin-angular orbital potential skip header or payload")
                     cycle
                 end do
             else
-                do i = 1, 3
-                    read (mcp_input_units(nfile), iostat=io_status)
-                    if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
+                do coefficient_index = 1, 3
+                    read (mcp_input_units(mcp_channel), iostat=io_status)
+                    if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(mcp_channel), &
                         "spin-angular orbital potential skip header or payload")
-                    read (mcp_input_units(nfile), iostat=io_status)
-                    if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
+                    read (mcp_input_units(mcp_channel), iostat=io_status)
+                    if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(mcp_channel), &
                         "spin-angular orbital potential skip header or payload")
                 end do
             end if
         end do
 
-        ! Generate DA coefficients; these arise from the one-electron
-        ! integrals
+        ! Read the MCP one-electron groups for off-diagonal orbital couplings.
 
-        do jblock = 1, symmetry_block_count
+        do coefficient_symmetry_block_index = 1, symmetry_block_count
 
-            ! Read in IROW from file mcp.30 ***
-            read (mcp_input_units(30), iostat=io_status) mcp_channel_label, jblockt, csf_count
+            ! Read the sparse row structure from MCP channel 30.
+            read (mcp_input_units(30), iostat=io_status) mcp_record_signature, stored_symmetry_block_index, csf_count
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
                 "spin-angular orbital potential block or channel header")
-            if (jblockt /= jblock) then
-                write (stderr_unit, *) routine_name, " branch 1: block index mismatch"
+            if (stored_symmetry_block_index /= coefficient_symmetry_block_index) then
+                write (error_unit, *) routine_name, " branch 1: block index mismatch"
                 call fail_input_io(0, mcp_input_units(30), "spin-angular orbital potential inconsistent block header")
             end if
             read (mcp_input_units(30), iostat=io_status) channel_record_count
@@ -242,18 +205,20 @@ contains
                 "spin-angular orbital potential sparse element count")
             stored_matrix_element_count = int(channel_record_count,kind=int64)
             allocate(matrix_partner_indices(stored_matrix_element_count))
-            read (mcp_input_units(30), iostat=io_status) (iendcdum,i=mpi_rank + 1,csf_count,mpi_process_count), &
-                (matrix_partner_indices(i),i=1, &
+            read (mcp_input_units(30), iostat=io_status) (discarded_column_end,coefficient_index=mpi_rank + 1, &
+                & csf_count,mpi_process_count), &
+                (matrix_partner_indices(coefficient_index),coefficient_index=1, &
                 & stored_matrix_element_count)
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
                 "spin-angular orbital potential sparse indices")
 
-            ! Block info file mcp.31 ***
-            read (mcp_input_units(31), iostat=io_status) mcp_channel_label, jblockt, csf_count, coefficient_count
+            ! Read the corresponding one-electron block header from MCP channel 31.
+            read (mcp_input_units(31), iostat=io_status) mcp_record_signature, stored_symmetry_block_index, csf_count, &
+                & stored_channel_coefficient_count
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(31), &
                 "spin-angular orbital potential block or channel header")
-            if (jblockt /= jblock) then
-                write (stderr_unit, *) routine_name, " branch 2: block index mismatch"
+            if (stored_symmetry_block_index /= coefficient_symmetry_block_index) then
+                write (error_unit, *) routine_name, " branch 2: block index mismatch"
                 call fail_input_io(0, mcp_input_units(31), "spin-angular orbital potential inconsistent block header")
             end if
 
@@ -261,25 +226,24 @@ contains
             ! it exits when no more labels for the block
 
             do
-                read (mcp_input_units(31), iostat=io_status) lab, contribution_count
+                read (mcp_input_units(31), iostat=io_status) packed_integral_label, contribution_count
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(31), &
                     "spin-angular orbital potential label/count")
 
                 ! 0, 0 marks the end of a block. This is the normal exit
 
-                if (lab==0 .and. contribution_count==0) then
+                if (packed_integral_label==0 .and. contribution_count==0) then
                     deallocate(matrix_partner_indices)
                     exit                              ! Actually to next block
                 end if
 
                 ! Decode the labels of I(ab) ***
-                ia = mod(lab,orbital_index_radix)
-                partner_orbital_index = lab/orbital_index_radix
+                first_scalar_orbital_index = mod(packed_integral_label,orbital_index_radix)
+                partner_orbital_index = packed_integral_label/orbital_index_radix
 
-                ! At least one orbital should be J in order to have
-                ! non-zero value; otherwise, skip to the next label.
+                ! Skip one-electron integrals that do not contain the current orbital.
 
-                if (ia/=orbital_index .and. partner_orbital_index/=orbital_index) then
+                if (first_scalar_orbital_index/=orbital_index .and. partner_orbital_index/=orbital_index) then
                     read (mcp_input_units(31), iostat=io_status)                         ! No contributions from this integral; skip
                     if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(31), &
                         "spin-angular orbital potential skip header or payload")
@@ -287,98 +251,96 @@ contains
                 end if
 
                 if (contribution_count > coefficient_buffer_size) then
-                    call dalloc (channel_coefficients, "channel_coefficients", "assemble_orbital_potential_coefficients")
-                    call dalloc (channel_csf_columns, "channel_csf_columns", "assemble_orbital_potential_coefficients")
-                    call dalloc (channel_matrix_positions, "channel_matrix_positions", "assemble_orbital_potential_coefficients")
+                    if (associated(channel_coefficients)) then
+                        deallocate(channel_coefficients)
+                    else
+                        write(*,'(a)') "assemble_orbital_potential_coefficients: channel_coefficients is not allocated"
+                    end if
+                    if (associated(channel_csf_columns)) then
+                        deallocate(channel_csf_columns)
+                    else
+                        write(*,'(a)') "assemble_orbital_potential_coefficients: channel_csf_columns is not allocated"
+                    end if
+                    if (associated(channel_matrix_positions)) then
+                        deallocate(channel_matrix_positions)
+                    else
+                        write(*,'(a)') "assemble_orbital_potential_coefficients: channel_matrix_positions is not allocated"
+                    end if
                     coefficient_buffer_size = contribution_count
-                    call alloc (channel_coefficients, coefficient_buffer_size, "channel_coefficients", &
-                        "assemble_orbital_potential_coefficients" )
-                    call alloc (channel_csf_columns, coefficient_buffer_size, "channel_csf_columns", &
-                        "assemble_orbital_potential_coefficients")
-                    call alloc (channel_matrix_positions, coefficient_buffer_size, "channel_matrix_positions", &
-                        "assemble_orbital_potential_coefficients")
+                    allocate(channel_coefficients(coefficient_buffer_size), stat=storage_status)
+                    if (storage_status /= 0) &
+                        error stop "assemble_orbital_potential_coefficients: cannot allocate channel_coefficients"
+                    allocate(channel_csf_columns(coefficient_buffer_size), stat=storage_status)
+                    if (storage_status /= 0) &
+                        error stop "assemble_orbital_potential_coefficients: cannot allocate channel_csf_columns"
+                    allocate(channel_matrix_positions(coefficient_buffer_size), stat=storage_status)
+                    if (storage_status /= 0) &
+                        error stop "assemble_orbital_potential_coefficients: cannot allocate channel_matrix_positions"
                 end if
 
                 ! Read the column index, the sparse matrix index, and the
 
-                read (mcp_input_units(31), iostat=io_status) (channel_csf_columns(i),channel_matrix_positions(i), &
-                    & channel_coefficients(i),i=1,contribution_count)
+                read (mcp_input_units(31), iostat=io_status) (channel_csf_columns(coefficient_index), &
+                    & channel_matrix_positions(coefficient_index), &
+                    & channel_coefficients(coefficient_index),coefficient_index=1,contribution_count)
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(31), &
                     "spin-angular orbital potential coefficient payload")
 
                 ! Add up all the contributions from this integral;
                 ! off-diagonal contributions have double the weight
 
-                sum = 0.0_real64
-                do i = 1, contribution_count
-                    csf_index = matrix_partner_indices(channel_matrix_positions(i))
-                    ic = channel_csf_columns(i)
+                contracted_coefficient = 0.0_real64
+                do coefficient_index = 1, contribution_count
+                    csf_index = matrix_partner_indices(channel_matrix_positions(coefficient_index))
+                    csf_column_index = channel_csf_columns(coefficient_index)
 
-                    contr = csf_density_matrix_element(extended_optimal_level,csf_index,ic,jblock)*channel_coefficients(i)
+                    weighted_coefficient_contribution = csf_density_matrix_element(extended_optimal_level,csf_index, &
+                        & csf_column_index,coefficient_symmetry_block_index)*channel_coefficients(coefficient_index)
 
-                    if (csf_index /= ic) contr = contr + contr
-                    sum = sum + contr
+                    if (csf_index /= csf_column_index) weighted_coefficient_contribution = &
+                        & weighted_coefficient_contribution + weighted_coefficient_contribution
+                    contracted_coefficient = contracted_coefficient + weighted_coefficient_contribution
                 end do
-                sum = 0.5_real64*sum/current_orbital_weight
+                contracted_coefficient = 0.5_real64*contracted_coefficient/current_orbital_weight
 
-                ! Put coefficients in the list. Since there is always
-                ! (almost) some repetition from different blocks, a check
-                ! and merge is performed. This will significantly reduce
-                ! the number of direct coefficients and calls to the Hartree Y and Z evaluator.
+                ! Merge contributions for the same partner orbital across blocks.
 
-                ! Find the right counting parameter ***
-                if (ia == orbital_index) then
-                    ithis = partner_orbital_index
+                if (first_scalar_orbital_index == orbital_index) then
+                    one_electron_partner_orbital_index = partner_orbital_index
                 else
-                    ithis = ia
+                    one_electron_partner_orbital_index = first_scalar_orbital_index
                 end if
 
-                ! Check it against the previously recorded ***
-                if (jblock > 1) then
-                    do i = 1, direct_coefficient_count
-                        if (direct_orbital_indices(i) /= ithis) cycle     ! found, add the value
-                        direct_coefficients(i) = direct_coefficients(i) + sum
+                if (coefficient_symmetry_block_index > 1) then
+                    do coefficient_index = 1, direct_coefficient_count
+                        if (direct_orbital_indices(coefficient_index) /= one_electron_partner_orbital_index) cycle
+                        direct_coefficients(coefficient_index) = direct_coefficients(coefficient_index) + contracted_coefficient
                         exit
                     end do
-                    if (i <= direct_coefficient_count) cycle
+                    if (coefficient_index <= direct_coefficient_count) cycle
                 end if
 
-                ! Not found in the record, add an item ***
                 direct_coefficient_count = direct_coefficient_count + 1
                 if (direct_coefficient_count > direct_coefficient_capacity) then
-                    if (direct_coefficient_capacity > 0) then
-                        direct_coefficient_capacity = 2*direct_coefficient_capacity
-                        call ralloc (direct_coefficients, direct_coefficient_capacity, "direct_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call ralloc (direct_orbital_indices, direct_coefficient_capacity, "direct_orbital_indices", &
-                            "assemble_orbital_potential_coefficients")
-
-                    else
-                        direct_coefficient_capacity = 64
-                        call alloc (direct_coefficients, direct_coefficient_capacity, "direct_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call alloc (direct_orbital_indices, direct_coefficient_capacity, "direct_orbital_indices", &
-                            "assemble_orbital_potential_coefficients")
-                        ! NDDIM = NDCOF
-                    end if
+                    call reserve_potential_coefficients(direct_orbital_indices, direct_coefficients, &
+                        direct_coefficient_capacity, direct_coefficient_count)
                 end if
-                direct_coefficients(direct_coefficient_count) = sum                      ! print*, DA(NDCOF), ndcof, myid, 'myid'
-                direct_orbital_indices(direct_coefficient_count) = ithis
+                direct_coefficients(direct_coefficient_count) = contracted_coefficient
+                direct_orbital_indices(direct_coefficient_count) = one_electron_partner_orbital_index
 
             end do                             ! For labels
         end do                                     ! For blocks
 
-        ! Generate YA and XA coefficients; these arise from the two-electron
-        ! integrals
+        ! Read the MCP two-electron groups for direct and exchange potentials.
 
-        do nfile = 32, 32 + max_mcp_file_multipole_rank
+        do mcp_channel = 32, 32 + max_mcp_file_multipole_rank
 
             ! ...Re-position file mcp.30
 
             rewind (mcp_input_units(30), iostat=io_status)
             if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
                 "spin-angular orbital potential rewind")
-            do i = 1, 6
+            do coefficient_index = 1, 6
                 read (mcp_input_units(30), iostat=io_status)
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
                     "spin-angular orbital potential skip header or payload")
@@ -386,13 +348,13 @@ contains
 
             ! Loop over blocks again, this time, for V-coefficients
 
-            do jblock = 1, symmetry_block_count
+            do coefficient_symmetry_block_index = 1, symmetry_block_count
                 ! ...Read in IROW from file mcp.30
-                read (mcp_input_units(30), iostat=io_status) mcp_channel_label, jblockt, csf_count
+                read (mcp_input_units(30), iostat=io_status) mcp_record_signature, stored_symmetry_block_index, csf_count
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
                     "spin-angular orbital potential block or channel header")
-                if (jblockt /= jblock) then
-                    write (stderr_unit, *) routine_name, " branch 3: block index mismatch"
+                if (stored_symmetry_block_index /= coefficient_symmetry_block_index) then
+                    write (error_unit, *) routine_name, " branch 3: block index mismatch"
                     call fail_input_io(0, mcp_input_units(30), &
                         "spin-angular orbital potential inconsistent block header")
                 end if
@@ -401,48 +363,50 @@ contains
                     "spin-angular orbital potential sparse element count")
                 stored_matrix_element_count = int(channel_record_count,kind=int64)
                 allocate(matrix_partner_indices(stored_matrix_element_count))
-                read (mcp_input_units(30), iostat=io_status) (iendcdum,i=mpi_rank + 1,csf_count,mpi_process_count), &
-                    (matrix_partner_indices(i),i=1, &
+                read (mcp_input_units(30), iostat=io_status) (discarded_column_end,coefficient_index=mpi_rank + 1, &
+                    & csf_count,mpi_process_count), &
+                    (matrix_partner_indices(coefficient_index),coefficient_index=1, &
                     & stored_matrix_element_count)
                 if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(30), &
                     "spin-angular orbital potential sparse indices")
 
-                read (mcp_input_units(nfile), iostat=io_status) mcp_channel_label, jblockt, csf_count, coefficient_count
-                if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
+                read (mcp_input_units(mcp_channel), iostat=io_status) mcp_record_signature, &
+                    & stored_symmetry_block_index, csf_count, stored_channel_coefficient_count
+                if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(mcp_channel), &
                     "spin-angular orbital potential block or channel header")
-                if (jblockt /= jblock) then
-                    write (stderr_unit, *) routine_name, " branch 4: block index mismatch"
-                    call fail_input_io(0, mcp_input_units(nfile), &
+                if (stored_symmetry_block_index /= coefficient_symmetry_block_index) then
+                    write (error_unit, *) routine_name, " branch 4: block index mismatch"
+                    call fail_input_io(0, mcp_input_units(mcp_channel), &
                         "spin-angular orbital potential inconsistent block header")
                 end if
 
-                multipole_rank = nfile - 32                       ! multipolarity of the integral
+                multipole_rank = mcp_channel - 32                       ! multipolarity of the integral
 
                 ! Attempt to read another block of data
                 do
-                    read (mcp_input_units(nfile), iostat=io_status) lab, contribution_count
-                    if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
+                    read (mcp_input_units(mcp_channel), iostat=io_status) packed_integral_label, contribution_count
+                    if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(mcp_channel), &
                         "spin-angular orbital potential label/count")
-                    if (lab==0 .and. contribution_count==0) then
+                    if (packed_integral_label==0 .and. contribution_count==0) then
                         deallocate(matrix_partner_indices)
                         exit
                     end if
-                    ! k
-                    ! Decode the labels of R (abcd)
-                    decoded_integral_orbital_indices(4) = mod(lab,orbital_index_radix)
-                    lab = lab/orbital_index_radix
-                    decoded_integral_orbital_indices(2) = mod(lab,orbital_index_radix)
-                    lab = lab/orbital_index_radix
-                    decoded_integral_orbital_indices(3) = mod(lab,orbital_index_radix)
-                    decoded_integral_orbital_indices(1) = lab/orbital_index_radix
+                    ! Unpack the orbital indices of R^k(abcd).
+                    decoded_integral_orbital_indices(4) = mod(packed_integral_label,orbital_index_radix)
+                    packed_integral_label = packed_integral_label/orbital_index_radix
+                    decoded_integral_orbital_indices(2) = mod(packed_integral_label,orbital_index_radix)
+                    packed_integral_label = packed_integral_label/orbital_index_radix
+                    decoded_integral_orbital_indices(3) = mod(packed_integral_label,orbital_index_radix)
+                    decoded_integral_orbital_indices(1) = packed_integral_label/orbital_index_radix
 
                     ! Determine the number of indices that match
-                    irank = 0
-                    irank = irank + count(decoded_integral_orbital_indices==orbital_index)
+                    current_orbital_occurrence_count = 0
+                    current_orbital_occurrence_count = current_orbital_occurrence_count + &
+                        & count(decoded_integral_orbital_indices==orbital_index)
 
-                    if (irank == 0) then
-                        read (mcp_input_units(nfile), iostat=io_status)
-                        if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
+                    if (current_orbital_occurrence_count == 0) then
+                        read (mcp_input_units(mcp_channel), iostat=io_status)
+                        if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(mcp_channel), &
                             & "spin-angular orbital potential skip header or payload")
                         cycle
                     end if
@@ -450,206 +414,181 @@ contains
                     ! At least one subshell index matches; allocate storage
                     ! for reading in the rest of this block
                     if (contribution_count > coefficient_buffer_size) then
-                        call dalloc (channel_coefficients, "channel_coefficients", "assemble_orbital_potential_coefficients")
-                        call dalloc (channel_csf_columns, "channel_csf_columns", "assemble_orbital_potential_coefficients")
-                        call dalloc (channel_matrix_positions, "channel_matrix_positions", &
-                            "assemble_orbital_potential_coefficients")
+                        if (associated(channel_coefficients)) then
+                            deallocate(channel_coefficients)
+                        else
+                            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_coefficients is not allocated"
+                        end if
+                        if (associated(channel_csf_columns)) then
+                            deallocate(channel_csf_columns)
+                        else
+                            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_csf_columns is not allocated"
+                        end if
+                        if (associated(channel_matrix_positions)) then
+                            deallocate(channel_matrix_positions)
+                        else
+                            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_matrix_positions is not allocated"
+                        end if
                         coefficient_buffer_size = contribution_count
-                        call alloc (channel_coefficients, coefficient_buffer_size, "channel_coefficients", &
-                            "assemble_orbital_potential_coefficients")
-                        call alloc (channel_csf_columns, coefficient_buffer_size, "channel_csf_columns", &
-                            "assemble_orbital_potential_coefficients")
-                        call alloc (channel_matrix_positions, coefficient_buffer_size, "channel_matrix_positions", &
-                            "assemble_orbital_potential_coefficients")
+                        allocate(channel_coefficients(coefficient_buffer_size), stat=storage_status)
+                        if (storage_status /= 0) &
+                            error stop "assemble_orbital_potential_coefficients: cannot allocate channel_coefficients"
+                        allocate(channel_csf_columns(coefficient_buffer_size), stat=storage_status)
+                        if (storage_status /= 0) &
+                            error stop "assemble_orbital_potential_coefficients: cannot allocate channel_csf_columns"
+                        allocate(channel_matrix_positions(coefficient_buffer_size), stat=storage_status)
+                        if (storage_status /= 0) &
+                            error stop "assemble_orbital_potential_coefficients: cannot allocate channel_matrix_positions"
                     end if
 
                     ! Read the column, sparse matrix index, and coefficient for each contribution to this integral.
-                    read (mcp_input_units(nfile), iostat=io_status) (channel_csf_columns(i),channel_matrix_positions(i), &
-                        & channel_coefficients(i),i=1,contribution_count)
-                    if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(nfile), &
+                    read (mcp_input_units(mcp_channel), iostat=io_status) (channel_csf_columns(coefficient_index), &
+                        & channel_matrix_positions(coefficient_index), &
+                        & channel_coefficients(coefficient_index),coefficient_index=1,contribution_count)
+                    if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(mcp_channel), &
                         "spin-angular orbital potential coefficient payload")
 
                     ! Add up all the contributions from this integral;
                     ! off-diagonal contributions have double the weight
-                    sum = 0.0_real64
-                    do i = 1, contribution_count
-                        csf_index = matrix_partner_indices(channel_matrix_positions(i))
-                        ic = channel_csf_columns(i)
-                        contr = csf_density_matrix_element(extended_optimal_level,csf_index,ic,jblock)*channel_coefficients(i)
-                        if (csf_index /= ic) contr = contr + contr
-                        sum = sum + contr
+                    contracted_coefficient = 0.0_real64
+                    do coefficient_index = 1, contribution_count
+                        csf_index = matrix_partner_indices(channel_matrix_positions(coefficient_index))
+                        csf_column_index = channel_csf_columns(coefficient_index)
+                        weighted_coefficient_contribution = csf_density_matrix_element(extended_optimal_level, &
+                            & csf_index,csf_column_index,coefficient_symmetry_block_index)*channel_coefficients(coefficient_index)
+                        if (csf_index /= csf_column_index) weighted_coefficient_contribution = &
+                            & weighted_coefficient_contribution + weighted_coefficient_contribution
+                        contracted_coefficient = contracted_coefficient + weighted_coefficient_contribution
                     end do
-                    sum = 0.5_real64*sum/current_orbital_weight
+                    contracted_coefficient = 0.5_real64*contracted_coefficient/current_orbital_weight
 
-                    select case (irank)
+                    select case (current_orbital_occurrence_count)
                     case (1)
 
                         ! One matching index: exchange potential contribution
 
-                        ! Similar to DA, find ithis ***
-                        ithis = -911                      ! initialize to an impossible value
-                        ! though not necessary
-                        do iind = 1, 4
-                            if (decoded_integral_orbital_indices(iind) /= orbital_index) cycle   ! at least one
-                            il = iind + 2
-                            if (il > 4) il = il - 4
-                            iorb = decoded_integral_orbital_indices(il)
-                            il = iind + 1
-                            if (il > 4) il = il - 4
-                            iyo1 = decoded_integral_orbital_indices(il)
-                            il = iind + 3
-                            if (il > 4) il = il - 4
-                            iyo2 = decoded_integral_orbital_indices(il)
-                            ithis = ((iorb*orbital_index_radix + iyo2)*orbital_index_radix + iyo1)*orbital_index_radix + &
+                        packed_potential_label = -911                      ! initialize to an impossible value
+                        do integral_orbital_slot = 1, 4
+                            if (decoded_integral_orbital_indices(integral_orbital_slot) /= orbital_index) cycle
+                            partner_integral_slot = integral_orbital_slot + 2
+                            if (partner_integral_slot > 4) partner_integral_slot = partner_integral_slot - 4
+                            exchange_source_orbital_index = decoded_integral_orbital_indices(partner_integral_slot)
+                            partner_integral_slot = integral_orbital_slot + 1
+                            if (partner_integral_slot > 4) partner_integral_slot = partner_integral_slot - 4
+                            first_potential_orbital_index = decoded_integral_orbital_indices(partner_integral_slot)
+                            partner_integral_slot = integral_orbital_slot + 3
+                            if (partner_integral_slot > 4) partner_integral_slot = partner_integral_slot - 4
+                            second_potential_orbital_index = decoded_integral_orbital_indices(partner_integral_slot)
+                            packed_potential_label = ((exchange_source_orbital_index*orbital_index_radix + &
+                                & second_potential_orbital_index)*orbital_index_radix + &
+                                & first_potential_orbital_index)*orbital_index_radix + &
                                 & multipole_rank
                             exit
                         end do
 
-                        if (ithis == (-911)) error stop "ithis .EQ. -911"
+                        if (packed_potential_label == (-911)) error stop "ithis .EQ. -911"
 
-                        ! Check ithis against the previously recorded ***
-                        if (jblock > 1) then
-                            do i = 1, exchange_coefficient_count
-                                if (exchange_coefficient_labels(i) /= ithis) cycle
-                                exchange_coefficients(i) = exchange_coefficients(i) + sum
+                        if (coefficient_symmetry_block_index > 1) then
+                            do coefficient_index = 1, exchange_coefficient_count
+                                if (exchange_coefficient_labels(coefficient_index) /= packed_potential_label) cycle
+                                exchange_coefficients(coefficient_index) = exchange_coefficients(coefficient_index) + &
+                                    & contracted_coefficient
                                 exit
                             end do
-                            if (i <= exchange_coefficient_count) cycle
+                            if (coefficient_index <= exchange_coefficient_count) cycle
                         end if
 
-                        ! Not found in records, add an item ***
                         exchange_coefficient_count = exchange_coefficient_count + 1
                         if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                            if (exchange_coefficient_capacity > 0) then
-                                exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                                ! cjb RALLOC ALLOC NXA, XA, (NXDIM NXCOF)
-                                call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-
-                            else
-                                exchange_coefficient_capacity = 64
-                                call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                !                   NXDIM = NXCOF
-                            end if
+                            call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                                exchange_coefficient_capacity, exchange_coefficient_count)
                         end if
-                        exchange_coefficients(exchange_coefficient_count) = sum
-                        exchange_coefficient_labels(exchange_coefficient_count) = ithis
+                        exchange_coefficients(exchange_coefficient_count) = contracted_coefficient
+                        exchange_coefficient_labels(exchange_coefficient_count) = packed_potential_label
 
                     case (2)
 
                         ! Two matching indices: either direct or exchange potential
                         ! contribution
 
-                        ifound = 0
-                        do iind = 1, 4
-                            if (decoded_integral_orbital_indices(iind) /= orbital_index) cycle
-                            if (ifound == 0) then
-                                loc1 = iind
-                                ifound = ifound + 1
-                            else if (ifound == 1) then
-                                loc2 = iind
+                        matched_orbital_count = 0
+                        do integral_orbital_slot = 1, 4
+                            if (decoded_integral_orbital_indices(integral_orbital_slot) /= orbital_index) cycle
+                            if (matched_orbital_count == 0) then
+                                first_matching_slot = integral_orbital_slot
+                                matched_orbital_count = matched_orbital_count + 1
+                            else if (matched_orbital_count == 1) then
+                                second_matching_slot = integral_orbital_slot
                                 exit
                             end if
                         end do
 
-                        if (loc2 - loc1 == 2) then
+                        if (second_matching_slot - first_matching_slot == 2) then
                             !    Direct contribution
                             !
-                            ! Find ithis ***
-                            il = loc1 + 3
-                            if (il > 4) il = il - 4
-                            iyo2 = decoded_integral_orbital_indices(il)
-                            il = loc1 + 1
-                            if (il > 4) il = il - 4
-                            iyo1 = decoded_integral_orbital_indices(il)
-                            ithis = (iyo2*orbital_index_radix + iyo1)*orbital_index_radix + multipole_rank
+                            partner_integral_slot = first_matching_slot + 3
+                            if (partner_integral_slot > 4) partner_integral_slot = partner_integral_slot - 4
+                            second_potential_orbital_index = decoded_integral_orbital_indices(partner_integral_slot)
+                            partner_integral_slot = first_matching_slot + 1
+                            if (partner_integral_slot > 4) partner_integral_slot = partner_integral_slot - 4
+                            first_potential_orbital_index = decoded_integral_orbital_indices(partner_integral_slot)
+                            packed_potential_label = (second_potential_orbital_index*orbital_index_radix + &
+                                & first_potential_orbital_index)*orbital_index_radix + multipole_rank
 
-                            ! Check it against the previously recorded ***
-                            if (jblock > 1) then
-                                do i = 1, y_potential_coefficient_count
-                                    if (y_potential_coefficient_labels(i) /= ithis) cycle
-                                    y_potential_coefficients(i) = y_potential_coefficients(i) + sum + sum
+                            if (coefficient_symmetry_block_index > 1) then
+                                do coefficient_index = 1, y_potential_coefficient_count
+                                    if (y_potential_coefficient_labels(coefficient_index) /= packed_potential_label) cycle
+                                    y_potential_coefficients(coefficient_index) = &
+                                        & y_potential_coefficients(coefficient_index) + contracted_coefficient + &
+                                        & contracted_coefficient
                                     exit
                                 end do
-                                if (i <= y_potential_coefficient_count) cycle
+                                if (coefficient_index <= y_potential_coefficient_count) cycle
                             end if
 
-                            ! Not found, add an item ***
                             y_potential_coefficient_count = y_potential_coefficient_count + 1
                             if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
-                                if (y_potential_coefficient_capacity > 0) then
-                                    y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                                    ! cjb RALLOC ALLOC NYA, YA, (NYDIM NYCOF)
-                                    call ralloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    call ralloc(y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-
-                                else
-                                    y_potential_coefficient_capacity = 64
-                                    call alloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    call alloc(y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-                                    !                  NYDIM = NYCOF
-                                end if
+                                call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                                    y_potential_coefficient_capacity, y_potential_coefficient_count)
                             end if
-                            y_potential_coefficients(y_potential_coefficient_count) = sum + sum
-                            y_potential_coefficient_labels(y_potential_coefficient_count) = ithis
+                            y_potential_coefficients(y_potential_coefficient_count) = contracted_coefficient + &
+                                & contracted_coefficient
+                            y_potential_coefficient_labels(y_potential_coefficient_count) = packed_potential_label
 
                         else
                             !    Exchange contribution
                             !
-                            ! Find ithis ***
-                            il = loc1 + 2
-                            if (il > 4) il = il - 4
-                            iorb = decoded_integral_orbital_indices(il)
-                            il = loc1 + 1
-                            if (il > 4) il = il - 4
-                            iyo1 = decoded_integral_orbital_indices(il)
-                            il = loc1 + 3
-                            if (il > 4) il = il - 4
-                            iyo2 = decoded_integral_orbital_indices(il)
-                            ithis = ((iorb*orbital_index_radix + iyo2)*orbital_index_radix + iyo1)*orbital_index_radix + &
+                            partner_integral_slot = first_matching_slot + 2
+                            if (partner_integral_slot > 4) partner_integral_slot = partner_integral_slot - 4
+                            exchange_source_orbital_index = decoded_integral_orbital_indices(partner_integral_slot)
+                            partner_integral_slot = first_matching_slot + 1
+                            if (partner_integral_slot > 4) partner_integral_slot = partner_integral_slot - 4
+                            first_potential_orbital_index = decoded_integral_orbital_indices(partner_integral_slot)
+                            partner_integral_slot = first_matching_slot + 3
+                            if (partner_integral_slot > 4) partner_integral_slot = partner_integral_slot - 4
+                            second_potential_orbital_index = decoded_integral_orbital_indices(partner_integral_slot)
+                            packed_potential_label = ((exchange_source_orbital_index*orbital_index_radix + &
+                                & second_potential_orbital_index)*orbital_index_radix + &
+                                & first_potential_orbital_index)*orbital_index_radix + &
                                 & multipole_rank
 
-                            ! Check it against the previously recorded ***
-                            if (jblock > 1) then
-                                do i = 1, exchange_coefficient_count
-                                    if (exchange_coefficient_labels(i) /= ithis) cycle
-                                    exchange_coefficients(i) = exchange_coefficients(i) + sum + sum
+                            if (coefficient_symmetry_block_index > 1) then
+                                do coefficient_index = 1, exchange_coefficient_count
+                                    if (exchange_coefficient_labels(coefficient_index) /= packed_potential_label) cycle
+                                    exchange_coefficients(coefficient_index) = &
+                                        & exchange_coefficients(coefficient_index) + contracted_coefficient + contracted_coefficient
                                     exit
                                 end do
-                                if (i <= exchange_coefficient_count) cycle
+                                if (coefficient_index <= exchange_coefficient_count) cycle
                             end if
 
-                            ! Not found, add an item ***
                             exchange_coefficient_count = exchange_coefficient_count + 1
                             if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                                if (exchange_coefficient_capacity > 0) then
-                                    exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                                    ! cjb RALLOC ALLOC NXA, XA, (NXDIM NXCOF)
-                                    call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                        "assemble_orbital_potential_coefficients")
-                                    call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                        "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-
-                                else
-                                    exchange_coefficient_capacity = 64
-                                    call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                        "assemble_orbital_potential_coefficients")
-                                    call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                        "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    !                   NXDIM = NXCOF
-                                end if
+                                call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                                    exchange_coefficient_capacity, exchange_coefficient_count)
                             end if
-                            exchange_coefficients(exchange_coefficient_count) = sum + sum
-                            exchange_coefficient_labels(exchange_coefficient_count) = ithis
+                            exchange_coefficients(exchange_coefficient_count) = contracted_coefficient + contracted_coefficient
+                            exchange_coefficient_labels(exchange_coefficient_count) = packed_potential_label
 
                         end if
 
@@ -657,133 +596,96 @@ contains
 
                         ! Three matching indices: direct and exchange potential contributions
 
-                        ! Find ithis AND ithis2
-                        ithis = -911
-                        ithis2 = -911
-                        do iind = 1, 4
-                            if (decoded_integral_orbital_indices(iind) == orbital_index) cycle
-                            selected_integral_orbital_index = decoded_integral_orbital_indices(iind)
-                            iyo2 = selected_integral_orbital_index
-                            iyo1 = orbital_index
-                            ithis = (iyo2*orbital_index_radix + iyo1)*orbital_index_radix + multipole_rank
-                            iorb = selected_integral_orbital_index
-                            iyo1 = orbital_index
-                            iyo2 = orbital_index
-                            ithis2 = ((iorb*orbital_index_radix + iyo2)*orbital_index_radix + iyo1)*orbital_index_radix + &
+                        packed_potential_label = -911
+                        packed_exchange_label = -911
+                        do integral_orbital_slot = 1, 4
+                            if (decoded_integral_orbital_indices(integral_orbital_slot) == orbital_index) cycle
+                            selected_integral_orbital_index = decoded_integral_orbital_indices(integral_orbital_slot)
+                            second_potential_orbital_index = selected_integral_orbital_index
+                            first_potential_orbital_index = orbital_index
+                            packed_potential_label = (second_potential_orbital_index*orbital_index_radix + &
+                                & first_potential_orbital_index)*orbital_index_radix + multipole_rank
+                            exchange_source_orbital_index = selected_integral_orbital_index
+                            first_potential_orbital_index = orbital_index
+                            second_potential_orbital_index = orbital_index
+                            packed_exchange_label = ((exchange_source_orbital_index*orbital_index_radix + &
+                                & second_potential_orbital_index)*orbital_index_radix + &
+                                & first_potential_orbital_index)*orbital_index_radix + &
                                 & multipole_rank
                         end do
 
-                        if (ithis==(-911) .or. ithis2==(-911)) error stop "ithis2"
+                        if (packed_potential_label==(-911) .or. packed_exchange_label==(-911)) error stop "ithis2"
 
-                        ! Check the previously recorded for YA
-                        if (jblock > 1) then
-                            do i = 1, y_potential_coefficient_count
-                                if (y_potential_coefficient_labels(i) /= ithis) cycle
-                                y_potential_coefficients(i) = y_potential_coefficients(i) + sum + sum
+                        ! Merge matching direct coefficients.
+                        if (coefficient_symmetry_block_index > 1) then
+                            do coefficient_index = 1, y_potential_coefficient_count
+                                if (y_potential_coefficient_labels(coefficient_index) /= packed_potential_label) cycle
+                                y_potential_coefficients(coefficient_index) = &
+                                    & y_potential_coefficients(coefficient_index) + contracted_coefficient + contracted_coefficient
                                 exit
                             end do
                         end if
 
                         ! Add a direct contribution if the search found no match.
-                        if (jblock <= 1) i = y_potential_coefficient_count + 1
-                        if (i > y_potential_coefficient_count) then
+                        if (coefficient_symmetry_block_index <= 1) coefficient_index = y_potential_coefficient_count + 1
+                        if (coefficient_index > y_potential_coefficient_count) then
                             y_potential_coefficient_count = y_potential_coefficient_count + 1
                             if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
-                                if (y_potential_coefficient_capacity > 0) then
-                                    y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                                    call ralloc (y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    call ralloc (y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-
-                                else
-                                    y_potential_coefficient_capacity = 64
-                                    call alloc (y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                    call alloc (y_potential_coefficients, y_potential_coefficient_capacity, &
-                                        "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-                                    ! NYDIM = NYCOF
-                                end if
+                                call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                                    y_potential_coefficient_capacity, y_potential_coefficient_count)
                             end if
-                            y_potential_coefficients(y_potential_coefficient_count) = sum + sum
-                            y_potential_coefficient_labels(y_potential_coefficient_count) = ithis
+                            y_potential_coefficients(y_potential_coefficient_count) = contracted_coefficient + &
+                                & contracted_coefficient
+                            y_potential_coefficient_labels(y_potential_coefficient_count) = packed_potential_label
 
                         end if
 
-                        ! Check the previously recorded for XA
-                        if (jblock > 1) then
-                            do i = 1, exchange_coefficient_count
-                                if (exchange_coefficient_labels(i) /= ithis2) cycle
-                                exchange_coefficients(i) = exchange_coefficients(i) + sum
+                        ! Merge matching exchange coefficients.
+                        if (coefficient_symmetry_block_index > 1) then
+                            do coefficient_index = 1, exchange_coefficient_count
+                                if (exchange_coefficient_labels(coefficient_index) /= packed_exchange_label) cycle
+                                exchange_coefficients(coefficient_index) = exchange_coefficients(coefficient_index) + &
+                                    & contracted_coefficient
                                 exit
                             end do
-                            if (i <= exchange_coefficient_count) cycle
+                            if (coefficient_index <= exchange_coefficient_count) cycle
                         end if
 
-                        ! Not found, add an item ***
                         exchange_coefficient_count = exchange_coefficient_count + 1
                         if (exchange_coefficient_count > exchange_coefficient_capacity) then
-                            if (exchange_coefficient_capacity > 0) then
-                                exchange_coefficient_capacity = 2*exchange_coefficient_capacity
-                                ! cjb RALLOC ALLOC NXA, XA, (NXDIM NXCOF)
-                                call ralloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call ralloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-
-                            else
-                                call alloc (exchange_coefficients, exchange_coefficient_capacity, "exchange_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                call alloc (exchange_coefficient_labels, exchange_coefficient_capacity, &
-                                    "exchange_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                !                   NXDIM = NXCOF
-                            end if
+                            call reserve_potential_coefficients(exchange_coefficient_labels, exchange_coefficients, &
+                                exchange_coefficient_capacity, exchange_coefficient_count)
                         end if
-                        exchange_coefficients(exchange_coefficient_count) = sum
-                        exchange_coefficient_labels(exchange_coefficient_count) = ithis2
+                        exchange_coefficients(exchange_coefficient_count) = contracted_coefficient
+                        exchange_coefficient_labels(exchange_coefficient_count) = packed_exchange_label
 
                     case (4)
 
                         ! Four matching indices: direct potential contribution
 
-                        ! Find ithis AND ithis2
-                        iyo2 = orbital_index
-                        iyo1 = orbital_index
-                        ithis = (iyo2*orbital_index_radix + iyo1)*orbital_index_radix + multipole_rank
+                        second_potential_orbital_index = orbital_index
+                        first_potential_orbital_index = orbital_index
+                        packed_potential_label = (second_potential_orbital_index*orbital_index_radix + &
+                            & first_potential_orbital_index)*orbital_index_radix + multipole_rank
 
-                        ! Check the previously recorded for YA
-                        if (jblock > 1) then
-                            do i = 1, y_potential_coefficient_count
-                                if (y_potential_coefficient_labels(i) /= ithis) cycle
-                                y_potential_coefficients(i) = y_potential_coefficients(i) + 4.0_real64*sum
+                        ! Merge matching direct coefficients.
+                        if (coefficient_symmetry_block_index > 1) then
+                            do coefficient_index = 1, y_potential_coefficient_count
+                                if (y_potential_coefficient_labels(coefficient_index) /= packed_potential_label) cycle
+                                y_potential_coefficients(coefficient_index) = &
+                                    & y_potential_coefficients(coefficient_index) + 4.0_real64*contracted_coefficient
                                 exit
                             end do
-                            if (i <= y_potential_coefficient_count) cycle
+                            if (coefficient_index <= y_potential_coefficient_count) cycle
                         end if
 
-                        ! Not found, add an item ***
                         y_potential_coefficient_count = y_potential_coefficient_count + 1
                         if (y_potential_coefficient_count > y_potential_coefficient_capacity) then
-                            if (y_potential_coefficient_capacity > 0) then
-                                y_potential_coefficient_capacity = 2*y_potential_coefficient_capacity
-                                ! cjb RALLOC ALLOC NYA, YA, (NYDIM NYCOF)
-                                call ralloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                    "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                call ralloc(y_potential_coefficients, y_potential_coefficient_capacity, &
-                                    "y_potential_coefficients", "assemble_orbital_potential_coefficients")
-
-                            else
-                                ! cjb similar here
-                                y_potential_coefficient_capacity = 64
-                                call alloc(y_potential_coefficient_labels, y_potential_coefficient_capacity, &
-                                    "y_potential_coefficient_labels", "assemble_orbital_potential_coefficients")
-                                call alloc(y_potential_coefficients, y_potential_coefficient_capacity, "y_potential_coefficients", &
-                                    "assemble_orbital_potential_coefficients")
-                                !                  NYDIM = NYCOF
-                            end if
+                            call reserve_potential_coefficients(y_potential_coefficient_labels, y_potential_coefficients, &
+                                y_potential_coefficient_capacity, y_potential_coefficient_count)
                         end if
-                        y_potential_coefficients(y_potential_coefficient_count) = 4.0_real64*sum
-                        y_potential_coefficient_labels(y_potential_coefficient_count) = ithis
+                        y_potential_coefficients(y_potential_coefficient_count) = 4.0_real64*contracted_coefficient
+                        y_potential_coefficient_labels(y_potential_coefficient_count) = packed_potential_label
 
                     end select
 
@@ -792,9 +694,21 @@ contains
         end do
 
         ! Deallocate storage for arrays local to this routine
-        call dalloc (channel_coefficients, "channel_coefficients", "assemble_orbital_potential_coefficients")
-        call dalloc (channel_csf_columns, "channel_csf_columns", "assemble_orbital_potential_coefficients")
-        call dalloc (channel_matrix_positions, "channel_matrix_positions", "assemble_orbital_potential_coefficients")
+        if (associated(channel_coefficients)) then
+            deallocate(channel_coefficients)
+        else
+            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_coefficients is not allocated"
+        end if
+        if (associated(channel_csf_columns)) then
+            deallocate(channel_csf_columns)
+        else
+            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_csf_columns is not allocated"
+        end if
+        if (associated(channel_matrix_positions)) then
+            deallocate(channel_matrix_positions)
+        else
+            write(*,'(a)') "assemble_orbital_potential_coefficients: channel_matrix_positions is not allocated"
+        end if
 
         return
     end subroutine assemble_orbital_potential_coefficients

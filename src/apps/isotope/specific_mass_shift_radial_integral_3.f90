@@ -7,45 +7,34 @@ module specific_mass_shift_radial_integral_3_interface
     public :: specific_mass_shift_radial_integral_3
 contains
 
-    !    The value of RINT_SMS3 is an approximation to:
-    !
-    !    where   I ( G(r) ; Range )  denotes  the  integral  of G(r) over
-    !    Range.
-    !
-    ! Written by  G. Gaigalas
-    !            and E. Gaudamauskas
-    ! Last             revision:  09 October 2009
-    !
-    ! Translated by Gediminas Gaigalas 11/18/19
-    real(real64) function specific_mass_shift_radial_integral_3 (first_orbital, second_orbital)
+    real(real64) function specific_mass_shift_radial_integral_3 (bra_orbital_index, ket_orbital_index)
         !  Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use radial_grid_state, only: radial_grid, radial_grid_derivative
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
-        use radial_wavefunctions, only: orbital_last_grid_index, radial_large_components, radial_small_components
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
         use atomic_calculation_state, only: nuclear_charge, speed_of_light_au
         use radial_quadrature, only: integrate_radial_grid
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: first_orbital, second_orbital
+        integer, intent(in) :: bra_orbital_index, ket_orbital_index
 
         ! Local declarations
-        integer      :: l
-        real(real64) :: result
-        ! Tabulate integrand as required for SUBROUTINE QUAD
-        integration_last_index = min (orbital_last_grid_index(first_orbital),orbital_last_grid_index(second_orbital))
-        ! Value at first tabulation point is arbitrary
+        integer      :: radial_index
+        real(real64) :: mixed_component_integral
+        ! Integrate only over the radial grid shared by both orbitals.
+        integration_last_index = min (orbitals%last_grid_index(bra_orbital_index),orbitals%last_grid_index(ket_orbital_index))
         radial_workspace_a(1) = 0.0_real64
-        do l = 2,integration_last_index
-            ! HFS        TA(L) = (R(L)**K)*(PF(L,I)*QF(L,J)+QF(L,I)*PF(L,J))*RP(L)
-            radial_workspace_a(l) =  radial_grid_derivative(l)*(radial_small_components(l, &
-                first_orbital)*radial_large_components(l,second_orbital) &
-                -         radial_large_components(l,first_orbital)*radial_small_components(l,second_orbital))/radial_grid(l)
+        do radial_index = 2,integration_last_index
+            radial_workspace_a(radial_index) =  radial_grid_derivative(radial_index)*(orbitals%small_components(radial_index, &
+                bra_orbital_index)*orbitals%large_components(radial_index,ket_orbital_index) &
+                -         orbitals%large_components(radial_index,bra_orbital_index)*orbitals%small_components(radial_index, &
+                    & ket_orbital_index))/radial_grid(radial_index)
         end do
         ! Perform integration
-        call integrate_radial_grid (result)
-        specific_mass_shift_radial_integral_3 = result*nuclear_charge/speed_of_light_au
+        call integrate_radial_grid (mixed_component_integral)
+        specific_mass_shift_radial_integral_3 = mixed_component_integral*nuclear_charge/speed_of_light_au
         return
     end function specific_mass_shift_radial_integral_3
 end module specific_mass_shift_radial_integral_3_interface

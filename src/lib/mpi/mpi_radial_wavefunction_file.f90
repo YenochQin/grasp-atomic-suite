@@ -5,14 +5,13 @@ module mpi_radial_wavefunction_file
     private
     public :: read_mpi_radial_wavefunction_file
 contains
-    ! Rank 0 opens the unformatted radial-wavefunction file.
-    ! All ranks call the reader to receive the orbital records.
+    ! Rank zero owns the RAD--WFN input unit. All ranks enter the record broadcasts.
     subroutine read_mpi_radial_wavefunction_file (wavefunction_path)
 
         ! Module dependencies
         use radial_wavefunction_format, only: open_wavefunction_input
         use mpi_state, only: mpi_rank
-        use standard_io_units, only: stderr_unit
+        use, intrinsic :: iso_fortran_env, only: error_unit
         use mpi_io_errors, only: fail_input_io_mpi
         use mpi_radial_wavefunction_reader, only: read_mpi_radial_wavefunction_records
         implicit none (type, external)
@@ -32,7 +31,7 @@ contains
 
         if (setup_status /= 0) then
             if (mpi_rank == 0) then
-                write (stderr_unit,*) "Radial wavefunctions defined in CSL file" &
+                write (error_unit,*) "Radial wavefunctions defined in CSL file" &
                     , " not found in Radial WaveFunction File"
                 close (wavefunction_input_unit)
             end if

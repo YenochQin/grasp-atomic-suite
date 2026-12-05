@@ -9,7 +9,7 @@ contains
     subroutine format_integer_with_context(integer_value, number_text, text_length, caller_name)
         ! Module dependencies
         use integer_format, only: integer_decimal_text
-        use standard_io_units, only: stderr_unit
+        use, intrinsic :: iso_fortran_env, only: error_unit
         implicit none (type, external)
 
         ! Arguments
@@ -18,14 +18,14 @@ contains
         character, intent(inout) :: number_text*(*)
         character, intent(in) :: caller_name*(*)
 
-        character(len=range(integer_value)+2) :: digits
+        character(len=range(integer_value)+2) :: integer_text
 
-        digits = integer_decimal_text(integer_value)
-        text_length = len_trim(digits)
+        integer_text = integer_decimal_text(integer_value)
+        text_length = len_trim(integer_text)
         if (text_length > len(number_text)) then
-            write (stderr_unit, *) "format_integer_with_context: number_text is too short. (from:", caller_name, ")"
+            write (error_unit, *) "format_integer_with_context: number_text is too short. (from:", caller_name, ")"
             error stop
         end if
-        number_text(:text_length) = digits(:text_length)
+        number_text(:text_length) = integer_text(:text_length)
     end subroutine format_integer_with_context
 end module integer_format_with_context

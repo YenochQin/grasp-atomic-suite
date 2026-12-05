@@ -11,9 +11,9 @@ module level_selection_parser
 contains
     subroutine parse_level_selection(selected_level_count, maximum_level_index, input_line, parse_status)
         ! Module dependencies
-        use array_memory_management, only: alloc, ralloc
-        use atomic_calculation_state, only: requested_level_indices
-        use standard_io_units, only: stderr_unit
+        use atomic_calculation_state, only: resize_requested_levels, &
+            requested_level_indices
+        use, intrinsic :: iso_fortran_env, only: error_unit
         use integer_format, only: format_integer
         implicit none (type, external)
 
@@ -24,6 +24,7 @@ contains
         character (len = *), intent(in) :: input_line
 
         ! Local declarations
+        integer :: storage_status
         integer :: length_of_record, allocated_level_capacity, range_start_position, token_start, &
             & character_index, token_end, &
             token_width, width_text_length, read_status, parsed_level_index, range_start_level, additional_level_count, &
@@ -40,7 +41,9 @@ contains
 
         if (allocated_level_capacity == 0) then
             allocated_level_capacity = 1
-            call alloc (requested_level_indices, allocated_level_capacity, "requested_level_indices", "parse_level_selection")
+            if (allocated(requested_level_indices)) deallocate(requested_level_indices)
+            allocate(requested_level_indices(allocated_level_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "parse_level_selection: cannot allocate requested_level_indices"
         end if
         range_start_position = 0
         character_index = 1
@@ -60,7 +63,7 @@ contains
             token_end = character_index - 1
             token_width = token_end - token_start + 1
             if (token_width == 0) then
-                write (stderr_unit, *) "parse_level_selection: missing range endpoint"
+                write (error_unit, *) "parse_level_selection: missing range endpoint"
                 parse_status = -1
                 return
             end if
@@ -68,12 +71,12 @@ contains
             integer_format = "(1i"//width_text(1:width_text_length)//")"
             read (input_line(token_start:token_end), integer_format, iostat=read_status) parsed_level_index
             if (read_status /= 0) then
-                write (stderr_unit, *) "parse_level_selection: unable to decode "//input_line(token_start:token_end)//";"
+                write (error_unit, *) "parse_level_selection: unable to decode "//input_line(token_start:token_end)//";"
                 parse_status = -1
                 return
             end if
             if (parsed_level_index < 1 .or. parsed_level_index > maximum_level_index) then
-                write (stderr_unit, *) "parse_level_selection: serial numbers must be", &
+                write (error_unit, *) "parse_level_selection: serial numbers must be", &
                     " in the range [1,", maximum_level_index, "];"
                 parse_status = -2
                 return
@@ -82,7 +85,7 @@ contains
             if (range_start_position == 0) then
                 selected_level_count = selected_level_count + 1
                 if (selected_level_count > allocated_level_capacity) then
-                    call ralloc (requested_level_indices, selected_level_count, "requested_level_indices", "parse_level_selection")
+                    call resize_requested_levels(selected_level_count, selected_level_count-1)
                     allocated_level_capacity = selected_level_count
                 end if
 
@@ -94,14 +97,14 @@ contains
                 additional_level_count = parsed_level_index - range_start_level
 
                 if (additional_level_count < 0) then
-                    write (stderr_unit, *) range_start_level, "-", parsed_level_index, " not allowed"
+                    write (error_unit, *) range_start_level, "-", parsed_level_index, " not allowed"
                     parse_status = -3
                     return
                 end if
 
                 selected_level_count = selected_level_count + additional_level_count
                 if (selected_level_count > allocated_level_capacity) then
-                    call ralloc (requested_level_indices, selected_level_count, "requested_level_indices", "parse_level_selection")
+                    call resize_requested_levels(selected_level_count, selected_level_count-additional_level_count)
                     allocated_level_capacity = selected_level_count
                 end if
                 do range_offset = 1, additional_level_count
@@ -114,14 +117,14 @@ contains
         end do
 
         if (range_start_position /= 0) then
-            write (stderr_unit, *) "parse_level_selection: missing range endpoint"
+            write (error_unit, *) "parse_level_selection: missing range endpoint"
             parse_status = -1
             return
         end if
 
         if (selected_level_count /= allocated_level_capacity) then
-            write (stderr_unit, *) "parse_level_selection: selected level count differs from allocated capacity"
-            call ralloc (requested_level_indices, selected_level_count, "requested_level_indices", "parse_level_selection")
+            write (error_unit, *) "parse_level_selection: selected level count differs from allocated capacity"
+            call resize_requested_levels(selected_level_count, selected_level_count)
         end if
 
         parse_status = 0

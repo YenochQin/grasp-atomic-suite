@@ -1,5 +1,6 @@
 ! Read the multipole, radial-grid, and output options for the transition calculation.
 module read_transition_options_interface
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -7,13 +8,9 @@ module read_transition_options_interface
     public :: read_transition_options
 contains
 
-    ! Interactively determines the data governing the transition prob-
-    ! lem.
-    !
-    ! Written by Per Jonsson. Last revision: June 1996
-    subroutine read_transition_options(paths)
+    subroutine read_transition_options(state_paths)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: input_unit, output_unit
+        use, intrinsic :: iso_fortran_env, only: input_unit, output_unit, error_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters, only: max_radial_points
         use atomic_calculation_state, only: working_tolerance, max_radial_points, nuclear_charge, speed_of_light_au, &
@@ -25,16 +22,16 @@ contains
         use radial_grid_state, only: transformed_grid_step, asymptotic_grid_step, radial_point_count, radial_grid_scale
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count
         use transition_matrix_workspace, only: transition_option_flags
-        use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_integer, mpi_logical, mpi_rank
+        use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_double_precision, mpi_error_code, mpi_integer, mpi_rank
         use yes_no_input, only: read_yes_no
-        use isotope_data_input, only: read_isotope_data
+        use mpi_io_errors, only: terminal_abort => abort_input_mpi
 
         ! Procedure interfaces
         use read_multipole_options_interface, only: read_multipole_options
 
         ! Module dependencies
         use radial_stencil_weights, only: initialize_radial_stencil_weights
-        use radial_grid_setup, only: initialize_radial_grid
+        use radial_grid_setup, only: initialize_radial_grid, write_radial_grid_parameters
 
         ! Procedure interfaces
         use transition_initial_wavefunction_input, only: read_initial_radial_wavefunctions
@@ -43,24 +40,27 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        type(state_files), intent(in) :: paths(2)
+        type(state_files), intent(in) :: state_paths(2)
 
         ! Local declarations
-        logical :: yes
-        ! Determine the physical effects specifications
+        logical :: revise_speed_of_light
+        logical :: revise_radial_grid
+        ! Rank zero reads changes to the speed of light and broadcasts its choice.
         if (nondefault_options_flag /= 0) then
             if (mpi_rank == 0) then
                 print *, "The physical speed of light in"
                 print *, " atomic units is",vacuum_speed_of_light_au,";"
                 print *, " revise this value?"
-                yes = read_yes_no ()
-                if (yes) then
-                    print *, "Enter the revised value:"
+                revise_speed_of_light = read_yes_no(abort_handler=terminal_abort)
+                if (revise_speed_of_light) then
+                    print *, "Enter speed_of_light_au in atomic units:"
+                    call flush_answer_prompt()
                     read *,speed_of_light_au
+                    write (error_unit, "(a)") ""
                 else
                     speed_of_light_au = vacuum_speed_of_light_au
                 end if
-            end if !myid=0
+            end if
             call mpi_bcast(speed_of_light_au,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
         else
             speed_of_light_au = vacuum_speed_of_light_au
@@ -76,7 +76,7 @@ contains
             transformed_grid_step = 0.5_real64**4
             radial_point_count = min(220,max_radial_points)
         else
-            ! ... should be Z-dependent
+            ! Finite nuclei use the full grid capacity and a scale proportional to 1/Z.
             radial_grid_scale = 2.0e-6_real64/nuclear_charge
             transformed_grid_step = 5.0e-2_real64
             radial_point_count = max_radial_points
@@ -86,38 +86,41 @@ contains
             if (mpi_rank == 0) then
                 write (output_unit, *) "The default radial grid parameters"
                 write (output_unit, *) " for this case are:"
-                write (output_unit, *) " RNT = ", radial_grid_scale, ";"
-                write (output_unit, *) " H = ", transformed_grid_step, ";"
-                write (output_unit, *) " HP = ", asymptotic_grid_step, ";"
-                write (output_unit, *) " N = ", radial_point_count, ";"
-                write (output_unit, *) " revise these values?"
-                yes = read_yes_no()
-                if (yes) then
-                    write (output_unit, *) "Enter RNT:"
+                call write_radial_grid_parameters(output_unit)
+                revise_radial_grid = read_yes_no("revise these values? (y/n)", abort_handler=terminal_abort)
+                if (revise_radial_grid) then
+                    write (output_unit, *) "Enter radial_grid_scale (Bohr radii):"
+                    call flush_answer_prompt()
                     read (input_unit, *) radial_grid_scale
-                    write (output_unit, *) "Enter H:"
+                    write (error_unit, "(a)") ""
+                    write (output_unit, *) "Enter transformed_grid_step (dimensionless):"
+                    call flush_answer_prompt()
                     read (input_unit, *) transformed_grid_step
-                    write (output_unit, *) "Enter HP:"
+                    write (error_unit, "(a)") ""
+                    write (output_unit, *) "Enter asymptotic_grid_step (Bohr radii, zero for an exponential grid):"
+                    call flush_answer_prompt()
                     read (input_unit, *) asymptotic_grid_step
-                    write (output_unit, *) "Enter N:"
+                    write (error_unit, "(a)") ""
+                    write (output_unit, *) "Enter radial_point_count (number of grid points):"
+                    call flush_answer_prompt()
                     read (input_unit, *) radial_point_count
+                    write (error_unit, "(a)") ""
                 end if
-            end if !myid=0
+            end if
             call mpi_bcast(radial_grid_scale,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
             call mpi_bcast(transformed_grid_step,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
             call mpi_bcast(asymptotic_grid_step,1,mpi_double_precision,0,mpi_comm_world,mpi_error_code)
             call mpi_bcast (radial_point_count, 1, mpi_integer, 0, mpi_comm_world, mpi_error_code)
         end if
-        ! ACCY is an estimate of the accuracy of the numerical procedures
+        ! Derive the numerical tolerance from the final, shared grid spacing.
         working_tolerance = transformed_grid_step**6
-        ! Set up the coefficients for the numerical proceduRes
         call initialize_radial_stencil_weights
         ! Build the radial grid and its derivative arrays.
         call initialize_radial_grid
         ! Load the initial state radial wavefunctions.
-        call read_initial_radial_wavefunctions (paths(1)%orbitals, report_progress=.false.)
+        call read_initial_radial_wavefunctions (state_paths(1)%orbitals, report_progress=.false.)
         ! Load the final state radial wavefunctions.
-        call read_final_radial_wavefunctions (paths(2)%orbitals, report_progress=.false.)
+        call read_final_radial_wavefunctions (state_paths(2)%orbitals, report_progress=.false.)
 
         ! Construct the radial overlap matrix.
         call calculate_biorthogonal_overlap

@@ -19,8 +19,6 @@ open_temporary_mcp_channels.f90
 
 rangular_main.f90
 
-# cons_C was not being compiled in the original makefile
-#numeric_constants.f90
 "
 LEGACY_MAKE_RULES=../../lib/spin-angular_support/legacy-rangular.mk
 . ../../lib/generate_legacy_makefile.sh || return

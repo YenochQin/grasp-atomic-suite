@@ -10,11 +10,9 @@ contains
         hamiltonian_values, stored_segment_end_offsets, matrix_partner_indices)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64, int64
-        use array_memory_management, only: alloc, dalloc
         use mpi_state, only: mpi_error_code, mpi_process_count, mpi_rank
 
         use blas_lapack_interfaces, only: dcopy, dspevx
-        use real_vector_initialization, only: initialize_real_vector
         use mpi_utilities, only: allreduce_mpi_real_sum
         use blas_lapack_interfaces, only: dlamch
         implicit none (type, external)
@@ -29,6 +27,7 @@ contains
         real(real64), intent(in) :: hamiltonian_values(*)
 
         ! Local declarations
+        integer :: storage_status
         integer(int64) :: sparse_segment_offset, stored_element_index
         integer :: submatrix_order, column_index, packed_column_offset
         integer :: computed_pair_count, lapack_status
@@ -38,9 +37,9 @@ contains
         real(real64) :: lapack_abs_tolerance
 
         submatrix_order = min(submatrix_order_limit,csf_count)
-        call alloc (packed_submatrix, (submatrix_order*(submatrix_order + 1))/2, "packed_submatrix", &
-            "estimate_mpi_initial_eigenvectors")
-        call initialize_real_vector ((submatrix_order*(submatrix_order + 1))/2, 0.0_real64, packed_submatrix, 1)
+        allocate(packed_submatrix((submatrix_order*(submatrix_order + 1))/2), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_mpi_initial_eigenvectors: cannot allocate packed_submatrix"
+        packed_submatrix = 0.0_real64
 
         ! Expand the rank-local column segments into LAPACK upper-triangle packed storage.
         sparse_segment_offset = 0
@@ -56,12 +55,16 @@ contains
         ! Sum the packed contributions so each rank diagonalizes the same submatrix.
         call allreduce_mpi_real_sum (packed_submatrix, (submatrix_order*(submatrix_order+1))/2)
 
-        call alloc(initial_eigenvalues, submatrix_order,     "initial_eigenvalues", "estimate_mpi_initial_eigenvectors")
-        call alloc (submatrix_eigenvectors,   submatrix_order*initial_vector_count, "submatrix_eigenvectors", &
-            "estimate_mpi_initial_eigenvectors")
-        call alloc (lapack_real_workspace,  8*submatrix_order,   "lapack_real_workspace",   "estimate_mpi_initial_eigenvectors")
-        call alloc (lapack_integer_workspace, 5*submatrix_order,   "lapack_integer_workspace",  "estimate_mpi_initial_eigenvectors")
-        call alloc (failed_vector_indices, submatrix_order,     "failed_vector_indices",  "estimate_mpi_initial_eigenvectors")
+        allocate(initial_eigenvalues(submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_mpi_initial_eigenvectors: cannot allocate initial_eigenvalues"
+        allocate(submatrix_eigenvectors(submatrix_order*initial_vector_count), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_mpi_initial_eigenvectors: cannot allocate submatrix_eigenvectors"
+        allocate(lapack_real_workspace(8*submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_mpi_initial_eigenvectors: cannot allocate lapack_real_workspace"
+        allocate(lapack_integer_workspace(5*submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_mpi_initial_eigenvectors: cannot allocate lapack_integer_workspace"
+        allocate(failed_vector_indices(submatrix_order), stat=storage_status)
+        if (storage_status /= 0) error stop "estimate_mpi_initial_eigenvectors: cannot allocate failed_vector_indices"
 
         lapack_abs_tolerance = 2*dlamch("S")
 
@@ -74,7 +77,7 @@ contains
 
         ! Zero-pad each starting vector to the full CSF dimension.
         ! Append the selected eigenvalues after the vector columns in basis_vectors.
-        call initialize_real_vector (csf_count*initial_vector_count, 0.0_real64, basis_vectors, 1)
+        basis_vectors(:csf_count*initial_vector_count) = 0.0_real64
 
         do column_index = 1, initial_vector_count
             call dcopy (submatrix_order, &
@@ -85,12 +88,36 @@ contains
 
         call dcopy (initial_vector_count, initial_eigenvalues, 1, basis_vectors(initial_vector_count*csf_count+1), 1)
 
-        call dalloc (packed_submatrix,     "packed_submatrix",     "estimate_mpi_initial_eigenvectors")
-        call dalloc (initial_eigenvalues, "initial_eigenvalues", "estimate_mpi_initial_eigenvectors")
-        call dalloc (submatrix_eigenvectors,    "submatrix_eigenvectors",    "estimate_mpi_initial_eigenvectors")
-        call dalloc (lapack_real_workspace,   "lapack_real_workspace",   "estimate_mpi_initial_eigenvectors")
-        call dalloc (lapack_integer_workspace,  "lapack_integer_workspace",  "estimate_mpi_initial_eigenvectors")
-        call dalloc (failed_vector_indices,  "failed_vector_indices",  "estimate_mpi_initial_eigenvectors")
+        if (associated(packed_submatrix)) then
+            deallocate(packed_submatrix)
+        else
+            write(*,'(a)') "estimate_mpi_initial_eigenvectors: packed_submatrix is not allocated"
+        end if
+        if (associated(initial_eigenvalues)) then
+            deallocate(initial_eigenvalues)
+        else
+            write(*,'(a)') "estimate_mpi_initial_eigenvectors: initial_eigenvalues is not allocated"
+        end if
+        if (associated(submatrix_eigenvectors)) then
+            deallocate(submatrix_eigenvectors)
+        else
+            write(*,'(a)') "estimate_mpi_initial_eigenvectors: submatrix_eigenvectors is not allocated"
+        end if
+        if (associated(lapack_real_workspace)) then
+            deallocate(lapack_real_workspace)
+        else
+            write(*,'(a)') "estimate_mpi_initial_eigenvectors: lapack_real_workspace is not allocated"
+        end if
+        if (associated(lapack_integer_workspace)) then
+            deallocate(lapack_integer_workspace)
+        else
+            write(*,'(a)') "estimate_mpi_initial_eigenvectors: lapack_integer_workspace is not allocated"
+        end if
+        if (associated(failed_vector_indices)) then
+            deallocate(failed_vector_indices)
+        else
+            write(*,'(a)') "estimate_mpi_initial_eigenvectors: failed_vector_indices is not allocated"
+        end if
 
         return
     end subroutine estimate_mpi_initial_eigenvectors

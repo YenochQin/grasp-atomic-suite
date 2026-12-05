@@ -2,7 +2,7 @@
 
 候选 `2224205d` 在 Linux 目标机完成 24 组构建，注册的 2,364 项次 CTest 全部通过。上轮的 28 个边界告警身份在同配置下均已消除，isodata 的 `path_length` 继续为零。8 组 Release 通过原矩阵。16 组严格配置随后在原构建目录使用已审查预算复验，全部通过。[Linux 逐组结果](#2224205d-linux-复采) · [定向复验](#2224205d-严格告警预算定向复验)
 
-2026-11-30，Suite 候选 `ec4e727fe79a91affb03bc6da5dd54fc6765f0f9` 的 24 个配置均构建成功，全部注册的 CTest 共通过 **2,262/2,262 项次**，失败、跳过和禁用均为零。8 个 Release 配置通过原矩阵验证。8 个 Check 和 8 个 Audit 配置均在 CTest 前因历史告警基线的源文件覆盖变化退出，随后在各自构建目录补跑了完整 CTest。原矩阵记录 `full_matrix_acceptance=false`。正确性审查已复现一个文件错误处理缺陷，本轮保留原告警预算，候选版整体验收待签收。[实施计划](../plans/plan-0004-f2018-follow-up-validation.md) · [249 个正确性诊断的逐项审查表](../reference/f2018/ec4e727f-correctness-review.tsv)
+2026-11-30，Suite 候选 `ec4e727fe79a91affb03bc6da5dd54fc6765f0f9` 的 24 个配置均构建成功，全部注册的 CTest 共通过 **2,262/2,262 项次**，失败、跳过和禁用均为零。8 个 Release 配置通过原矩阵验证。8 个 Check 和 8 个 Audit 配置均在 CTest 前因历史告警基线的源文件覆盖变化退出，随后在各自构建目录补跑了完整 CTest。原矩阵记录 `full_matrix_acceptance=false`。正确性审查已复现一个文件错误处理缺陷，本轮保留原告警预算，候选版整体验收待签收。[实施计划](../archive/plan-0004-f2018-follow-up-validation.md) · [249 个正确性诊断的逐项审查表](../reference/f2018/ec4e727f-correctness-review.tsv)
 
 ## 各配置结果
 
@@ -38,11 +38,11 @@
 | `-Wsurprising` | 46 | 41 | 33 | 38 |
 | **合计** | **265** | **249** | **139** | **155** |
 
-逐项表保留每个身份、位置、编译器消息、配置数、出现次数、与历史的匹配情况和处理依据。103 项在当前调用路径上可解释，例如双正交循环单独处理首组后才读前一组，LAPACK 单字符选项取得预期首字母。117 项依赖输入或调用约束，28 项需要边界验证，1 项已在固定源码上复现。后两类中还包括三个跃迁入口的 `mixing_file` 临时量诊断，以及 RMCDHF 阻尼后向量范数为零时的主分量选择。后续工作树已在本机完成全部 28 项边界审查，涵盖三个跃迁入口、RMCDHF 的 6 个主分量诊断及其余 19 项。后续 Linux 候选 `2224205d` 的实测结果见本页末节。静态大数组的判断限于本次按进程调用的属性程序。[19 项边界复核](../plans/plan-0004-f2018-follow-up-validation.md#p1--剩余-19-项严格告警边界) · [CI 零范数复核](../plans/plan-0004-f2018-follow-up-validation.md#p1--rmcdhf-的-ci-零范数与主分量) · [跃迁混合流复核](../plans/plan-0004-f2018-follow-up-validation.md#p1--跃迁混合流的未初始化告警) · [逐项审查表](../reference/f2018/ec4e727f-correctness-review.tsv)
+逐项表保留每个身份、位置、编译器消息、配置数、出现次数、与历史的匹配情况和处理依据。103 项在当前调用路径上可解释，例如双正交循环单独处理首组后才读前一组，LAPACK 单字符选项取得预期首字母。117 项依赖输入或调用约束，28 项需要边界验证，1 项已在固定源码上复现。后两类中还包括三个跃迁入口的 `mixing_file` 临时量诊断，以及 RMCDHF 阻尼后向量范数为零时的主分量选择。后续工作树已在本机完成全部 28 项边界审查，涵盖三个跃迁入口、RMCDHF 的 6 个主分量诊断及其余 19 项。后续 Linux 候选 `2224205d` 的实测结果见本页末节。静态大数组的判断限于本次按进程调用的属性程序。[19 项边界复核](../archive/plan-0004-f2018-follow-up-validation.md#p1--剩余-19-项严格告警边界) · [CI 零范数复核](../archive/plan-0004-f2018-follow-up-validation.md#p1--rmcdhf-的-ci-零范数与主分量) · [跃迁混合流复核](../archive/plan-0004-f2018-follow-up-validation.md#p1--跃迁混合流的未初始化告警) · [逐项审查表](../reference/f2018/ec4e727f-correctness-review.tsv)
 
 ## 已复现的 isodata 失败路径
 
-`read_isotope_data` 只在文件不存在的分支设置 `path_length`。当文件存在、底层 OPEN 返回失败时，该例程用 `isotope_file_path(1:path_length)` 输出诊断。异常输入共用的 `open_calculation_file` 返回了失败状态，调用端可以实际到达这条语句。[候选源码诊断位置](https://github.com/YenochQin/grasp-atomic-suite/blob/ec4e727fe79a91affb03bc6da5dd54fc6765f0f9/src/lib/core/isotope_data_input.f90#L35) · [打开文件及返回状态](../../src/lib/core/file_open.f90)
+`read_isotope_data` 只在文件不存在的分支设置 `path_length`。当文件存在、底层 OPEN 返回失败时，该例程用 `isotope_file_path(1:path_length)` 输出诊断。异常输入共用的 `open_calculation_file` 返回了失败状态，调用端可以实际到达这条语句。[候选源码诊断位置](https://github.com/YenochQin/grasp-atomic-suite/blob/ec4e727fe79a91affb03bc6da5dd54fc6765f0f9/src/lib/core/isotope_data_input.f90#L35) · [打开文件及返回状态](https://github.com/YenochQin/grasp-atomic-suite/blob/ec4e727fe79a91affb03bc6da5dd54fc6765f0f9/src/lib/core/file_open.f90)
 
 用候选提交中的原例程、依赖模块和自带 Ni 的 `data/isodata` 在本机 GNU Fortran 16.2.0 上做隔离对照。正常运行在两种整数初值下均读到核电荷 28。将测试进程的文件描述符上限设为 64，再打开临时文件直至耗尽，保持 `isodata` 存在。在 `-fcheck=all` 下，仅改变用于暴露未赋值整数的编译选项，即得到两种结果。
 
@@ -51,7 +51,7 @@
 | `-finit-integer=1` | 错误路径仅打印文件名首字母 `i`，退出码 0 |
 | `-finit-integer=4096` | 第 35 行报告子串上界 4096 超过路径长度 7，退出码 2 |
 
-该结果证实一处失败路径读取未定义长度。目标机 2,262 项测试均通过；上述故障注入属于回传复核时在本机追加的独立用例。后续工作树已在 Check 和 Release 下验证该故障报告完整路径并以状态 1 退出，合法输入与旧版逐字节一致。[isodata 修复验收](../plans/plan-0004-f2018-follow-up-validation.md#p1--isodata-打开失败路径)
+该结果证实一处失败路径读取未定义长度。目标机 2,262 项测试均通过；上述故障注入属于回传复核时在本机追加的独立用例。后续工作树已在 Check 和 Release 下验证该故障报告完整路径并以状态 1 退出，合法输入与旧版逐字节一致。[isodata 修复验收](../archive/plan-0004-f2018-follow-up-validation.md#p1--isodata-打开失败路径)
 
 ## 回传证据与签收条件
 
@@ -61,7 +61,7 @@
 
 ## db419139 Linux 复验
 
-2026-11-30，Suite `db419139c604231a1afd1cd96f446e3d1cf76420` 在同一 Linux x86_64 环境完成 24 组构建，GNU Fortran 与 MPI Fortran 包装器均为 16.2.1。逐组核对 CMake 功能开关、编译命令、CTest 注册名、日志与 JUnit。每组比首轮增加一项 `f2018_isodata_input`，覆盖合法 Ni 输入、文件描述符耗尽和文件缺失。两条失败路径均要求打印完整路径并以非零状态退出。共通过 2,286/2,286 项次，失败、跳过和禁用均为零。[回归用例](../../test/f2018/check_isodata_input.py)
+2026-11-30，Suite `db419139c604231a1afd1cd96f446e3d1cf76420` 在同一 Linux x86_64 环境完成 24 组构建，GNU Fortran 与 MPI Fortran 包装器均为 16.2.1。逐组核对 CMake 功能开关、编译命令、CTest 注册名、日志与 JUnit。每组比首轮增加一项 `f2018_isodata_input`，覆盖合法 Ni 输入、文件描述符耗尽和文件缺失。两条失败路径均要求打印完整路径并以非零状态退出。共通过 2,286/2,286 项次，失败、跳过和禁用均为零。[回归用例](../../test/f2018/check_nucleus_data_input.py)
 
 每行包含 Check、Audit、Release 三个独立配置，CSFG 均关闭。告警栏为编译器告警总次数及其中归为 `correctness-review` 的次数。最后一列按 Check、Audit 顺序列出生产读取例程的 `path_length` 告警次数。上轮每行的这两项均为 1。
 
@@ -125,9 +125,9 @@
 
 ## b4ca4e49 整合版 Linux 定向验收
 
-2026-11-30，将默认告警预算与 MPI MCP 批量读取整合后的 Linux 复验固定到 `b4ca4e49d5c3c9bfe6730d129001a17cb36300f0`。该提交与 `f9bf389f` 之间只有文档变更。原 24 配置离线包在工作区 `temp/plan-0004/plan-0004-integration-b4ca4e49.tar.gz`，SHA-256 为 `2bfd0675b097f7cb3c416f49b12bc2bbc0743fb2d9729bc91a5cb15e73e13414`。本机已验证包内清单、固定 Git 树的离线还原、三份 MPI MCP 源码的摘要及失败回传路径。另用上轮回传件核对 24 组预期测试名和 16 组默认预算的历史回放。离线包对应固定提交，本轮新增的高多极与多文件能级用例另有本机记录。[整合源码范围](../plans/plan-0004-f2018-follow-up-validation.md#p1--默认告警预算与-mpi-mcp-批量读取复验)
+2026-11-30，将默认告警预算与 MPI MCP 批量读取整合后的 Linux 复验固定到 `b4ca4e49d5c3c9bfe6730d129001a17cb36300f0`。该提交与 `f9bf389f` 之间只有文档变更。原 24 配置离线包在工作区 `temp/plan-0004/plan-0004-integration-b4ca4e49.tar.gz`，SHA-256 为 `2bfd0675b097f7cb3c416f49b12bc2bbc0743fb2d9729bc91a5cb15e73e13414`。本机已验证包内清单、固定 Git 树的离线还原、三份 MPI MCP 源码的摘要及失败回传路径。另用上轮回传件核对 24 组预期测试名和 16 组默认预算的历史回放。离线包对应固定提交，本轮新增的高多极与多文件能级用例另有本机记录。[整合源码范围](../archive/plan-0004-f2018-follow-up-validation.md#p1--默认告警预算与-mpi-自旋角系数批量读取复验)
 
-本轮使用增量包 `temp/plan-0004/plan-0004-mcp-audit-b4ca4e49.tar.gz`，SHA-256 为 `8f9cdaa645bf3124f66e43e9b8e5092687f093cab9ad6d0daf60764ee7b592d4`。目标机沿用 GNU Fortran 16.2.1、Open MPI 和 LP64 OpenBLAS。矩阵执行器只构建 `audit-s1-m1-c0-o0`，核对该配置的完整告警预算；CTest 只运行 `rmcdhf_mcp_paths` 和 `state_workflow_mpi`。包内 `test-scope.md` 逐项列明 148 个测试的保留或省略依据，上轮 Linux 次数已与 24 份 JUnit 核对。目标机回传报告记录 `targeted_checks_passed`，两项 JUnit 均已执行并通过。本轮范围为单配置定向验收，报告记录 `full_matrix_acceptance=false`。[本轮选择依据](../plans/plan-0004-f2018-follow-up-validation.md#剩余验收与执行顺序) · [矩阵执行器](../../test/f2018/matrix.py)
+本轮使用增量包 `temp/plan-0004/plan-0004-mcp-audit-b4ca4e49.tar.gz`，SHA-256 为 `8f9cdaa645bf3124f66e43e9b8e5092687f093cab9ad6d0daf60764ee7b592d4`。目标机沿用 GNU Fortran 16.2.1、Open MPI 和 LP64 OpenBLAS。矩阵执行器只构建 `audit-s1-m1-c0-o0`，核对该配置的完整告警预算；CTest 只运行 `rmcdhf_mcp_paths` 和 `state_workflow_mpi`。包内 `test-scope.md` 逐项列明 148 个测试的保留或省略依据，上轮 Linux 次数已与 24 份 JUnit 核对。目标机回传报告记录 `targeted_checks_passed`，两项 JUnit 均已执行并通过。本轮范围为单配置定向验收，报告记录 `full_matrix_acceptance=false`。[本轮选择依据](../archive/plan-0004-f2018-follow-up-validation.md#验收记录与复验条件) · [矩阵执行器](../../test/f2018/matrix.py)
 
 本机从包内同一固定源码建立干净的 macOS arm64 Audit 构建，GNU Fortran 16.2.0 的 884 份编译记录符合默认预算，两个选定用例均通过。另验证了离线还原、压缩包及失败回传的校验清单，并用缺项、跳过、未执行和多出用例的 JUnit 检查签收条件。工作区 `temp/tests/p4-slim/qa/macos.json` 和 `package.log` 保存本机结果。
 

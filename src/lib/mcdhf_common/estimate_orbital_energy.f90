@@ -9,8 +9,6 @@ contains
 
     !   This  subprogram implements  Part 1 of Algorithm 7.1 of C Froese
     !   Fischer, Comput Phys Rep, 3 (1986) 320-321.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 26 Sep 1993
     subroutine estimate_orbital_energy(orbital_index)
         ! Module dependencies
         use atomic_calculation_state, only: electron_count, nuclear_charge, speed_of_light_au
@@ -35,13 +33,9 @@ contains
         radial_quantum_number = dble(principal_n - absolute_kappa)
         absolute_kappa_real = dble(absolute_kappa)
         kappa_squared = absolute_kappa_real*absolute_kappa_real
-        ! Set ZINF, the asymptotic charge seen by the electron
-        !
-        !   ZINF = DBLE (IONCTY+1)
-        !
-        ! Changed on 07/06/93 by WPW
+        ! Use the net charge seen after excluding the electron in this orbital.
         asymptotic_nuclear_charge = nuclear_charge + dble((-electron_count) + 1)
-        ! Set the lower bound
+        ! Set the lower bound from the asymptotic charge.
         charge_times_fine_structure_constant = asymptotic_nuclear_charge*fine_structure_constant
         if (charge_times_fine_structure_constant < absolute_kappa_real) then
             gamma = sqrt(kappa_squared - charge_times_fine_structure_constant*charge_times_fine_structure_constant)
@@ -52,7 +46,7 @@ contains
             lower_trial_energy_bound = 0.25_real64*speed_of_light_squared/dble(principal_n*principal_n)
         end if
         initial_lower_trial_energy_bound = lower_trial_energy_bound
-        ! Set the upper bound
+        ! Set the upper bound from the bare nuclear charge.
         charge_times_fine_structure_constant = nuclear_charge*fine_structure_constant
         if (charge_times_fine_structure_constant < absolute_kappa_real) then
             gamma = sqrt(kappa_squared - charge_times_fine_structure_constant*charge_times_fine_structure_constant)

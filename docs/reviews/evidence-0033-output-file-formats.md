@@ -42,7 +42,7 @@
 路径读取归档文件，文件名和目录仍可含点号。
 [状态输入与路径函数](../../src/lib/core/calculation_state_files.f90) ·
 [MPI 状态输入](../../src/lib/mpi/mpi_calculation_state.f90) ·
-[RLEVELS 入口](../../src/apps/rlevels/rlevels.f90)
+[RLEVELS 入口](../../src/apps/energy-levels/energy_levels_main.f90)
 
 公共模块生成最常用的描述符、初猜轨道、SCF 轨道和混合系数路径。属性报告、跨态报告、
 角系数缓存和重启文件仍有各自的命名规则。下文用 `S` 表示单态前缀，用 `A`、`B`
@@ -118,7 +118,7 @@
 
 | 应用 | 迁移前文件 | 内容与依赖 |
 | --- | --- | --- |
-| `rwfnestimate` | `S.initial.wfn`、非默认设置下的 `S.rwfnestimate.summary.txt`、可选 `S.rwfnestimate.dbg` | 初猜轨道走 `RAD--WFN`，供四个 RMCDHF 入口读取。摘要和调试为文本。 [程序入口](../../src/apps/wfn-estimate/rwfnestimate_main.f90) |
+| `rwfnestimate` | `S.initial.wfn`、非默认设置下的 `S.rwfnestimate.summary.txt`、可选 `S.rwfnestimate.dbg` | 初猜轨道走 `RAD--WFN`，供四个 RMCDHF 入口读取。摘要和调试为文本。 [程序入口](../../src/apps/wfn-estimator/wfn_estimator_main.f90) |
 | `rangular` | `mcp.30`、`mcp.31`、`mcp.(32+k)`、`S.tmp.NN`、`S.rangular.log`、可选 `S.rangular.dbg`、非默认路径的 `fort.24`、可选计时和复用统计 CSV | `mcp.30` 保存块信息和稀疏列结构，`mcp.31` 保存一电子 T 系数，`mcp.(32+k)` 保存秩 `k` 的二电子 V 系数。稀疏结构、积分组及其系数使用顺序无格式记录，排序前记录在临时通道。两个串行 RMCDHF 程序读取这套文件。 [通道头](../../src/apps/spin-angular/connect_mcp_files.f90) · [系数记录](../../src/apps/spin-angular/sort_mcp_coefficients.f90) |
 | `rangular_mpi` | 各 rank 的 `mcp.mcpidx`、发布暂存文件 `mcp.mcpidx.part-<批次>`、`S.tmp<RRR>.NN`、`S.rangular.log`、可选 `S.rangular.dbg`、`fort.24` 和 `<前缀>.rank<RRR>.csv` | `mcp.mcpidx` 已有 `GMCPIDX1` 头、基组摘要、rank 布局、64 位块及组目录、稀疏索引和分组系数，尾标为 `MCPDONE1`。两个 MPI RMCDHF 程序按相同基组、批次和布局读取分片。 [MPI MCP 格式](../implemented/design-0020-rmcdhf-mcp-io.md) · [分片实现](../../src/lib/mpi/mpi_indexed_mcp.f90) |
 | `rmcdhf`、`rmcdhf_mem`、`rmcdhf_mpi`、`rmcdhf_mem_mpi` | `S.wfn`、OL/EOL 的 `S.mix`、`S.rmcdhf.log`、`S.rmcdhf.summary`、可选 `S.rmcdhf.dbg` | 轨道和系数分别为 `RAD--WFN` 和 `CSF--MIX`。应答、计算设置、结果摘要及调试均为文本。 [通用命名](../../src/lib/core/calculation_state_files.f90) · [SCF 链](../implemented/design-0019-rmcdhf-flow-and-state.md) |
@@ -135,9 +135,9 @@
 | `gj`、`gj_mpi` | `S.gj` / `S.cgj` | 定宽文本，含核自旋、核矩，及每根的 `J`、宇称、`g_J`、`Δg_J` 和总 `g_J`。 [写入器](../../src/apps/gj/write_lande_g_factors.f90) |
 | `rhfs`、`rhfs_mpi` | `S.h` / `S.ch`、`S.hoffd` / `S.choffd`、可选 `hfs92.dbg` | 对角报告含 `A`、`B` 和 Landé 因子。耦合报告含能级对的相互作用常数和按 `F` 重耦合的带符号矩阵元。 [报告命名](../../src/apps/hyperfine/open_summary_file.f90) · [矩阵元写出](../../src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90) |
 | `ris4`、`ris4_mpi` | `S.i` / `S.ci`、可选 `S.IOB`、`S.ITB` 及默认名为 `rdensity.dbg` 的调试文件 | 属性文本含 NMS、SMS 及所选场位移模型的电子因子，由 `fical` 读取。`.IOB` 和 `.ITB` 分别存一体和二体角系数的顺序无格式记录。尾标 `RISANG01` 检查基组摘要、算符、轨道标签基数和截断值。 [RIS4 流程](../../src/apps/isotope/README.md) · [缓存校验](../../src/apps/isotope/open_isotope_shift_angular_cache.f90) · [调试路径](../../src/apps/isotope/configure_debug_output.f90) |
-| `fical` | `A.B.fi` / `A.B.cfi` | 用上下态 `.i` 或 `.ci` 及可用的 `.lsj.lbl` 写线位移文本，分列质量位移、场位移及合计。报告单位可选 GHz、MHz、meV。读取器核对输入节名、单位和能级身份。 [读写入口](../../src/apps/isotope/isotope_shift_transition_main.f90) |
+| `fical` | `A.B.fi` / `A.B.cfi` | 用上下态 `.i` 或 `.ci` 及可用的 `.lsj.lbl` 写线位移文本，分列质量位移、场位移及合计。报告单位可选 GHz、MHz、meV。读取器核对输入节名、单位和能级身份。 [读写入口](../../src/apps/isotope/isotope_line_shift_main.f90) |
 | `jj2lsj_omp` | `S.lsj.lbl`，可选 `S.lsj.c`、`S.lsj.j`、`S.uni.lsj.lbl`、`S.uni.lsj.sum`、`S.lsj.T` 和 `jj2lsj_omp.profile.csv` | `.lbl` 存能级和主要 LSJ 组分，`.c` 存 LS-CSF 列表，`.j` 存分块的能级与 LS 展开向量，`.uni.*` 存唯一标签和分配摘要。`.lsj.T` 用 `jj2lsj` 标识的顺序无格式记录保存块信息及 `(jj 行, LS 行, 变换系数)`。标签由 RLEVELS、跃迁程序和 FICAL 消费。 [LSJ 写入与回读](../../src/apps/jj2lsj/jj2lsj_conversion.f90) · [计时输出](../../src/apps/jj2lsj/jj2lsj_profile.f90) |
-| `rlevels` | stdout，Tools 外层可保存为 `S.level` 或 `S.clevel` | 按能量排序，报告块内根位置、`J`、宇称、绝对能量、相对最低能级的激发能、相邻能级间隔和可选 LSJ 标签。 [能级表写出](../../src/apps/rlevels/rlevels.f90) |
+| `rlevels` | stdout，Tools 外层可保存为 `S.level` 或 `S.clevel` | 按能量排序，报告块内根位置、`J`、宇称、绝对能量、相对最低能级的激发能、相邻能级间隔和可选 LSJ 标签。 [能级表写出](../../src/apps/energy-levels/energy_levels_main.f90) |
 
 `fort.24`、`fort.734` 和 `fort.99` 是摘要、计算日志和调试单元尚未打开时的共享回退名。
 源码另保留 `rangular` 旧重启分支中的 `fort.20`，当前串行和 MPI 主程序均关闭该分支。

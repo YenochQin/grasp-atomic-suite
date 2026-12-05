@@ -1,14 +1,6 @@
 ! Transform jj-coupled CSF expansions into LSJ expansions and write spectroscopic labels.
-!     This module contains the procedures which are used to performe
-!     the jj-LSJ transformation.
-!
-! Written by G. Gaigalas,
-! Vilnius                                  last update: Jan 2017
-! Modified by Chongyang Chen. 2023
-!     Some minor fixes labelled by CYC-2023
-! Modified by G. Gaigalas. 2024
-! Modified by G. Gaigalas. 2025
 module jj2lsj_conversion
+    use input_error_handling, only: flush_answer_prompt
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: real64
     use jj2lsj_profile, only: profile_emit, profile_file_size, profile_time
@@ -130,7 +122,7 @@ module jj2lsj_conversion
     ! Derived types
     type, public :: as_function_ls
         ! Components
-        integer          :: level_no
+        integer          :: level_number
         integer          :: max_csf_index
         integer          :: totall, totals, two_j
         character(len=1) :: parity
@@ -165,8 +157,8 @@ module jj2lsj_conversion
 
     ! Module state
     type(asf_basis_ls), public :: asf_set_ls
-    integer, private :: limit_omitted_weight, ls_convention
-    integer,pointer:: intermediate_two_j(:, :) ! xJ values
+    integer, private :: limit_omitted_weight, d_shell_label_convention
+    integer,pointer:: jj_intermediate_two_j(:, :) ! xJ values
     real(real64) :: coefficient_threshold, max_omitted_percent
 
     ! Module constants
@@ -175,13 +167,13 @@ module jj2lsj_conversion
         "R","T","U","V","W","X","Y","Z" ]
     integer, parameter :: max_symmetry_blocks  = 20
     integer, parameter :: max_selected_levels = 100000
-    character(*), private, parameter :: transformation_signature = "LSJTRN02", transformation_done = "LSJDONE1"
+    character(*), private, parameter :: transformation_signature = "LSJTRN02", transformation_completion_marker = "LSJDONE1"
 
     ! Module state
     integer, private :: ls_csf_output_unit = -1
     integer, private :: lsj_label_unit = -1
-    integer, private :: j_vector_output_unit = -1
-    integer, private :: transformation_unit = -1
+    integer, private :: ls_expansion_unit = -1
+    integer, private :: transformation_cache_unit = -1
     integer, private :: unique_summary_unit = -1
     integer, private :: unique_label_unit = -1
 
@@ -189,7 +181,7 @@ contains
     ! Parallel rows are committed in the original LS order. The unchanged
     ! scalar backend remains the reference and handles sequential transformation-cache I/O.
     subroutine transform_asf_to_ls(parity_reference_position,retained_csf_mask,selected_level_count,symmetry_block_index, &
-        & levels,first_csf_index, &
+        & selected_global_levels,first_csf_index, &
         & last_csf_index,transformation_output_mode)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real32
@@ -200,25 +192,26 @@ contains
         ! Arguments
         integer, intent(in) :: parity_reference_position, selected_level_count, symmetry_block_index, first_csf_index, &
             & last_csf_index, transformation_output_mode
-        integer, intent(in) :: retained_csf_mask(:), levels(max_symmetry_blocks,max_selected_levels)
+        integer, intent(in) :: retained_csf_mask(:), selected_global_levels(max_symmetry_blocks,max_selected_levels)
 
         ! Local declarations
-        integer :: threads, batch_size, first, last, row, ls, lev, level, status
-        integer, allocatable :: selected(:)
-        real(real64), allocatable :: rows(:,:), cumulative(:)
-        logical, allocatable :: active(:)
-        logical :: finished
-        character(len=16) :: serial_backend
+        integer :: max_threads, ls_rows_per_batch, first_ls_row, last_ls_row, batch_row_index, ls_csf_index, selection_index, &
+            level_index, environment_status
+        integer, allocatable :: batch_level_indices(:)
+        real(real64), allocatable :: batch_amplitudes(:,:), cumulative_weights(:)
+        logical, allocatable :: batch_row_active(:)
+        logical :: weight_target_reached
+        character(len=16) :: serial_backend_setting
 
-        threads = 1
-!$    threads = omp_get_max_threads()
-        call get_environment_variable("JJ2LSJ_SERIAL", serial_backend, status=status)
-        if (status == 0) then
-            if (trim(serial_backend) == "1") threads = 1
+        max_threads = 1
+!$    max_threads = omp_get_max_threads()
+        call get_environment_variable("JJ2LSJ_SERIAL", serial_backend_setting, status=environment_status)
+        if (environment_status == 0) then
+            if (trim(serial_backend_setting) == "1") max_threads = 1
         end if
-        if (threads <= 1 .or. transformation_output_mode /= 0) then
+        if (max_threads <= 1 .or. transformation_output_mode /= 0) then
             call transform_asf_to_ls_serial(parity_reference_position,retained_csf_mask,selected_level_count, &
-                & symmetry_block_index,levels,first_csf_index, &
+                & symmetry_block_index,selected_global_levels,first_csf_index, &
                 & last_csf_index,transformation_output_mode)
             return
         end if
@@ -226,53 +219,55 @@ contains
 
         ! Bound scratch to about 8 MiB, even for many selected levels. Each row
         ! is contiguous, with no per-pair allocations or cross-thread reduction.
-        batch_size = min(256, 4*min(threads,64))
-        batch_size = min(batch_size, max(1,1048576/selected_level_count))
-        batch_size = min(batch_size, asf_set_ls%csf_set_ls%ls_csf_count)
-        allocate(rows(selected_level_count,batch_size), active(batch_size))
-        allocate(cumulative(selected_level_count), selected(selected_level_count))
-        selected = levels(symmetry_block_index,1:selected_level_count)
-        cumulative = 0.0_real64
-        finished = .false.
-        write(*,"(A,I0,A,I0)") " jj2lsj OpenMP: max threads=",threads, &
-            ", LS rows per batch=",batch_size
+        ls_rows_per_batch = min(256, 4*min(max_threads,64))
+        ls_rows_per_batch = min(ls_rows_per_batch, max(1,1048576/selected_level_count))
+        ls_rows_per_batch = min(ls_rows_per_batch, asf_set_ls%csf_set_ls%ls_csf_count)
+        allocate(batch_amplitudes(selected_level_count,ls_rows_per_batch), batch_row_active(ls_rows_per_batch))
+        allocate(cumulative_weights(selected_level_count), batch_level_indices(selected_level_count))
+        batch_level_indices = selected_global_levels(symmetry_block_index,1:selected_level_count)
+        cumulative_weights = 0.0_real64
+        weight_target_reached = .false.
+        write(*,"(A,I0,A,I0)") " jj2lsj OpenMP: max threads=",max_threads, &
+            ", LS rows per batch=",ls_rows_per_batch
 
-        do first = 1, asf_set_ls%csf_set_ls%ls_csf_count, batch_size
-            last = min(first+batch_size-1,asf_set_ls%csf_set_ls%ls_csf_count)
+        do first_ls_row = 1, asf_set_ls%csf_set_ls%ls_csf_count, ls_rows_per_batch
+            last_ls_row = min(first_ls_row+ls_rows_per_batch-1,asf_set_ls%csf_set_ls%ls_csf_count)
 !$omp parallel do default(none) schedule(dynamic,1) &
-!$omp shared(first,last,parity_reference_position,retained_csf_mask,selected,first_csf_index,last_csf_index,rows, &
-!$omp& active) private(row,ls)
-            do ls = first, last
-                row = ls-first+1
-                call transform_ls_row(ls,parity_reference_position,retained_csf_mask,selected,first_csf_index,last_csf_index, &
-                    rows(:,row),active(row))
+!$omp shared(first_ls_row,last_ls_row,parity_reference_position,retained_csf_mask,batch_level_indices, &
+!$omp& first_csf_index,last_csf_index,batch_amplitudes, &
+!$omp& batch_row_active) private(batch_row_index,ls_csf_index)
+            do ls_csf_index = first_ls_row, last_ls_row
+                batch_row_index = ls_csf_index-first_ls_row+1
+                call transform_ls_row(ls_csf_index,parity_reference_position,retained_csf_mask,batch_level_indices, &
+                    first_csf_index,last_csf_index,batch_amplitudes(:,batch_row_index),batch_row_active(batch_row_index))
             end do
 !$omp end parallel do
 
             ! Reproduce the scalar accumulation, strict comparison and first
             ! stopping row exactly; speculative later rows are never committed.
-            do ls = first, last
-                if (mod(ls,2000) == 0) print *, "LS_number=",ls
-                row = ls-first+1
-                if (.not. active(row)) cycle
-                do lev = 1,selected_level_count
-                    level = selected(lev)
-                    cumulative(lev) = rows(lev,row)*rows(lev,row)+cumulative(lev)
-                    asf_set_ls%asf(level)%eigenvector(ls) = rows(lev,row)
-                    asf_set_ls%asf(level)%level_no = active_level_indices(level)
+            do ls_csf_index = first_ls_row, last_ls_row
+                if (mod(ls_csf_index,2000) == 0) write (*,"(A,I0)") "  ls_csf_index = ",ls_csf_index
+                batch_row_index = ls_csf_index-first_ls_row+1
+                if (.not. batch_row_active(batch_row_index)) cycle
+                do selection_index = 1,selected_level_count
+                    level_index = batch_level_indices(selection_index)
+                    cumulative_weights(selection_index) = batch_amplitudes(selection_index,batch_row_index)* &
+                        batch_amplitudes(selection_index,batch_row_index)+cumulative_weights(selection_index)
+                    asf_set_ls%asf(level_index)%eigenvector(ls_csf_index) = batch_amplitudes(selection_index,batch_row_index)
+                    asf_set_ls%asf(level_index)%level_number = active_level_indices(level_index)
                 end do
                 if (limit_omitted_weight == 1) then
-                    finished = .not. any(cumulative*100.0_real32+dabs(max_omitted_percent) <= 100.0_real32)
-                    if (finished) exit
+                    weight_target_reached = .not. any(cumulative_weights*100.0_real32+dabs(max_omitted_percent) <= 100.0_real32)
+                    if (weight_target_reached) exit
                 end if
             end do
-            if (finished) exit
+            if (weight_target_reached) exit
         end do
-        deallocate(rows,active,cumulative,selected)
+        deallocate(batch_amplitudes,batch_row_active,cumulative_weights,batch_level_indices)
     end subroutine transform_asf_to_ls
 
-    recursive subroutine transform_ls_row(ls_csf_index,parity_reference_position,retained_csf_mask,selected, &
-        first_csf_index,last_csf_index,values,active)
+    recursive subroutine transform_ls_row(ls_csf_index,parity_reference_position,retained_csf_mask,batch_level_indices, &
+        first_csf_index,last_csf_index,ls_amplitudes,row_matches_parity)
         ! Module dependencies
         use eigenstate_expansions, only: csf_mixing_coefficients
         use orbital_csf_basis, only: csf_count
@@ -282,28 +277,29 @@ contains
 
         ! Arguments
         integer, intent(in) :: ls_csf_index, parity_reference_position, first_csf_index, last_csf_index
-        integer, intent(in) :: retained_csf_mask(:), selected(:)
-        real(real64), intent(out) :: values(:)
-        logical, intent(out) :: active
+        integer, intent(in) :: retained_csf_mask(:), batch_level_indices(:)
+        real(real64), intent(out) :: ls_amplitudes(:)
+        logical, intent(out) :: row_matches_parity
 
         ! Local declarations
-        integer :: jj_csf_index, selected_index, parity
-        integer(int64) :: offset, mixing_column_stride
-        real(real64) :: coefficient
+        integer :: jj_csf_index, selection_index, reference_parity_sign
+        integer(int64) :: level_mixing_offset, mixing_column_stride
+        real(real64) :: transformation_coefficient
 
-        values = 0.0_real64
-        parity = csf_parity_code(first_csf_index+parity_reference_position-1)
-        active = (asf_set_ls%csf_set_ls%csf(ls_csf_index)%parity == "+" .and. parity == 1) .or. &
-            (asf_set_ls%csf_set_ls%csf(ls_csf_index)%parity == "-" .and. parity == -1)
-        if (.not. active) return
+        ls_amplitudes = 0.0_real64
+        reference_parity_sign = csf_parity_code(first_csf_index+parity_reference_position-1)
+        row_matches_parity = (asf_set_ls%csf_set_ls%csf(ls_csf_index)%parity == "+" .and. reference_parity_sign == 1) .or. &
+            (asf_set_ls%csf_set_ls%csf(ls_csf_index)%parity == "-" .and. reference_parity_sign == -1)
+        if (.not. row_matches_parity) return
         mixing_column_stride = csf_count
         do jj_csf_index = first_csf_index, last_csf_index
             if (retained_csf_mask(jj_csf_index) /= 1) cycle
             if (asf_set_ls%csf_set_ls%csf(ls_csf_index)%two_j /= csf_total_j_code(jj_csf_index)-1) cycle
-            coefficient = ls_jj_csf_overlap(jj_csf_index,ls_csf_index)
-            do selected_index = 1,size(selected)
-                offset = (selected(selected_index)-1)*mixing_column_stride
-                values(selected_index) = values(selected_index)+csf_mixing_coefficients(jj_csf_index+offset)*coefficient
+            transformation_coefficient = ls_jj_csf_overlap(jj_csf_index,ls_csf_index)
+            do selection_index = 1,size(batch_level_indices)
+                level_mixing_offset = (batch_level_indices(selection_index)-1)*mixing_column_stride
+                ls_amplitudes(selection_index) = ls_amplitudes(selection_index)+csf_mixing_coefficients(jj_csf_index+ &
+                    level_mixing_offset)*transformation_coefficient
             end do
         end do
     end subroutine transform_ls_row
@@ -312,13 +308,8 @@ contains
     ! which is represented in a jj-coupling CSF basis into a basis
     ! of LS-coupling CSF.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    ! Modified by C. Cychen. 2021
-    ! Modified by G. Gaigalas. 2022
-    ! Modified by G. Gaigalas. 2024
     subroutine transform_asf_to_ls_serial(parity_reference_position,retained_csf_mask,selected_level_count, &
-        & symmetry_block_index,levels,first_csf_index,     &
+        & symmetry_block_index,selected_global_levels,first_csf_index,     &
         last_csf_index,transformation_output_mode)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real32
@@ -335,10 +326,10 @@ contains
         integer, intent(in) :: parity_reference_position, selected_level_count,symmetry_block_index,transformation_output_mode
         integer, intent(in) :: first_csf_index, last_csf_index
         integer, intent(in) :: retained_csf_mask(:)
-        integer, intent(in) :: levels(max_symmetry_blocks, max_selected_levels)
-        integer      :: jj_number, lev, level, ls_number, ijj, ils
+        integer, intent(in) :: selected_global_levels(max_symmetry_blocks, max_selected_levels)
+        integer      :: jj_csf_index, selection_index, level_index, ls_csf_index, cached_jj_position, cached_ls_csf_index
         integer      :: weight_target_reached, cache_status
-        real(real64) :: wa_transformation
+        real(real64) :: transformation_coefficient
         real(real64) :: ls_amplitudes(max_selected_levels)
         real(real64) :: cumulative_weights(max_selected_levels)
         integer(int64) :: level_mixing_offset, csf_count_int64
@@ -346,48 +337,49 @@ contains
         csf_count_int64 = csf_count
         if (transformation_output_mode /= 0) call check_transformation_block(transformation_output_mode, &
             symmetry_block_index, retained_csf_mask(first_csf_index:last_csf_index))
-        do ls_number = 1, asf_set_ls%csf_set_ls%ls_csf_count
-            if(((ls_number/2000)*2000) == ls_number)                      &
-                print*, "LS_number=",ls_number
-            if ((asf_set_ls%csf_set_ls%csf(ls_number)%parity == "+"       &
-                ! CYC-2023 Corrections, perform transfermation for both even and odd
+        do ls_csf_index = 1, asf_set_ls%csf_set_ls%ls_csf_count
+            if (mod(ls_csf_index,2000) == 0) write (*,"(A,I0)") "  ls_csf_index = ",ls_csf_index
+            if ((asf_set_ls%csf_set_ls%csf(ls_csf_index)%parity == "+"       &
                 ! states
                 ! .and.  ISPAR(iw1) == 1)  .or.                              &
                 .and.  csf_parity_code(first_csf_index+parity_reference_position-1) == 1)  .or.                     &
-                (asf_set_ls%csf_set_ls%csf(ls_number)%parity  == "-"       &
+                (asf_set_ls%csf_set_ls%csf(ls_csf_index)%parity  == "-"       &
                 ! .and.  ISPAR(iw1) == -1)) then
                 .and.  csf_parity_code(first_csf_index+parity_reference_position-1) == -1)) then
-                ! CYC-2023 end
                 ls_amplitudes = zero
-                do jj_number = first_csf_index, last_csf_index
-                    if(retained_csf_mask(jj_number) == 1 .and.                        &
-                        (asf_set_ls%csf_set_ls%csf(ls_number)%two_j ==       &
-                        csf_total_j_code(jj_number)-1)) then
+                do jj_csf_index = first_csf_index, last_csf_index
+                    if(retained_csf_mask(jj_csf_index) == 1 .and.                        &
+                        (asf_set_ls%csf_set_ls%csf(ls_csf_index)%two_j ==       &
+                        csf_total_j_code(jj_csf_index)-1)) then
                         if(transformation_output_mode <= 1)                                       &
-                            wa_transformation = ls_jj_csf_overlap(jj_number,ls_number)
-                        if(transformation_output_mode == 1) write(transformation_unit)                             &
-                            jj_number-first_csf_index+1,ls_number,wa_transformation
+                            transformation_coefficient = ls_jj_csf_overlap(jj_csf_index,ls_csf_index)
+                        if(transformation_output_mode == 1) write(transformation_cache_unit)                             &
+                            jj_csf_index-first_csf_index+1,ls_csf_index,transformation_coefficient
                         if(transformation_output_mode == 2) then
-                            read(transformation_unit, iostat=cache_status) ijj, ils, wa_transformation
+                            read(transformation_cache_unit, iostat=cache_status) cached_jj_position, cached_ls_csf_index, &
+                                transformation_coefficient
                             if (cache_status /= 0) error stop "Incomplete JJ2LSJ transformation cache"
-                            if (ijj /= jj_number-first_csf_index+1 .or. ils /= ls_number) &
+                            if (cached_jj_position /= jj_csf_index-first_csf_index+1 .or. cached_ls_csf_index /= ls_csf_index) &
                                 error stop "Unexpected coefficient indices in JJ2LSJ transformation cache"
                         end if
-                        do lev = 1,selected_level_count
-                            level = levels(symmetry_block_index,lev)
-                            level_mixing_offset = (level-1)*csf_count_int64
-                            ls_amplitudes(lev) =                                         &
-                                ls_amplitudes(lev)+csf_mixing_coefficients(jj_number+level_mixing_offset)*wa_transformation
+                        do selection_index = 1,selected_level_count
+                            level_index = selected_global_levels(symmetry_block_index,selection_index)
+                            level_mixing_offset = (level_index-1)*csf_count_int64
+                            ls_amplitudes(selection_index) =                                         &
+                                ls_amplitudes(selection_index)+csf_mixing_coefficients(jj_csf_index+level_mixing_offset)* &
+                                    transformation_coefficient
                         end do
                     end if
                 end do
                 weight_target_reached = 1
-                do lev = 1,selected_level_count
-                    level = levels(symmetry_block_index,lev)
-                    cumulative_weights(lev) = ls_amplitudes(lev)*ls_amplitudes(lev) + cumulative_weights(lev)
-                    asf_set_ls%asf(level)%eigenvector(ls_number) = ls_amplitudes(lev)
-                    asf_set_ls%asf(level)%level_no = active_level_indices(level)
-                    if((cumulative_weights(lev)*100.0_real32+dabs(max_omitted_percent)) <= 100.0_real32) weight_target_reached = 0
+                do selection_index = 1,selected_level_count
+                    level_index = selected_global_levels(symmetry_block_index,selection_index)
+                    cumulative_weights(selection_index) = ls_amplitudes(selection_index)*ls_amplitudes(selection_index) + &
+                        cumulative_weights(selection_index)
+                    asf_set_ls%asf(level_index)%eigenvector(ls_csf_index) = ls_amplitudes(selection_index)
+                    asf_set_ls%asf(level_index)%level_number = active_level_indices(level_index)
+                    if((cumulative_weights(selection_index)*100.0_real32+dabs(max_omitted_percent)) <= 100.0_real32) &
+                        weight_target_reached = 0
                 end do
                 if (limit_omitted_weight == 1 .and. weight_target_reached == 1) exit
             end if
@@ -395,18 +387,18 @@ contains
         return
     end subroutine transform_asf_to_ls_serial
 
-    subroutine check_transformation_block(mode, block, retained)
-        integer, intent(in) :: mode, block, retained(:)
-        integer :: status, stored_block
-        integer, allocatable :: stored_mask(:)
+    subroutine check_transformation_block(transformation_output_mode, symmetry_block_index, retained_block_csf_mask)
+        integer, intent(in) :: transformation_output_mode, symmetry_block_index, retained_block_csf_mask(:)
+        integer :: cache_read_status, cached_block_index
+        integer, allocatable :: cached_csf_mask(:)
 
-        if (mode == 1) then
-            write(transformation_unit) block, retained
+        if (transformation_output_mode == 1) then
+            write(transformation_cache_unit) symmetry_block_index, retained_block_csf_mask
         else
-            allocate(stored_mask(size(retained)))
-            read(transformation_unit, iostat=status) stored_block, stored_mask
-            if (status /= 0) error stop "Incomplete JJ2LSJ transformation block"
-            if (stored_block /= block .or. any(stored_mask /= retained)) &
+            allocate(cached_csf_mask(size(retained_block_csf_mask)))
+            read(transformation_cache_unit, iostat=cache_read_status) cached_block_index, cached_csf_mask
+            if (cache_read_status /= 0) error stop "Incomplete JJ2LSJ transformation block"
+            if (cached_block_index /= symmetry_block_index .or. any(cached_csf_mask /= retained_block_csf_mask)) &
                 error stop "Selected blocks or retained CSFs differ from the JJ2LSJ transformation cache"
         end if
     end subroutine check_transformation_block
@@ -417,9 +409,7 @@ contains
     !     Note that all (generalized) angular momentum quantum numbers
     !     except for l_shell are supplied as twice the physical value.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    recursive function ls_jj_recoupling_coefficient(l_shell, subshell_occupation, w, two_ls_quasispin, &
+    recursive function ls_jj_recoupling_coefficient(l_shell, subshell_occupation, ls_term_index, two_ls_quasispin, &
         & two_ls_term_l, two_ls_term_s, two_ls_term_j, lower_partner_orbital_two_j, lower_j_partner_occupation, &
         & lower_j_partner_two_quasispin, lower_j_partner_two_term_j, upper_partner_orbital_two_j, &
         & upper_j_partner_two_quasispin, upper_j_partner_two_term_j) result(coefficient_value)
@@ -428,54 +418,62 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: l_shell, subshell_occupation, w, two_ls_quasispin, two_ls_term_l, two_ls_term_s, two_ls_term_j
+        integer, intent(in) :: l_shell, subshell_occupation, ls_term_index, two_ls_quasispin, two_ls_term_l, two_ls_term_s, &
+            two_ls_term_j
         integer, intent(in) :: lower_partner_orbital_two_j, lower_j_partner_occupation
         integer, intent(in) :: lower_j_partner_two_quasispin, lower_j_partner_two_term_j
         integer, intent(in) :: upper_partner_orbital_two_j, upper_j_partner_two_quasispin, upper_j_partner_two_term_j
         real(real64) :: coefficient_value
 
         ! Local declarations
-        integer      :: nn, n1, n2, factor
-        coefficient_value = zero; factor = one
+        integer      :: effective_occupation, lower_effective_occupation, upper_effective_occupation, particle_hole_phase
+        coefficient_value = zero; particle_hole_phase = one
         if (lower_partner_orbital_two_j < upper_partner_orbital_two_j .or. lower_partner_orbital_two_j == &
             & upper_partner_orbital_two_j)  then
             if (l_shell > 0 .and. subshell_occupation > 2*l_shell +1)  then
-                nn = 4*l_shell + 2 - subshell_occupation;   n1 = lower_partner_orbital_two_j + 1 - lower_j_partner_occupation
-                n2 = upper_partner_orbital_two_j + 1 - subshell_occupation + lower_j_partner_occupation
+                effective_occupation = 4*l_shell + 2 - subshell_occupation;   lower_effective_occupation = &
+                    lower_partner_orbital_two_j + 1 - lower_j_partner_occupation
+                upper_effective_occupation = upper_partner_orbital_two_j + 1 - subshell_occupation + lower_j_partner_occupation
                 if (mod(2*l_shell+1-two_ls_quasispin -((lower_partner_orbital_two_j+1)/2-lower_j_partner_two_quasispin)         &
-                    -((upper_partner_orbital_two_j+1)/2-upper_j_partner_two_quasispin),4) /= 0) factor = - factor
+                    -((upper_partner_orbital_two_j+1)/2-upper_j_partner_two_quasispin),4) /= 0) particle_hole_phase = &
+                        - particle_hole_phase
             else
-                nn = subshell_occupation;   n1 = lower_j_partner_occupation;   n2 = subshell_occupation - lower_j_partner_occupation
+                effective_occupation = subshell_occupation;   lower_effective_occupation = lower_j_partner_occupation; &
+                    upper_effective_occupation = subshell_occupation - lower_j_partner_occupation
             end if
-            if (nn == 1  .or.  nn == 0)  then
-                if (nn == 0 .and. n1 == 0 .and. n2 == 0) then
+            if (effective_occupation == 1  .or.  effective_occupation == 0)  then
+                if (effective_occupation == 0 .and. lower_effective_occupation == 0 .and. upper_effective_occupation == 0) then
                     coefficient_value = one
-                else if (n1 == 1 .and. n2 == 0 .and. two_ls_term_j == lower_j_partner_two_term_j) then
+                else if (lower_effective_occupation == 1 .and. upper_effective_occupation == 0 .and. &
+                    two_ls_term_j == lower_j_partner_two_term_j) then
                     coefficient_value = one
-                else if (n1 == 0 .and. n2 == 1 .and. two_ls_term_j == upper_j_partner_two_term_j) then
+                else if (lower_effective_occupation == 0 .and. upper_effective_occupation == 1 .and. &
+                    two_ls_term_j == upper_j_partner_two_term_j) then
                     coefficient_value = one
                 else
                     coefficient_value = zero
                 end if
-            else if (nn == 2)  then
+            else if (effective_occupation == 2)  then
                 if (two_ls_term_j > lower_j_partner_two_term_j + upper_j_partner_two_term_j  .or.  two_ls_term_j < &
                     & abs(lower_j_partner_two_term_j - upper_j_partner_two_term_j)) then
                     coefficient_value = zero
                 else
-                    if (n1 == 2 .and. n2 == 0) then
+                    if (lower_effective_occupation == 2 .and. upper_effective_occupation == 0) then
                         coefficient_value = single_partner_ls_jj_coefficient(l_shell,two_ls_term_l,two_ls_term_s,two_ls_term_j, &
                             & lower_partner_orbital_two_j,lower_partner_orbital_two_j)
-                    else if (n1 == 1 .and. n2 == 1) then
+                    else if (lower_effective_occupation == 1 .and. upper_effective_occupation == 1) then
                         coefficient_value = single_partner_ls_jj_coefficient(l_shell,two_ls_term_l,two_ls_term_s,two_ls_term_j, &
                             & lower_partner_orbital_two_j,upper_partner_orbital_two_j)
-                    else if (n1 == 0 .and. n2 == 2) then
+                    else if (lower_effective_occupation == 0 .and. upper_effective_occupation == 2) then
                         coefficient_value = single_partner_ls_jj_coefficient(l_shell,two_ls_term_l,two_ls_term_s,two_ls_term_j, &
                             & upper_partner_orbital_two_j,upper_partner_orbital_two_j)
                     end if
                 end if
             else if (l_shell==1 .or. l_shell==2 .or. l_shell==3)  then
-                coefficient_value = lookup_ls_jj_subshell_coefficient(l_shell,nn,w,two_ls_quasispin,two_ls_term_l,two_ls_term_s, &
-                    & two_ls_term_j,n1,lower_j_partner_two_quasispin,lower_j_partner_two_term_j,upper_j_partner_two_quasispin, &
+                coefficient_value = lookup_ls_jj_subshell_coefficient(l_shell,effective_occupation,ls_term_index, &
+                    two_ls_quasispin,two_ls_term_l,two_ls_term_s, &
+                    & two_ls_term_j,lower_effective_occupation,lower_j_partner_two_quasispin,lower_j_partner_two_term_j, &
+                        upper_j_partner_two_quasispin, &
                         & upper_j_partner_two_term_j)
             end if
         else if (two_ls_term_l == 0) then
@@ -488,7 +486,7 @@ contains
         else
             stop "ls_jj_recoupling_coefficient: program stop A."
         end if
-        coefficient_value = factor * coefficient_value
+        coefficient_value = particle_hole_phase * coefficient_value
     end function ls_jj_recoupling_coefficient
 
     !     Returns the value of the LS-jj transformation matrix
@@ -498,44 +496,45 @@ contains
     !     except for l must be given as twice the original numbers, i.e.
     !     for the quantum numbers L, S, J, jm_shell, jp_shell.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    recursive function single_partner_ls_jj_coefficient(l_shell,l,s,j,jm_shell,jp_shell)   result(coefficient_value)
+    recursive function single_partner_ls_jj_coefficient(l_shell,two_term_l,two_term_s,two_term_j,first_orbital_two_j, &
+        second_orbital_two_j)   result(coefficient_value)
         ! Module dependencies
         use numeric_constants,          only: zero, one
         use wigner_9j, only: wigner_9j_value
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: l_shell, l, s, j, jm_shell, jp_shell
+        integer, intent(in) :: l_shell, two_term_l, two_term_s, two_term_j, first_orbital_two_j, second_orbital_two_j
         real(real64)        :: coefficient_value
 
         ! Local declarations
-        integer      :: delta_j
-        real(real64) :: rac9
+        integer      :: triangles_allowed
+        real(real64) :: wigner_9j_coefficient
         coefficient_value = zero
-        if (mod(l+s,4) /= 0)  then
+        if (mod(two_term_l+two_term_s,4) /= 0)  then
             coefficient_value = zero
-        else if (mod(l+s+j,2) /= 0)  then
+        else if (mod(two_term_l+two_term_s+two_term_j,2) /= 0)  then
             coefficient_value = zero
-        else if (mod(jm_shell+jp_shell+j,2) /= 0)  then
+        else if (mod(first_orbital_two_j+second_orbital_two_j+two_term_j,2) /= 0)  then
             coefficient_value = zero
         else
-            if (jm_shell == jp_shell) then
-                if (mod(j,4) /= 0)  then
+            if (first_orbital_two_j == second_orbital_two_j) then
+                if (mod(two_term_j,4) /= 0)  then
                     coefficient_value = zero
                 else
-                    coefficient_value = (jm_shell+one) * sqrt((l+one) * (s+one))
+                    coefficient_value = (first_orbital_two_j+one) * sqrt((two_term_l+one) * (two_term_s+one))
                 end if
             else
-                coefficient_value = sqrt(2*(l+one)*(s+one)*(jm_shell+one)*(jp_shell+one))
+                coefficient_value = sqrt(2*(two_term_l+one)*(two_term_s+one)*(first_orbital_two_j+one)*(second_orbital_two_j+one))
             end if
-            call wigner_9j_value(2*l_shell,2*l_shell,l,1,1,s,jm_shell,jp_shell,j,   &
-                1,delta_j,rac9)
-            if (delta_j /= 0)  then
-                call wigner_9j_value(2*l_shell,2*l_shell,l,1,1,s,jm_shell,jp_shell,j,&
-                    0,delta_j,rac9)
-                coefficient_value = coefficient_value * rac9
+            call wigner_9j_value(2*l_shell,2*l_shell,two_term_l,1,1,two_term_s,first_orbital_two_j,second_orbital_two_j, &
+                two_term_j, &
+                1,triangles_allowed,wigner_9j_coefficient)
+            if (triangles_allowed /= 0)  then
+                call wigner_9j_value(2*l_shell,2*l_shell,two_term_l,1,1,two_term_s,first_orbital_two_j,second_orbital_two_j, &
+                    two_term_j,&
+                    0,triangles_allowed,wigner_9j_coefficient)
+                coefficient_value = coefficient_value * wigner_9j_coefficient
             end if
         end if
     end function single_partner_ls_jj_coefficient
@@ -547,9 +546,7 @@ contains
     !     except for l must be given as twice the original numbers, i.e.
     !     for the quantum numbers Q, L, S, J, Qm, Jm, Qp, Jp.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    recursive function lookup_ls_jj_subshell_coefficient(lshell,subshell_occupation,w,two_ls_quasispin,two_ls_term_l, &
+    recursive function lookup_ls_jj_subshell_coefficient(l_shell,subshell_occupation,ls_term_index,two_ls_quasispin,two_ls_term_l, &
         & two_ls_term_s,two_ls_term_j,lower_j_partner_occupation,lower_j_partner_two_quasispin,lower_j_partner_two_term_j, &
             & upper_j_partner_two_quasispin,upper_j_partner_two_term_j)  result(coefficient_value)
         ! Module dependencies
@@ -573,251 +570,335 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: lshell, subshell_occupation, w, two_ls_quasispin, two_ls_term_l, two_ls_term_s, two_ls_term_j, &
+        integer, intent(in) :: l_shell, subshell_occupation, ls_term_index, two_ls_quasispin, two_ls_term_l, two_ls_term_s, &
+            two_ls_term_j, &
             & lower_j_partner_occupation, lower_j_partner_two_quasispin, lower_j_partner_two_term_j, &
                 & upper_j_partner_two_quasispin, upper_j_partner_two_term_j
         real(real64)        :: coefficient_value
 
         ! Local declarations
-        integer :: i
+        integer :: table_entry_index
         coefficient_value = zero
-        if (lshell == 0) then
-        else if (lshell == 1) then
+        if (l_shell == 0) then
+        else if (l_shell == 1) then
             select case(subshell_occupation)
             case(3)
                 ! Use data from the array LS_jj_p_3
-                do  i = 1,ls_jj_number_p3
-                    if(w  ==ls_jj_p_3(i)%w  .and. two_ls_quasispin  ==ls_jj_p_3(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_p_3(i)%l  .and. two_ls_term_s  ==ls_jj_p_3(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_p_3(i)%j  .and. lower_j_partner_occupation ==ls_jj_p_3(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_p_3(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_p_3(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_p_3(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_p_3(i)%jp) then
-                        coefficient_value = ls_jj_p_3(i)%factor * &
-                            sqrt( one*ls_jj_p_3(i)%nom/ls_jj_p_3(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_p3
+                    if(ls_term_index  ==ls_jj_p_3(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_p_3(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_p_3(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_p_3(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_p_3(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_p_3(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_p_3(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_p_3(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_p_3(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_p_3(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_p_3(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_p_3(table_entry_index)%ratio_numerator/ls_jj_p_3(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(4)
                 ! Use data from the array LS_jj_p_4
-                do  i = 1,ls_jj_number_p4
-                    if(w  ==ls_jj_p_4(i)%w  .and. two_ls_quasispin  ==ls_jj_p_4(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_p_4(i)%l  .and. two_ls_term_s  ==ls_jj_p_4(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_p_4(i)%j  .and. lower_j_partner_occupation ==ls_jj_p_4(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_p_4(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_p_4(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_p_4(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_p_4(i)%jp) then
-                        coefficient_value = ls_jj_p_4(i)%factor * &
-                            sqrt( one*ls_jj_p_4(i)%nom/ls_jj_p_4(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_p4
+                    if(ls_term_index  ==ls_jj_p_4(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_p_4(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_p_4(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_p_4(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_p_4(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_p_4(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_p_4(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_p_4(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_p_4(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_p_4(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_p_4(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_p_4(table_entry_index)%ratio_numerator/ls_jj_p_4(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(5)
                 ! Use data from the array LS_jj_p_5
-                do  i = 1,ls_jj_number_p5
-                    if(w  ==ls_jj_p_5(i)%w  .and. two_ls_quasispin  ==ls_jj_p_5(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_p_5(i)%l  .and. two_ls_term_s  ==ls_jj_p_5(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_p_5(i)%j  .and. lower_j_partner_occupation ==ls_jj_p_5(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_p_5(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_p_5(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_p_5(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_p_5(i)%jp) then
-                        coefficient_value = ls_jj_p_5(i)%factor * &
-                            sqrt( one*ls_jj_p_5(i)%nom/ls_jj_p_5(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_p5
+                    if(ls_term_index  ==ls_jj_p_5(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_p_5(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_p_5(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_p_5(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_p_5(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_p_5(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_p_5(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_p_5(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_p_5(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_p_5(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_p_5(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_p_5(table_entry_index)%ratio_numerator/ls_jj_p_5(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(6)
                 ! Use data from the array LS_jj_p_6
-                do  i = 1,ls_jj_number_p6
-                    if(w  ==ls_jj_p_6(i)%w  .and. two_ls_quasispin  ==ls_jj_p_6(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_p_6(i)%l  .and. two_ls_term_s  ==ls_jj_p_6(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_p_6(i)%j  .and. lower_j_partner_occupation ==ls_jj_p_6(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_p_6(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_p_6(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_p_6(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_p_6(i)%jp) then
-                        coefficient_value = ls_jj_p_6(i)%factor * &
-                            sqrt( one*ls_jj_p_6(i)%nom/ls_jj_p_6(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_p6
+                    if(ls_term_index  ==ls_jj_p_6(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_p_6(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_p_6(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_p_6(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_p_6(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_p_6(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_p_6(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_p_6(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_p_6(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_p_6(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_p_6(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_p_6(table_entry_index)%ratio_numerator/ls_jj_p_6(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case default
                 stop "lookup_ls_jj_subshell_coefficient: program stop A."
             end select
-        else if (lshell == 2) then
+        else if (l_shell == 2) then
             select case(subshell_occupation)
             case(3)
                 ! Use data from the array LS_jj_d_3
-                do  i = 1,ls_jj_number_d3
-                    if(w  ==ls_jj_d_3(i)%w  .and. two_ls_quasispin  ==ls_jj_d_3(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_d_3(i)%l  .and. two_ls_term_s  ==ls_jj_d_3(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_d_3(i)%j  .and. lower_j_partner_occupation ==ls_jj_d_3(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_d_3(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_d_3(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_d_3(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_d_3(i)%jp) then
-                        coefficient_value = ls_jj_d_3(i)%factor * &
-                            sqrt( one*ls_jj_d_3(i)%nom/ls_jj_d_3(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_d3
+                    if(ls_term_index  ==ls_jj_d_3(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_d_3(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_d_3(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_d_3(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_d_3(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_d_3(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_d_3(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_d_3(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_d_3(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_d_3(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_d_3(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_d_3(table_entry_index)%ratio_numerator/ls_jj_d_3(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(4)
                 ! Use data from the array LS_jj_d_4
-                do  i = 1,ls_jj_number_d4
-                    if(w  ==ls_jj_d_4(i)%w  .and. two_ls_quasispin  ==ls_jj_d_4(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_d_4(i)%l  .and. two_ls_term_s  ==ls_jj_d_4(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_d_4(i)%j  .and. lower_j_partner_occupation ==ls_jj_d_4(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_d_4(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_d_4(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_d_4(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_d_4(i)%jp) then
-                        coefficient_value = ls_jj_d_4(i)%factor * &
-                            sqrt( one*ls_jj_d_4(i)%nom/ls_jj_d_4(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_d4
+                    if(ls_term_index  ==ls_jj_d_4(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_d_4(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_d_4(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_d_4(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_d_4(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_d_4(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_d_4(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_d_4(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_d_4(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_d_4(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_d_4(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_d_4(table_entry_index)%ratio_numerator/ls_jj_d_4(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(5)
                 ! Use data from the array LS_jj_d_5
-                do  i = 1,ls_jj_number_d5
-                    if(w  ==ls_jj_d_5(i)%w  .and. two_ls_quasispin  ==ls_jj_d_5(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_d_5(i)%l  .and. two_ls_term_s  ==ls_jj_d_5(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_d_5(i)%j  .and. lower_j_partner_occupation ==ls_jj_d_5(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_d_5(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_d_5(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_d_5(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_d_5(i)%jp) then
-                        coefficient_value = ls_jj_d_5(i)%factor * &
-                            sqrt( one*ls_jj_d_5(i)%nom/ls_jj_d_5(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_d5
+                    if(ls_term_index  ==ls_jj_d_5(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_d_5(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_d_5(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_d_5(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_d_5(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_d_5(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_d_5(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_d_5(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_d_5(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_d_5(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_d_5(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_d_5(table_entry_index)%ratio_numerator/ls_jj_d_5(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(6)
                 ! Use data from the array LS_jj_d_6
-                do  i = 1,ls_jj_number_d6
-                    if(w  ==ls_jj_d_6(i)%w  .and. two_ls_quasispin  ==ls_jj_d_6(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_d_6(i)%l  .and. two_ls_term_s  ==ls_jj_d_6(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_d_6(i)%j  .and. lower_j_partner_occupation ==ls_jj_d_6(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_d_6(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_d_6(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_d_6(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_d_6(i)%jp) then
-                        coefficient_value = ls_jj_d_6(i)%factor * &
-                            sqrt( one*ls_jj_d_6(i)%nom/ls_jj_d_6(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_d6
+                    if(ls_term_index  ==ls_jj_d_6(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_d_6(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_d_6(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_d_6(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_d_6(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_d_6(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_d_6(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_d_6(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_d_6(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_d_6(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_d_6(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_d_6(table_entry_index)%ratio_numerator/ls_jj_d_6(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(7)
                 ! Use data from the array LS_jj_d_7
-                do  i = 1,ls_jj_number_d7
-                    if(w  ==ls_jj_d_7(i)%w  .and. two_ls_quasispin  ==ls_jj_d_7(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_d_7(i)%l  .and. two_ls_term_s  ==ls_jj_d_7(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_d_7(i)%j  .and. lower_j_partner_occupation ==ls_jj_d_7(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_d_7(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_d_7(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_d_7(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_d_7(i)%jp) then
-                        coefficient_value = ls_jj_d_7(i)%factor * &
-                            sqrt( one*ls_jj_d_7(i)%nom/ls_jj_d_7(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_d7
+                    if(ls_term_index  ==ls_jj_d_7(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_d_7(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_d_7(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_d_7(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_d_7(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_d_7(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_d_7(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_d_7(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_d_7(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_d_7(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_d_7(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_d_7(table_entry_index)%ratio_numerator/ls_jj_d_7(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(8)
                 ! Use data from the array LS_jj_d_8
-                do  i = 1,ls_jj_number_d8
-                    if(w  ==ls_jj_d_8(i)%w  .and. two_ls_quasispin  ==ls_jj_d_8(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_d_8(i)%l  .and. two_ls_term_s  ==ls_jj_d_8(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_d_8(i)%j  .and. lower_j_partner_occupation ==ls_jj_d_8(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_d_8(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_d_8(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_d_8(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_d_8(i)%jp) then
-                        coefficient_value = ls_jj_d_8(i)%factor * &
-                            sqrt( one*ls_jj_d_8(i)%nom/ls_jj_d_8(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_d8
+                    if(ls_term_index  ==ls_jj_d_8(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_d_8(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_d_8(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_d_8(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_d_8(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_d_8(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_d_8(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_d_8(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_d_8(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_d_8(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_d_8(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_d_8(table_entry_index)%ratio_numerator/ls_jj_d_8(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(9)
                 ! Use data from the array LS_jj_d_9
-                do  i = 1,ls_jj_number_d9
-                    if(w  ==ls_jj_d_9(i)%w  .and. two_ls_quasispin  ==ls_jj_d_9(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_d_9(i)%l  .and. two_ls_term_s  ==ls_jj_d_9(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_d_9(i)%j  .and. lower_j_partner_occupation ==ls_jj_d_9(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_d_9(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_d_9(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_d_9(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_d_9(i)%jp) then
-                        coefficient_value = ls_jj_d_9(i)%factor * &
-                            sqrt( one*ls_jj_d_9(i)%nom/ls_jj_d_9(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_d9
+                    if(ls_term_index  ==ls_jj_d_9(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_d_9(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_d_9(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_d_9(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_d_9(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_d_9(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_d_9(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_d_9(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_d_9(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_d_9(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_d_9(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_d_9(table_entry_index)%ratio_numerator/ls_jj_d_9(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(10)
                 ! Use data from the array LS_jj_d_10
-                do  i = 1,ls_jj_number_d10
-                    if(w ==ls_jj_d_10(i)%w  .and. two_ls_quasispin ==ls_jj_d_10(i)%q  .and. &
-                        two_ls_term_l ==ls_jj_d_10(i)%l  .and. two_ls_term_s ==ls_jj_d_10(i)%s  .and. &
-                        two_ls_term_j ==ls_jj_d_10(i)%j  .and. lower_j_partner_occupation==ls_jj_d_10(i)%nm .and. &
-                        lower_j_partner_two_quasispin==ls_jj_d_10(i)%qm .and. lower_j_partner_two_term_j==ls_jj_d_10(i)%jm .and. &
-                        upper_j_partner_two_quasispin==ls_jj_d_10(i)%qp .and. upper_j_partner_two_term_j==ls_jj_d_10(i)%jp) then
-                        coefficient_value= ls_jj_d_10(i)%factor * &
-                            sqrt( one*ls_jj_d_10(i)%nom/ls_jj_d_10(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_d10
+                    if(ls_term_index ==ls_jj_d_10(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin ==ls_jj_d_10(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l ==ls_jj_d_10(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s ==ls_jj_d_10(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j ==ls_jj_d_10(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation==ls_jj_d_10(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin==ls_jj_d_10(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j==ls_jj_d_10(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin==ls_jj_d_10(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j==ls_jj_d_10(table_entry_index)%upper_term_two_j) then
+                        coefficient_value= ls_jj_d_10(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_d_10(table_entry_index)%ratio_numerator/ls_jj_d_10(table_entry_index) &
+                                %ratio_denominator )
                         return
                     end if
                 end do
             case default
                 stop "lookup_ls_jj_subshell_coefficient: program stop B."
             end select
-        else if (lshell == 3) then
+        else if (l_shell == 3) then
             select case(subshell_occupation)
             case(3)
                 ! Use data from the array LS_jj_f_3
-                do  i = 1,ls_jj_number_f3
-                    if(w  ==ls_jj_f_3(i)%w  .and. two_ls_quasispin  ==ls_jj_f_3(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_f_3(i)%l  .and. two_ls_term_s  ==ls_jj_f_3(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_f_3(i)%j  .and. lower_j_partner_occupation ==ls_jj_f_3(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_f_3(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_f_3(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_f_3(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_f_3(i)%jp) then
-                        coefficient_value = ls_jj_f_3(i)%factor * &
-                            sqrt( one*ls_jj_f_3(i)%nom/ls_jj_f_3(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_f3
+                    if(ls_term_index  ==ls_jj_f_3(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_f_3(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_f_3(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_f_3(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_f_3(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_f_3(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_f_3(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_f_3(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_f_3(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_f_3(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_f_3(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_f_3(table_entry_index)%ratio_numerator/ls_jj_f_3(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(4)
                 ! Use data from the array LS_jj_f_4
-                do  i = 1,ls_jj_number_f4
-                    if(w  ==ls_jj_f_4(i)%w  .and. two_ls_quasispin  ==ls_jj_f_4(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_f_4(i)%l  .and. two_ls_term_s  ==ls_jj_f_4(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_f_4(i)%j  .and. lower_j_partner_occupation ==ls_jj_f_4(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_f_4(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_f_4(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_f_4(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_f_4(i)%jp) then
-                        coefficient_value = ls_jj_f_4(i)%factor * &
-                            sqrt( one*ls_jj_f_4(i)%nom/ls_jj_f_4(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_f4
+                    if(ls_term_index  ==ls_jj_f_4(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_f_4(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_f_4(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_f_4(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_f_4(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_f_4(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_f_4(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_f_4(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_f_4(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_f_4(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_f_4(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_f_4(table_entry_index)%ratio_numerator/ls_jj_f_4(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(5)
                 ! Use data from the array LS_jj_f_5
-                do  i = 1,ls_jj_number_f5
-                    if(w  ==ls_jj_f_5(i)%w  .and. two_ls_quasispin  ==ls_jj_f_5(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_f_5(i)%l  .and. two_ls_term_s  ==ls_jj_f_5(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_f_5(i)%j  .and. lower_j_partner_occupation ==ls_jj_f_5(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_f_5(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_f_5(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_f_5(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_f_5(i)%jp) then
-                        coefficient_value = ls_jj_f_5(i)%factor * &
-                            sqrt( one*ls_jj_f_5(i)%nom/ls_jj_f_5(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_f5
+                    if(ls_term_index  ==ls_jj_f_5(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_f_5(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_f_5(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_f_5(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_f_5(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_f_5(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_f_5(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_f_5(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_f_5(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_f_5(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_f_5(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_f_5(table_entry_index)%ratio_numerator/ls_jj_f_5(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(6)
                 ! Use data from the array LS_jj_f_6
-                do  i = 1,ls_jj_number_f6
-                    if(w  ==ls_jj_f_6(i)%w  .and. two_ls_quasispin  ==ls_jj_f_6(i)%q  .and. &
-                        two_ls_term_l  ==ls_jj_f_6(i)%l  .and. two_ls_term_s  ==ls_jj_f_6(i)%s  .and. &
-                        two_ls_term_j  ==ls_jj_f_6(i)%j  .and. lower_j_partner_occupation ==ls_jj_f_6(i)%nm .and. &
-                        lower_j_partner_two_quasispin ==ls_jj_f_6(i)%qm .and. lower_j_partner_two_term_j ==ls_jj_f_6(i)%jm .and. &
-                        upper_j_partner_two_quasispin ==ls_jj_f_6(i)%qp .and. upper_j_partner_two_term_j ==ls_jj_f_6(i)%jp) then
-                        coefficient_value = ls_jj_f_6(i)%factor * &
-                            sqrt( one*ls_jj_f_6(i)%nom/ls_jj_f_6(i)%denom )
+                do  table_entry_index = 1,ls_jj_number_f6
+                    if(ls_term_index  ==ls_jj_f_6(table_entry_index)%ls_term_index  .and. &
+                        two_ls_quasispin  ==ls_jj_f_6(table_entry_index)%ls_two_quasispin  .and. &
+                        two_ls_term_l  ==ls_jj_f_6(table_entry_index)%ls_two_l  .and. &
+                            two_ls_term_s  ==ls_jj_f_6(table_entry_index)%ls_two_s  .and. &
+                        two_ls_term_j  ==ls_jj_f_6(table_entry_index)%ls_two_j  .and. &
+                            lower_j_partner_occupation ==ls_jj_f_6(table_entry_index)%lower_j_occupation .and. &
+                        lower_j_partner_two_quasispin ==ls_jj_f_6(table_entry_index)%lower_two_quasispin .and. &
+                            lower_j_partner_two_term_j ==ls_jj_f_6(table_entry_index)%lower_term_two_j .and. &
+                        upper_j_partner_two_quasispin ==ls_jj_f_6(table_entry_index)%upper_two_quasispin .and. &
+                            upper_j_partner_two_term_j ==ls_jj_f_6(table_entry_index)%upper_term_two_j) then
+                        coefficient_value = ls_jj_f_6(table_entry_index)%coefficient_prefactor * &
+                            sqrt( one*ls_jj_f_6(table_entry_index)%ratio_numerator/ls_jj_f_6(table_entry_index)%ratio_denominator )
                         return
                     end if
                 end do
             case(7)
                 ! Use data from the array LS_jj_f_7
-                do  i = 1, ls_jj_number_f7, 1
-                    if (w == ls_jj_f_7(i)%w) then
-                        if(two_ls_quasispin == ls_jj_f_7(i)%q) then
-                            if(two_ls_term_l == ls_jj_f_7(i)%l) then
-                                if(two_ls_term_s == ls_jj_f_7(i)%s) then
-                                    if(two_ls_term_j == ls_jj_f_7(i)%j) then
-                                        if(lower_j_partner_occupation == ls_jj_f_7(i)%nm) then
-                                            if(lower_j_partner_two_quasispin == ls_jj_f_7(i)%qm .and. &
-                                                lower_j_partner_two_term_j == ls_jj_f_7(i)%jm .and. &
-                                                upper_j_partner_two_quasispin == ls_jj_f_7(i)%qp .and. &
-                                                upper_j_partner_two_term_j == ls_jj_f_7(i)%jp) then
-                                                coefficient_value = one * ls_jj_f_7(i)%factor  * &
-                                                    dsqrt(one*ls_jj_f_7(i)%nom)/ &
-                                                    dsqrt(one*ls_jj_f_7(i)%denom )
+                do  table_entry_index = 1, ls_jj_number_f7, 1
+                    if (ls_term_index == ls_jj_f_7(table_entry_index)%ls_term_index) then
+                        if(two_ls_quasispin == ls_jj_f_7(table_entry_index)%ls_two_quasispin) then
+                            if(two_ls_term_l == ls_jj_f_7(table_entry_index)%ls_two_l) then
+                                if(two_ls_term_s == ls_jj_f_7(table_entry_index)%ls_two_s) then
+                                    if(two_ls_term_j == ls_jj_f_7(table_entry_index)%ls_two_j) then
+                                        if(lower_j_partner_occupation == ls_jj_f_7(table_entry_index)%lower_j_occupation) then
+                                            if(lower_j_partner_two_quasispin == ls_jj_f_7(table_entry_index) &
+                                                %lower_two_quasispin .and. &
+                                                lower_j_partner_two_term_j == ls_jj_f_7(table_entry_index)%lower_term_two_j .and. &
+                                                upper_j_partner_two_quasispin == ls_jj_f_7(table_entry_index) &
+                                                    %upper_two_quasispin .and. &
+                                                upper_j_partner_two_term_j == ls_jj_f_7(table_entry_index)%upper_term_two_j) then
+                                                coefficient_value = one * ls_jj_f_7(table_entry_index)%coefficient_prefactor  * &
+                                                    dsqrt(one*ls_jj_f_7(table_entry_index)%ratio_numerator)/ &
+                                                    dsqrt(one*ls_jj_f_7(table_entry_index)%ratio_denominator )
                                                 return
                                             end if
                                         end if
@@ -837,9 +918,7 @@ contains
 
     !     Dellocates the storage of asf_set_LS.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    subroutine release_ls_expansion(asf_set_ls)
+    subroutine release_ls_expansion(expansion)
         ! Module dependencies
         use selected_level_indices,             only: active_level_count
         use csf_quantum_queries, only: csf_total_j_code
@@ -847,238 +926,235 @@ contains
 
         ! Arguments and local declarations
         save  ! Preserve the legacy serial controller workspace.
-        type(asf_basis_ls), intent(inout) :: asf_set_ls
-        integer :: i
-        deallocate(asf_set_ls%csf_set_ls%shell)
-        deallocate(asf_set_ls%csf_set_ls%parent)
-        do i = 1, asf_set_ls%csf_set_ls%ls_csf_count, 1
-            deallocate(asf_set_ls%csf_set_ls%csf(i)%occupation)
-            deallocate(asf_set_ls%csf_set_ls%csf(i)%seniority)
-            deallocate(asf_set_ls%csf_set_ls%csf(i)%w)
-            deallocate(asf_set_ls%csf_set_ls%csf(i)%shell_two_l)
-            deallocate(asf_set_ls%csf_set_ls%csf(i)%shell_two_s)
-            deallocate(asf_set_ls%csf_set_ls%csf(i)%intermediate_two_l)
-            deallocate(asf_set_ls%csf_set_ls%csf(i)%intermediate_two_s)
+        type(asf_basis_ls), intent(inout) :: expansion
+        integer :: ls_csf_index
+        integer :: level_index
+        deallocate(expansion%csf_set_ls%shell)
+        deallocate(expansion%csf_set_ls%parent)
+        do ls_csf_index = 1, expansion%csf_set_ls%ls_csf_count, 1
+            deallocate(expansion%csf_set_ls%csf(ls_csf_index)%occupation)
+            deallocate(expansion%csf_set_ls%csf(ls_csf_index)%seniority)
+            deallocate(expansion%csf_set_ls%csf(ls_csf_index)%w)
+            deallocate(expansion%csf_set_ls%csf(ls_csf_index)%shell_two_l)
+            deallocate(expansion%csf_set_ls%csf(ls_csf_index)%shell_two_s)
+            deallocate(expansion%csf_set_ls%csf(ls_csf_index)%intermediate_two_l)
+            deallocate(expansion%csf_set_ls%csf(ls_csf_index)%intermediate_two_s)
         end do
-        deallocate(asf_set_ls%csf_set_ls%csf)
-        do i = 1, active_level_count
-            deallocate(asf_set_ls%asf(i)%eigenvector)
+        deallocate(expansion%csf_set_ls%csf)
+        do level_index = 1, active_level_count
+            deallocate(expansion%asf(level_index)%eigenvector)
         end do
-        deallocate(asf_set_ls%asf)
+        deallocate(expansion%asf)
     end subroutine release_ls_expansion
 
     !     The spectroscopic notation of a shell in LS coupling is returned.*
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    subroutine format_ls_csf(csf_index,shell_number,string_ls, string_xls)
+    subroutine format_ls_csf(csf_index,shell_index,shell_term_label, intermediate_term_label)
         ! Module dependencies
         use half_integer_format, only: format_half_integer
         implicit none (type, external)
 
         ! Arguments and local declarations
         save  ! Preserve the legacy serial controller workspace.
-        integer, intent(in)           :: csf_index,shell_number
-        character(len=4), intent(out) :: string_ls, string_xls
-        integer          :: text_length
-        character(len=1) :: string_s, string_v
-        character(len=4) :: string_cnum
+        integer, intent(in)           :: csf_index,shell_index
+        character(len=4), intent(out) :: shell_term_label, intermediate_term_label
+        integer          :: formatted_length
+        character(len=1) :: spin_multiplicity_text, term_suffix
+        character(len=4) :: formatted_number
         call                                                            &
-            format_half_integer(2*(1+asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_s(shell_number)),&
-            string_cnum,text_length)
-        string_s = string_cnum(1:text_length)
-        if (asf_set_ls%csf_set_ls%shell(shell_number)%l < 3)    then
+            format_half_integer(2*(1+asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_s(shell_index)),&
+            formatted_number,formatted_length)
+        spin_multiplicity_text = formatted_number(1:formatted_length)
+        if (asf_set_ls%csf_set_ls%shell(shell_index)%l < 3)    then
             call                                                         &
-                format_half_integer(2*asf_set_ls%csf_set_ls%csf(csf_index)%seniority(shell_number),&
-                string_cnum,text_length)
-            string_v = string_cnum(1:text_length)
+                format_half_integer(2*asf_set_ls%csf_set_ls%csf(csf_index)%seniority(shell_index),&
+                formatted_number,formatted_length)
+            term_suffix = formatted_number(1:formatted_length)
         else
             call                                                         &
-                format_half_integer(2*asf_set_ls%csf_set_ls%csf(csf_index)%w(shell_number),&
-                string_cnum,text_length)
-            string_v = string_cnum(1:text_length)
+                format_half_integer(2*asf_set_ls%csf_set_ls%csf(csf_index)%w(shell_index),&
+                formatted_number,formatted_length)
+            term_suffix = formatted_number(1:formatted_length)
         end if
-        string_ls = string_s //                                         &
-            term_letters(asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_l(shell_number)/2)&
-            //string_v
+        shell_term_label = spin_multiplicity_text //                                         &
+            term_letters(asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_l(shell_index)/2)&
+            //term_suffix
         call                                                            &
-            format_half_integer(2*(1+asf_set_ls%csf_set_ls%csf(csf_index)%intermediate_two_s(shell_number)),&
-            string_cnum,text_length)
-        string_s =  string_cnum(1:text_length)
-        string_xls = string_s //                                        &
-            term_letters(asf_set_ls%csf_set_ls%csf(csf_index)%intermediate_two_l(shell_number)/2)
+            format_half_integer(2*(1+asf_set_ls%csf_set_ls%csf(csf_index)%intermediate_two_s(shell_index)),&
+            formatted_number,formatted_length)
+        spin_multiplicity_text =  formatted_number(1:formatted_length)
+        intermediate_term_label = spin_multiplicity_text //                                        &
+            term_letters(asf_set_ls%csf_set_ls%csf(csf_index)%intermediate_two_l(shell_index)/2)
     end subroutine format_ls_csf
 
     !     The spectroscopic notation of a shell in LS coupling is returned.*
     !
-    ! Written by G. Gaigalas,
-    ! Modified by G. Gaigalas. 2024
-    subroutine format_ls_csf_label(csf_index,shell_number,string_ls,string_xls)
+    subroutine format_ls_csf_label(csf_index,shell_index,shell_term_label,intermediate_term_label)
         ! Module dependencies
         use half_integer_format, only: format_half_integer
         implicit none (type, external)
 
         ! Arguments and local declarations
         save  ! Preserve the legacy serial controller workspace.
-        integer, intent(in)           :: csf_index,shell_number
-        character(len=4), intent(out) :: string_ls, string_xls
-        integer          :: text_length, w, tl, ts, seniority
-        character(len=1) :: string_s, string_v
-        character(len=4) :: string_cnum
+        integer, intent(in)           :: csf_index,shell_index
+        character(len=4), intent(out) :: shell_term_label, intermediate_term_label
+        integer          :: formatted_length, term_index, shell_two_l, shell_two_s, seniority
+        character(len=1) :: spin_multiplicity_text, term_suffix
+        character(len=4) :: formatted_number
         call                                                            &
-            format_half_integer(2*(1+asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_s(shell_number)),&
-            string_cnum,text_length)
-        string_s = string_cnum(1:text_length)
+            format_half_integer(2*(1+asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_s(shell_index)),&
+            formatted_number,formatted_length)
+        spin_multiplicity_text = formatted_number(1:formatted_length)
         ! 2024
-        if (asf_set_ls%csf_set_ls%shell(shell_number)%l == 2)    then
-            if (ls_convention == 0) then
+        if (asf_set_ls%csf_set_ls%shell(shell_index)%l == 2)    then
+            if (d_shell_label_convention == 0) then
                 call                                                       &
                     format_half_integer(2*asf_set_ls%csf_set_ls%csf(csf_index)% &
-                    seniority(shell_number),string_cnum,text_length)
-                string_v = string_cnum(1:text_length)
+                    seniority(shell_index),formatted_number,formatted_length)
+                term_suffix = formatted_number(1:formatted_length)
             else
-                ts=asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_s(shell_number)
-                tl=asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_l(shell_number)
-                seniority=asf_set_ls%csf_set_ls%csf(csf_index)%seniority(shell_number)
-                if(ts+1 == 1) then
-                    if(tl == 0) then
+                shell_two_s=asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_s(shell_index)
+                shell_two_l=asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_l(shell_index)
+                seniority=asf_set_ls%csf_set_ls%csf(csf_index)%seniority(shell_index)
+                if(shell_two_s+1 == 1) then
+                    if(shell_two_l == 0) then
                         ! 1S
                         if(seniority == 0) then
-                            w = 1
+                            term_index = 1
                         else if(seniority == 4) then
-                            w = 2
+                            term_index = 2
                         else
                             stop "format_ls_csf_label(): program stop 1S."
                         end if
-                    else if(tl == 4) then
+                    else if(shell_two_l == 4) then
                         ! 1D
                         if(seniority == 2) then
-                            w = 1
+                            term_index = 1
                         else if(seniority == 4) then
-                            w = 2
+                            term_index = 2
                         else
                             stop "format_ls_csf_label(): program stop 1D."
                         end if
-                    else if(tl == 8) then
+                    else if(shell_two_l == 8) then
                         ! 1G
                         if(seniority == 2) then
-                            w = 1
+                            term_index = 1
                         else if(seniority == 4) then
-                            w = 2
+                            term_index = 2
                         else
                             stop "format_ls_csf_label(): program stop 1G."
                         end if
                     else
-                        w = 0
+                        term_index = 0
                     end if
-                else if(ts+1 == 2) then
-                    if(tl == 4) then
+                else if(shell_two_s+1 == 2) then
+                    if(shell_two_l == 4) then
                         ! 2D
                         if(seniority == 1) then
-                            w = 1
+                            term_index = 1
                         else if(seniority == 3) then
-                            w = 2
+                            term_index = 2
                         else if(seniority == 5) then
-                            w = 3
+                            term_index = 3
                         else
                             stop "format_ls_csf_label(): program stop 2D."
                         end if
-                    else if(tl == 6) then
+                    else if(shell_two_l == 6) then
                         ! 2F
                         if(seniority == 3) then
-                            w = 1
+                            term_index = 1
                         else if(seniority == 5) then
-                            w = 2
+                            term_index = 2
                         else
                             stop "format_ls_csf_label(): program stop 2F."
                         end if
-                    else if(tl == 8) then
+                    else if(shell_two_l == 8) then
                         ! 2G
                         if(seniority == 3) then
-                            w = 1
+                            term_index = 1
                         else if(seniority == 5) then
-                            w = 2
+                            term_index = 2
                         else
                             stop "format_ls_csf_label(): program stop 2G."
                         end if
                     else
-                        w = 0
+                        term_index = 0
                     end if
-                else if(ts+1 == 3) then
-                    if(tl == 2) then
+                else if(shell_two_s+1 == 3) then
+                    if(shell_two_l == 2) then
                         ! 3P
                         if(seniority == 2) then
-                            w = 1
+                            term_index = 1
                         else if(seniority == 4) then
-                            w = 2
+                            term_index = 2
                         else
                             stop "format_ls_csf_label(): program stop 3P."
                         end if
-                    else if(tl == 6) then
+                    else if(shell_two_l == 6) then
                         ! 3F
                         if(seniority == 2) then
-                            w = 1
+                            term_index = 1
                         else if(seniority == 4) then
-                            w = 2
+                            term_index = 2
                         else
                             stop "format_ls_csf_label(): program stop 3F."
                         end if
                     else
-                        w = 0
+                        term_index = 0
                     end if
                 else
-                    w = 0
+                    term_index = 0
                 end if
-                call format_half_integer(2*w,string_cnum,text_length)
-                string_v = string_cnum(1:text_length)
+                call format_half_integer(2*term_index,formatted_number,formatted_length)
+                term_suffix = formatted_number(1:formatted_length)
             end if
-        else if (asf_set_ls%csf_set_ls%shell(shell_number)%l < 3)    then
-            if (ls_convention == 0) then
+        else if (asf_set_ls%csf_set_ls%shell(shell_index)%l < 3)    then
+            if (d_shell_label_convention == 0) then
                 call                                                       &
                     format_half_integer(2*asf_set_ls%csf_set_ls%csf(csf_index)% &
-                    seniority(shell_number),string_cnum,text_length)
-                string_v = string_cnum(1:text_length)
+                    seniority(shell_index),formatted_number,formatted_length)
+                term_suffix = formatted_number(1:formatted_length)
             else
-                w = asf_set_ls%csf_set_ls%csf(csf_index)%w(shell_number)
-                call format_half_integer(2*w,string_cnum,text_length)
-                string_v = string_cnum(1:text_length)
+                term_index = asf_set_ls%csf_set_ls%csf(csf_index)%w(shell_index)
+                call format_half_integer(2*term_index,formatted_number,formatted_length)
+                term_suffix = formatted_number(1:formatted_length)
             end if
         else
-            w = asf_set_ls%csf_set_ls%csf(csf_index)%w(shell_number)
-            call format_half_integer(2*w, string_cnum,text_length)
-            string_v = string_cnum(1:text_length)
+            term_index = asf_set_ls%csf_set_ls%csf(csf_index)%w(shell_index)
+            call format_half_integer(2*term_index, formatted_number,formatted_length)
+            term_suffix = formatted_number(1:formatted_length)
         end if
-        if(asf_set_ls%csf_set_ls%shell(shell_number)%l < 2) then
-            string_ls = string_s //                                      &
+        if(asf_set_ls%csf_set_ls%shell(shell_index)%l < 2) then
+            shell_term_label = spin_multiplicity_text //                                      &
                 term_letters(asf_set_ls%csf_set_ls%csf(csf_index)%              &
-                shell_two_l(shell_number)/2)
-        else if(asf_set_ls%csf_set_ls%shell(shell_number)%l == 3        &
-            .and. w == 0) then
-            string_ls = string_s //                                      &
+                shell_two_l(shell_index)/2)
+        else if(asf_set_ls%csf_set_ls%shell(shell_index)%l == 3        &
+            .and. term_index == 0) then
+            shell_term_label = spin_multiplicity_text //                                      &
                 term_letters(asf_set_ls%csf_set_ls%csf(csf_index)%              &
-                shell_two_l(shell_number)/2)
-        else if(ls_convention == 1 .and. w == 0) then
-            string_ls = string_s //                                      &
+                shell_two_l(shell_index)/2)
+        else if(d_shell_label_convention == 1 .and. term_index == 0) then
+            shell_term_label = spin_multiplicity_text //                                      &
                 term_letters(asf_set_ls%csf_set_ls%csf(csf_index)%              &
-                shell_two_l(shell_number)/2)
+                shell_two_l(shell_index)/2)
         else
-            if(w == 10) then
-                string_ls = string_s //                                   &
+            if(term_index == 10) then
+                shell_term_label = spin_multiplicity_text //                                   &
                     term_letters(asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_l(    &
-                    shell_number)/2)//"A"
+                    shell_index)/2)//"A"
             else
-                string_ls = string_s //                                   &
+                shell_term_label = spin_multiplicity_text //                                   &
                     term_letters(asf_set_ls%csf_set_ls%csf(csf_index)%shell_two_l(    &
-                    shell_number)/2)//string_v
+                    shell_index)/2)//term_suffix
             end if
         end if
         ! 2024 end
         call                                                            &
-            format_half_integer(2*(1+asf_set_ls%csf_set_ls%csf(csf_index)%intermediate_two_s(shell_number)),&
-            string_cnum,text_length)
-        string_s =  string_cnum(1:text_length)
-        string_xls = string_s //                                        &
-            term_letters(asf_set_ls%csf_set_ls%csf(csf_index)%intermediate_two_l(shell_number)/2)
+            format_half_integer(2*(1+asf_set_ls%csf_set_ls%csf(csf_index)%intermediate_two_s(shell_index)),&
+            formatted_number,formatted_length)
+        spin_multiplicity_text =  formatted_number(1:formatted_length)
+        intermediate_term_label = spin_multiplicity_text //                                        &
+            term_letters(asf_set_ls%csf_set_ls%csf(csf_index)%intermediate_two_l(shell_index)/2)
     end subroutine format_ls_csf_label
 
     subroutine select_ls_transition_labels
@@ -1089,7 +1165,7 @@ contains
 
         do csf_index = 1, csf_count
             do orbital_index = 1, orbital_count
-                intermediate_two_j(orbital_index,csf_index) = csf_cumulative_coupling(orbital_index,csf_index) - 1
+                jj_intermediate_two_j(orbital_index,csf_index) = csf_cumulative_coupling(orbital_index,csf_index) - 1
             end do
         end do
     end subroutine  select_ls_transition_labels
@@ -1097,9 +1173,7 @@ contains
     !     This procedure returns all allowed subshell terms (l,w,Q,L,S)
     !     for given l^N, N = 0, 1, 2 or 3.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    subroutine enumerate_ls_subshell_terms(l_shell,n,ls,number)
+    subroutine enumerate_ls_subshell_terms(l_shell,subshell_occupation,allowed_terms,allowed_term_count)
         ! Module dependencies
         use ls_jj_subshell_terms, only: subshell_term_ls, term_ls_d, term_ls_f, term_ls_g1, term_ls_g2, term_ls_h1, term_ls_h2, &
             & term_ls_i1, term_ls_i2, term_ls_k1, term_ls_k2, term_ls_l1, term_ls_l2, &
@@ -1108,180 +1182,195 @@ contains
 
         ! Arguments and local declarations
         save  ! Preserve the legacy serial controller workspace.
-        integer, intent(in)                                 :: l_shell, n
-        type(subshell_term_ls), intent(out) :: ls(120)
-        integer, intent(out)                                :: number
-        integer :: m_q, i, j
-        m_q = n - 2* l_shell - 1;  j = 0
+        integer, intent(in)                                 :: l_shell, subshell_occupation
+        type(subshell_term_ls), intent(out) :: allowed_terms(120)
+        integer, intent(out)                                :: allowed_term_count
+        integer :: two_quasispin_projection, term_table_index, selected_term_count
+        two_quasispin_projection = subshell_occupation - 2* l_shell - 1;  selected_term_count = 0
         select case (l_shell)
         case (0)
-            do i = 1,2
-                if (mod(m_q + term_ls_s(i)%subshell_two_quasispin,2) == 0) then
-                    if (abs(m_q) <= term_ls_s(i)%subshell_two_quasispin) then
-                        j = j + 1
-                        ls(j)%subshell_l  = term_ls_s(i)%subshell_l
-                        ls(j)%w        = term_ls_s(i)%w
-                        ls(j)%subshell_two_quasispin        = term_ls_s(i)%subshell_two_quasispin
-                        ls(j)%subshell_two_l       = term_ls_s(i)%subshell_two_l
-                        ls(j)%subshell_two_s        = term_ls_s(i)%subshell_two_s
+            do term_table_index = 1,2
+                if (mod(two_quasispin_projection + term_ls_s(term_table_index)%subshell_two_quasispin,2) == 0) then
+                    if (abs(two_quasispin_projection) <= term_ls_s(term_table_index)%subshell_two_quasispin) then
+                        selected_term_count = selected_term_count + 1
+                        allowed_terms(selected_term_count)%subshell_l  = term_ls_s(term_table_index)%subshell_l
+                        allowed_terms(selected_term_count)%term_index        = term_ls_s(term_table_index)%term_index
+                        allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_s(term_table_index)% &
+                            subshell_two_quasispin
+                        allowed_terms(selected_term_count)%subshell_two_l       = term_ls_s(term_table_index)%subshell_two_l
+                        allowed_terms(selected_term_count)%subshell_two_s        = term_ls_s(term_table_index)%subshell_two_s
                     end if
                 end if
             end do
         case (1)
-            do i = 1,6
-                if (mod(m_q + term_ls_p(i)%subshell_two_quasispin,2) == 0) then
-                    if (abs(m_q) <= term_ls_p(i)%subshell_two_quasispin) then
-                        j = j + 1
-                        ls(j)%subshell_l  = term_ls_p(i)%subshell_l
-                        ls(j)%w        = term_ls_p(i)%w
-                        ls(j)%subshell_two_quasispin        = term_ls_p(i)%subshell_two_quasispin
-                        ls(j)%subshell_two_l       = term_ls_p(i)%subshell_two_l
-                        ls(j)%subshell_two_s        = term_ls_p(i)%subshell_two_s
+            do term_table_index = 1,6
+                if (mod(two_quasispin_projection + term_ls_p(term_table_index)%subshell_two_quasispin,2) == 0) then
+                    if (abs(two_quasispin_projection) <= term_ls_p(term_table_index)%subshell_two_quasispin) then
+                        selected_term_count = selected_term_count + 1
+                        allowed_terms(selected_term_count)%subshell_l  = term_ls_p(term_table_index)%subshell_l
+                        allowed_terms(selected_term_count)%term_index        = term_ls_p(term_table_index)%term_index
+                        allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_p(term_table_index)% &
+                            subshell_two_quasispin
+                        allowed_terms(selected_term_count)%subshell_two_l       = term_ls_p(term_table_index)%subshell_two_l
+                        allowed_terms(selected_term_count)%subshell_two_s        = term_ls_p(term_table_index)%subshell_two_s
                     end if
                 end if
             end do
         case (2)
-            do i = 1,32
-                if (mod(m_q + term_ls_d(i)%subshell_two_quasispin,2) == 0) then
-                    if (abs(m_q) <= term_ls_d(i)%subshell_two_quasispin) then
-                        j = j + 1
-                        ls(j)%subshell_l  = term_ls_d(i)%subshell_l
-                        ls(j)%w        = term_ls_d(i)%w
-                        ls(j)%subshell_two_quasispin        = term_ls_d(i)%subshell_two_quasispin
-                        ls(j)%subshell_two_l       = term_ls_d(i)%subshell_two_l
-                        ls(j)%subshell_two_s        = term_ls_d(i)%subshell_two_s
+            do term_table_index = 1,32
+                if (mod(two_quasispin_projection + term_ls_d(term_table_index)%subshell_two_quasispin,2) == 0) then
+                    if (abs(two_quasispin_projection) <= term_ls_d(term_table_index)%subshell_two_quasispin) then
+                        selected_term_count = selected_term_count + 1
+                        allowed_terms(selected_term_count)%subshell_l  = term_ls_d(term_table_index)%subshell_l
+                        allowed_terms(selected_term_count)%term_index        = term_ls_d(term_table_index)%term_index
+                        allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_d(term_table_index)% &
+                            subshell_two_quasispin
+                        allowed_terms(selected_term_count)%subshell_two_l       = term_ls_d(term_table_index)%subshell_two_l
+                        allowed_terms(selected_term_count)%subshell_two_s        = term_ls_d(term_table_index)%subshell_two_s
                     end if
                 end if
             end do
         case (3)
-            do i = 1,238
-                if (mod(m_q + term_ls_f(i)%subshell_two_quasispin,2) == 0) then
-                    if (abs(m_q) <= term_ls_f(i)%subshell_two_quasispin) then
-                        j = j + 1
-                        ls(j)%subshell_l  = term_ls_f(i)%subshell_l
-                        ls(j)%w        = term_ls_f(i)%w
-                        ls(j)%subshell_two_quasispin        = term_ls_f(i)%subshell_two_quasispin
-                        ls(j)%subshell_two_l       = term_ls_f(i)%subshell_two_l
-                        ls(j)%subshell_two_s        = term_ls_f(i)%subshell_two_s
+            do term_table_index = 1,238
+                if (mod(two_quasispin_projection + term_ls_f(term_table_index)%subshell_two_quasispin,2) == 0) then
+                    if (abs(two_quasispin_projection) <= term_ls_f(term_table_index)%subshell_two_quasispin) then
+                        selected_term_count = selected_term_count + 1
+                        allowed_terms(selected_term_count)%subshell_l  = term_ls_f(term_table_index)%subshell_l
+                        allowed_terms(selected_term_count)%term_index        = term_ls_f(term_table_index)%term_index
+                        allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_f(term_table_index)% &
+                            subshell_two_quasispin
+                        allowed_terms(selected_term_count)%subshell_two_l       = term_ls_f(term_table_index)%subshell_two_l
+                        allowed_terms(selected_term_count)%subshell_two_s        = term_ls_f(term_table_index)%subshell_two_s
                     end if
                 end if
             end do
         case (4)
-            select case (n)
+            select case (subshell_occupation)
             case (1)
-                i = 1;       j = 1
-                ls(j)%subshell_l  = term_ls_g1(i)%subshell_l
-                ls(j)%w        = term_ls_g1(i)%w
-                ls(j)%subshell_two_quasispin        = term_ls_g1(i)%subshell_two_quasispin
-                ls(j)%subshell_two_l       = term_ls_g1(i)%subshell_two_l
-                ls(j)%subshell_two_s        = term_ls_g1(i)%subshell_two_s
+                term_table_index = 1;       selected_term_count = 1
+                allowed_terms(selected_term_count)%subshell_l  = term_ls_g1(term_table_index)%subshell_l
+                allowed_terms(selected_term_count)%term_index        = term_ls_g1(term_table_index)%term_index
+                allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_g1(term_table_index)% &
+                    subshell_two_quasispin
+                allowed_terms(selected_term_count)%subshell_two_l       = term_ls_g1(term_table_index)%subshell_two_l
+                allowed_terms(selected_term_count)%subshell_two_s        = term_ls_g1(term_table_index)%subshell_two_s
             case (2)
-                do i = 1,9
-                    j = j + 1
-                    ls(j)%subshell_l  = term_ls_g2(i)%subshell_l
-                    ls(j)%w        = term_ls_g2(i)%w
-                    ls(j)%subshell_two_quasispin        = term_ls_g2(i)%subshell_two_quasispin
-                    ls(j)%subshell_two_l       = term_ls_g2(i)%subshell_two_l
-                    ls(j)%subshell_two_s        = term_ls_g2(i)%subshell_two_s
+                do term_table_index = 1,9
+                    selected_term_count = selected_term_count + 1
+                    allowed_terms(selected_term_count)%subshell_l  = term_ls_g2(term_table_index)%subshell_l
+                    allowed_terms(selected_term_count)%term_index        = term_ls_g2(term_table_index)%term_index
+                    allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_g2(term_table_index)% &
+                        subshell_two_quasispin
+                    allowed_terms(selected_term_count)%subshell_two_l       = term_ls_g2(term_table_index)%subshell_two_l
+                    allowed_terms(selected_term_count)%subshell_two_s        = term_ls_g2(term_table_index)%subshell_two_s
                 end do
             case default
                 stop  "enumerate_ls_subshell_terms(): program stop A."
             end select
         case (5)
-            select case (n)
+            select case (subshell_occupation)
             case (1)
-                i = 1;       j = 1
-                ls(j)%subshell_l  = term_ls_h1(i)%subshell_l
-                ls(j)%w        = term_ls_h1(i)%w
-                ls(j)%subshell_two_quasispin        = term_ls_h1(i)%subshell_two_quasispin
-                ls(j)%subshell_two_l       = term_ls_h1(i)%subshell_two_l
-                ls(j)%subshell_two_s        = term_ls_h1(i)%subshell_two_s
+                term_table_index = 1;       selected_term_count = 1
+                allowed_terms(selected_term_count)%subshell_l  = term_ls_h1(term_table_index)%subshell_l
+                allowed_terms(selected_term_count)%term_index        = term_ls_h1(term_table_index)%term_index
+                allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_h1(term_table_index)% &
+                    subshell_two_quasispin
+                allowed_terms(selected_term_count)%subshell_two_l       = term_ls_h1(term_table_index)%subshell_two_l
+                allowed_terms(selected_term_count)%subshell_two_s        = term_ls_h1(term_table_index)%subshell_two_s
             case (2)
-                do i = 1,11
-                    j = j + 1
-                    ls(j)%subshell_l  = term_ls_h2(i)%subshell_l
-                    ls(j)%w        = term_ls_h2(i)%w
-                    ls(j)%subshell_two_quasispin        = term_ls_h2(i)%subshell_two_quasispin
-                    ls(j)%subshell_two_l       = term_ls_h2(i)%subshell_two_l
-                    ls(j)%subshell_two_s        = term_ls_h2(i)%subshell_two_s
+                do term_table_index = 1,11
+                    selected_term_count = selected_term_count + 1
+                    allowed_terms(selected_term_count)%subshell_l  = term_ls_h2(term_table_index)%subshell_l
+                    allowed_terms(selected_term_count)%term_index        = term_ls_h2(term_table_index)%term_index
+                    allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_h2(term_table_index)% &
+                        subshell_two_quasispin
+                    allowed_terms(selected_term_count)%subshell_two_l       = term_ls_h2(term_table_index)%subshell_two_l
+                    allowed_terms(selected_term_count)%subshell_two_s        = term_ls_h2(term_table_index)%subshell_two_s
                 end do
             case default
                 stop  "enumerate_ls_subshell_terms(): program stop B."
             end select
         case (6)
-            select case (n)
+            select case (subshell_occupation)
             case (1)
-                i = 1;       j = 1
-                ls(j)%subshell_l  = term_ls_i1(i)%subshell_l
-                ls(j)%w        = term_ls_i1(i)%w
-                ls(j)%subshell_two_quasispin        = term_ls_i1(i)%subshell_two_quasispin
-                ls(j)%subshell_two_l       = term_ls_i1(i)%subshell_two_l
-                ls(j)%subshell_two_s        = term_ls_i1(i)%subshell_two_s
+                term_table_index = 1;       selected_term_count = 1
+                allowed_terms(selected_term_count)%subshell_l  = term_ls_i1(term_table_index)%subshell_l
+                allowed_terms(selected_term_count)%term_index        = term_ls_i1(term_table_index)%term_index
+                allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_i1(term_table_index)% &
+                    subshell_two_quasispin
+                allowed_terms(selected_term_count)%subshell_two_l       = term_ls_i1(term_table_index)%subshell_two_l
+                allowed_terms(selected_term_count)%subshell_two_s        = term_ls_i1(term_table_index)%subshell_two_s
             case (2)
-                do i = 1,13
-                    j = j + 1
-                    ls(j)%subshell_l  = term_ls_i2(i)%subshell_l
-                    ls(j)%w        = term_ls_i2(i)%w
-                    ls(j)%subshell_two_quasispin        = term_ls_i2(i)%subshell_two_quasispin
-                    ls(j)%subshell_two_l       = term_ls_i2(i)%subshell_two_l
-                    ls(j)%subshell_two_s        = term_ls_i2(i)%subshell_two_s
+                do term_table_index = 1,13
+                    selected_term_count = selected_term_count + 1
+                    allowed_terms(selected_term_count)%subshell_l  = term_ls_i2(term_table_index)%subshell_l
+                    allowed_terms(selected_term_count)%term_index        = term_ls_i2(term_table_index)%term_index
+                    allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_i2(term_table_index)% &
+                        subshell_two_quasispin
+                    allowed_terms(selected_term_count)%subshell_two_l       = term_ls_i2(term_table_index)%subshell_two_l
+                    allowed_terms(selected_term_count)%subshell_two_s        = term_ls_i2(term_table_index)%subshell_two_s
                 end do
             case default
                 stop  "enumerate_ls_subshell_terms(): program stop C."
             end select
         case (7)
-            select case (n)
+            select case (subshell_occupation)
             case (1)
-                i = 1;       j = 1
-                ls(j)%subshell_l  = term_ls_k1(i)%subshell_l
-                ls(j)%w        = term_ls_k1(i)%w
-                ls(j)%subshell_two_quasispin        = term_ls_k1(i)%subshell_two_quasispin
-                ls(j)%subshell_two_l       = term_ls_k1(i)%subshell_two_l
-                ls(j)%subshell_two_s        = term_ls_k1(i)%subshell_two_s
+                term_table_index = 1;       selected_term_count = 1
+                allowed_terms(selected_term_count)%subshell_l  = term_ls_k1(term_table_index)%subshell_l
+                allowed_terms(selected_term_count)%term_index        = term_ls_k1(term_table_index)%term_index
+                allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_k1(term_table_index)% &
+                    subshell_two_quasispin
+                allowed_terms(selected_term_count)%subshell_two_l       = term_ls_k1(term_table_index)%subshell_two_l
+                allowed_terms(selected_term_count)%subshell_two_s        = term_ls_k1(term_table_index)%subshell_two_s
             case (2)
-                do i = 1,15
-                    j = j + 1
-                    ls(j)%subshell_l  = term_ls_k2(i)%subshell_l
-                    ls(j)%w        = term_ls_k2(i)%w
-                    ls(j)%subshell_two_quasispin        = term_ls_k2(i)%subshell_two_quasispin
-                    ls(j)%subshell_two_l       = term_ls_k2(i)%subshell_two_l
-                    ls(j)%subshell_two_s        = term_ls_k2(i)%subshell_two_s
+                do term_table_index = 1,15
+                    selected_term_count = selected_term_count + 1
+                    allowed_terms(selected_term_count)%subshell_l  = term_ls_k2(term_table_index)%subshell_l
+                    allowed_terms(selected_term_count)%term_index        = term_ls_k2(term_table_index)%term_index
+                    allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_k2(term_table_index)% &
+                        subshell_two_quasispin
+                    allowed_terms(selected_term_count)%subshell_two_l       = term_ls_k2(term_table_index)%subshell_two_l
+                    allowed_terms(selected_term_count)%subshell_two_s        = term_ls_k2(term_table_index)%subshell_two_s
                 end do
             case default
                 stop  "enumerate_ls_subshell_terms(): program stop D."
             end select
         case (8)
-            select case (n)
+            select case (subshell_occupation)
             case (1)
-                i = 1;       j = 1
-                ls(j)%subshell_l  = term_ls_l1(i)%subshell_l
-                ls(j)%w        = term_ls_l1(i)%w
-                ls(j)%subshell_two_quasispin        = term_ls_l1(i)%subshell_two_quasispin
-                ls(j)%subshell_two_l       = term_ls_l1(i)%subshell_two_l
-                ls(j)%subshell_two_s        = term_ls_l1(i)%subshell_two_s
+                term_table_index = 1;       selected_term_count = 1
+                allowed_terms(selected_term_count)%subshell_l  = term_ls_l1(term_table_index)%subshell_l
+                allowed_terms(selected_term_count)%term_index        = term_ls_l1(term_table_index)%term_index
+                allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_l1(term_table_index)% &
+                    subshell_two_quasispin
+                allowed_terms(selected_term_count)%subshell_two_l       = term_ls_l1(term_table_index)%subshell_two_l
+                allowed_terms(selected_term_count)%subshell_two_s        = term_ls_l1(term_table_index)%subshell_two_s
             case (2)
-                do i = 1,17
-                    j = j + 1
-                    ls(j)%subshell_l  = term_ls_l2(i)%subshell_l
-                    ls(j)%w        = term_ls_l2(i)%w
-                    ls(j)%subshell_two_quasispin        = term_ls_l2(i)%subshell_two_quasispin
-                    ls(j)%subshell_two_l       = term_ls_l2(i)%subshell_two_l
-                    ls(j)%subshell_two_s        = term_ls_l2(i)%subshell_two_s
+                do term_table_index = 1,17
+                    selected_term_count = selected_term_count + 1
+                    allowed_terms(selected_term_count)%subshell_l  = term_ls_l2(term_table_index)%subshell_l
+                    allowed_terms(selected_term_count)%term_index        = term_ls_l2(term_table_index)%term_index
+                    allowed_terms(selected_term_count)%subshell_two_quasispin        = term_ls_l2(term_table_index)% &
+                        subshell_two_quasispin
+                    allowed_terms(selected_term_count)%subshell_two_l       = term_ls_l2(term_table_index)%subshell_two_l
+                    allowed_terms(selected_term_count)%subshell_two_s        = term_ls_l2(term_table_index)%subshell_two_s
                 end do
             case default
                 stop  "enumerate_ls_subshell_terms(): program stop E."
             end select
         case (9,10)
             ! Equivalent electrons give singlets at even L and triplets at odd L.
-            select case (n)
+            select case (subshell_occupation)
             case (1)
-                j = 1
-                ls(j) = subshell_term_ls(l_shell,0,2*l_shell,2*l_shell,1)
+                selected_term_count = 1
+                allowed_terms(selected_term_count) = subshell_term_ls(l_shell,0,2*l_shell,2*l_shell,1)
             case (2)
-                j = 2*l_shell+1
-                ls(1) = subshell_term_ls(l_shell,0,2*l_shell+1,0,0)
-                do i = 1, 2*l_shell
-                    ls(i+1) = subshell_term_ls(l_shell,0,2*l_shell-1,2*i,2*mod(i,2))
+                selected_term_count = 2*l_shell+1
+                allowed_terms(1) = subshell_term_ls(l_shell,0,2*l_shell+1,0,0)
+                do term_table_index = 1, 2*l_shell
+                    allowed_terms(term_table_index+1) = subshell_term_ls(l_shell,0,2*l_shell-1,2*term_table_index, &
+                        2*mod(term_table_index,2))
                 end do
             case default
                 error stop "JJ2LSJ m and n shells require one or two electrons"
@@ -1289,28 +1378,25 @@ contains
         case default
             stop  "enumerate_ls_subshell_terms(): program stop G."
         end select
-        number = j
+        allowed_term_count = selected_term_count
     end subroutine enumerate_ls_subshell_terms
 
     ! The input from the screen.
     !
     ! inscreenlev.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
-    ! Modified by G. Gaigalas. 2022
-    ! Modified by G. Gaigalas. 2024
-    subroutine read_ls_conversion_options(thresh,levels,number_of_levels,write_csf_list,write_j_vectors,  &
-        unique,transformation_output_mode)
+    subroutine read_ls_conversion_options(reporting_weight_threshold,selected_global_levels,level_counts_by_block, &
+        write_csf_list,write_ls_expansion, &
+        write_unique_labels,transformation_output_mode)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: real32
+        use, intrinsic :: iso_fortran_env, only: real32, error_unit
         use orbital_csf_basis,           only: csf_count, orbital_count
         use selected_level_indices,          only: active_level_count
-        use standard_io_units, only: stderr_unit
         use numeric_constants,          only: angular_tolerance, zero
         use transition_basis_blocks,           only: transition_level_counts_by_block, transition_csf_counts_by_block, &
             transition_block_count, transition_two_j_by_block
         use csf_pair_angular_state,             only: core_orbital_count
+        use calculation_state_files, only: report_state_inputs
         use calculation_state_files, only: state_name_length, read_state_name, lsj_label_path, lsj_output_stem
         use jj2lsj_profile, only: profile_open
         use atomic_calculation_state,           only: nuclear_charge, electron_count
@@ -1320,198 +1406,206 @@ contains
 
         ! Module dependencies
         use yes_no_input, only: read_yes_no
-        use file_open, only: open_calculation_file
         use csf_full_basis_reader, only: load_csf_basis
         implicit none (type, external)
 
         ! Arguments and local declarations
         save  ! Preserve the legacy serial controller workspace.
-        integer, intent(out)      :: write_csf_list,write_j_vectors,unique,transformation_output_mode
-        real(real64), intent(out) :: thresh
-        integer, intent(out) :: number_of_levels(max_symmetry_blocks)
-        integer, intent(out) :: levels(max_symmetry_blocks, max_selected_levels)
-        real(real64) :: phase_start, csf_read_start, csf_read_elapsed, jcoup_start, jcoup_elapsed
-        integer            :: i, ii, isum, nci, io_status
-        integer            :: iblock, number_of_levels_tmp
-        logical            :: yes, fail
-        character(state_name_length+1) :: name
-        character(len=256) :: record
-        character(:), allocatable :: report_stem, csf_list_file, expansion_file, label_file, unique_file, unique_summary_file
-        integer    :: posi(max_symmetry_blocks)
-        integer :: levels_tmp(1:max_selected_levels)
+        integer, intent(out)      :: write_csf_list,write_ls_expansion,write_unique_labels,transformation_output_mode
+        real(real64), intent(out) :: reporting_weight_threshold
+        integer, intent(out) :: level_counts_by_block(max_symmetry_blocks)
+        integer, intent(out) :: selected_global_levels(max_symmetry_blocks, max_selected_levels)
+        real(real64) :: mix_read_start, csf_read_start, csf_read_elapsed, coupling_start, coupling_elapsed
+        integer            :: block_index, block_level_index, global_level_index, mixing_file_kind, io_status
+        integer            :: requested_block, requested_level_count
+        logical            :: reply_yes, invalid_selection
+        character(state_name_length+1) :: state_name
+        character(len=256) :: selection_record
+        character(:), allocatable :: report_stem, csf_list_path, expansion_path, label_path, unique_label_path, unique_summary_path
+        integer    :: preceding_level_counts(max_symmetry_blocks)
+        integer :: selection_index
+        integer :: requested_block_levels(1:max_selected_levels)
         transition_block_count = 0
-        call read_state_name(name)
+        call read_state_name(state_name)
         ! Load the configuration state functions from the descriptor pair.
         csf_read_start = profile_time()
-        call load_csf_basis(name,core_orbital_count,io_status)
+        call load_csf_basis(state_name,core_orbital_count,io_status)
         if (io_status /= 0) error stop "JJ2LSJ descriptor basis load failed"
         csf_read_elapsed = profile_time() - csf_read_start
-        jcoup_start = profile_time()
-        allocate(intermediate_two_j(1:orbital_count,1:csf_count))
+        coupling_start = profile_time()
+        allocate(jj_intermediate_two_j(1:orbital_count,1:csf_count))
         call select_ls_transition_labels
-        jcoup_elapsed = profile_time() - jcoup_start
-        write (stderr_unit,*)
-        write (stderr_unit,*) "Mixing coefficients from a CI calc.?"
-        yes = read_yes_no ()
-        if (yes) then
-            nci = 0
+        coupling_elapsed = profile_time() - coupling_start
+        reply_yes = read_yes_no("Mixing coefficients from a CI calc.? (y/n)")
+        if (reply_yes) then
+            mixing_file_kind = 0
         else
-            nci = 1
+            mixing_file_kind = 1
         end if
-        report_stem = lsj_output_stem(name, nci == 0)
+        report_stem = lsj_output_stem(state_name, mixing_file_kind == 0)
+        call report_state_inputs(state_name, mixing_file_kind == 0, include_orbitals=.false.)
         ! The profile filename is known once the source has been selected.
         call profile_open(report_stem//".profile.csv")
         call profile_emit("csf_read_parse",csf_read_start,items=csf_count,elapsed=csf_read_elapsed)
-        call profile_emit("jcoup",jcoup_start,items=csf_count,elapsed=jcoup_elapsed)
-        label_file = lsj_label_path(name, nci == 0)
-        csf_list_file = report_stem//".csf-list"
-        expansion_file = report_stem//".expansion"
-        unique_file = report_stem//".unique-labels"
-        unique_summary_file = unique_file//".summary"
+        call profile_emit("jcoup",coupling_start,items=csf_count,elapsed=coupling_elapsed)
+        label_path = lsj_label_path(state_name, mixing_file_kind == 0)
+        csf_list_path = report_stem//".csf-list"
+        expansion_path = report_stem//".expansion"
+        unique_label_path = report_stem//".unique-labels"
+        unique_summary_path = unique_label_path//".summary"
         ! 2017
-        write (stderr_unit,*) "Do you need a unique labeling? (y/n)"
-        yes = read_yes_no ()
-        if (yes) then
-            unique = 1
+        reply_yes = read_yes_no("Do you need a unique labeling? (y/n)")
+        if (reply_yes) then
+            write_unique_labels = 1
         else
-            unique = 0
+            write_unique_labels = 0
         end if
         ! 2017 end
         !
         !    Get the eigenvectors
-        phase_start=profile_time()
-        call read_mixing_blocks (name, nci)
-        call profile_emit("mix_read",phase_start,items=active_level_count)
-        write (stderr_unit,*) "Default settings?  (y/n) "
-        yes = read_yes_no ()
-        if (yes) then
+        mix_read_start=profile_time()
+        call read_mixing_blocks (state_name, mixing_file_kind)
+        call profile_emit("mix_read",mix_read_start,items=active_level_count)
+        reply_yes = read_yes_no("Default settings?  (y/n)")
+        if (reply_yes) then
             coefficient_threshold = 0.005_real64
-            isum = 0
+            global_level_index = 0
             limit_omitted_weight = 1
             max_omitted_percent = 1
-            thresh = 0.001_real64
+            reporting_weight_threshold = 0.001_real64
             write_csf_list = 0
-            write_j_vectors = 0
+            write_ls_expansion = 0
             transformation_output_mode = 0
-            do i = 1, transition_block_count
-                number_of_levels(i) = transition_level_counts_by_block(i)
-                if(transition_level_counts_by_block(i) /= 0) then
-                    do ii = 1, transition_level_counts_by_block(i)
-                        isum = isum + 1
-                        levels(i,ii) = isum
+            do block_index = 1, transition_block_count
+                level_counts_by_block(block_index) = transition_level_counts_by_block(block_index)
+                if(transition_level_counts_by_block(block_index) /= 0) then
+                    do block_level_index = 1, transition_level_counts_by_block(block_index)
+                        global_level_index = global_level_index + 1
+                        selected_global_levels(block_index,block_level_index) = global_level_index
                     end do
                 end if
             end do
             ! 2024
-            ls_convention = 1
+            d_shell_label_convention = 1
         ! 2024 end
         else
-            write (stderr_unit,*) "All levels (Y/N)"
-            yes = read_yes_no ()
-            write (stderr_unit,*)
-            if (yes) then
-                isum = 0
-                do i = 1, transition_block_count
-                    number_of_levels(i) = transition_level_counts_by_block(i)
-                    if(transition_level_counts_by_block(i) /= 0) then
-                        do ii = 1, transition_level_counts_by_block(i)
-                            isum = isum + 1
-                            levels(i,ii) = isum
+            write (error_unit,*) "All levels (Y/N)"
+            reply_yes = read_yes_no ()
+            write (error_unit,*)
+            if (reply_yes) then
+                global_level_index = 0
+                do block_index = 1, transition_block_count
+                    level_counts_by_block(block_index) = transition_level_counts_by_block(block_index)
+                    if(transition_level_counts_by_block(block_index) /= 0) then
+                        do block_level_index = 1, transition_level_counts_by_block(block_index)
+                            global_level_index = global_level_index + 1
+                            selected_global_levels(block_index,block_level_index) = global_level_index
                         end do
                     end if
                 end do
             else
-                number_of_levels = 0
-                posi(1) = 0
-                do i = 1, transition_block_count-1
-                    posi(i+1) = transition_level_counts_by_block(i) + posi(i)
+                level_counts_by_block = 0
+                preceding_level_counts(1) = 0
+                do block_index = 1, transition_block_count-1
+                    preceding_level_counts(block_index+1) = transition_level_counts_by_block(block_index) + &
+                        preceding_level_counts(block_index)
                 end do
-                write (stderr_unit,*) "Maximum number of ASFs is:",active_level_count
-                write (stderr_unit,*) "Enter the level numbers of the ASF which are to be transformed,"
+                write (error_unit,*) "Maximum number of ASFs is:",active_level_count
+                write (error_unit,*) "Enter the level numbers of the ASF which are to be transformed,"
                 do
-                    write (stderr_unit,*) "Enter the block number"
-                    read (*, "(I2)") iblock
-                    write (stderr_unit,*) "The block number is:",iblock
-                    write (stderr_unit,*) " e.g. 1 3 4  7 - 20  48  69 - 85 :"
-                    read (*, "(a)") record
-                    call parse_level_selection(record,levels_tmp,number_of_levels_tmp,fail)
-                    if (fail) then
-                        write (stderr_unit,*) "Unable to interprete the serial level numbers; redo ..."
+                    write (error_unit,*) "Enter the block number"
+                    call flush_answer_prompt()
+                    read (*, "(I2)") requested_block
+                    write (error_unit, "(a)") ""
+                    write (error_unit,*) "The block number is:",requested_block
+                    write (error_unit,*) " e.g. 1 3 4  7 - 20  48  69 - 85 :"
+                    call flush_answer_prompt()
+                    read (*, "(a)") selection_record
+                    write (error_unit, "(a)") ""
+                    call parse_level_selection(selection_record,requested_block_levels,requested_level_count,invalid_selection)
+                    if (invalid_selection) then
+                        write (error_unit,*) "Unable to interprete the serial level numbers; redo ..."
                         cycle
                     end if
-                    number_of_levels(iblock) = number_of_levels_tmp
-                    if (active_level_count < number_of_levels(iblock)) then
-                        write (stderr_unit,*) "There are to much ASF:", number_of_levels(iblock)
+                    level_counts_by_block(requested_block) = requested_level_count
+                    if (active_level_count < level_counts_by_block(requested_block)) then
+                        write (error_unit,*) "There are to much ASF:", level_counts_by_block(requested_block)
                         cycle
                     end if
-                    do i = 1,number_of_levels_tmp
-                        levels(iblock,i) = posi(iblock) + levels_tmp(i)
+                    do selection_index = 1,requested_level_count
+                        selected_global_levels(requested_block,selection_index) = preceding_level_counts(requested_block) + &
+                            requested_block_levels(selection_index)
                     end do
-                    write (stderr_unit,*) ""
-                    write (stderr_unit,*) "Do you need to include more levels?  (y/n)"
-                    yes = read_yes_no ()
-                    if (.not. yes) exit
+                    write (error_unit,*) ""
+                    reply_yes = read_yes_no("Do you need to include more levels?  (y/n)")
+                    if (.not. reply_yes) exit
                 end do
             end if
             do
-                write (stderr_unit,*) "Maximum % of omitted composition"
+                write (error_unit,*) "Maximum % of omitted composition"
                 ! 2024
-                write (stderr_unit,*) "(default setting: 1.000)"
+                write (error_unit,*) "(default setting: 1.000)"
                 ! 2024 end
+                call flush_answer_prompt()
                 read *, max_omitted_percent
+                write (error_unit, "(a)") ""
                 if(max_omitted_percent == zero) then
                     limit_omitted_weight = 0
                     coefficient_threshold = angular_tolerance*angular_tolerance
                     write_csf_list = 1
-                    write_j_vectors = 1
+                    write_ls_expansion = 1
                 else if( max_omitted_percent > zero) then
                     limit_omitted_weight = 1
-                    write (stderr_unit,*) "What is the value below which an eigenvector component"
-                    write (stderr_unit,*) "is to be neglected in the determination of the LSJ expansion:"
-                    write (stderr_unit,"(A,F8.5)") " should be smaller than:",max_omitted_percent*0.01_real64
+                    write (error_unit,*) "What is the value below which an eigenvector component"
+                    write (error_unit,*) "is to be neglected in the determination of the LSJ expansion:"
+                    write (error_unit,"(A,F8.5)") " should be smaller than:",max_omitted_percent*0.01_real64
                     ! 2024
-                    write (stderr_unit,*) "(default setting: 0.005)"
+                    write (error_unit,*) "(default setting: 0.005)"
                     ! 2024 end
+                    call flush_answer_prompt()
                     read *, coefficient_threshold
+                    write (error_unit, "(a)") ""
                 else
-                    write (stderr_unit,*) " The maximum of omitted composition can be 100%"
+                    write (error_unit,*) " The maximum of omitted composition can be 100%"
                     cycle
                 end if
                 exit
             end do
-            write (stderr_unit,*) "What is the value below which an eigenvector composition"
-            write (stderr_unit,*) "is to be neglected for printing?"
+            write (error_unit,*) "What is the value below which an eigenvector composition"
+            write (error_unit,*) "is to be neglected for printing?"
             ! 2024
-            write (stderr_unit,*) "(default setting: 0.001)"
+            write (error_unit,*) "(default setting: 0.001)"
             ! 2024 end
-            read *, thresh
+            call flush_answer_prompt()
+            read *, reporting_weight_threshold
+            write (error_unit, "(a)") ""
             if( max_omitted_percent > zero) then
-                write (stderr_unit,"(A)") "Do you need the output file "//csf_list_file//"?  (y/n)"
-                yes = read_yes_no ()
-                if (yes) then
+                write (error_unit,"(A)") "Do you need the output file "//csf_list_path//"?  (y/n)"
+                reply_yes = read_yes_no ()
+                if (reply_yes) then
                     write_csf_list = 1
                 else
                     write_csf_list = 0
                 end if
-                write (stderr_unit,"(A)") "Do you need the output file "//expansion_file//"?  (y/n)"
-                yes = read_yes_no ()
-                if (yes) then
-                    write_j_vectors = 1
+                write (error_unit,"(A)") "Do you need the output file "//expansion_path//"?  (y/n)"
+                reply_yes = read_yes_no ()
+                if (reply_yes) then
+                    write_ls_expansion = 1
                 else
-                    write_j_vectors = 0
+                    write_ls_expansion = 0
                 end if
             end if
             if(max_omitted_percent == zero) then
-                write (stderr_unit,*)                                            &
+                write (error_unit,*)                                            &
                     "Do you need the transformation output file *.lsj.transform.cache?  (y/n)"
-                yes = read_yes_no ()
-                if (yes) then
+                reply_yes = read_yes_no ()
+                if (reply_yes) then
                     transformation_output_mode = 1
                 else
-                    write (stderr_unit,*)                                         &
+                    write (error_unit,*)                                         &
                         "Will you use the transformation file *.lsj.transform.cache?  (y/n)"
-                    yes = read_yes_no ()
-                    if (yes) then
+                    reply_yes = read_yes_no ()
+                    if (reply_yes) then
                         transformation_output_mode = 2
                     else
                         transformation_output_mode = 0
@@ -1521,129 +1615,144 @@ contains
                 transformation_output_mode = 0
             end if
             ! 2024
-            write (stderr_unit,*)                                               &
+            write (error_unit,*)                                               &
                 "Which convention should be used for d shell identification?"
-            write (stderr_unit,*)                                               &
+            write (error_unit,*)                                               &
                 "Seniority notation / Nielson-Koster indexes (0/1)"
-            read *, ls_convention
+            call flush_answer_prompt()
+            read *, d_shell_label_convention
+            write (error_unit, "(a)") ""
             ! 2024 end
         end if
-        write (stderr_unit,*)
+        write (error_unit,*)
         if (limit_omitted_weight == 1)             &
             write (*,"(A,F8.3)") " Maximum % of omitted composition is ",max_omitted_percent
         write (*,"(A,ES8.1,A)")   &
             " Below ",coefficient_threshold," the eigenvector component is to be neglected for calculating"
         write (*,"(A,ES8.1,A)")   &
-            " Below ",thresh," the eigenvector composition is to be neglected for printing"
+            " Below ",reporting_weight_threshold," the eigenvector composition is to be neglected for printing"
         ! 2024
-        write (stderr_unit,*)
-        if (ls_convention == 0) then
+        write (error_unit,*)
+        if (d_shell_label_convention == 0) then
             write (*,"(A)") " Seniority notation is used for d shell identification"
         else
             write (*,"(A)") " Nielson-Koster indexes are used for d shell identification in"
-            write (*,"(A)") "   "//label_file
-            if (unique == 1) write (*,"(A)") "   "//unique_file, "   "//unique_summary_file
-            if (write_j_vectors == 1) write (*,"(A)") "   "//expansion_file
+            write (*,"(A)") "   "//label_path
+            if (write_unique_labels == 1) write (*,"(A)") "   "//unique_label_path, "   "//unique_summary_path
+            if (write_ls_expansion == 1) write (*,"(A)") "   "//expansion_path
             write (*,"(A)") " Seniority notation is used in other files"
         end if
         ! 2024 end
         print *, " "
-        if (transformation_output_mode /= 0) call open_transformation_cache(name, transformation_output_mode)
+        if (transformation_output_mode /= 0) call open_transformation_cache(state_name, transformation_output_mode)
         if(write_csf_list == 1) then
-            call open_calculation_file(ls_csf_output_unit,csf_list_file,"formatted","UNKNOWN",io_status)
-            if (io_status == 1) then
-                print *, "Error when opening ",csf_list_file
+            open (newunit=ls_csf_output_unit, file=csf_list_path, form="formatted", status="unknown", &
+                position="rewind", iostat=io_status)
+            if (io_status /= 0) then
+                print *, "Error when opening ",csf_list_path
                 stop
             end if
         end if
         ! Open the source-specific LSJ label report.
-        call open_calculation_file(lsj_label_unit,label_file,"formatted","UNKNOWN",io_status)
-        if (io_status == 1) then
-            print *, "Error when opening ",label_file
+        open (newunit=lsj_label_unit, file=label_path, form="formatted", status="unknown", position="rewind", &
+            iostat=io_status)
+        if (io_status /= 0) then
+            print *, "Error when opening ",label_path
             stop
         end if
         ! 2017
-        if (unique == 1) then
-            call open_calculation_file(unique_label_unit,unique_file,"formatted","UNKNOWN",io_status)
-            if (io_status == 1) then
-                print *, "Error when opening ",unique_file
+        if (write_unique_labels == 1) then
+            open (newunit=unique_label_unit, file=unique_label_path, form="formatted", status="unknown", &
+                position="rewind", iostat=io_status)
+            if (io_status /= 0) then
+                print *, "Error when opening ",unique_label_path
                 stop
             end if
-            call open_calculation_file(unique_summary_unit,unique_summary_file,"formatted","UNKNOWN",io_status)
-            if (io_status == 1) then
-                print *, "Error when opening ",unique_summary_file
+            open (newunit=unique_summary_unit, file=unique_summary_path, form="formatted", status="unknown", &
+                position="rewind", iostat=io_status)
+            if (io_status /= 0) then
+                print *, "Error when opening ",unique_summary_path
                 stop
             end if
         end if
         ! 2017 end
         write(lsj_label_unit,"(A53)") " Pos   J   Parity      Energy Total      Comp. of ASF"
-        if(write_j_vectors == 1) then
-            call open_calculation_file(j_vector_output_unit,expansion_file,"formatted","UNKNOWN",io_status)
-            if (io_status == 1) then
-                print *, "Error when opening ",expansion_file
+        if(write_ls_expansion == 1) then
+            open (newunit=ls_expansion_unit, file=expansion_path, form="formatted", status="unknown", &
+                position="rewind", iostat=io_status)
+            if (io_status /= 0) then
+                print *, "Error when opening ",expansion_path
                 stop
             end if
-            write (j_vector_output_unit,"(2X,A6,A,F5.1,A,I3,A,I7)" )    &
-                trim(name),"  Z = ",nuclear_charge ,"  NEL = ",electron_count,"   NCFG ="! ,asf_set_LS%csf_set_LS%nocsf
+            write (ls_expansion_unit,"(2X,A6,A,F5.1,A,I3,A,I7)" )    &
+                trim(state_name),"  Z = ",nuclear_charge ,"  NEL = ",electron_count,"   NCFG ="! ,asf_set_LS%csf_set_LS%nocsf
         end if
     end subroutine read_ls_conversion_options
 
-    subroutine open_transformation_cache(name, mode)
+    subroutine open_transformation_cache(state_name, transformation_output_mode)
         use atomic_calculation_state, only: electron_count
         use csf_descriptor_reader, only: loaded_csf_basis_id
         use orbital_csf_basis, only: csf_count, orbital_count
         use transition_basis_blocks, only: transition_block_count, transition_csf_counts_by_block, &
             transition_level_counts_by_block, transition_two_j_by_block
 
-        character(*), intent(in) :: name
-        integer, intent(in) :: mode
-        character(:), allocatable :: path
-        character(len(transformation_signature)) :: signature
-        character(len(loaded_csf_basis_id)) :: basis_id
-        integer :: status, block, convention, dimensions(4), block_header(4), stored(4)
+        character(*), intent(in) :: state_name
+        integer, intent(in) :: transformation_output_mode
+        character(:), allocatable :: cache_path
+        character(len(transformation_signature)) :: cached_signature
+        character(len(loaded_csf_basis_id)) :: cached_basis_id
+        integer :: cache_io_status, block_index, cached_label_convention, expected_dimensions(4), expected_block_record(4), &
+            cached_metadata(4)
 
-        path = trim(name)//".lsj.transform.cache"
-        dimensions = [electron_count, csf_count, orbital_count, transition_block_count]
-        if (mode == 1) then
-            open(newunit=transformation_unit, file=path, form="unformatted", status="new", action="write", iostat=status)
-            if (status /= 0) error stop "Cannot create JJ2LSJ transformation cache: "//path
-            write(transformation_unit) transformation_signature, loaded_csf_basis_id, ls_convention, dimensions
+        cache_path = trim(state_name)//".lsj.transform.cache"
+        expected_dimensions = [electron_count, csf_count, orbital_count, transition_block_count]
+        if (transformation_output_mode == 1) then
+            open(newunit=transformation_cache_unit, file=cache_path, form="unformatted", status="new", action="write", &
+                iostat=cache_io_status)
+            if (cache_io_status /= 0) error stop "Cannot create JJ2LSJ transformation cache: "//cache_path
+            write(transformation_cache_unit) transformation_signature, loaded_csf_basis_id, d_shell_label_convention, &
+                expected_dimensions
         else
-            open(newunit=transformation_unit, file=path, form="unformatted", status="old", action="read", iostat=status)
-            if (status /= 0) error stop "Cannot open JJ2LSJ transformation cache: "//path
-            read(transformation_unit, iostat=status) signature, basis_id, convention, stored
-            if (status /= 0) error stop "Invalid JJ2LSJ transformation cache header: "//path
-            if (signature /= transformation_signature) error stop "Unsupported JJ2LSJ transformation cache: "//path
-            if (basis_id /= loaded_csf_basis_id) error stop "JJ2LSJ transformation cache CSF basis differs: "//path
-            if (convention /= ls_convention .or. any(stored /= dimensions)) &
-                error stop "JJ2LSJ transformation cache convention or dimensions differ: "//path
+            open(newunit=transformation_cache_unit, file=cache_path, form="unformatted", status="old", action="read", &
+                iostat=cache_io_status)
+            if (cache_io_status /= 0) error stop "Cannot open JJ2LSJ transformation cache: "//cache_path
+            read(transformation_cache_unit, iostat=cache_io_status) cached_signature, cached_basis_id, &
+                cached_label_convention, cached_metadata
+            if (cache_io_status /= 0) error stop "Invalid JJ2LSJ transformation cache header: "//cache_path
+            if (cached_signature /= transformation_signature) error stop "Unsupported JJ2LSJ transformation cache: "//cache_path
+            if (cached_basis_id /= loaded_csf_basis_id) error stop "JJ2LSJ transformation cache CSF basis differs: "//cache_path
+            if (cached_label_convention /= d_shell_label_convention .or. any(cached_metadata /= expected_dimensions)) &
+                error stop "JJ2LSJ transformation cache convention or dimensions differ: "//cache_path
         end if
-        do block = 1, transition_block_count
-            block_header = [block, transition_csf_counts_by_block(block), transition_level_counts_by_block(block), &
-                transition_two_j_by_block(block)+1]
-            if (mode == 1) then
-                write(transformation_unit) block_header
+        do block_index = 1, transition_block_count
+            expected_block_record = [block_index, transition_csf_counts_by_block(block_index), &
+                transition_level_counts_by_block(block_index), &
+                transition_two_j_by_block(block_index)+1]
+            if (transformation_output_mode == 1) then
+                write(transformation_cache_unit) expected_block_record
             else
-                read(transformation_unit, iostat=status) stored
-                if (status /= 0) error stop "Incomplete JJ2LSJ transformation cache directory: "//path
-                if (any(stored /= block_header)) error stop "JJ2LSJ transformation cache block metadata differ: "//path
+                read(transformation_cache_unit, iostat=cache_io_status) cached_metadata
+                if (cache_io_status /= 0) error stop "Incomplete JJ2LSJ transformation cache directory: "//cache_path
+                if (any(cached_metadata /= expected_block_record)) error stop &
+                    "JJ2LSJ transformation cache block metadata differ: "//cache_path
             end if
         end do
     end subroutine open_transformation_cache
 
-    subroutine close_transformation_cache(mode)
-        integer, intent(in) :: mode
-        integer :: status
-        character(len(transformation_done)) :: completion
+    subroutine close_transformation_cache(transformation_output_mode)
+        integer, intent(in) :: transformation_output_mode
+        integer :: cache_read_status
+        character(len(transformation_completion_marker)) :: cached_completion_marker
 
-        if (mode == 1) then
-            write(transformation_unit) transformation_done
+        if (transformation_output_mode == 1) then
+            write(transformation_cache_unit) transformation_completion_marker
         else
-            read(transformation_unit, iostat=status) completion
-            if (status /= 0) error stop "Missing JJ2LSJ transformation cache completion record"
-            if (completion /= transformation_done) error stop "Unexpected records in JJ2LSJ transformation cache"
+            read(transformation_cache_unit, iostat=cache_read_status) cached_completion_marker
+            if (cache_read_status /= 0) error stop "Missing JJ2LSJ transformation cache completion record"
+            if (cached_completion_marker /= transformation_completion_marker) error stop &
+                "Unexpected records in JJ2LSJ transformation cache"
         end if
-        close(transformation_unit)
+        close(transformation_cache_unit)
     end subroutine close_transformation_cache
 
     !     Attempts to interprete the serial level numbers which are given
@@ -1658,72 +1767,74 @@ contains
     !     The procedure assumes that this vector has a sufficient
     !     dimension to store all level numbers.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
-    subroutine parse_level_selection(record,levels,number_of_levels,fail)
+    subroutine parse_level_selection(selection_record,selected_level_numbers,selected_level_count,invalid_selection)
         ! Procedure interfaces
         use ascii_digit_value_interface, only: ascii_digit_value
         implicit none (type, external)
 
         ! Arguments and local declarations
         save  ! Preserve the legacy serial controller workspace.
-        character(len=*), intent(in) :: record
-        logical, intent(out)         :: fail
-        integer, intent(out)         :: number_of_levels
-        integer, intent(inout) :: levels(1:max_selected_levels)
-        logical   :: low_to(2000)
-        character(len=500)        :: string
-        integer                   :: a, i, lower, n
-        integer   :: low(2000)
-        integer :: run(max_selected_levels)
-        fail = .true.;  levels(1:max_selected_levels) = 0;  number_of_levels = 0
-        run(1:max_selected_levels) = 0;   string = adjustl(record)
-        n = 0;   lower = 0;   low_to(:) = .false.
+        character(len=*), intent(in) :: selection_record
+        logical, intent(out)         :: invalid_selection
+        integer, intent(out)         :: selected_level_count
+        integer, intent(inout) :: selected_level_numbers(1:max_selected_levels)
+        logical   :: starts_range(2000)
+        character(len=500)        :: remaining_text
+        integer                   :: digit_value, token_index, parsed_level_number, numeric_token_count
+        integer   :: parsed_level_numbers(2000)
+        integer :: level_index
+        integer :: selected_level_mask(max_selected_levels)
+        invalid_selection = .true.;  selected_level_numbers(1:max_selected_levels) = 0;  selected_level_count = 0
+        selected_level_mask(1:max_selected_levels) = 0;   remaining_text = adjustl(selection_record)
+        numeric_token_count = 0;   parsed_level_number = 0;   starts_range(:) = .false.
         do
-            string = adjustl(string)
-            if (string(1:1) == " ") then
-                if (n == 0) return
-                if (low_to(n)) return
+            remaining_text = adjustl(remaining_text)
+            if (remaining_text(1:1) == " ") then
+                if (numeric_token_count == 0) return
+                if (starts_range(numeric_token_count)) return
                 exit
-            else if (string(1:1) == "-") then
-                if (n == 0)  return
-                low_to(n)   = .true.;    string(1:1) = " "
-            else if (string(1:1) == "0"   .or.   string(1:1) == "1" .or.  &
-                string(1:1) == "2"   .or.   string(1:1) == "3" .or.  &
-                string(1:1) == "4"   .or.   string(1:1) == "5" .or.  &
-                string(1:1) == "6"   .or.   string(1:1) == "7" .or.  &
-                string(1:1) == "8"   .or.   string(1:1) == "9") then
-                a = ascii_digit_value(string(1:1));    lower = 10*lower + a
-                if (string(2:2) == " "   .or.   string(2:2) == "-") then
-                    n = n + 1;    low(n) = lower;    lower = 0
+            else if (remaining_text(1:1) == "-") then
+                if (numeric_token_count == 0)  return
+                starts_range(numeric_token_count)   = .true.;    remaining_text(1:1) = " "
+            else if (remaining_text(1:1) == "0"   .or.   remaining_text(1:1) == "1" .or.  &
+                remaining_text(1:1) == "2"   .or.   remaining_text(1:1) == "3" .or.  &
+                remaining_text(1:1) == "4"   .or.   remaining_text(1:1) == "5" .or.  &
+                remaining_text(1:1) == "6"   .or.   remaining_text(1:1) == "7" .or.  &
+                remaining_text(1:1) == "8"   .or.   remaining_text(1:1) == "9") then
+                digit_value = ascii_digit_value(remaining_text(1:1));    parsed_level_number = 10*parsed_level_number + digit_value
+                if (remaining_text(2:2) == " "   .or.   remaining_text(2:2) == "-") then
+                    numeric_token_count = numeric_token_count + 1;    parsed_level_numbers(numeric_token_count) = &
+                        parsed_level_number;    parsed_level_number = 0
                 end if
-                string(1:1) = " "
+                remaining_text(1:1) = " "
             else
                 exit
             end if
         end do
         ! Determine no_eigenpairs and max_eigenpair
-        levels(:) = 0
-        do  i = 1,n
-            if (low_to(i)) then
-                if (low(i) <= low(i+1)) then;   run(low(i):low(i+1)) = 1
-                else;                           run(low(i+1):low(i)) = 1
+        selected_level_numbers(:) = 0
+        do  token_index = 1,numeric_token_count
+            if (starts_range(token_index)) then
+                if (parsed_level_numbers(token_index) <= parsed_level_numbers(token_index+1)) then;   selected_level_mask &
+                    (parsed_level_numbers(token_index):parsed_level_numbers(token_index+1)) = 1
+                else;                           selected_level_mask(parsed_level_numbers(token_index+1):parsed_level_numbers &
+                    (token_index)) = 1
                 end if
-                if (low_to(i+1)) then;   return
+                if (starts_range(token_index+1)) then;   return
                 else;                    cycle
                 end if
             else
-                run(low(i)) = 1
+                selected_level_mask(parsed_level_numbers(token_index)) = 1
             end if
         end do
-        number_of_levels = 0
-        do  i = 1,max_selected_levels
-            if (run(i) == 1) then
-                number_of_levels         = number_of_levels + 1
-                levels(number_of_levels) = i
+        selected_level_count = 0
+        do  level_index = 1,max_selected_levels
+            if (selected_level_mask(level_index) == 1) then
+                selected_level_count         = selected_level_count + 1
+                selected_level_numbers(selected_level_count) = level_index
             end if
         end do
-        fail = .false.
+        invalid_selection = .false.
     end subroutine parse_level_selection
 
     ! Controls the transformation of atomic states from a jj-
@@ -1731,11 +1842,6 @@ contains
     !
     !        setLS.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
-    ! Modified by G. Gaigalas,. May 2021
-    ! Modified by C. Cychen. 2021
-    ! Modified by G. Gaigalas. 2022
     subroutine run_ls_coupling_conversion
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real32
@@ -1751,30 +1857,33 @@ contains
 
         ! Local declarations
         save  ! Preserve the legacy serial controller workspace.
-        ! GG NIST
-        integer :: i, j, jj, string_l,symmetry_block_index,write_csf_list,write_j_vectors,unique,transformation_output_mode
-        integer :: level, nocsf_min, lev, string_length
-        integer :: nocsf_max, sum_nocsf_min, before_j
-        ! GG NIST
-        integer :: first_csf_index, last_csf_index, ncf_ls_jj_max
+        integer :: jj_csf_index, component_rank, leading_ls_count, j_text_length,symmetry_block_index,write_csf_list, &
+            write_ls_expansion,write_unique_labels,transformation_output_mode
+        integer :: level_index, displayed_jj_count, selection_index, label_length
+        integer :: ls_csf_count, displayed_ls_count, wrote_first_level
+        integer :: first_csf_index, last_csf_index, ranking_capacity
+        integer :: asf_index, ls_rank_index, ls_csf_index, reported_ls_count
         type(ls_ranking), allocatable :: rankings(:)
-        integer :: post_lev, post_workers
-        real(real64) :: rank_start
+        integer :: post_selection_index, post_worker_count_used
+        real(real64) :: ranking_start
         real(real64) :: phase_start, format_start, format_seconds
-        real(real64) :: thresh, wa, wb,ssms,g_j,g_jls, sum_absolute_coefficients
-        character(len=4)   :: string_cnum
-        character(len=164)  :: string_csf_one
-        integer      :: number_of_levels(max_symmetry_blocks)
-        integer :: levels(max_symmetry_blocks, max_selected_levels)
-        integer     :: max_comp(1:max_selected_levels)
-        integer, pointer     :: leading_ls(:)
-        integer, pointer       :: iw(:)
-        real(real64), pointer  :: weights(:), weights2(:)
+        real(real64) :: reporting_weight_threshold, jj_component_weight, jj_weight_sum,reported_sms,reported_g_j, &
+            reported_ls_g_j, sum_absolute_coefficients
+        real(real64) :: ls_weight_sum
+        character(len=4)   :: j_text
+        character(len=164)  :: component_label
+        integer      :: level_counts_by_block(max_symmetry_blocks)
+        integer :: selected_global_levels(max_symmetry_blocks, max_selected_levels)
+        integer     :: leading_ls_csf_indices(1:max_selected_levels)
+        integer, pointer     :: reported_ls_csf_indices(:)
+        integer, pointer       :: ranked_csf_indices(:)
+        real(real64), pointer  :: ranked_component_values(:), ranked_ls_weights(:)
         integer, pointer  :: retained_csf_mask(:)
-        character(len=164) :: string_csf(1:max_selected_levels)
+        character(len=164) :: leading_level_labels(1:max_selected_levels)
         integer(int64) :: level_mixing_offset, csf_count_int64
-        ssms = zero;   g_j = zero;   g_jls = zero;    before_j = 0
-        call read_ls_conversion_options(thresh,levels,number_of_levels,write_csf_list,write_j_vectors,unique, &
+        reported_sms = zero;   reported_g_j = zero;   reported_ls_g_j = zero;    wrote_first_level = 0
+        call read_ls_conversion_options(reporting_weight_threshold,selected_global_levels,level_counts_by_block, &
+            write_csf_list,write_ls_expansion,write_unique_labels, &
             transformation_output_mode)
         allocate(retained_csf_mask(csf_count))
         csf_count_int64 = csf_count
@@ -1786,17 +1895,18 @@ contains
                 first_csf_index = last_csf_index + 1
                 last_csf_index = first_csf_index + transition_csf_counts_by_block(symmetry_block_index) - 1
             end if
-            if (number_of_levels(symmetry_block_index) == 0) cycle
+            if (level_counts_by_block(symmetry_block_index) == 0) cycle
             phase_start=profile_time()
             retained_csf_mask = 0
-            do  i = first_csf_index, last_csf_index
+            do  jj_csf_index = first_csf_index, last_csf_index
                 sum_absolute_coefficients = zero
-                do  lev = 1, number_of_levels(symmetry_block_index)
-                    level = levels(symmetry_block_index,lev)
-                    level_mixing_offset = (level-1)*csf_count_int64
-                    sum_absolute_coefficients = sum_absolute_coefficients + dabs(csf_mixing_coefficients(i+level_mixing_offset))
+                do  selection_index = 1, level_counts_by_block(symmetry_block_index)
+                    level_index = selected_global_levels(symmetry_block_index,selection_index)
+                    level_mixing_offset = (level_index-1)*csf_count_int64
+                    sum_absolute_coefficients = sum_absolute_coefficients + dabs(csf_mixing_coefficients(jj_csf_index+ &
+                        level_mixing_offset))
                 end do
-                if(dabs(sum_absolute_coefficients) >= dabs(coefficient_threshold)) retained_csf_mask(i) = 1
+                if(dabs(sum_absolute_coefficients) >= dabs(coefficient_threshold)) retained_csf_mask(jj_csf_index) = 1
             end do
             call profile_emit("screen",phase_start,symmetry_block_index,items= &
                 & count(retained_csf_mask(first_csf_index:last_csf_index)==1))
@@ -1806,57 +1916,57 @@ contains
             call profile_emit("ls_basis",phase_start,symmetry_block_index,items=asf_set_ls%csf_set_ls%ls_csf_count)
             phase_start=profile_time()
             ! Write the LS-coupled basis for this block.
-            if(write_csf_list == 1) call write_ls_csf_list (ls_csf_output_unit,asf_set_ls%csf_set_ls,before_j)
+            if(write_csf_list == 1) call write_ls_csf_list (ls_csf_output_unit,asf_set_ls%csf_set_ls,wrote_first_level)
             call profile_emit("csf_write",phase_start,symmetry_block_index)
             phase_start=profile_time()
             allocate(asf_set_ls%asf(1:active_level_count))
-            do i = 1, active_level_count
-                allocate(asf_set_ls%asf(i)%eigenvector(1:asf_set_ls%csf_set_ls%ls_csf_count))
+            do asf_index = 1, active_level_count
+                allocate(asf_set_ls%asf(asf_index)%eigenvector(1:asf_set_ls%csf_set_ls%ls_csf_count))
             end do
-            do lev = 1, number_of_levels(symmetry_block_index)
-                level = levels(symmetry_block_index,lev)
-                asf_set_ls%asf(level)%level_no = level
-                asf_set_ls%asf(level)%energy = hamiltonian_energy_shift+shifted_eigenvalues(level)
-                asf_set_ls%asf(level)%eigenvector = zero
+            do selection_index = 1, level_counts_by_block(symmetry_block_index)
+                level_index = selected_global_levels(symmetry_block_index,selection_index)
+                asf_set_ls%asf(level_index)%level_number = level_index
+                asf_set_ls%asf(level_index)%energy = hamiltonian_energy_shift+shifted_eigenvalues(level_index)
+                asf_set_ls%asf(level_index)%eigenvector = zero
             end do
-            asf_set_ls%asf_count = number_of_levels(symmetry_block_index)
-            nocsf_max = asf_set_ls%csf_set_ls%ls_csf_count
-            ! GG NIST
-            ncf_ls_jj_max = max(1000,last_csf_index-first_csf_index+1,asf_set_ls%csf_set_ls%ls_csf_count+1)
-            allocate (weights(ncf_ls_jj_max))
-            allocate (weights2(ncf_ls_jj_max))
-            allocate (iw(ncf_ls_jj_max))
-            allocate (leading_ls(ncf_ls_jj_max))
+            asf_set_ls%asf_count = level_counts_by_block(symmetry_block_index)
+            ls_csf_count = asf_set_ls%csf_set_ls%ls_csf_count
+            ranking_capacity = max(1000,last_csf_index-first_csf_index+1,asf_set_ls%csf_set_ls%ls_csf_count+1)
+            allocate (ranked_component_values(ranking_capacity))
+            allocate (ranked_ls_weights(ranking_capacity))
+            allocate (ranked_csf_indices(ranking_capacity))
+            allocate (reported_ls_csf_indices(ranking_capacity))
             csf_count_int64 = csf_count
             call profile_emit("workspace",phase_start,symmetry_block_index)
-            do  lev = 1, number_of_levels(symmetry_block_index)
-                level = levels(symmetry_block_index,lev)
+            do  selection_index = 1, level_counts_by_block(symmetry_block_index)
+                level_index = selected_global_levels(symmetry_block_index,selection_index)
                 phase_start=profile_time()
-                weights = zero;    iw = 0;    wb = zero
-                do  i = first_csf_index, last_csf_index
-                    if(retained_csf_mask(i) == 1) then
-                        level_mixing_offset = (level-1)*csf_count_int64
-                        wa = csf_mixing_coefficients(i+level_mixing_offset) * csf_mixing_coefficients(i+level_mixing_offset)
-                        wb = wb + wa
-                        do  j = 1,999
-                            if (wa > weights(j)) then
-                                weights(j+1:1000) = weights(j:999)
-                                weights(j)       = wa
-                                iw(j+1:1000)      = iw(j:999)
-                                iw(j)            = i - first_csf_index + 1
+                ranked_component_values = zero;    ranked_csf_indices = 0;    jj_weight_sum = zero
+                do  jj_csf_index = first_csf_index, last_csf_index
+                    if(retained_csf_mask(jj_csf_index) == 1) then
+                        level_mixing_offset = (level_index-1)*csf_count_int64
+                        jj_component_weight = csf_mixing_coefficients(jj_csf_index+level_mixing_offset) * &
+                            csf_mixing_coefficients(jj_csf_index+level_mixing_offset)
+                        jj_weight_sum = jj_weight_sum + jj_component_weight
+                        do  component_rank = 1,999
+                            if (jj_component_weight > ranked_component_values(component_rank)) then
+                                ranked_component_values(component_rank+1:1000) = ranked_component_values(component_rank:999)
+                                ranked_component_values(component_rank)       = jj_component_weight
+                                ranked_csf_indices(component_rank+1:1000)      = ranked_csf_indices(component_rank:999)
+                                ranked_csf_indices(component_rank)            = jj_csf_index - first_csf_index + 1
                                 exit
                             end if
                         end do
                     end if
                 end do
-                call profile_emit("jj_rank",phase_start,symmetry_block_index,level)
-                if(lev == 1) then
+                call profile_emit("jj_rank",phase_start,symmetry_block_index,level_index)
+                if(selection_index == 1) then
                     print *, " "
                     write(*,"(A,A)") " .  .  .  .  .  .  .  .  .  .  .  .  .  .  .",&
                         "  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  ."
                     write(*, "(A,2X,I4,16X,A,I3)")                            &
                         " Under investigation is the block:",symmetry_block_index,             &
-                        " The number of eigenvectors:", number_of_levels(symmetry_block_index)
+                        " The number of eigenvectors:", level_counts_by_block(symmetry_block_index)
                     write(*,"(A,I10,10X,A,I10)")                              &
                         " The number of CSF (in jj-coupling):",transition_csf_counts_by_block(symmetry_block_index), &
                         " The number of CSF (in LS-coupling):",asf_set_ls%csf_set_ls%ls_csf_count
@@ -1866,30 +1976,34 @@ contains
                     write(*,"(A)") " The new level is under investigation."
                 end if
                 ! perform the transformation
-                if(lev == 1) then
+                if(selection_index == 1) then
                     write(*,*)                                              &
                         "The program generates a list of transformation matrix"
                     phase_start=profile_time()
                     call transform_asf_to_ls                                             &
-                        (iw(1),retained_csf_mask,number_of_levels(symmetry_block_index),symmetry_block_index,levels,&
+                        (ranked_csf_indices(1),retained_csf_mask,level_counts_by_block(symmetry_block_index), &
+                            symmetry_block_index,selected_global_levels,&
                         first_csf_index,last_csf_index,transformation_output_mode)
                     call profile_emit("transform",phase_start,symmetry_block_index)
-                    allocate(rankings(number_of_levels(symmetry_block_index)))
-                    post_workers=post_worker_count(number_of_levels(symmetry_block_index))
+                    allocate(rankings(level_counts_by_block(symmetry_block_index)))
+                    post_worker_count_used=post_worker_count(level_counts_by_block(symmetry_block_index))
                     phase_start=profile_time()
-!$omp parallel do default(none) schedule(static) num_threads(post_workers) if(post_workers>1) &
-!$omp shared(rankings,number_of_levels,symmetry_block_index,levels,asf_set_LS) private(post_lev,rank_start)
-                    do post_lev=1,number_of_levels(symmetry_block_index)
-                        rank_start=profile_time()
-                        call rank_ls_components(asf_set_ls%asf(levels(symmetry_block_index,post_lev))%eigenvector, &
-                            & rankings(post_lev))
-                        rankings(post_lev)%seconds=profile_time()-rank_start
+!$omp parallel do default(none) schedule(static) num_threads(post_worker_count_used) if(post_worker_count_used>1) &
+!$omp shared(rankings,level_counts_by_block,symmetry_block_index,selected_global_levels, &
+!$omp& asf_set_LS) private(post_selection_index,ranking_start)
+                    do post_selection_index=1,level_counts_by_block(symmetry_block_index)
+                        ranking_start=profile_time()
+                        call rank_ls_components(asf_set_ls%asf(selected_global_levels(symmetry_block_index, &
+                            post_selection_index))%eigenvector, &
+                            & rankings(post_selection_index))
+                        rankings(post_selection_index)%ranking_seconds=profile_time()-ranking_start
                     end do
 !$omp end parallel do
-                    call profile_emit("ls_rank_wall",phase_start,symmetry_block_index,items=post_workers)
-                    do post_lev=1,number_of_levels(symmetry_block_index)
-                        call profile_emit("ls_rank_asf",phase_start,symmetry_block_index,levels(symmetry_block_index,post_lev), &
-                            asf_set_ls%csf_set_ls%ls_csf_count,elapsed=rankings(post_lev)%seconds)
+                    call profile_emit("ls_rank_wall",phase_start,symmetry_block_index,items=post_worker_count_used)
+                    do post_selection_index=1,level_counts_by_block(symmetry_block_index)
+                        call profile_emit("ls_rank_asf",phase_start,symmetry_block_index, &
+                            selected_global_levels(symmetry_block_index,post_selection_index), &
+                            asf_set_ls%csf_set_ls%ls_csf_count,elapsed=rankings(post_selection_index)%ranking_seconds)
                     end do
                 end if
                 ! output to the screen jj- coupling
@@ -1898,37 +2012,36 @@ contains
                 print *, " "
                 print *, " Level  J Parity      CSF contributions"
                 print *, " "
-                if (level > 1   .and.   dabs(wb) > 1.0001_real64) then
-                    print *, "level, wb = ",level,wb
+                if (level_index > 1   .and.   dabs(jj_weight_sum) > 1.0001_real64) then
+                    write (*,"(A,I0,A,G0)") "  level_index = ",level_index,", jj_weight_sum = ",jj_weight_sum
                     stop "run_ls_coupling_conversion(): program stop A."
                 end if
-                nocsf_min = 5
-                do j = 1,5
-                    if(abs(weights(j)) < 0.00001_real64) then
-                        nocsf_min = j - 1
+                displayed_jj_count = 5
+                do component_rank = 1,5
+                    if(abs(ranked_component_values(component_rank)) < 0.00001_real64) then
+                        displayed_jj_count = component_rank - 1
                         exit
                     end if
                 end do
-                ! CYC-2023 Corrections, fix the wrong output information.
-                if(csf_parity_code(iw(1)+first_csf_index-1) == -1) then
-                    asf_set_ls%asf(level)%parity = "-"
-                else if(csf_parity_code(iw(1)+first_csf_index-1) == 1) then
-                    ! CYC-2023 end
-                    asf_set_ls%asf(level)%parity = "+"
+                if(csf_parity_code(ranked_csf_indices(1)+first_csf_index-1) == -1) then
+                    asf_set_ls%asf(level_index)%parity = "-"
+                else if(csf_parity_code(ranked_csf_indices(1)+first_csf_index-1) == 1) then
+                    asf_set_ls%asf(level_index)%parity = "+"
                 else
                     stop "run_ls_coupling_conversion: program stop D."
                 end if
-                asf_set_ls%asf(level)%two_j = csf_total_j_code(iw(1)+first_csf_index-1) - 1
-                call format_half_integer(asf_set_ls%asf(level)%two_j,string_cnum,string_l)
+                asf_set_ls%asf(level_index)%two_j = csf_total_j_code(ranked_csf_indices(1)+first_csf_index-1) - 1
+                call format_half_integer(asf_set_ls%asf(level_index)%two_j,j_text,j_text_length)
                 print '(1x,i4,1x,2a4,2x,100(3x,f8.5," of",i7,3x,f8.5," of",i7,3x,f8.5," of",i7,3x,f8.5," of",i7/16x))', &
-                    active_level_indices(level),string_cnum(1:string_l),               &
-                    asf_set_ls%asf(level)%parity,(weights(j),iw(j),j=1,nocsf_min)
-                print*, "              Total sum over  weight (in jj) is:",wb
+                    active_level_indices(level_index),j_text(1:j_text_length),               &
+                    asf_set_ls%asf(level_index)%parity,(ranked_component_values(component_rank), &
+                        ranked_csf_indices(component_rank),component_rank=1,displayed_jj_count)
+                print*, "              Total sum over  weight (in jj) is:",jj_weight_sum
                 print *, " "
                 print *, "Definition of leading CSF:"
                 print *, " "
                 ! CGG            call prCSFjj(-1,iw(1))
-                call write_jj_csf(-1,iw(1)+first_csf_index-1,iw(1))
+                call write_jj_csf(-1,ranked_csf_indices(1)+first_csf_index-1,ranked_csf_indices(1))
                 ! output to the screen LS- coupling
                 print *, " "
                 print *, " "
@@ -1936,117 +2049,121 @@ contains
                 print *, " "
                 print *, " Level  J Parity      CSF contributions"
                 print *, " "
-                call profile_emit("jj_stdout",phase_start,symmetry_block_index,level)
+                call profile_emit("jj_stdout",phase_start,symmetry_block_index,level_index)
                 phase_start=profile_time()
-                sum_nocsf_min = 0
-                weights = zero;  weights2 = zero;  iw = 0;  wb = zero
-                wb=rankings(lev)%norm
-                do i=1,asf_set_ls%csf_set_ls%ls_csf_count
-                    iw(i)=rankings(lev)%order(i)
-                    weights(i)=asf_set_ls%asf(level)%eigenvector(iw(i))
-                    weights2(i)=weights(i)*weights(i)
+                displayed_ls_count = 0
+                ranked_component_values = zero;  ranked_ls_weights = zero;  ranked_csf_indices = 0;  ls_weight_sum = zero
+                ls_weight_sum=rankings(selection_index)%squared_norm
+                do ls_rank_index=1,asf_set_ls%csf_set_ls%ls_csf_count
+                    ranked_csf_indices(ls_rank_index)=rankings(selection_index)%component_order(ls_rank_index)
+                    ranked_component_values(ls_rank_index)=asf_set_ls%asf(level_index)%eigenvector(ranked_csf_indices &
+                        (ls_rank_index))
+                    ranked_ls_weights(ls_rank_index)=ranked_component_values(ls_rank_index)*ranked_component_values(ls_rank_index)
                 end do
-                call profile_emit("ls_rank_gather",phase_start,symmetry_block_index,level,asf_set_ls%csf_set_ls%ls_csf_count)
+                call profile_emit("ls_rank_gather",phase_start,symmetry_block_index,level_index,asf_set_ls%csf_set_ls%ls_csf_count)
                 phase_start=profile_time()
                 if(limit_omitted_weight == 1) then
-                    if (level > 1 .and. (wb*100.0_real32+dabs(max_omitted_percent)) <= 100.0_real32) then
+                    if (level_index > 1 .and. (ls_weight_sum*100.0_real32+dabs(max_omitted_percent)) <= 100.0_real32) then
                         write (*,"(A,F5.0,A)")   &
                             "Attention!!!  The program not reach the accuracy",max_omitted_percent," %"
-                        print *, "level, sum of weights in LSJ = ",level,wb
+                        print *, "level, sum of weights in LSJ = ",level_index,ls_weight_sum
                         print *,""
                     end if
                 else
-                    if (level > 1 .and. abs(wb) > 1.001_real64) then
+                    if (level_index > 1 .and. abs(ls_weight_sum) > 1.001_real64) then
                         print*,"Attention!!!  The sum of weights is bigger then 1.0001"
-                        print *, "level, sum of weights in LSJ = ",level,wb
+                        print *, "level, sum of weights in LSJ = ",level_index,ls_weight_sum
                     end if
-                    if (level > 1 .and.  abs(wb) < 0.998_real64) then
+                    if (level_index > 1 .and.  abs(ls_weight_sum) < 0.998_real64) then
                         print*,"Attention!!!  The sum of weights is little then .998"
-                        print *, "level, sum of weights in LSJ = ",level,wb
+                        print *, "level, sum of weights in LSJ = ",level_index,ls_weight_sum
                     end if
                 end if
-                nocsf_min = nocsf_max;   jj = 0
-                do j = 1,nocsf_max
-                    if(dabs(weights2(j)) < dabs(thresh)) then
-                        nocsf_min = j - 1
+                reported_ls_count = ls_csf_count;   leading_ls_count = 0
+                do component_rank = 1,ls_csf_count
+                    if(dabs(ranked_ls_weights(component_rank)) < dabs(reporting_weight_threshold)) then
+                        reported_ls_count = component_rank - 1
                         exit
                     end if
-                    jj = jj + 1
-                    leading_ls(jj) = iw(j)
+                    leading_ls_count = leading_ls_count + 1
+                    reported_ls_csf_indices(leading_ls_count) = ranked_csf_indices(component_rank)
                 end do
-                max_comp(level) = iw(1)
-                sum_nocsf_min = sum_nocsf_min + nocsf_min
-                if (nocsf_min <= 0) then
+                leading_ls_csf_indices(level_index) = ranked_csf_indices(1)
+                displayed_ls_count = displayed_ls_count + reported_ls_count
+                if (reported_ls_count <= 0) then
                     stop "run_ls_coupling_conversion(): program stop C."
                 end if
-                call profile_emit("candidate_select",phase_start,symmetry_block_index,level,nocsf_min)
+                call profile_emit("candidate_select",phase_start,symmetry_block_index,level_index,reported_ls_count)
                 phase_start=profile_time()
-                call format_half_integer(asf_set_ls%csf_set_ls%csf(iw(1))%two_j,string_cnum,string_l)
+                call format_half_integer(asf_set_ls%csf_set_ls%csf(ranked_csf_indices(1))%two_j,j_text,j_text_length)
                 print '(1x,i4,1x,2a4,2x,100(3x,f8.5," of",i7,3x,f8.5," of",i7,3x,f8.5," of",i7,3x,f8.5," of",i7/16x))', &
-                    asf_set_ls%asf(level)%level_no,string_cnum(1:string_l), &
-                    asf_set_ls%csf_set_ls%csf(iw(1))%parity,                   &
-                    (weights2(j),iw(j),j=1,5)
-                print*, "              Total sum over  weight (in LSJ) is:",wb
+                    asf_set_ls%asf(level_index)%level_number,j_text(1:j_text_length), &
+                    asf_set_ls%csf_set_ls%csf(ranked_csf_indices(1))%parity,                   &
+                    (ranked_ls_weights(component_rank),ranked_csf_indices(component_rank),component_rank=1,5)
+                print*, "              Total sum over  weight (in LSJ) is:",ls_weight_sum
                 print *, " "
                 print *, "Definition of leading CSF:"
                 print *, " "
-                if(sum_nocsf_min > 5) sum_nocsf_min = 5
-                do  i = 1,csf_count
-                    do  j = 1, sum_nocsf_min
-                        if (i == iw(j)) then
-                            call write_ls_csf (-1,asf_set_ls%csf_set_ls,leading_ls(j))
+                if(displayed_ls_count > 5) displayed_ls_count = 5
+                do  ls_csf_index = 1,csf_count
+                    do  component_rank = 1, displayed_ls_count
+                        if (ls_csf_index == ranked_csf_indices(component_rank)) then
+                            call write_ls_csf (-1,asf_set_ls%csf_set_ls,reported_ls_csf_indices(component_rank))
                             exit
                         end if
                     end do
                 end do
                 ! Output the LSJ label report.
-                call profile_emit("ls_stdout",phase_start,symmetry_block_index,level)
+                call profile_emit("ls_stdout",phase_start,symmetry_block_index,level_index)
                 phase_start=profile_time()
                 format_seconds=0.0_real64
-                if(before_j == 0) then
-                    before_j = 1
-                else if(lev == 1 .and. before_j == 1) then
+                if(wrote_first_level == 0) then
+                    wrote_first_level = 1
+                else if(selection_index == 1 .and. wrote_first_level == 1) then
                     write(lsj_label_unit,"(A1)") " "
                 end if
-                do j = 1,nocsf_min
+                do component_rank = 1,reported_ls_count
                     format_start=profile_time()
-                    call pack_ls_csf_label(asf_set_ls%csf_set_ls,iw(j),string_csf_one)
+                    call pack_ls_csf_label(asf_set_ls%csf_set_ls,ranked_csf_indices(component_rank),component_label)
                     format_seconds=format_seconds+(profile_time()-format_start)
-                    if(j == 1) then
+                    if(component_rank == 1) then
                         write(lsj_label_unit,"(I3,1X,A4,5X,A1,8X,F16.9,5X,F7.3,A)")        &
-                            asf_set_ls%asf(level)%level_no,string_cnum(1:string_l),&
-                            asf_set_ls%csf_set_ls%csf(iw(1))%parity,               &
-                            asf_set_ls%asf(level)%energy,wb*100,"%"
-                        string_csf(level) = string_csf_one
+                            asf_set_ls%asf(level_index)%level_number,j_text(1:j_text_length),&
+                            asf_set_ls%csf_set_ls%csf(ranked_csf_indices(1))%parity,               &
+                            asf_set_ls%asf(level_index)%energy,ls_weight_sum*100,"%"
+                        leading_level_labels(level_index) = component_label
                     end if
-                    string_length = len_trim(string_csf_one)
-                    write(lsj_label_unit,"(7X,F12.8,3X,F11.8,3X,A)") weights(j),weights2(j),string_csf_one(1:string_length)
+                    label_length = len_trim(component_label)
+                    write(lsj_label_unit,"(7X,F12.8,3X,F11.8,3X,A)") ranked_component_values(component_rank), &
+                        ranked_ls_weights(component_rank),component_label(1:label_length)
                 end do
-                call profile_emit("label_format",phase_start,symmetry_block_index,level,nocsf_min,elapsed=format_seconds)
-                call profile_emit("label_write",phase_start,symmetry_block_index,level, &
+                call profile_emit("label_format",phase_start,symmetry_block_index,level_index,reported_ls_count, &
+                    elapsed=format_seconds)
+                call profile_emit("label_write",phase_start,symmetry_block_index,level_index, &
                     elapsed=profile_time()-phase_start-format_seconds)
                 phase_start=profile_time()
                 ! Write the optional LS expansion.
-                if(write_j_vectors == 1) then
-                    if(lev == 1) then
-                        write (j_vector_output_unit, "(//A8,I4,2X,A8,I4)" ) "  2*J = ",       &
-                            asf_set_ls%asf(level)%two_j,"NUMBER =",number_of_levels(symmetry_block_index)
+                if(write_ls_expansion == 1) then
+                    if(selection_index == 1) then
+                        write (ls_expansion_unit, "(//A8,I4,2X,A8,I4)" ) "  2*J = ",       &
+                            asf_set_ls%asf(level_index)%two_j,"NUMBER =",level_counts_by_block(symmetry_block_index)
                     end if
-                    string_length = len_trim(string_csf(level))
-                    write(j_vector_output_unit,"(3(A8,F15.10))") "Ssms=", ssms, "g_J=",g_j, "g_JLS=", g_jls
-                    write(j_vector_output_unit,"(I6,F16.9,2X,A)")                                &
-                        max_comp(level),asf_set_ls%asf(level)%energy,string_csf(level)(1:string_length)
-                    write(j_vector_output_unit,"(7F11.8)")                                       &
-                        (asf_set_ls%asf(level)%eigenvector(i), i=1,asf_set_ls%csf_set_ls%ls_csf_count)
+                    label_length = len_trim(leading_level_labels(level_index))
+                    write(ls_expansion_unit,"(3(A8,F15.10))") "Ssms=", reported_sms, "g_J=",reported_g_j, "g_JLS=", reported_ls_g_j
+                    write(ls_expansion_unit,"(I6,F16.9,2X,A)")                                &
+                        leading_ls_csf_indices(level_index),asf_set_ls%asf(level_index)%energy, &
+                            leading_level_labels(level_index)(1:label_length)
+                    write(ls_expansion_unit,"(7F11.8)")                                       &
+                        (asf_set_ls%asf(level_index)%eigenvector(ls_csf_index), ls_csf_index=1,asf_set_ls%csf_set_ls%ls_csf_count)
                 end if
-                call profile_emit("vector_write",phase_start,symmetry_block_index,level)
+                call profile_emit("vector_write",phase_start,symmetry_block_index,level_index)
             end do
             phase_start=profile_time()
             call release_ls_expansion(asf_set_ls)
-            deallocate(weights)
-            deallocate(weights2)
-            deallocate(iw)
-            deallocate(leading_ls)
+            deallocate(ranked_component_values)
+            deallocate(ranked_ls_weights)
+            deallocate(ranked_csf_indices)
+            deallocate(reported_ls_csf_indices)
             deallocate(rankings)
             call profile_emit("release",phase_start,symmetry_block_index)
         end do
@@ -2056,7 +2173,7 @@ contains
         if (ls_csf_output_unit /= -1) close(ls_csf_output_unit)
         ls_csf_output_unit = -1
         ! 2017
-        if (unique == 1) then
+        if (write_unique_labels == 1) then
             phase_start=profile_time()
             call assign_unique_lsj_labels(lsj_label_unit, unique_summary_unit, unique_label_unit)
             call profile_emit("unique_total",phase_start)
@@ -2068,11 +2185,11 @@ contains
         ! 2017
         call profile_file_size("label_bytes",lsj_label_unit)
         close(lsj_label_unit)
-        if(write_j_vectors == 1) write(j_vector_output_unit,"(A)") "**"
-        if(write_j_vectors == 1) call profile_file_size("vector_bytes",j_vector_output_unit)
-        if (j_vector_output_unit /= -1) close(j_vector_output_unit)
-        j_vector_output_unit = -1
-        deallocate(intermediate_two_j)
+        if(write_ls_expansion == 1) write(ls_expansion_unit,"(A)") "**"
+        if(write_ls_expansion == 1) call profile_file_size("vector_bytes",ls_expansion_unit)
+        if (ls_expansion_unit /= -1) close(ls_expansion_unit)
+        ls_expansion_unit = -1
+        deallocate(jj_intermediate_two_j)
         return
     end subroutine run_ls_coupling_conversion
 
@@ -2084,9 +2201,7 @@ contains
     !        3. If Qi=1 or Qi>=4l+1, omit ALFAi
     !        4. If i=1 or (Qi=4l+2 and i<>m), insert '.'; else _BETAi.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
-    subroutine pack_ls_csf_label(csf_set_ls,csf_index,string_csf)
+    subroutine pack_ls_csf_label(csf_set_ls,csf_index,packed_csf_label)
         ! Procedure interfaces
         use ls_jj_subshell_terms, only: subshell_term_ls
         use pack_ls_subshell_label_interface, only: pack_ls_subshell_label
@@ -2096,76 +2211,78 @@ contains
         save  ! Preserve the legacy serial controller workspace.
         type(csf_basis_ls), intent(in) :: csf_set_ls
         integer, intent(in)            :: csf_index
-        character(len=164), intent(out) :: string_csf
-        integer                                 :: i, j, counter, shell_number, subshell_term_count
-        integer, pointer          :: occupation(:)
+        character(len=164), intent(out) :: packed_csf_label
+        integer                                 :: occupied_shell_index, shell_index, occupied_shell_count, &
+            source_shell_index, subshell_term_count
+        integer, pointer          :: occupied_shell_indices(:)
         type(subshell_term_ls)    :: subshell_terms(120)
-        integer                   :: q(18)
-        character(len=4)                        :: ls, xls
-        character(len=4),pointer  :: string_ls(:), string_xls(:)
-        character(len=3)         :: couple(35)
-        character(len=3)          :: elc(18)
-        character(len=2)                        :: string
-        character(len=164)                       :: string_csf_pack
-        character(len=3), pointer :: string_nl(:)
-        character(len=1)       :: l1(0:20)
+        integer                   :: shell_occupations(18)
+        character(len=4)                        :: shell_term_label, intermediate_term_label
+        character(len=4),pointer  :: shell_term_labels(:), intermediate_term_labels(:)
+        character(len=3)         :: coupling_labels(35)
+        character(len=3)          :: subshell_labels(18)
+        character(len=2)                        :: principal_n_text
+        character(len=164)                       :: packed_label
+        character(len=3), pointer :: nl_labels(:)
+        character(len=1)       :: orbital_letters(0:20)
 
         ! Initial values
-        data l1 /"s","p","d","f","g","h","i","k","l","m","n", &
+        data orbital_letters /"s","p","d","f","g","h","i","k","l","m","n", &
             "o","q","r","t","u","v","w","x","y","z"/
-        counter = 0
-        allocate(occupation(csf_set_ls%shell_count))
-        allocate(string_ls(csf_set_ls%shell_count))
-        allocate(string_xls(csf_set_ls%shell_count))
-        do j = csf_set_ls%closed_shell_count+1, csf_set_ls%shell_count
-            if (csf_set_ls%csf(csf_index)%occupation(j) > 0) then
-                counter = counter +1;        occupation(counter) = j
-                call format_ls_csf_label(csf_index,j,ls,xls)
-                string_ls(counter)  = ls;    string_xls(counter) = xls
+        occupied_shell_count = 0
+        allocate(occupied_shell_indices(csf_set_ls%shell_count))
+        allocate(shell_term_labels(csf_set_ls%shell_count))
+        allocate(intermediate_term_labels(csf_set_ls%shell_count))
+        do shell_index = csf_set_ls%closed_shell_count+1, csf_set_ls%shell_count
+            if (csf_set_ls%csf(csf_index)%occupation(shell_index) > 0) then
+                occupied_shell_count = occupied_shell_count +1;        occupied_shell_indices(occupied_shell_count) = shell_index
+                call format_ls_csf_label(csf_index,shell_index,shell_term_label,intermediate_term_label)
+                shell_term_labels(occupied_shell_count)  = shell_term_label;    intermediate_term_labels(occupied_shell_count) &
+                    = intermediate_term_label
             end if
         end do
-        allocate(string_nl(counter))
-        do i = 1,counter
-            write(string,"(I2)")csf_set_ls%shell(occupation(i))%n
-            string_nl(i)(1:2) = string(1:2)
-            string_nl(i)(3:3) = l1(csf_set_ls%shell(occupation(i))%l)
+        allocate(nl_labels(occupied_shell_count))
+        do occupied_shell_index = 1,occupied_shell_count
+            write(principal_n_text,"(I2)")csf_set_ls%shell(occupied_shell_indices(occupied_shell_index))%n
+            nl_labels(occupied_shell_index)(1:2) = principal_n_text(1:2)
+            nl_labels(occupied_shell_index)(3:3) = orbital_letters(csf_set_ls%shell(occupied_shell_indices(occupied_shell_index))%l)
         end do
-        if(counter > 18) then
-            print*, counter
+        if(occupied_shell_count > 18) then
+            write (*,"(A,I0)") "  occupied_peel_shell_count = ",occupied_shell_count
             stop "pack_ls_csf_label: A"
         end if
-        do i = 1,counter
-            shell_number = occupation(i)
-            couple(i)(1:3) = string_ls(i)(1:3)
-            if(i > 1) then
-                couple(i+counter-1)(1:3) = string_xls(i)(1:3)
+        do occupied_shell_index = 1,occupied_shell_count
+            source_shell_index = occupied_shell_indices(occupied_shell_index)
+            coupling_labels(occupied_shell_index)(1:3) = shell_term_labels(occupied_shell_index)(1:3)
+            if(occupied_shell_index > 1) then
+                coupling_labels(occupied_shell_index+occupied_shell_count-1)(1:3) = &
+                    intermediate_term_labels(occupied_shell_index)(1:3)
             end if
-            q(i) = csf_set_ls%csf(csf_index)%occupation(shell_number)
-            if (counter == 1 .and. couple(i)(3:3) /= " ") then
+            shell_occupations(occupied_shell_index) = csf_set_ls%csf(csf_index)%occupation(source_shell_index)
+            if (occupied_shell_count == 1 .and. coupling_labels(occupied_shell_index)(3:3) /= " ") then
                 ! Count allowed terms with the same L and S, even if the output lists only one.
-                call enumerate_ls_subshell_terms(csf_set_ls%shell(shell_number)%l, q(i), &
+                call enumerate_ls_subshell_terms(csf_set_ls%shell(source_shell_index)%l, shell_occupations(occupied_shell_index), &
                                                 subshell_terms, subshell_term_count)
                 if (count(subshell_terms(:subshell_term_count)%subshell_two_l == &
-                    csf_set_ls%csf(csf_index)%shell_two_l(shell_number) .and. &
+                    csf_set_ls%csf(csf_index)%shell_two_l(source_shell_index) .and. &
                     subshell_terms(:subshell_term_count)%subshell_two_s == &
-                    csf_set_ls%csf(csf_index)%shell_two_s(shell_number)) == 1) couple(i)(3:3) = " "
+                    csf_set_ls%csf(csf_index)%shell_two_s(source_shell_index)) == 1) coupling_labels(occupied_shell_index)(3:3 &
+                        ) = " "
             end if
-            elc(i)(1:3) = string_nl(i)(1:3)
+            subshell_labels(occupied_shell_index)(1:3) = nl_labels(occupied_shell_index)(1:3)
         end do
-        call pack_ls_subshell_label(counter,elc,q,couple,string_csf_pack)
-        string_csf = string_csf_pack
-        deallocate(string_nl)
-        deallocate(occupation)
-        deallocate(string_ls)
-        deallocate(string_xls)
+        call pack_ls_subshell_label(occupied_shell_count,subshell_labels,shell_occupations,coupling_labels,packed_label)
+        packed_csf_label = packed_label
+        deallocate(nl_labels)
+        deallocate(occupied_shell_indices)
+        deallocate(shell_term_labels)
+        deallocate(intermediate_term_labels)
     end subroutine pack_ls_csf_label
 
     !     Print all information about the single CSF scheme csf_set in
     !     a nead format on stream.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
-    subroutine write_jj_csf(stream,csf_index,csf_number_local)
+    subroutine write_jj_csf(output_unit,csf_index,csf_number_local)
         ! Module dependencies
         use orbital_csf_basis,           only: orbital_count, orbital_principal_n, orbital_kappa
         use csf_pair_angular_state,             only: core_orbital_count
@@ -2175,162 +2292,168 @@ contains
 
         ! Arguments and local declarations
         save  ! Preserve the legacy serial controller workspace.
-        integer, intent(in) :: stream, csf_index, csf_number_local
-        integer                                 :: i, orbital_index, counter, text_length
-        integer, pointer          :: occupation(:)
-        character(len=4), pointer :: string_j(:), string_x(:)
-        character(len=4)                        :: string_cnum
-        character(len=2)                        :: string
-        character(len=4), pointer ::  string_nl(:)
-        character(len=1)       :: l1(0:20)
+        integer, intent(in) :: output_unit, csf_index, csf_number_local
+        integer                                 :: occupied_orbital_index, orbital_index, occupied_orbital_count, text_length
+        integer, pointer          :: occupied_orbital_indices(:)
+        character(len=4), pointer :: shell_j_labels(:), intermediate_j_labels(:)
+        character(len=4)                        :: formatted_j
+        character(len=2)                        :: principal_n_text
+        character(len=4), pointer ::  orbital_labels(:)
+        character(len=1)       :: orbital_letters(0:20)
+        integer :: orbital_l
 
         ! Initial values
-        data l1 /"s","p","d","f","g","h","i","k","l","m","n", &
+        data orbital_letters /"s","p","d","f","g","h","i","k","l","m","n", &
             "o","q","r","t","u","v","w","x","y","z"/
-        counter = 0
-        allocate(occupation(orbital_count))
-        allocate(string_j(orbital_count))
-        allocate(string_x(orbital_count))
+        occupied_orbital_count = 0
+        allocate(occupied_orbital_indices(orbital_count))
+        allocate(shell_j_labels(orbital_count))
+        allocate(intermediate_j_labels(orbital_count))
         do orbital_index = core_orbital_count+1, orbital_count
             if (csf_occupation(orbital_index,csf_index) > 0) then
-                counter = counter +1
-                occupation(counter) = orbital_index
+                occupied_orbital_count = occupied_orbital_count +1
+                occupied_orbital_indices(occupied_orbital_count) = orbital_index
                 if (csf_subshell_quantum_code(3,orbital_index,csf_index)-1 == 0) then
-                    string_j(counter) = "    "
+                    shell_j_labels(occupied_orbital_count) = "    "
                 else
-                    call format_half_integer(csf_subshell_quantum_code(3,orbital_index,csf_index)-1,string_cnum,text_length)
-                    string_j(counter) = string_cnum(1:text_length)
+                    call format_half_integer(csf_subshell_quantum_code(3,orbital_index,csf_index)-1,formatted_j,text_length)
+                    shell_j_labels(occupied_orbital_count) = formatted_j(1:text_length)
                 end if
-                if (intermediate_two_j(orbital_index,csf_index) == 0) then
-                    string_x(counter) = "     "
+                if (jj_intermediate_two_j(orbital_index,csf_index) == 0) then
+                    intermediate_j_labels(occupied_orbital_count) = "     "
                 else
-                    call format_half_integer(intermediate_two_j(orbital_index,csf_index),string_cnum,text_length)
-                    string_x(counter) =  string_cnum(1:text_length)
+                    call format_half_integer(jj_intermediate_two_j(orbital_index,csf_index),formatted_j,text_length)
+                    intermediate_j_labels(occupied_orbital_count) =  formatted_j(1:text_length)
                 end if
             end if
         end do
-        allocate(string_nl(counter))
-        do i = 1,counter
-            write(string,"(I2)")orbital_principal_n(occupation(i))
-            string_nl(i)(1:2) = string(1:2)
-            orbital_index = ((iabs(orbital_kappa(occupation(i)))*2)-1+    &
-                orbital_kappa(occupation(i))/iabs(orbital_kappa(occupation(i))))/2
-            string_nl(i)(3:3) = l1(orbital_index)
-            if(orbital_kappa(occupation(i)) <= 0) then
-                string_nl(i)(4:4) = " "
+        allocate(orbital_labels(occupied_orbital_count))
+        do occupied_orbital_index = 1,occupied_orbital_count
+            write(principal_n_text,"(I2)")orbital_principal_n(occupied_orbital_indices(occupied_orbital_index))
+            orbital_labels(occupied_orbital_index)(1:2) = principal_n_text(1:2)
+            orbital_l = ((iabs(orbital_kappa(occupied_orbital_indices(occupied_orbital_index)))*2)-1+    &
+                orbital_kappa(occupied_orbital_indices(occupied_orbital_index))/iabs(orbital_kappa(occupied_orbital_indices &
+                    (occupied_orbital_index))))/2
+            orbital_labels(occupied_orbital_index)(3:3) = orbital_letters(orbital_l)
+            if(orbital_kappa(occupied_orbital_indices(occupied_orbital_index)) <= 0) then
+                orbital_labels(occupied_orbital_index)(4:4) = " "
             else
-                string_nl(i)(4:4) = "-"
+                orbital_labels(occupied_orbital_index)(4:4) = "-"
             end if
         end do
-        if (stream == -1) then
-            write(*,'(4x,i9,")",100(a4,"(",i2,")",2x))') csf_number_local,(string_nl(orbital_index),                   &
-                csf_occupation(occupation(orbital_index),csf_index),orbital_index=1,counter)
-            write(*,'(18x,a4,100(6x,a4))')(string_j(orbital_index),orbital_index=1,counter)
-            call format_half_integer(csf_total_j_code(csf_index)-1,string_cnum,text_length)
-            write(*,'(31x,a4,100(6x,a5))')(string_x(orbital_index),orbital_index=2,counter-1),string_cnum(1:text_length)
+        if (output_unit == -1) then
+            write(*,'(4x,i9,")",100(a4,"(",i2,")",2x))') csf_number_local,(orbital_labels(occupied_orbital_index), &
+                csf_occupation(occupied_orbital_indices(occupied_orbital_index),csf_index),occupied_orbital_index=1, &
+                    occupied_orbital_count)
+            write(*,'(18x,a4,100(6x,a4))')(shell_j_labels(occupied_orbital_index),occupied_orbital_index=1,occupied_orbital_count)
+            call format_half_integer(csf_total_j_code(csf_index)-1,formatted_j,text_length)
+            write(*,'(31x,a4,100(6x,a5))')(intermediate_j_labels(occupied_orbital_index),occupied_orbital_index=2, &
+                occupied_orbital_count-1),formatted_j(1:text_length)
         end if
-        deallocate(occupation)
-        deallocate(string_j)
-        deallocate(string_x)
+        deallocate(occupied_orbital_indices)
+        deallocate(shell_j_labels)
+        deallocate(intermediate_j_labels)
     end subroutine write_jj_csf
 
     !     Print all information about the single CSF scheme csf_set in
     !     a nead format on stream.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    subroutine write_ls_csf(stream,csf_set_ls,csf_index)
+    subroutine write_ls_csf(output_unit,csf_set_ls,csf_index)
         ! Module dependencies
         use half_integer_format, only: format_half_integer
         implicit none (type, external)
 
         ! Arguments and local declarations
         save  ! Preserve the legacy serial controller workspace.
-        integer, intent(in)            :: stream, csf_index
+        integer, intent(in)            :: output_unit, csf_index
         type(csf_basis_ls), intent(in) :: csf_set_ls
-        integer                                 :: i, j, counter, text_length
-        integer, pointer          :: occupation(:)
-        character(len=4)                        :: ls, xls
-        character(len=4),pointer  :: string_ls(:), string_xls(:)
-        character(len=4)                        :: string_cnum
-        character(len=2)                        :: string
-        character(len=3), pointer :: string_nl(:)
-        character(len=1)       :: l1(0:20)
+        integer                                 :: occupied_shell_index, shell_index, occupied_shell_count, text_length
+        integer, pointer          :: occupied_shell_indices(:)
+        character(len=4)                        :: shell_term_label, intermediate_term_label
+        character(len=4),pointer  :: shell_term_labels(:), intermediate_term_labels(:)
+        character(len=4)                        :: formatted_j
+        character(len=2)                        :: principal_n_text
+        character(len=3), pointer :: nl_labels(:)
+        character(len=1)       :: orbital_letters(0:20)
 
         ! Initial values
-        data l1 /"s","p","d","f","g","h","i","k","l","m","n", &
+        data orbital_letters /"s","p","d","f","g","h","i","k","l","m","n", &
             "o","q","r","t","u","v","w","x","y","z"/
-        counter = 0
-        allocate(occupation(csf_set_ls%shell_count))
-        allocate(string_ls(csf_set_ls%shell_count))
-        allocate(string_xls(csf_set_ls%shell_count))
-        do j = csf_set_ls%closed_shell_count+1, csf_set_ls%shell_count
-            if (csf_set_ls%csf(csf_index)%occupation(j) > 0) then
-                counter = counter +1;        occupation(counter) = j
-                call format_ls_csf(csf_index,j,ls,xls)
-                string_ls(counter)  = ls;    string_xls(counter) = xls
+        occupied_shell_count = 0
+        allocate(occupied_shell_indices(csf_set_ls%shell_count))
+        allocate(shell_term_labels(csf_set_ls%shell_count))
+        allocate(intermediate_term_labels(csf_set_ls%shell_count))
+        do shell_index = csf_set_ls%closed_shell_count+1, csf_set_ls%shell_count
+            if (csf_set_ls%csf(csf_index)%occupation(shell_index) > 0) then
+                occupied_shell_count = occupied_shell_count +1;        occupied_shell_indices(occupied_shell_count) = shell_index
+                call format_ls_csf(csf_index,shell_index,shell_term_label,intermediate_term_label)
+                shell_term_labels(occupied_shell_count)  = shell_term_label;    intermediate_term_labels(occupied_shell_count) &
+                    = intermediate_term_label
             end if
         end do
-        allocate(string_nl(counter))
-        do i = 1,counter
-            write(string,"(I2)")csf_set_ls%shell(occupation(i))%n
-            string_nl(i)(1:2) = string(1:2)
-            string_nl(i)(3:3) = l1(csf_set_ls%shell(occupation(i))%l)
+        allocate(nl_labels(occupied_shell_count))
+        do occupied_shell_index = 1,occupied_shell_count
+            write(principal_n_text,"(I2)")csf_set_ls%shell(occupied_shell_indices(occupied_shell_index))%n
+            nl_labels(occupied_shell_index)(1:2) = principal_n_text(1:2)
+            nl_labels(occupied_shell_index)(3:3) = orbital_letters(csf_set_ls%shell(occupied_shell_indices(occupied_shell_index))%l)
         end do
-        if (stream == -1) then
-            write(*,'(i10,")",4x,100(a3,"(",i2,")",2x))')csf_index,(string_nl(j),                                 &
-                csf_set_ls%csf(csf_index)%occupation(occupation(j)),j=1,counter)
-            call format_half_integer(csf_set_ls%csf(csf_index)%two_j,string_cnum,text_length)
-            write(*,'(19x,a4,100(5x,a4))')(string_ls(j),j=1,counter),(string_xls(j),j=2,counter),&
-                string_cnum(1:text_length)
+        if (output_unit == -1) then
+            write(*,'(i10,")",4x,100(a3,"(",i2,")",2x))')csf_index,(nl_labels(occupied_shell_index), &
+                csf_set_ls%csf(csf_index)%occupation(occupied_shell_indices(occupied_shell_index)),occupied_shell_index=1, &
+                    occupied_shell_count)
+            call format_half_integer(csf_set_ls%csf(csf_index)%two_j,formatted_j,text_length)
+            write(*,'(19x,a4,100(5x,a4))')(shell_term_labels(occupied_shell_index),occupied_shell_index=1, &
+                occupied_shell_count),(intermediate_term_labels(occupied_shell_index),occupied_shell_index=2,occupied_shell_count),&
+                formatted_j(1:text_length)
         else
-            write(stream,'(8(1x,a3,"(",i2,")"))')(string_nl(j),                         &
-                csf_set_ls%csf(csf_index)%occupation(occupation(j)),j=1,counter)
-            call format_half_integer(csf_set_ls%csf(csf_index)%two_j,string_cnum,text_length)
-            write(stream,'(1x,15(a4))')(string_ls(j),j=1,counter),(string_xls(j),j=2,counter)
+            write(output_unit,'(8(1x,a3,"(",i2,")"))')(nl_labels(occupied_shell_index),                         &
+                csf_set_ls%csf(csf_index)%occupation(occupied_shell_indices(occupied_shell_index)),occupied_shell_index=1, &
+                    occupied_shell_count)
+            call format_half_integer(csf_set_ls%csf(csf_index)%two_j,formatted_j,text_length)
+            write(output_unit,'(1x,15(a4))')(shell_term_labels(occupied_shell_index),occupied_shell_index=1, &
+                occupied_shell_count),(intermediate_term_labels(occupied_shell_index),occupied_shell_index=2,occupied_shell_count)
         end if
-        deallocate(string_nl)
-        deallocate(occupation)
-        deallocate(string_ls)
-        deallocate(string_xls)
+        deallocate(nl_labels)
+        deallocate(occupied_shell_indices)
+        deallocate(shell_term_labels)
+        deallocate(intermediate_term_labels)
     end subroutine write_ls_csf
 
     ! Print all information about the CSF scheme csf_set in a nead
     ! format on stream.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    subroutine write_ls_csf_list(stream,csf_set_ls,before_j)
+    subroutine write_ls_csf_list(output_unit,csf_set_ls,wrote_first_level)
         implicit none (type, external)
 
         ! Arguments and local declarations
         save  ! Preserve the legacy serial controller workspace.
-        integer, intent(in)            :: stream
+        integer, intent(in)            :: output_unit
         type(csf_basis_ls), intent(in) :: csf_set_ls
-        integer, intent(in)            :: before_j
-        integer                                  :: i, j
-        character (len=2)                        :: string
-        character (len=3), pointer :: string_nl(:)
-        character (len=1)       :: l1(0:20)
+        integer, intent(in)            :: wrote_first_level
+        integer                                  :: core_shell_index, label_index
+        character (len=2)                        :: principal_n_text
+        character (len=3), pointer :: core_shell_labels(:)
+        character (len=1)       :: orbital_letters(0:20)
 
+        integer :: ls_csf_index
         ! Initial values
-        data l1 /"s","p","d","f","g","h","i","k","l","m","n", &
+        data orbital_letters /"s","p","d","f","g","h","i","k","l","m","n", &
             "o","q","r","t","u","v","w","x","y","z"/
-        if(before_j == 0) then
-            write(stream,*) " "
-            allocate(string_nl(csf_set_ls%closed_shell_count))
-            do i = 1,csf_set_ls%closed_shell_count
-                write(string,"(I2)")csf_set_ls%shell(i)%n
-                string_nl(i)(1:2) = string(1:2)
-                string_nl(i)(3:3) = l1(csf_set_ls%shell(i)%l)
+        if(wrote_first_level == 0) then
+            write(output_unit,*) " "
+            allocate(core_shell_labels(csf_set_ls%closed_shell_count))
+            do core_shell_index = 1,csf_set_ls%closed_shell_count
+                write(principal_n_text,"(I2)")csf_set_ls%shell(core_shell_index)%n
+                core_shell_labels(core_shell_index)(1:2) = principal_n_text(1:2)
+                core_shell_labels(core_shell_index)(3:3) = orbital_letters(csf_set_ls%shell(core_shell_index)%l)
             end do
-            write(stream,'(18(1x,a3))')(string_nl(j),j=1,csf_set_ls%closed_shell_count)
-            deallocate(string_nl)
+            write(output_unit,'(18(1x,a3))')(core_shell_labels(label_index),label_index=1,csf_set_ls%closed_shell_count)
+            deallocate(core_shell_labels)
         end if
-        do i = 1,csf_set_ls%ls_csf_count
-            call write_ls_csf(stream,csf_set_ls,i)
+        do ls_csf_index = 1,csf_set_ls%ls_csf_count
+            call write_ls_csf(output_unit,csf_set_ls,ls_csf_index)
         end do
-        write(stream,*) "*"
+        write(output_unit,*) "*"
     end subroutine write_ls_csf_list
 
     !     This subroutine fills up the variable asf_set_LS%csf_set_LS
@@ -2342,8 +2465,6 @@ contains
     !          * recursive subroutine  setLS_job_count
     !          * function              setLS_equivalent_csfs
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: Dec 2015
     subroutine build_ls_basis(retained_csf_mask,first_csf_index,last_csf_index)
         ! Module dependencies
         use atomic_calculation_state,           only: electron_count
@@ -2356,59 +2477,64 @@ contains
         save  ! Preserve the legacy serial controller workspace.
         integer, intent(in)  :: retained_csf_mask(:)
         integer, intent(in)  :: first_csf_index, last_csf_index
-        type(nonrelativistic_subshell_label), pointer :: shell_temp(:)
-        integer, pointer  :: nllsval(:), nljjval(:)
-        type(lsj_list)                  :: nonequiv_csfs_jj
-        integer :: isubc, isubc2, icsf_jj, icsf_jj2, icsf_jj_real, icsf_ls
-        integer :: n, action_type
-        logical :: new_one, found_parent_minus, found_parent_plus
-        integer, pointer :: all_occupation(:)
-        integer, pointer :: li(:), si(:), l_i(:), s_i(:), w(:), q(:)
-        integer                        :: j
+        type(nonrelativistic_subshell_label), pointer :: unique_shell_labels(:)
+        integer, pointer  :: ls_nl_codes(:), jj_nl_codes(:)
+        type(lsj_list)                  :: representative_csfs
+        integer :: ls_shell_index, comparison_orbital_index, jj_csf_index, earlier_jj_csf_index, representative_csf_index, &
+            next_ls_csf_index
+        integer :: generated_csf_count, basis_action
+        logical :: is_new_entry, found_parent_minus, found_parent_plus
+        integer, pointer :: ls_occupations(:)
+        integer, pointer :: shell_two_l(:), shell_two_s(:), coupled_two_l(:), coupled_two_s(:), shell_term_indices(:), &
+            shell_two_quasispin(:)
+        integer                        :: target_two_j
+        integer :: jj_orbital_index, representative_list_index, allocated_ls_csf_index
         asf_set_ls%csf_set_ls%number_of_electrons = electron_count
         ! 1. define  nl, parent
-        allocate(shell_temp(orbital_count));  allocate(nllsval(orbital_count));  allocate(nljjval(orbital_count))
-        nljjval = 0;  nllsval = 0
+        allocate(unique_shell_labels(orbital_count));  allocate(ls_nl_codes(orbital_count));  allocate(jj_nl_codes(orbital_count))
+        jj_nl_codes = 0;  ls_nl_codes = 0
         asf_set_ls%csf_set_ls%shell_count = 0
-        do isubc = 1, orbital_count, 1
-            nljjval(isubc) = orbital_principal_n(isubc)*100 +                              &
-                ((iabs(orbital_kappa(isubc))*2)-1+orbital_kappa(isubc)/iabs(orbital_kappa(isubc)))/2
-            new_one = .true.
-            do isubc2 = 1, isubc-1, 1
-                if(nljjval(isubc) == nljjval(isubc2)) new_one = .false.
+        do jj_orbital_index = 1, orbital_count, 1
+            jj_nl_codes(jj_orbital_index) = orbital_principal_n(jj_orbital_index)*100 +                              &
+                ((iabs(orbital_kappa(jj_orbital_index))*2)-1+orbital_kappa(jj_orbital_index)/iabs &
+                    (orbital_kappa(jj_orbital_index)))/2
+            is_new_entry = .true.
+            do comparison_orbital_index = 1, jj_orbital_index-1, 1
+                if(jj_nl_codes(jj_orbital_index) == jj_nl_codes(comparison_orbital_index)) is_new_entry = .false.
             end do
-            if(new_one) then
+            if(is_new_entry) then
                 asf_set_ls%csf_set_ls%shell_count = asf_set_ls%csf_set_ls%shell_count + 1
-                shell_temp(asf_set_ls%csf_set_ls%shell_count)%n = orbital_principal_n(isubc)
-                shell_temp(asf_set_ls%csf_set_ls%shell_count)%l=                &
-                    ((iabs(orbital_kappa(isubc))*2)-1+orbital_kappa(isubc)/iabs(orbital_kappa(isubc)))/2
-                nllsval(asf_set_ls%csf_set_ls%shell_count) = nljjval(isubc)
+                unique_shell_labels(asf_set_ls%csf_set_ls%shell_count)%n = orbital_principal_n(jj_orbital_index)
+                unique_shell_labels(asf_set_ls%csf_set_ls%shell_count)%l=                &
+                    ((iabs(orbital_kappa(jj_orbital_index))*2)-1+orbital_kappa(jj_orbital_index)/iabs &
+                        (orbital_kappa(jj_orbital_index)))/2
+                ls_nl_codes(asf_set_ls%csf_set_ls%shell_count) = jj_nl_codes(jj_orbital_index)
             end if
         end do
         allocate(asf_set_ls%csf_set_ls%shell(asf_set_ls%csf_set_ls%shell_count))
         allocate(asf_set_ls%csf_set_ls%parent(asf_set_ls%csf_set_ls%shell_count))
-        do isubc=1, asf_set_ls%csf_set_ls%shell_count, 1
-            asf_set_ls%csf_set_ls%shell(isubc) = shell_temp(isubc)
+        do ls_shell_index=1, asf_set_ls%csf_set_ls%shell_count, 1
+            asf_set_ls%csf_set_ls%shell(ls_shell_index) = unique_shell_labels(ls_shell_index)
         end do
-        deallocate(shell_temp)
+        deallocate(unique_shell_labels)
         ! begin find parent
-        do isubc = 1, asf_set_ls%csf_set_ls%shell_count, 1
+        do ls_shell_index = 1, asf_set_ls%csf_set_ls%shell_count, 1
             found_parent_minus = .false.;  found_parent_plus = .false.
-            do isubc2 = 1, orbital_count, 1
-                if(nllsval(isubc) == nljjval(isubc2)) then
-                    if(orbital_kappa(isubc2) > 0) then
+            do comparison_orbital_index = 1, orbital_count, 1
+                if(ls_nl_codes(ls_shell_index) == jj_nl_codes(comparison_orbital_index)) then
+                    if(orbital_kappa(comparison_orbital_index) > 0) then
                         found_parent_minus = .true.
-                        asf_set_ls%csf_set_ls%parent(isubc)%parent_minus = isubc2
+                        asf_set_ls%csf_set_ls%parent(ls_shell_index)%parent_minus = comparison_orbital_index
                     else
                         found_parent_plus = .true.
-                        asf_set_ls%csf_set_ls%parent(isubc)%parent_plus  = isubc2
+                        asf_set_ls%csf_set_ls%parent(ls_shell_index)%parent_plus  = comparison_orbital_index
                     end if
                 end if
             end do
             if(.not.found_parent_plus)  &
-                asf_set_ls%csf_set_ls%parent(isubc)%parent_plus = 0
+                asf_set_ls%csf_set_ls%parent(ls_shell_index)%parent_plus = 0
             if(.not.found_parent_minus)  &
-                asf_set_ls%csf_set_ls%parent(isubc)%parent_minus = 0
+                asf_set_ls%csf_set_ls%parent(ls_shell_index)%parent_minus = 0
         end do
         ! end find parent  --------------------
         !
@@ -2417,31 +2543,31 @@ contains
         !    1. l=0 and corresponding jj subshell is "core"
         !    2. l<>0 l+ and l - "core" subshells            )
         asf_set_ls%csf_set_ls%closed_shell_count=0
-        do isubc=1, asf_set_ls%csf_set_ls%shell_count, 1
-            if(asf_set_ls%csf_set_ls%parent(isubc)%parent_minus <= core_orbital_count &
+        do ls_shell_index=1, asf_set_ls%csf_set_ls%shell_count, 1
+            if(asf_set_ls%csf_set_ls%parent(ls_shell_index)%parent_minus <= core_orbital_count &
                 .and.                                                       &
-                asf_set_ls%csf_set_ls%parent(isubc)%parent_plus <= core_orbital_count) &
+                asf_set_ls%csf_set_ls%parent(ls_shell_index)%parent_plus <= core_orbital_count) &
                 asf_set_ls%csf_set_ls%closed_shell_count = asf_set_ls%csf_set_ls%closed_shell_count+1
         end do
         ! 3. form the list of "nonequivalent" csfs_jj
         !    (i.e. csfs_jj different in J,parity, or
         !     some l's occupation numbers Ni = N_(i+) + N_(i-))
-        allocate(nonequiv_csfs_jj%items(csf_count))
-        nonequiv_csfs_jj%list_size = 0
-        do icsf_jj = first_csf_index, last_csf_index
-            new_one = .true.
-            if(retained_csf_mask(icsf_jj) == 1) then
-                do icsf_jj2 = first_csf_index , icsf_jj - 1
-                    if(retained_csf_mask(icsf_jj2) == 1) then
-                        if(are_ls_csfs_equivalent(icsf_jj,icsf_jj2)) then
-                            new_one = .false.
+        allocate(representative_csfs%items(csf_count))
+        representative_csfs%list_size = 0
+        do jj_csf_index = first_csf_index, last_csf_index
+            is_new_entry = .true.
+            if(retained_csf_mask(jj_csf_index) == 1) then
+                do earlier_jj_csf_index = first_csf_index , jj_csf_index - 1
+                    if(retained_csf_mask(earlier_jj_csf_index) == 1) then
+                        if(are_ls_csfs_equivalent(jj_csf_index,earlier_jj_csf_index)) then
+                            is_new_entry = .false.
                             exit
                         end if
                     end if
                 end do
-                if(new_one) then
-                    nonequiv_csfs_jj%list_size = nonequiv_csfs_jj%list_size + 1
-                    nonequiv_csfs_jj%items(nonequiv_csfs_jj%list_size) = icsf_jj
+                if(is_new_entry) then
+                    representative_csfs%list_size = representative_csfs%list_size + 1
+                    representative_csfs%items(representative_csfs%list_size) = jj_csf_index
                 end if
             end if
         end do
@@ -2449,64 +2575,66 @@ contains
         !
         !     To avoid the dependency on the number of subshells
         !     the recursive subroutine is used
-        allocate(li(asf_set_ls%csf_set_ls%shell_count))
-        allocate(l_i(asf_set_ls%csf_set_ls%shell_count))
-        allocate(si(asf_set_ls%csf_set_ls%shell_count))
-        allocate(s_i(asf_set_ls%csf_set_ls%shell_count))
-        allocate(q(asf_set_ls%csf_set_ls%shell_count))
-        allocate(w(asf_set_ls%csf_set_ls%shell_count))
-        allocate(all_occupation(asf_set_ls%csf_set_ls%shell_count))
+        allocate(shell_two_l(asf_set_ls%csf_set_ls%shell_count))
+        allocate(coupled_two_l(asf_set_ls%csf_set_ls%shell_count))
+        allocate(shell_two_s(asf_set_ls%csf_set_ls%shell_count))
+        allocate(coupled_two_s(asf_set_ls%csf_set_ls%shell_count))
+        allocate(shell_two_quasispin(asf_set_ls%csf_set_ls%shell_count))
+        allocate(shell_term_indices(asf_set_ls%csf_set_ls%shell_count))
+        allocate(ls_occupations(asf_set_ls%csf_set_ls%shell_count))
         ! 4.1 - find the number of csfs_LS
         asf_set_ls%csf_set_ls%ls_csf_count = 0
-        do icsf_jj=1, nonequiv_csfs_jj%list_size, 1
+        do representative_list_index=1, representative_csfs%list_size, 1
             ! set the variable for conviniency ...
-            icsf_jj_real = nonequiv_csfs_jj%items(icsf_jj)
-            j = csf_total_j_code(icsf_jj_real)-1
+            representative_csf_index = representative_csfs%items(representative_list_index)
+            target_two_j = csf_total_j_code(representative_csf_index)-1
             ! define the occupation numbers
-            do isubc = 1, asf_set_ls%csf_set_ls%shell_count, 1
-                all_occupation(isubc) = 0
-                do isubc2 = 1, orbital_count, 1
-                    if(nllsval(isubc) == nljjval(isubc2))       &
-                        all_occupation(isubc)=all_occupation(isubc)+csf_occupation(isubc2,icsf_jj_real)
+            do ls_shell_index = 1, asf_set_ls%csf_set_ls%shell_count, 1
+                ls_occupations(ls_shell_index) = 0
+                do comparison_orbital_index = 1, orbital_count, 1
+                    if(ls_nl_codes(ls_shell_index) == jj_nl_codes(comparison_orbital_index))       &
+                        ls_occupations(ls_shell_index)=ls_occupations(ls_shell_index)+csf_occupation(comparison_orbital_index, &
+                            representative_csf_index)
                 end do  !isubc2
             end do  !isubc
-            n = 0;    action_type = 1
-            call count_ls_basis_jobs(1, n)
-            asf_set_ls%csf_set_ls%ls_csf_count=asf_set_ls%csf_set_ls%ls_csf_count + n
+            generated_csf_count = 0;    basis_action = 1
+            call count_ls_basis_jobs(1, generated_csf_count)
+            asf_set_ls%csf_set_ls%ls_csf_count=asf_set_ls%csf_set_ls%ls_csf_count + generated_csf_count
         end do
         ! 4.2 - fill up the csf_LS arrays with the corresponding quantum numbers
         ! 4.2.1  allocate the arrays
         allocate(asf_set_ls%csf_set_ls%csf(asf_set_ls%csf_set_ls%ls_csf_count))
-        do n = 1, asf_set_ls%csf_set_ls%ls_csf_count, 1
-            allocate(asf_set_ls%csf_set_ls%csf(n)%occupation(asf_set_ls%csf_set_ls%shell_count))
-            allocate(asf_set_ls%csf_set_ls%csf(n)%seniority(asf_set_ls%csf_set_ls%shell_count))
-            allocate(asf_set_ls%csf_set_ls%csf(n)%w(asf_set_ls%csf_set_ls%shell_count))
-            allocate(asf_set_ls%csf_set_ls%csf(n)%shell_two_l(asf_set_ls%csf_set_ls%shell_count))
-            allocate(asf_set_ls%csf_set_ls%csf(n)%shell_two_s(asf_set_ls%csf_set_ls%shell_count))
-            allocate(asf_set_ls%csf_set_ls%csf(n)%intermediate_two_l(asf_set_ls%csf_set_ls%shell_count))
-            allocate(asf_set_ls%csf_set_ls%csf(n)%intermediate_two_s(asf_set_ls%csf_set_ls%shell_count))
+        do allocated_ls_csf_index = 1, asf_set_ls%csf_set_ls%ls_csf_count, 1
+            allocate(asf_set_ls%csf_set_ls%csf(allocated_ls_csf_index)%occupation(asf_set_ls%csf_set_ls%shell_count))
+            allocate(asf_set_ls%csf_set_ls%csf(allocated_ls_csf_index)%seniority(asf_set_ls%csf_set_ls%shell_count))
+            allocate(asf_set_ls%csf_set_ls%csf(allocated_ls_csf_index)%w(asf_set_ls%csf_set_ls%shell_count))
+            allocate(asf_set_ls%csf_set_ls%csf(allocated_ls_csf_index)%shell_two_l(asf_set_ls%csf_set_ls%shell_count))
+            allocate(asf_set_ls%csf_set_ls%csf(allocated_ls_csf_index)%shell_two_s(asf_set_ls%csf_set_ls%shell_count))
+            allocate(asf_set_ls%csf_set_ls%csf(allocated_ls_csf_index)%intermediate_two_l(asf_set_ls%csf_set_ls%shell_count))
+            allocate(asf_set_ls%csf_set_ls%csf(allocated_ls_csf_index)%intermediate_two_s(asf_set_ls%csf_set_ls%shell_count))
         end do
         ! 4.2.2 - fill them with quantum numbers
-        icsf_ls = 0
-        do icsf_jj=1, nonequiv_csfs_jj%list_size, 1
+        next_ls_csf_index = 0
+        do representative_list_index=1, representative_csfs%list_size, 1
             ! set the variable for conveniency ...
-            icsf_jj_real = nonequiv_csfs_jj%items(icsf_jj)
-            j = csf_total_j_code(icsf_jj_real)-1
-            do isubc = 1, asf_set_ls%csf_set_ls%shell_count, 1
-                all_occupation(isubc)=0
-                do isubc2 = 1, orbital_count, 1
-                    if(nllsval(isubc) == nljjval(isubc2))            &
-                        all_occupation(isubc)=all_occupation(isubc)+csf_occupation(isubc2,icsf_jj_real)
+            representative_csf_index = representative_csfs%items(representative_list_index)
+            target_two_j = csf_total_j_code(representative_csf_index)-1
+            do ls_shell_index = 1, asf_set_ls%csf_set_ls%shell_count, 1
+                ls_occupations(ls_shell_index)=0
+                do comparison_orbital_index = 1, orbital_count, 1
+                    if(ls_nl_codes(ls_shell_index) == jj_nl_codes(comparison_orbital_index))            &
+                        ls_occupations(ls_shell_index)=ls_occupations(ls_shell_index)+csf_occupation(comparison_orbital_index, &
+                            representative_csf_index)
                 end do  !isubc2
             end do  !isubc
-            action_type = 2
-            call count_ls_basis_jobs(1, n)
+            basis_action = 2
+            call count_ls_basis_jobs(1, generated_csf_count)
         end do
-        deallocate(nonequiv_csfs_jj%items)
-        deallocate(nllsval);  deallocate(nljjval)
-        deallocate(q);   deallocate(w);    deallocate(all_occupation)
-        deallocate(li);  deallocate(l_i);  deallocate(si)
-        deallocate(s_i)
+        deallocate(representative_csfs%items)
+        deallocate(ls_nl_codes);  deallocate(jj_nl_codes)
+        deallocate(shell_two_quasispin);   deallocate(shell_term_indices);    deallocate(ls_occupations)
+        deallocate(shell_two_l);  deallocate(coupled_two_l);  deallocate(shell_two_s)
+        deallocate(coupled_two_s)
     contains
 
         ! The subroutine defines the "action" of subroutine
@@ -2516,8 +2644,6 @@ contains
         ! asf_set_LS%csf_set_LS%csf(...) with the corresponding
         ! quantum nubers.
         !
-        ! Written by G. Gaigalas,
-        ! NIST                                     last update: May 2011
         subroutine apply_ls_basis_action(basis_action,generated_csf_count)
             implicit none (type, external)
 
@@ -2539,8 +2665,6 @@ contains
         !     corresponding quantum numbers of the wave function in LS
         !     coupling).
         !
-        ! Written by G. Gaigalas,
-        ! NIST                                     last update: May 2011
         subroutine add_ls_quantum_numbers()
             ! Module dependencies
             use csf_quantum_queries, only: csf_parity_code
@@ -2549,109 +2673,106 @@ contains
             ! Local declarations
             save  ! Preserve the legacy serial controller workspace.
             integer :: shell_index
-            icsf_ls = icsf_ls + 1
-            if(icsf_ls  >  asf_set_ls%csf_set_ls%ls_csf_count) then
+            next_ls_csf_index = next_ls_csf_index + 1
+            if(next_ls_csf_index  >  asf_set_ls%csf_set_ls%ls_csf_count) then
                 stop "add_ls_quantum_numbers(): program stop A."
             end if
-            asf_set_ls%csf_set_ls%csf(icsf_ls)%two_j = j
-            if (csf_parity_code(icsf_jj_real) == 1) then
-                asf_set_ls%csf_set_ls%csf(icsf_ls)%parity = "+"
-            else if (csf_parity_code(icsf_jj_real) == -1) then
-                asf_set_ls%csf_set_ls%csf(icsf_ls)%parity = "-"
+            asf_set_ls%csf_set_ls%csf(next_ls_csf_index)%two_j = target_two_j
+            if (csf_parity_code(representative_csf_index) == 1) then
+                asf_set_ls%csf_set_ls%csf(next_ls_csf_index)%parity = "+"
+            else if (csf_parity_code(representative_csf_index) == -1) then
+                asf_set_ls%csf_set_ls%csf(next_ls_csf_index)%parity = "-"
             end if
             do shell_index = 1, asf_set_ls%csf_set_ls%shell_count, 1
-                asf_set_ls%csf_set_ls%csf(icsf_ls)%occupation(shell_index) =        &
-                    all_occupation(shell_index)
-                asf_set_ls%csf_set_ls%csf(icsf_ls)%shell_two_l(shell_index)  = li(shell_index)
-                asf_set_ls%csf_set_ls%csf(icsf_ls)%shell_two_s(shell_index)  = si(shell_index)
-                asf_set_ls%csf_set_ls%csf(icsf_ls)%intermediate_two_l(shell_index) = l_i(shell_index)
-                asf_set_ls%csf_set_ls%csf(icsf_ls)%intermediate_two_s(shell_index) = s_i(shell_index)
-                asf_set_ls%csf_set_ls%csf(icsf_ls)%w(shell_index)       = w(shell_index)
-                asf_set_ls%csf_set_ls%csf(icsf_ls)%seniority(shell_index) =         &
-                    2*asf_set_ls%csf_set_ls%shell(shell_index)%l + 1 - q(shell_index)
+                asf_set_ls%csf_set_ls%csf(next_ls_csf_index)%occupation(shell_index) =        &
+                    ls_occupations(shell_index)
+                asf_set_ls%csf_set_ls%csf(next_ls_csf_index)%shell_two_l(shell_index)  = shell_two_l(shell_index)
+                asf_set_ls%csf_set_ls%csf(next_ls_csf_index)%shell_two_s(shell_index)  = shell_two_s(shell_index)
+                asf_set_ls%csf_set_ls%csf(next_ls_csf_index)%intermediate_two_l(shell_index) = coupled_two_l(shell_index)
+                asf_set_ls%csf_set_ls%csf(next_ls_csf_index)%intermediate_two_s(shell_index) = coupled_two_s(shell_index)
+                asf_set_ls%csf_set_ls%csf(next_ls_csf_index)%w(shell_index)       = shell_term_indices(shell_index)
+                asf_set_ls%csf_set_ls%csf(next_ls_csf_index)%seniority(shell_index) =         &
+                    2*asf_set_ls%csf_set_ls%shell(shell_index)%l + 1 - shell_two_quasispin(shell_index)
             end do
         end subroutine add_ls_quantum_numbers
 
         !     Recursive subroutine for the calculation of the
         !     number of csfs_LS and corresponding quantum numbers.
         !
-        ! Written by G. Gaigalas,
-        ! NIST                                     last update: Dec 2015
-        recursive subroutine count_ls_basis_jobs(isubc, rez)
+        recursive subroutine count_ls_basis_jobs(shell_index, generated_csf_count)
             ! Module dependencies
             use ls_jj_subshell_terms, only: subshell_term_ls
             use angular_triangle_and_parity, only: satisfies_angular_triangle_and_parity
             implicit none (type, external)
 
             ! Arguments
-            integer :: isubc, rez
+            integer :: shell_index, generated_csf_count
 
             ! Local declarations
             type(subshell_term_ls) :: ls_terms(120)
-            integer :: iterm
-            ! GG 2015.12.02 NIST
-            integer :: number, numbergg
-            integer :: templmax,templmin,tempsmax,tempsmin,temps,templ
-            integer :: l_shell, n
-            if(isubc>(asf_set_ls%csf_set_ls%shell_count) .or. isubc<1) then
-                print *, "isubc = ", isubc
+            integer :: term_index
+            integer :: allowed_term_count, refreshed_term_count
+            integer :: max_coupled_two_l,min_coupled_two_l,max_coupled_two_s,min_coupled_two_s,trial_two_s,trial_two_l
+            integer :: l_shell, subshell_occupation
+            if(shell_index>(asf_set_ls%csf_set_ls%shell_count) .or. shell_index<1) then
+                write (*,"(A,I0)") "  ls_shell_index = ",shell_index
                 stop "count_ls_basis_jobs(): program stop A."
             end if
-            if(isubc<=asf_set_ls%csf_set_ls%shell_count) then
-                if(all_occupation(isubc)==0) then
-                    if(isubc>1) then
-                        li(isubc)  = 0;          l_i(isubc) = l_i(isubc-1)
-                        si(isubc)  = 0;          s_i(isubc) = s_i(isubc-1)
-                        if(isubc < asf_set_ls%csf_set_ls%shell_count) then
-                            call count_ls_basis_jobs(isubc + 1, rez)
+            if(shell_index<=asf_set_ls%csf_set_ls%shell_count) then
+                if(ls_occupations(shell_index)==0) then
+                    if(shell_index>1) then
+                        shell_two_l(shell_index)  = 0;          coupled_two_l(shell_index) = coupled_two_l(shell_index-1)
+                        shell_two_s(shell_index)  = 0;          coupled_two_s(shell_index) = coupled_two_s(shell_index-1)
+                        if(shell_index < asf_set_ls%csf_set_ls%shell_count) then
+                            call count_ls_basis_jobs(shell_index + 1, generated_csf_count)
                         else
-                            if(satisfies_angular_triangle_and_parity(s_i(isubc),l_i(isubc),j)==1)          &
-                                call apply_ls_basis_action(action_type, rez) !rez=rez+1
+                            if(satisfies_angular_triangle_and_parity(coupled_two_s(shell_index),coupled_two_l(shell_index), &
+                                target_two_j)==1) &
+                                call apply_ls_basis_action(basis_action, generated_csf_count) !rez=rez+1
                         end if
                     else
-                        li(isubc)  = 0;          l_i(isubc) = 0
-                        si(isubc)  = 0;          s_i(isubc) = 0
+                        shell_two_l(shell_index)  = 0;          coupled_two_l(shell_index) = 0
+                        shell_two_s(shell_index)  = 0;          coupled_two_s(shell_index) = 0
                         !  Modification for configurations with empty 1s subshell
-                        call count_ls_basis_jobs(isubc + 1, rez)
-                        ! CYC-2023 end
+                        call count_ls_basis_jobs(shell_index + 1, generated_csf_count)
                     end if
                 else
-                    n = all_occupation(isubc)
-                    l_shell = asf_set_ls%csf_set_ls%shell(isubc)%l
-                    call enumerate_ls_subshell_terms(l_shell,n,ls_terms,number)
-                    do iterm=1, number, 1
-                        ! GG 2015.12.02 NIST
-                        n = all_occupation(isubc)
-                        l_shell = asf_set_ls%csf_set_ls%shell(isubc)%l
-                        call enumerate_ls_subshell_terms(l_shell,n,ls_terms,numbergg)
-                        ! GG 2015.12.02 NIST
-                        li(isubc)  = ls_terms(iterm)%subshell_two_l
-                        si(isubc)  = ls_terms(iterm)%subshell_two_s
-                        w(isubc)   = ls_terms(iterm)%w
-                        q(isubc)   = ls_terms(iterm)%subshell_two_quasispin
-                        if(isubc==1) then
-                            l_i(isubc) = ls_terms(iterm)%subshell_two_l
-                            s_i(isubc) = ls_terms(iterm)%subshell_two_s
+                    subshell_occupation = ls_occupations(shell_index)
+                    l_shell = asf_set_ls%csf_set_ls%shell(shell_index)%l
+                    call enumerate_ls_subshell_terms(l_shell,subshell_occupation,ls_terms,allowed_term_count)
+                    do term_index=1, allowed_term_count, 1
+                        subshell_occupation = ls_occupations(shell_index)
+                        l_shell = asf_set_ls%csf_set_ls%shell(shell_index)%l
+                        call enumerate_ls_subshell_terms(l_shell,subshell_occupation,ls_terms,refreshed_term_count)
+                        shell_two_l(shell_index)  = ls_terms(term_index)%subshell_two_l
+                        shell_two_s(shell_index)  = ls_terms(term_index)%subshell_two_s
+                        shell_term_indices(shell_index)   = ls_terms(term_index)%term_index
+                        shell_two_quasispin(shell_index)   = ls_terms(term_index)%subshell_two_quasispin
+                        if(shell_index==1) then
+                            coupled_two_l(shell_index) = ls_terms(term_index)%subshell_two_l
+                            coupled_two_s(shell_index) = ls_terms(term_index)%subshell_two_s
                             if(asf_set_ls%csf_set_ls%shell_count>1) then
-                                call count_ls_basis_jobs(isubc + 1, rez)
+                                call count_ls_basis_jobs(shell_index + 1, generated_csf_count)
                             else
-                                if(satisfies_angular_triangle_and_parity(s_i(isubc),l_i(isubc),j)==1)          &
-                                    call apply_ls_basis_action(action_type, rez) !rez=rez+1
+                                if(satisfies_angular_triangle_and_parity(coupled_two_s(shell_index), &
+                                    coupled_two_l(shell_index),target_two_j)==1) &
+                                    call apply_ls_basis_action(basis_action, generated_csf_count) !rez=rez+1
                             end if
                         else
-                            templmax=l_i(isubc-1)+li(isubc)
-                            templmin=abs(l_i(isubc-1)-li(isubc))
-                            tempsmax=s_i(isubc-1)+si(isubc)
-                            tempsmin=abs(s_i(isubc-1)-si(isubc))
-                            do templ = templmin, templmax, 2
-                                l_i(isubc) = templ
-                                do temps = tempsmin, tempsmax, 2
-                                    s_i(isubc) = temps
-                                    if(isubc<asf_set_ls%csf_set_ls%shell_count) then
-                                        call count_ls_basis_jobs(isubc+1,rez)
+                            max_coupled_two_l=coupled_two_l(shell_index-1)+shell_two_l(shell_index)
+                            min_coupled_two_l=abs(coupled_two_l(shell_index-1)-shell_two_l(shell_index))
+                            max_coupled_two_s=coupled_two_s(shell_index-1)+shell_two_s(shell_index)
+                            min_coupled_two_s=abs(coupled_two_s(shell_index-1)-shell_two_s(shell_index))
+                            do trial_two_l = min_coupled_two_l, max_coupled_two_l, 2
+                                coupled_two_l(shell_index) = trial_two_l
+                                do trial_two_s = min_coupled_two_s, max_coupled_two_s, 2
+                                    coupled_two_s(shell_index) = trial_two_s
+                                    if(shell_index<asf_set_ls%csf_set_ls%shell_count) then
+                                        call count_ls_basis_jobs(shell_index+1,generated_csf_count)
                                     else
-                                        if(satisfies_angular_triangle_and_parity(s_i(isubc),l_i(isubc),j)==1)        &
-                                            call apply_ls_basis_action(action_type, rez) ! rez=rez+1
+                                        if(satisfies_angular_triangle_and_parity(coupled_two_s(shell_index), &
+                                            coupled_two_l(shell_index),target_two_j)==1) &
+                                            call apply_ls_basis_action(basis_action, generated_csf_count) ! rez=rez+1
                                     end if
                                 end do   ! tempS
                             end do      ! tempL
@@ -2665,8 +2786,6 @@ contains
         !     in the sence of generation of csfs_LS
         !     number of csfs_LS and corresponding quantum numbers.
         !
-        ! Written by G. Gaigalas,
-        ! NIST                                     last update: May 2011
         function are_ls_csfs_equivalent(first_csf_index,second_csf_index)         result(equivalent)
             ! Module dependencies
             use orbital_csf_basis,           only: orbital_count
@@ -2678,23 +2797,23 @@ contains
             logical :: equivalent
 
             ! Local declarations
-            integer :: isubc_ls, orbital_index, nls1, nls2
+            integer :: ls_shell_index, orbital_index, first_ls_occupation, second_ls_occupation
             equivalent= .true.
             if(csf_total_j_code(first_csf_index) /= csf_total_j_code(second_csf_index)) then
                 equivalent = .false.
             else if (csf_parity_code(first_csf_index) /= csf_parity_code(second_csf_index)) then
                 equivalent = .false.
             else
-                do isubc_ls = asf_set_ls%csf_set_ls%closed_shell_count + 1,  &
+                do ls_shell_index = asf_set_ls%csf_set_ls%closed_shell_count + 1,  &
                     asf_set_ls%csf_set_ls%shell_count, 1
-                    nls1 = 0;   nls2 = 0
+                    first_ls_occupation = 0;   second_ls_occupation = 0
                     do orbital_index = 1, orbital_count, 1
-                        if(nllsval(isubc_ls) == nljjval(orbital_index)) then
-                            nls1 = nls1 + csf_occupation(orbital_index,first_csf_index)
-                            nls2 = nls2 + csf_occupation(orbital_index,second_csf_index)
+                        if(ls_nl_codes(ls_shell_index) == jj_nl_codes(orbital_index)) then
+                            first_ls_occupation = first_ls_occupation + csf_occupation(orbital_index,first_csf_index)
+                            second_ls_occupation = second_ls_occupation + csf_occupation(orbital_index,second_csf_index)
                         end if
                     end do
-                    if(nls1/=nls2) then
+                    if(first_ls_occupation/=second_ls_occupation) then
                         equivalent=.false.
                         return
                     end if
@@ -2707,8 +2826,6 @@ contains
     !     from jj- to LS-coupling scheme in the case of any number of
     !     open shells.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
     recursive function ls_jj_csf_overlap(jj_csf_index,ls_csf_index)          result(coefficient_value)
         ! Module dependencies
         use orbital_csf_basis,           only: orbital_kappa
@@ -2721,53 +2838,54 @@ contains
         real(real64)        :: coefficient_value
 
         ! Local declarations
-        integer :: total_number, shell_number, number_minus, number_plus, &
-            jj_minus, n_minus, q_minus, j_1_minus,                 &
-            jj_plus, n_plus, q_plus, j_1_plus, j_1,                &
-            l_shell, n_ls, w_1, q_1, l_1, s_1
+        integer :: peel_shell_count, shell_number, lower_j_orbital_index, upper_j_orbital_index, &
+            lower_orbital_two_j, lower_occupation, lower_two_quasispin, lower_term_two_j,                 &
+            upper_orbital_two_j, upper_occupation, upper_two_quasispin, upper_term_two_j, first_peel_coupled_two_j,                &
+            l_shell, ls_occupation, ls_term_index, ls_two_quasispin, ls_term_two_l, ls_term_two_s
         shell_number=asf_set_ls%csf_set_ls%closed_shell_count+1
-        number_minus=asf_set_ls%csf_set_ls%parent(shell_number)%parent_minus
-        number_plus =asf_set_ls%csf_set_ls%parent(shell_number)%parent_plus
-        if (number_minus+1 /= number_plus .and.  &
-            number_minus*number_plus  /= 0) then
+        lower_j_orbital_index=asf_set_ls%csf_set_ls%parent(shell_number)%parent_minus
+        upper_j_orbital_index =asf_set_ls%csf_set_ls%parent(shell_number)%parent_plus
+        if (lower_j_orbital_index+1 /= upper_j_orbital_index .and.  &
+            lower_j_orbital_index*upper_j_orbital_index  /= 0) then
             stop "ls_jj_csf_overlap(): program stop A."
         end if
-        if (number_minus == 0) then
-            jj_minus = iabs(orbital_kappa(number_plus))*2 - 3
-            n_minus  = 0;    j_1_minus = 0;   q_minus = (jj_minus + 1)/2
+        if (lower_j_orbital_index == 0) then
+            lower_orbital_two_j = iabs(orbital_kappa(upper_j_orbital_index))*2 - 3
+            lower_occupation  = 0;    lower_term_two_j = 0;   lower_two_quasispin = (lower_orbital_two_j + 1)/2
         else
-            jj_minus  = iabs(orbital_kappa(number_minus))*2 - 1
-            n_minus   = csf_occupation(number_minus,jj_csf_index)
-            q_minus   = (jj_minus +1)/2 - csf_subshell_quantum_code(1,number_minus,jj_csf_index)
-            j_1_minus = csf_subshell_quantum_code(3,number_minus,jj_csf_index)-1
-            j_1       = intermediate_two_j(number_minus,jj_csf_index)
+            lower_orbital_two_j  = iabs(orbital_kappa(lower_j_orbital_index))*2 - 1
+            lower_occupation   = csf_occupation(lower_j_orbital_index,jj_csf_index)
+            lower_two_quasispin   = (lower_orbital_two_j +1)/2 - csf_subshell_quantum_code(1,lower_j_orbital_index,jj_csf_index)
+            lower_term_two_j = csf_subshell_quantum_code(3,lower_j_orbital_index,jj_csf_index)-1
+            first_peel_coupled_two_j       = jj_intermediate_two_j(lower_j_orbital_index,jj_csf_index)
         end if
-        if (number_plus == 0) then
-            jj_plus = iabs(orbital_kappa(number_minus))*2 + 1
-            n_plus  = 0;    j_1_plus = 0;   q_plus = (jj_plus + 1)/2
+        if (upper_j_orbital_index == 0) then
+            upper_orbital_two_j = iabs(orbital_kappa(lower_j_orbital_index))*2 + 1
+            upper_occupation  = 0;    upper_term_two_j = 0;   upper_two_quasispin = (upper_orbital_two_j + 1)/2
         else
-            jj_plus  = iabs(orbital_kappa(number_plus))*2 - 1
-            n_plus   = csf_occupation(number_plus,jj_csf_index)
-            q_plus   = (jj_plus + 1)/2 - csf_subshell_quantum_code(1,number_plus,jj_csf_index)
-            j_1_plus = csf_subshell_quantum_code(3,number_plus,jj_csf_index)-1
-            j_1       = intermediate_two_j(number_plus,jj_csf_index)
+            upper_orbital_two_j  = iabs(orbital_kappa(upper_j_orbital_index))*2 - 1
+            upper_occupation   = csf_occupation(upper_j_orbital_index,jj_csf_index)
+            upper_two_quasispin   = (upper_orbital_two_j + 1)/2 - csf_subshell_quantum_code(1,upper_j_orbital_index,jj_csf_index)
+            upper_term_two_j = csf_subshell_quantum_code(3,upper_j_orbital_index,jj_csf_index)-1
+            first_peel_coupled_two_j       = jj_intermediate_two_j(upper_j_orbital_index,jj_csf_index)
         end if
         l_shell=asf_set_ls%csf_set_ls%shell(shell_number)%l
-        n_ls   =asf_set_ls%csf_set_ls%csf(ls_csf_index)%occupation(shell_number)
-        w_1    =asf_set_ls%csf_set_ls%csf(ls_csf_index)%w(shell_number)
-        q_1    =2*l_shell+1-                                              &
+        ls_occupation   =asf_set_ls%csf_set_ls%csf(ls_csf_index)%occupation(shell_number)
+        ls_term_index    =asf_set_ls%csf_set_ls%csf(ls_csf_index)%w(shell_number)
+        ls_two_quasispin    =2*l_shell+1-                                              &
             asf_set_ls%csf_set_ls%csf(ls_csf_index)%seniority(shell_number)
-        l_1     = asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_l(shell_number)
-        s_1     = asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_s(shell_number)
-        coefficient_value = ls_jj_recoupling_coefficient(l_shell,n_ls,w_1,q_1,l_1,s_1,j_1,                   &
-            jj_minus,n_minus,q_minus,j_1_minus,   &
-            jj_plus,q_plus,j_1_plus)
+        ls_term_two_l     = asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_l(shell_number)
+        ls_term_two_s     = asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_s(shell_number)
+        coefficient_value = ls_jj_recoupling_coefficient(l_shell,ls_occupation,ls_term_index,ls_two_quasispin,ls_term_two_l, &
+            ls_term_two_s,first_peel_coupled_two_j, &
+            lower_orbital_two_j,lower_occupation,lower_two_quasispin,lower_term_two_j,   &
+            upper_orbital_two_j,upper_two_quasispin,upper_term_two_j)
         if (abs(coefficient_value) > coefficient_threshold) then
-            total_number =                                                 &
+            peel_shell_count =                                                 &
                 asf_set_ls%csf_set_ls%shell_count - asf_set_ls%csf_set_ls%closed_shell_count
-            if (total_number == 1) then
+            if (peel_shell_count == 1) then
                 coefficient_value = coefficient_value
-            else if (total_number >= 2) then
+            else if (peel_shell_count >= 2) then
                 do shell_number = asf_set_ls%csf_set_ls%closed_shell_count + 2,         &
                     asf_set_ls%csf_set_ls%shell_count
                     if (abs(coefficient_value) > coefficient_threshold) then
@@ -2787,9 +2905,6 @@ contains
     !     jj- to LS-coupling scheme in the case of any number of open
     !     shells.
     !
-    ! Written by G. Gaigalas,
-    ! NIST                                     last update: May 2011
-    ! Modified by G. Gaigalas. Jan 2025
     recursive function ls_jj_shell_recoupling_factor(shell_number,jj_csf_index,ls_csf_index)   result(coefficient_value)
         ! Module dependencies
         use orbital_csf_basis,           only: orbital_kappa
@@ -2805,104 +2920,103 @@ contains
         real(real64)        :: coefficient_value
 
         ! Local declarations
-        real(real64) :: wa_sum, rac6, rac9
-        integer      :: delta_j, number_minus, number_plus,   &
-            ! GG begin  2025
-            number_plus_1,                        &
-            ! GG end    2025
-            jj_minus, n_minus, q_minus,           &
-            jj_plus, n_plus, q_plus,              &
-            j_i_min, j_i_max, j_i_minus,          &
-            j_i_plus, j_i, j_1_i, jp_1_i, j_1_i1, &
-            l_shell, n_ls, w_i, q_i, l_i, s_i,    &
-            l_1_i, s_1_i, l_1_i1, s_1_i1
-        coefficient_value     = zero;      wa_sum = zero
-        number_minus = asf_set_ls%csf_set_ls%parent(shell_number)%parent_minus
-        number_plus  = asf_set_ls%csf_set_ls%parent(shell_number)%parent_plus
-        if (number_minus+1 /= number_plus .and.  &
-            number_minus*number_plus  /= 0) then
+        real(real64) :: recoupling_sum, wigner_6j_coefficient, wigner_9j_coefficient
+        integer      :: triangles_allowed, lower_j_orbital_index, upper_j_orbital_index,   &
+            previous_last_jj_orbital,                        &
+            lower_orbital_two_j, lower_occupation, lower_two_quasispin,           &
+            upper_orbital_two_j, upper_occupation, upper_two_quasispin,              &
+            min_shell_two_j, max_shell_two_j, lower_term_two_j,          &
+            upper_term_two_j, shell_two_j, through_shell_two_j, through_lower_two_j, previous_shell_two_j, &
+            l_shell, ls_occupation, ls_term_index, ls_two_quasispin, shell_two_l, shell_two_s,    &
+            through_shell_two_l, through_shell_two_s, previous_shell_two_l, previous_shell_two_s
+        coefficient_value     = zero;      recoupling_sum = zero
+        lower_j_orbital_index = asf_set_ls%csf_set_ls%parent(shell_number)%parent_minus
+        upper_j_orbital_index  = asf_set_ls%csf_set_ls%parent(shell_number)%parent_plus
+        if (lower_j_orbital_index+1 /= upper_j_orbital_index .and.  &
+            lower_j_orbital_index*upper_j_orbital_index  /= 0) then
             stop "tranLSjjmp(): program stop A."
         end if
-        number_plus_1=asf_set_ls%csf_set_ls%parent(shell_number-1)%parent_plus
-        if (number_plus_1 == 0) then
-            number_plus_1 =                                            &
+        previous_last_jj_orbital=asf_set_ls%csf_set_ls%parent(shell_number-1)%parent_plus
+        if (previous_last_jj_orbital == 0) then
+            previous_last_jj_orbital =                                            &
                 asf_set_ls%csf_set_ls%parent(shell_number-1)%parent_minus
         end if
-        if (number_minus == 0) then
-            jj_minus  = iabs(orbital_kappa(number_plus))*2 - 1
-            n_minus   = 0;    j_i_minus = 0;    q_minus = (jj_minus + 1)/2
-            jp_1_i    = intermediate_two_j(number_plus_1,jj_csf_index)
+        if (lower_j_orbital_index == 0) then
+            lower_orbital_two_j  = iabs(orbital_kappa(upper_j_orbital_index))*2 - 1
+            lower_occupation   = 0;    lower_term_two_j = 0;    lower_two_quasispin = (lower_orbital_two_j + 1)/2
+            through_lower_two_j    = jj_intermediate_two_j(previous_last_jj_orbital,jj_csf_index)
         else
-            jj_minus  = iabs(orbital_kappa(number_minus))*2 - 1
-            n_minus   = csf_occupation(number_minus,jj_csf_index)
-            q_minus   = (jj_minus + 1)/2 - csf_subshell_quantum_code(1,number_minus,jj_csf_index)
-            j_i_minus = csf_subshell_quantum_code(3,number_minus,jj_csf_index)-1
-            jp_1_i    = intermediate_two_j(number_minus,jj_csf_index)
+            lower_orbital_two_j  = iabs(orbital_kappa(lower_j_orbital_index))*2 - 1
+            lower_occupation   = csf_occupation(lower_j_orbital_index,jj_csf_index)
+            lower_two_quasispin   = (lower_orbital_two_j + 1)/2 - csf_subshell_quantum_code(1,lower_j_orbital_index,jj_csf_index)
+            lower_term_two_j = csf_subshell_quantum_code(3,lower_j_orbital_index,jj_csf_index)-1
+            through_lower_two_j    = jj_intermediate_two_j(lower_j_orbital_index,jj_csf_index)
         end if
-        if (number_plus == 0) then
-            jj_plus  = iabs(orbital_kappa(number_minus))*2 - 1
-            q_plus   = (jj_plus + 1)/2
-            n_plus   = 0;         j_i_plus = 0;         j_1_i   = jp_1_i
+        if (upper_j_orbital_index == 0) then
+            upper_orbital_two_j  = iabs(orbital_kappa(lower_j_orbital_index))*2 - 1
+            upper_two_quasispin   = (upper_orbital_two_j + 1)/2
+            upper_occupation   = 0;         upper_term_two_j = 0;         through_shell_two_j   = through_lower_two_j
         else
-            jj_plus  = iabs(orbital_kappa(number_plus))*2 - 1
-            n_plus   = csf_occupation(number_plus,jj_csf_index)
-            q_plus   = (jj_plus + 1)/2 - csf_subshell_quantum_code(1,number_plus,jj_csf_index)
-            j_i_plus = csf_subshell_quantum_code(3,number_plus,jj_csf_index)-1
-            j_1_i     = intermediate_two_j(number_plus,jj_csf_index)
+            upper_orbital_two_j  = iabs(orbital_kappa(upper_j_orbital_index))*2 - 1
+            upper_occupation   = csf_occupation(upper_j_orbital_index,jj_csf_index)
+            upper_two_quasispin   = (upper_orbital_two_j + 1)/2 - csf_subshell_quantum_code(1,upper_j_orbital_index,jj_csf_index)
+            upper_term_two_j = csf_subshell_quantum_code(3,upper_j_orbital_index,jj_csf_index)-1
+            through_shell_two_j     = jj_intermediate_two_j(upper_j_orbital_index,jj_csf_index)
         end if
-        j_i_min = iabs(j_i_minus - j_i_plus);   j_i_max = j_i_minus + j_i_plus
+        min_shell_two_j = iabs(lower_term_two_j - upper_term_two_j);   max_shell_two_j = lower_term_two_j + upper_term_two_j
         l_shell = asf_set_ls%csf_set_ls%shell(shell_number)%l
-        n_ls    = asf_set_ls%csf_set_ls%csf(ls_csf_index)%occupation(shell_number)
-        w_i     = asf_set_ls%csf_set_ls%csf(ls_csf_index)%w(shell_number)
-        q_i     = 2 * l_shell + 1 -                                          &
+        ls_occupation    = asf_set_ls%csf_set_ls%csf(ls_csf_index)%occupation(shell_number)
+        ls_term_index     = asf_set_ls%csf_set_ls%csf(ls_csf_index)%w(shell_number)
+        ls_two_quasispin     = 2 * l_shell + 1 -                                          &
             asf_set_ls%csf_set_ls%csf(ls_csf_index)%seniority(shell_number)
-        ! GG begin  2025
-        if (n_ls == n_minus + n_plus .and. n_ls == 0) then
+        if (ls_occupation == lower_occupation + upper_occupation .and. ls_occupation == 0) then
             coefficient_value = one
-        else if (n_ls == n_minus + n_plus .and. n_ls /= 0) then
-            ! GG end    2025
-            l_i = asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_l(shell_number)
-            s_i = asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_s(shell_number)
-            l_1_i = asf_set_ls%csf_set_ls%csf(ls_csf_index)%intermediate_two_l(shell_number)
-            s_1_i = asf_set_ls%csf_set_ls%csf(ls_csf_index)%intermediate_two_s(shell_number)
+        else if (ls_occupation == lower_occupation + upper_occupation .and. ls_occupation /= 0) then
+            shell_two_l = asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_l(shell_number)
+            shell_two_s = asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_s(shell_number)
+            through_shell_two_l = asf_set_ls%csf_set_ls%csf(ls_csf_index)%intermediate_two_l(shell_number)
+            through_shell_two_s = asf_set_ls%csf_set_ls%csf(ls_csf_index)%intermediate_two_s(shell_number)
             if (shell_number == 2) then
-                ! GG begin  2025
-                j_1_i1 = intermediate_two_j(number_plus_1,jj_csf_index)
-                ! GG end    2025
-                l_1_i1 =asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_l(shell_number-1)
-                s_1_i1 =asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_s(shell_number-1)
+                previous_shell_two_j = jj_intermediate_two_j(previous_last_jj_orbital,jj_csf_index)
+                previous_shell_two_l =asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_l(shell_number-1)
+                previous_shell_two_s =asf_set_ls%csf_set_ls%csf(ls_csf_index)%shell_two_s(shell_number-1)
             else
-                j_1_i1 =intermediate_two_j(number_plus_1,jj_csf_index)
-                l_1_i1 =asf_set_ls%csf_set_ls%csf(ls_csf_index)%intermediate_two_l(shell_number-1)
-                s_1_i1 =asf_set_ls%csf_set_ls%csf(ls_csf_index)%intermediate_two_s(shell_number-1)
+                previous_shell_two_j =jj_intermediate_two_j(previous_last_jj_orbital,jj_csf_index)
+                previous_shell_two_l =asf_set_ls%csf_set_ls%csf(ls_csf_index)%intermediate_two_l(shell_number-1)
+                previous_shell_two_s =asf_set_ls%csf_set_ls%csf(ls_csf_index)%intermediate_two_s(shell_number-1)
             end if
-            do j_i = j_i_min, j_i_max, 2
-                delta_j = allows_wigner_6j_triangles(j_i_minus,j_i_plus,j_i,j_1_i,j_1_i1,jp_1_i)
-                if (delta_j /= 0) then
-                    call wigner_9j_value(l_1_i1,s_1_i1,j_1_i1,l_i,s_i,j_i,l_1_i,s_1_i,j_1_i,  &
-                        1,delta_j,rac9)
-                    if (delta_j /= 0) then
-                        call wigner_6j_value(j_i_minus,j_i_plus,j_i,j_1_i,j_1_i1,jp_1_i,0,rac6)
-                        call wigner_9j_value(l_1_i1,s_1_i1,j_1_i1,l_i,s_i,j_i,l_1_i,s_1_i,j_1_i,&
-                            0,delta_j,rac9)
-                        wa_sum = wa_sum + (j_i + one) * rac6 * rac9 *                &
-                            ls_jj_recoupling_coefficient(l_shell,n_ls,w_i,q_i,l_i,s_i,j_i,              &
-                            jj_minus,n_minus,q_minus,j_i_minus,    &
-                            jj_plus,q_plus,j_i_plus)
+            do shell_two_j = min_shell_two_j, max_shell_two_j, 2
+                triangles_allowed = allows_wigner_6j_triangles(lower_term_two_j,upper_term_two_j,shell_two_j, &
+                    through_shell_two_j,previous_shell_two_j,through_lower_two_j)
+                if (triangles_allowed /= 0) then
+                    call wigner_9j_value(previous_shell_two_l,previous_shell_two_s,previous_shell_two_j,shell_two_l, &
+                        shell_two_s,shell_two_j,through_shell_two_l,through_shell_two_s,through_shell_two_j, &
+                        1,triangles_allowed,wigner_9j_coefficient)
+                    if (triangles_allowed /= 0) then
+                        call wigner_6j_value(lower_term_two_j,upper_term_two_j,shell_two_j,through_shell_two_j, &
+                            previous_shell_two_j,through_lower_two_j,0,wigner_6j_coefficient)
+                        call wigner_9j_value(previous_shell_two_l,previous_shell_two_s,previous_shell_two_j,shell_two_l, &
+                            shell_two_s,shell_two_j,through_shell_two_l,through_shell_two_s,through_shell_two_j,&
+                            0,triangles_allowed,wigner_9j_coefficient)
+                        recoupling_sum = recoupling_sum + (shell_two_j + one) * wigner_6j_coefficient * wigner_9j_coefficient * &
+                            ls_jj_recoupling_coefficient(l_shell,ls_occupation,ls_term_index,ls_two_quasispin,shell_two_l, &
+                                shell_two_s,shell_two_j, &
+                            lower_orbital_two_j,lower_occupation,lower_two_quasispin,lower_term_two_j,    &
+                            upper_orbital_two_j,upper_two_quasispin,upper_term_two_j)
                     end if
                 end if
             end do
-            coefficient_value = wa_sum * sqrt((jp_1_i+one)*(j_1_i1+one)*(l_1_i+one)*(s_1_i+one))
-            if (mod(j_i_minus+j_i_plus+j_1_i1+j_1_i,4) /= 0) coefficient_value = - coefficient_value
+            coefficient_value = recoupling_sum * sqrt((through_lower_two_j+one)*(previous_shell_two_j+one)* &
+                (through_shell_two_l+one)*(through_shell_two_s+one))
+            if (mod(lower_term_two_j+upper_term_two_j+previous_shell_two_j+through_shell_two_j,4) /= 0) coefficient_value = &
+                - coefficient_value
         else
             coefficient_value = zero
         end if
     end function ls_jj_shell_recoupling_factor
 
-    ! Subroutine defines a unique labels for energy levels
+    ! Assign unique spectroscopic labels to the saved energy levels.
     !
-    ! Written by  G. Gaigalas                        Vilnius, May 2017 *
-    ! Written by  G. Gaigalas                        Vilnius, Feb 2024 *
     subroutine assign_unique_lsj_labels(lsj_label_unit, unique_summary_unit, unique_label_unit)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: iostat_end
@@ -2919,220 +3033,255 @@ contains
 
         ! Local constants
         !     The maximum number of levels in the list
-        integer, parameter :: lev_no  = 10000
-        ! The maximum number of mixing coefficients of ASF expension
-        integer, parameter :: vec_no  = 10000
+        integer, parameter :: level_capacity = 10000
+        ! The maximum number of mixing coefficients per ASF expansion
+        integer, parameter :: component_capacity = 10000
 
         ! Local declarations
-        character(len=256), pointer :: coupling(:, :)
-        real(real64), pointer       :: comp(:, :), mix(:, :)
-        character(len=3), pointer     :: str_no(:)
-        character(len=5), pointer     :: str_j(:)
-        character(len=1), pointer     :: str_p(:)
-        character(len=256), pointer   :: opt_coupling(:)
-        character(len=256), pointer   :: tmp_coupling(:)
-        real(real64), pointer         :: energy(:), pro(:)
-        real(real64), pointer         :: tmp_comp(:), tmp_mix(:)
-        integer, pointer           :: mas_max(:), icount(:), iprgg(:)
-        character    :: record*53
-        character    :: str*7
+        character(len=256), pointer :: component_labels(:, :)
+        real(real64), pointer       :: component_weights(:, :), component_amplitudes(:, :)
+        character(len=3), pointer     :: level_number_text(:)
+        character(len=5), pointer     :: level_j_text(:)
+        character(len=1), pointer     :: level_parity_text(:)
+        character(len=256), pointer   :: assigned_labels(:)
+        character(len=256), pointer   :: reordered_labels(:)
+        real(real64), pointer         :: level_energies(:), level_weight_percentages(:)
+        real(real64), pointer         :: reordered_weights(:), reordered_amplitudes(:)
+        integer, pointer           :: level_component_counts(:), unassigned_level_flags(:), level_component_rank_offsets(:)
+        character    :: report_header*53
+        character    :: record_prefix*7
         character(len=512) :: input_record
+        integer :: component_index
         real(real64) :: phase_start
-        real(real64) :: max_comp
-        integer      :: io_status, inum, num_lev, i1, i2, i3, i4
-        integer      :: ipr, iprf, num_opt, lev_opt, new_j
-        allocate(coupling(vec_no,lev_no))
-        allocate(comp(vec_no,lev_no))
-        allocate(mix(vec_no,lev_no))
-        allocate(str_no(lev_no))
-        allocate(str_j(lev_no))
-        allocate(str_p(lev_no))
-        allocate(tmp_coupling(vec_no))
-        allocate(opt_coupling(lev_no))
-        allocate(energy(lev_no))
-        allocate(pro(lev_no))
-        allocate(tmp_comp(vec_no))
-        allocate(tmp_mix(vec_no))
-        allocate(mas_max(lev_no))
-        allocate(icount(lev_no))
-        allocate(iprgg(lev_no))
+        real(real64) :: largest_leading_weight
+        integer      :: io_status, component_count, block_level_count, level_index, candidate_level_index, &
+            assigned_label_index, reordered_component_count
+        integer      :: unused_component_index, assigned_component_rank, assigned_label_count, chosen_level_index, last_block_flag
+        allocate(component_labels(component_capacity,level_capacity))
+        allocate(component_weights(component_capacity,level_capacity))
+        allocate(component_amplitudes(component_capacity,level_capacity))
+        allocate(level_number_text(level_capacity))
+        allocate(level_j_text(level_capacity))
+        allocate(level_parity_text(level_capacity))
+        allocate(reordered_labels(component_capacity))
+        allocate(assigned_labels(level_capacity))
+        allocate(level_energies(level_capacity))
+        allocate(level_weight_percentages(level_capacity))
+        allocate(reordered_weights(component_capacity))
+        allocate(reordered_amplitudes(component_capacity))
+        allocate(level_component_counts(level_capacity))
+        allocate(unassigned_level_flags(level_capacity))
+        allocate(level_component_rank_offsets(level_capacity))
         rewind(lsj_label_unit,iostat=io_status)
         if (io_status /= 0) call fail_input_io(io_status,lsj_label_unit,"assign_unique_lsj_labels: rewind labels")
-        read (lsj_label_unit, "(1A53)", iostat=io_status) record
+        read (lsj_label_unit, "(1A53)", iostat=io_status) report_header
         if (io_status /= 0) call fail_input_io(io_status,lsj_label_unit,"assign_unique_lsj_labels: label header")
-        if (len_trim(record) == 0) call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: empty label header")
-        write(unique_label_unit, "(1A53)") record
-        new_j = 0
-        do while (new_j < 1)
+        if (len_trim(report_header) == 0) call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: empty label header")
+        write(unique_label_unit, "(1A53)") report_header
+        last_block_flag = 0
+        do while (last_block_flag < 1)
             phase_start=profile_time()
-            num_lev = 0
-            new_j = 1
+            block_level_count = 0
+            last_block_flag = 1
             do
-                num_lev = num_lev + 1
-                if(num_lev > lev_no) then
-                    print*, "Please extand the arrays. Now we have Lev_No=",   &
-                        lev_no
+                block_level_count = block_level_count + 1
+                if(block_level_count > level_capacity) then
+                    write (*,"(A,I0)") "  level_capacity = ",level_capacity
                     call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: level capacity exceeded")
                 end if
                 read(lsj_label_unit,"(A)",iostat=io_status) input_record
                 if (io_status /= 0) call fail_input_io(io_status,lsj_label_unit,"assign_unique_lsj_labels: level record")
                 if (len_trim(input_record) < 50) call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: short level record")
-                read(input_record,"(A3,A5,5X,A1,8X,F16.9,5X,F7.3)",iostat=io_status)str_no(num_lev), &
-                    str_j(num_lev),str_p(num_lev),energy(num_lev),pro(num_lev)
+                read(input_record,"(A3,A5,5X,A1,8X,F16.9,5X,F7.3)",iostat=io_status)level_number_text(block_level_count), &
+                    level_j_text(block_level_count),level_parity_text(block_level_count),level_energies(block_level_count), &
+                        level_weight_percentages(block_level_count)
                 if (io_status /= 0) call fail_input_io(io_status,lsj_label_unit,"assign_unique_lsj_labels: level fields")
-                if (.not. ieee_is_finite(energy(num_lev)) .or. .not. ieee_is_finite(pro(num_lev))) &
+                if (.not. ieee_is_finite(level_energies(block_level_count)) .or. &
+                    .not. ieee_is_finite(level_weight_percentages(block_level_count))) &
                     call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: nonfinite level fields")
-                inum = 0
+                component_count = 0
                 do
-                    inum = inum + 1
-                    if(inum > vec_no) then
-                        print*, "Please extand the arrays. Now we have Vec_No=", &
-                            vec_no
+                    component_count = component_count + 1
+                    if(component_count > component_capacity) then
+                        write (*,"(A,I0)") "  component_capacity = ",component_capacity
                         call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: component capacity exceeded")
                     end if
                     read(lsj_label_unit,"(A)",iostat=io_status) input_record
                     if (io_status == iostat_end) then
-                        mas_max(num_lev) = inum - 1
+                        level_component_counts(block_level_count) = component_count - 1
                         exit
                     end if
                     if (io_status /= 0) call fail_input_io(io_status,lsj_label_unit,"assign_unique_lsj_labels: component record")
-                    str = input_record(1:7)
-                    if(str /= "       ") then
+                    record_prefix = input_record(1:7)
+                    if(record_prefix /= "       ") then
                         backspace(lsj_label_unit,iostat=io_status)
                         if (io_status /= 0) call fail_input_io(io_status,lsj_label_unit, &
                             "assign_unique_lsj_labels: next level backspace")
-                        mas_max(num_lev) = inum - 1
+                        level_component_counts(block_level_count) = component_count - 1
                         exit
                     else if (len_trim(input_record) == 0) then
-                        mas_max(num_lev) = inum - 1
-                        new_j = 0
+                        level_component_counts(block_level_count) = component_count - 1
+                        last_block_flag = 0
                         exit
                     end if
                     if (len_trim(input_record) < 37) call fail_input_io(0,lsj_label_unit, &
                         "assign_unique_lsj_labels: short component record")
-                    read(input_record,"(A7,F12.8,3X,F11.8,3X,A)",iostat=io_status)str, &
-                        mix(inum,num_lev),comp(inum,num_lev),coupling(inum,num_lev)
+                    read(input_record,"(A7,F12.8,3X,F11.8,3X,A)",iostat=io_status)record_prefix, &
+                        component_amplitudes(component_count,block_level_count),component_weights(component_count, &
+                            block_level_count),component_labels(component_count,block_level_count)
                     if (io_status /= 0) call fail_input_io(io_status,lsj_label_unit,"assign_unique_lsj_labels: component fields")
-                    if (.not. ieee_is_finite(mix(inum,num_lev)) .or. .not. ieee_is_finite(comp(inum,num_lev))) &
+                    if (.not. ieee_is_finite(component_amplitudes(component_count,block_level_count)) .or. &
+                        .not. ieee_is_finite(component_weights(component_count,block_level_count))) &
                         call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: nonfinite component")
-                    if (comp(inum,num_lev) < 0.0_real64) call fail_input_io(0,lsj_label_unit, &
+                    if (component_weights(component_count,block_level_count) < 0.0_real64) call fail_input_io(0,lsj_label_unit, &
                         "assign_unique_lsj_labels: negative component weight")
                 end do
-                if (io_status == iostat_end .or. new_j == 0) exit
+                if (io_status == iostat_end .or. last_block_flag == 0) exit
             end do
-            do i1 = 1, num_lev
-                if (mas_max(i1) < 1) call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: level without components")
-                if (comp(1,i1) <= 0.0_real64) call fail_input_io(0,lsj_label_unit, &
+            do level_index = 1, block_level_count
+                if (level_component_counts(level_index) < 1) call fail_input_io(0,lsj_label_unit, &
+                    "assign_unique_lsj_labels: level without components")
+                if (component_weights(1,level_index) <= 0.0_real64) call fail_input_io(0,lsj_label_unit, &
                     "assign_unique_lsj_labels: nonpositive leading weight")
             end do
-            call profile_emit("unique_read",phase_start,items=num_lev)
+            call profile_emit("unique_read",phase_start,items=block_level_count)
             phase_start=profile_time()
-            num_opt = 0
-            icount = 1
-            iprgg = 1
+            assigned_label_count = 0
+            unassigned_level_flags = 1
+            level_component_rank_offsets = 1
             write(unique_summary_unit,"(A)")                                                &
                 "          Composition  Serial No.         Coupling"
             write(unique_summary_unit,"(A)") "                       of compos."
-            write(unique_summary_unit,"(A5,A)") " J = ",trim(str_j(num_lev))
+            write(unique_summary_unit,"(A5,A)") " J = ",trim(level_j_text(block_level_count))
             write(unique_summary_unit,"(A)")                                                &
                 "--------------------------------------------------"
-            do while (num_opt < num_lev)
-                max_comp = 0.0
-                lev_opt = 0
-                do i2 = 1, num_lev
-                    if(icount(i2) == 0) cycle
-                    if(comp(1,i2) > max_comp) then
-                        lev_opt = i2
-                        max_comp = comp(1,i2)
+            do while (assigned_label_count < block_level_count)
+                largest_leading_weight = 0.0
+                chosen_level_index = 0
+                do candidate_level_index = 1, block_level_count
+                    if(unassigned_level_flags(candidate_level_index) == 0) cycle
+                    if(component_weights(1,candidate_level_index) > largest_leading_weight) then
+                        chosen_level_index = candidate_level_index
+                        largest_leading_weight = component_weights(1,candidate_level_index)
                     end if
                 end do
-                if (lev_opt == 0) call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: no positive remaining component")
-                num_opt = num_opt + 1
-                icount(lev_opt) = 0
-                ipr = 1
-                if(num_opt == 1) then
-                    ipr = 1
+                if (chosen_level_index == 0) call fail_input_io(0,lsj_label_unit, &
+                    "assign_unique_lsj_labels: no positive remaining component")
+                assigned_label_count = assigned_label_count + 1
+                unassigned_level_flags(chosen_level_index) = 0
+                unused_component_index = 1
+                if(assigned_label_count == 1) then
+                    unused_component_index = 1
                 else
-                    i3 = 1
-                    do while (i3 < num_opt)
-                        if(trim(opt_coupling(i3))==trim(coupling(ipr,lev_opt)))then
-                            ipr = ipr + 1
-                            if(ipr > mas_max(lev_opt)) then
+                    assigned_label_index = 1
+                    do while (assigned_label_index < assigned_label_count)
+                        if(trim(assigned_labels(assigned_label_index))==trim(component_labels(unused_component_index, &
+                            chosen_level_index)))then
+                            unused_component_index = unused_component_index + 1
+                            if(unused_component_index > level_component_counts(chosen_level_index)) then
                                 call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: no unused component label")
                             end if
-                            i3 = 1
+                            assigned_label_index = 1
                         else
-                            i3 = i3 + 1
+                            assigned_label_index = assigned_label_index + 1
                         end if
                     end do
                 end if
-                iprgg(lev_opt) = ipr + iprgg(lev_opt) - 1
-                if(iprgg(lev_opt) > mas_max(lev_opt)                         &
-                    .and. iprgg(lev_opt) /= 1) then
+                level_component_rank_offsets(chosen_level_index) = unused_component_index + level_component_rank_offsets &
+                    (chosen_level_index) - 1
+                if(level_component_rank_offsets(chosen_level_index) > level_component_counts(chosen_level_index) &
+                    .and. level_component_rank_offsets(chosen_level_index) /= 1) then
                     print*,                                                   &
                         "The program is not able perform the identification for", &
-                        " level = ",lev_opt
+                        " level = ",chosen_level_index
                     call fail_input_io(0,lsj_label_unit,"assign_unique_lsj_labels: no unique identification")
                 end if
-                if(ipr == 1) then
-                    opt_coupling(num_opt) = coupling(ipr,lev_opt)
-                    iprf = iprgg(lev_opt)
-                    write(unique_summary_unit,"(A,I4,2X,F12.9,I5,3X,A,A,I4)")"Pos",lev_opt,     &
-                        comp(ipr,lev_opt),iprf,trim(opt_coupling(num_opt))
-                    if(iprf > 1) then
-                        tmp_mix = 0
-                        tmp_comp = 0
-                        tmp_coupling = ""
-                        i4 = mas_max(lev_opt)
-                        tmp_mix(2:iprf)          = mix(i4-iprf+2:i4,lev_opt)
-                        tmp_mix(iprf+1:i4)       = mix(2:i4-iprf+1,lev_opt)
-                        mix(2:i4,lev_opt)        = tmp_mix(2:i4)
-                        tmp_comp(2:iprf)         = comp(i4-iprf+2:i4,lev_opt)
-                        tmp_comp(iprf+1:i4)      = comp(2:i4-iprf+1,lev_opt)
-                        comp(2:i4,lev_opt)       = tmp_comp(2:i4)
-                        tmp_coupling(2:iprf)    = coupling(i4-iprf+2:i4,lev_opt)
-                        tmp_coupling(iprf+1:i4) = coupling(2:i4-iprf+1,lev_opt)
-                        coupling(2:i4,lev_opt)  = tmp_coupling(2:i4)
+                if(unused_component_index == 1) then
+                    assigned_labels(assigned_label_count) = component_labels(unused_component_index,chosen_level_index)
+                    assigned_component_rank = level_component_rank_offsets(chosen_level_index)
+                    write(unique_summary_unit,"(A,I4,2X,F12.9,I5,3X,A,A,I4)")"Pos",chosen_level_index,     &
+                        component_weights(unused_component_index,chosen_level_index),assigned_component_rank, &
+                            trim(assigned_labels(assigned_label_count))
+                    if(assigned_component_rank > 1) then
+                        reordered_amplitudes = 0
+                        reordered_weights = 0
+                        reordered_labels = ""
+                        reordered_component_count = level_component_counts(chosen_level_index)
+                        reordered_amplitudes(2:assigned_component_rank)          = &
+                            component_amplitudes(reordered_component_count-assigned_component_rank+2:reordered_component_count &
+                            ,chosen_level_index)
+                        reordered_amplitudes(assigned_component_rank+1:reordered_component_count)       = &
+                            component_amplitudes(2:reordered_component_count-assigned_component_rank+1,chosen_level_index)
+                        component_amplitudes(2:reordered_component_count,chosen_level_index)        = &
+                            reordered_amplitudes(2:reordered_component_count)
+                        reordered_weights(2:assigned_component_rank)         = component_weights(reordered_component_count- &
+                            assigned_component_rank+2:reordered_component_count,chosen_level_index)
+                        reordered_weights(assigned_component_rank+1:reordered_component_count)      = &
+                            component_weights(2:reordered_component_count-assigned_component_rank+1,chosen_level_index)
+                        component_weights(2:reordered_component_count,chosen_level_index)       = &
+                            reordered_weights(2:reordered_component_count)
+                        reordered_labels(2:assigned_component_rank)    = component_labels(reordered_component_count- &
+                            assigned_component_rank+2:reordered_component_count,chosen_level_index)
+                        reordered_labels(assigned_component_rank+1:reordered_component_count) = &
+                            component_labels(2:reordered_component_count-assigned_component_rank+1,chosen_level_index)
+                        component_labels(2:reordered_component_count,chosen_level_index)  = &
+                            reordered_labels(2:reordered_component_count)
                     end if
                 end if
-                if(ipr > 1) then
-                    tmp_mix = 0
-                    tmp_comp = 0
-                    tmp_coupling = ""
-                    i4 = mas_max(lev_opt)
-                    tmp_mix(1:1) = mix(ipr:ipr,lev_opt)
-                    tmp_mix(i4-ipr+2:i4)      = mix(1:ipr-1,lev_opt)
-                    tmp_mix(2:i4-ipr+1)       = mix(ipr+1:i4,lev_opt)
-                    mix(1:i4,lev_opt)         = tmp_mix(1:i4)
-                    tmp_comp(1:1)             = comp(ipr:ipr,lev_opt)
-                    tmp_comp(i4-ipr+2:i4)     = comp(1:ipr-1,lev_opt)
-                    tmp_comp(2:i4-ipr+1)      = comp(ipr+1:i4,lev_opt)
-                    comp(1:i4,lev_opt)        = tmp_comp(1:i4)
-                    tmp_coupling(1:1)         = coupling(ipr:ipr,lev_opt)
-                    tmp_coupling(i4-ipr+2:i4) = coupling(1:ipr-1,lev_opt)
-                    tmp_coupling(2:i4-ipr+1)  = coupling(ipr+1:i4,lev_opt)
-                    coupling(1:i4,lev_opt)    = tmp_coupling(1:i4)
-                    icount(lev_opt) = 1
-                    num_opt = num_opt - 1
+                if(unused_component_index > 1) then
+                    reordered_amplitudes = 0
+                    reordered_weights = 0
+                    reordered_labels = ""
+                    reordered_component_count = level_component_counts(chosen_level_index)
+                    reordered_amplitudes(1:1) = component_amplitudes(unused_component_index:unused_component_index, &
+                        chosen_level_index)
+                    reordered_amplitudes(reordered_component_count-unused_component_index+2:reordered_component_count)      = &
+                        component_amplitudes(1:unused_component_index-1,chosen_level_index)
+                    reordered_amplitudes(2:reordered_component_count-unused_component_index+1)       = &
+                        component_amplitudes(unused_component_index+1:reordered_component_count,chosen_level_index)
+                    component_amplitudes(1:reordered_component_count,chosen_level_index)         = &
+                        reordered_amplitudes(1:reordered_component_count)
+                    reordered_weights(1:1)             = component_weights(unused_component_index:unused_component_index, &
+                        chosen_level_index)
+                    reordered_weights(reordered_component_count-unused_component_index+2:reordered_component_count)     = &
+                        component_weights(1:unused_component_index-1,chosen_level_index)
+                    reordered_weights(2:reordered_component_count-unused_component_index+1)      = &
+                        component_weights(unused_component_index+1:reordered_component_count,chosen_level_index)
+                    component_weights(1:reordered_component_count,chosen_level_index)        = &
+                        reordered_weights(1:reordered_component_count)
+                    reordered_labels(1:1)         = component_labels(unused_component_index:unused_component_index, &
+                        chosen_level_index)
+                    reordered_labels(reordered_component_count-unused_component_index+2:reordered_component_count) = &
+                        component_labels(1:unused_component_index-1,chosen_level_index)
+                    reordered_labels(2:reordered_component_count-unused_component_index+1)  = &
+                        component_labels(unused_component_index+1:reordered_component_count,chosen_level_index)
+                    component_labels(1:reordered_component_count,chosen_level_index)    = &
+                        reordered_labels(1:reordered_component_count)
+                    unassigned_level_flags(chosen_level_index) = 1
+                    assigned_label_count = assigned_label_count - 1
                 end if
             end do
             write(unique_summary_unit,"(A)")                                                &
                 "--------------------------------------------------"
             write(unique_summary_unit,"(A)")""
-            call profile_emit("unique_assign_summary",phase_start,items=num_lev)
+            call profile_emit("unique_assign_summary",phase_start,items=block_level_count)
             phase_start=profile_time()
-            do i1 = 1, num_lev
+            do level_index = 1, block_level_count
                 write(unique_label_unit,"(A3,A5,5X,A1,8X,F16.9,5X,F7.3,A)")                 &
-                    str_no(i1),str_j(i1),str_p(i1),energy(i1),pro(i1),"%"
-                do i2 = 1, mas_max(i1)
+                    level_number_text(level_index),level_j_text(level_index),level_parity_text(level_index), &
+                        level_energies(level_index),level_weight_percentages(level_index),"%"
+                do component_index = 1, level_component_counts(level_index)
                     write(unique_label_unit,"(A7,F12.8,3X,F11.8,3X,A)")                       &
-                        str,mix(i2,i1),comp(i2,i1),trim(coupling(i2,i1))
+                        record_prefix,component_amplitudes(component_index,level_index),component_weights(component_index, &
+                            level_index),trim(component_labels(component_index,level_index))
                 end do
             end do
-            if(new_j < 1) write(unique_label_unit,"(A)") " "
-            call profile_emit("unique_write",phase_start,items=num_lev)
+            if(last_block_flag < 1) write(unique_label_unit,"(A)") " "
+            call profile_emit("unique_write",phase_start,items=block_level_count)
         end do
-        deallocate(coupling,comp,mix,str_no,str_j,str_p,tmp_coupling,opt_coupling, &
-            energy,pro,tmp_comp,tmp_mix,mas_max,icount,iprgg)
+        deallocate(component_labels,component_weights,component_amplitudes,level_number_text,level_j_text,level_parity_text, &
+            reordered_labels,assigned_labels, &
+            level_energies,level_weight_percentages,reordered_weights,reordered_amplitudes,level_component_counts, &
+                unassigned_level_flags,level_component_rank_offsets)
     end subroutine assign_unique_lsj_labels
 end module jj2lsj_conversion

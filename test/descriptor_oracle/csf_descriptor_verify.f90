@@ -8,7 +8,6 @@ program csf_descriptor_verify
    use csf_text_oracle_coupling_data, only: csf_subshell_quantum_codes, csf_coupling_quantum_codes
    use hamiltonian_symmetry_blocks, only: symmetry_block_count, csf_counts_by_block
    use atomic_calculation_state, only: electron_count
-   use standard_io_units, only: stderr_unit
    use csf_descriptor_reader, only: descriptor_source, open_descriptor_source, close_descriptor_source, &
                                    read_descriptor_block, descriptor_block_label
    use cslh_i, only: cslh
@@ -30,7 +29,6 @@ program csf_descriptor_verify
    call get_command_argument(2, length=argument_length)
    allocate(character(len=argument_length) :: text_filename)
    call get_command_argument(2, value=text_filename)
-   stderr_unit = error_unit
    call open_descriptor_source(source, binary_filename, maximum_blocks)
    call cslh(text_filename, core_count, maximum_blocks, block_labels, csf_input_unit)
    call require_equal(core_count == source%core_count, "core count")
@@ -91,7 +89,6 @@ program csf_descriptor_verify
       verified_values = verified_values + (5_int64*max_orbitals+2)*csf_count
       write(*, "(A,I0,A,I0)") "Verified block ", block_index, ", CSFs=", csf_count
       deallocate(csf_subshell_occupations, csf_subshell_quantum_codes, csf_coupling_quantum_codes)
-      nullify(csf_subshell_quantum_codes, csf_coupling_quantum_codes)
       deallocate(descriptor_occupations, descriptor_quantum_numbers, descriptor_couplings)
    end do
    close(csf_input_unit)

@@ -48,7 +48,9 @@ def execute(
     if native:
         if binary.name.startswith(("biorthtransform", "transition")):
             assert result.stderr.count("Name of state:") == 2, result.stderr
-            assert result.stderr.index("Initial state") < result.stderr.index("Final state"), result.stderr
+            initial_prompt = "Initial state - Name of state:"
+            final_prompt = "Final state - Name of state:"
+            assert result.stderr.index(initial_prompt) < result.stderr.index(final_prompt), result.stderr
         else:
             assert result.stderr.count("Name of state:") == 1, result.stderr
 
@@ -67,7 +69,7 @@ def pipeline(
     for stem, gap in (("left", False), ("right", True)):
         template = root / stem
         fixture(template, gap, True, native=native)
-        shutil.copyfile(template / "isodata", work / "isodata")
+        shutil.copyfile(template / "nucleus.nml", work / "nucleus.nml")
         shutil.copyfile(template / "case.wfn", work / f"{stem}.{wave_suffix}")
         shutil.copyfile(template / "case.mix", work / f"{stem}.{mix_suffix}")
         if native:

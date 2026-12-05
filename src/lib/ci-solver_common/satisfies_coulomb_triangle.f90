@@ -6,21 +6,20 @@ module satisfies_coulomb_triangle_interface
     public :: satisfies_coulomb_triangle
 contains
 
-    ! Written by Per Jonsson
-    logical function satisfies_coulomb_triangle (la, k, lb)
+    ! Require both even orbital parity and the l_a, k, l_b triangle.
+    logical function satisfies_coulomb_triangle (first_orbital_l, multipole_rank, second_orbital_l)
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: la
-        integer, intent(in) :: k
-        integer, intent(in) :: lb
-        ! Perform the triangularity check
-        if (mod(k + la + lb,2) /= 0) then
+        integer, intent(in) :: first_orbital_l
+        integer, intent(in) :: multipole_rank
+        integer, intent(in) :: second_orbital_l
+        if (mod(multipole_rank + first_orbital_l + second_orbital_l,2) /= 0) then
             satisfies_coulomb_triangle = .false.
         else
-            if (abs(la - lb) > k) then
+            if (abs(first_orbital_l - second_orbital_l) > multipole_rank) then
                 satisfies_coulomb_triangle = .false.
-            else if (la + lb < k) then
+            else if (first_orbital_l + second_orbital_l < multipole_rank) then
                 satisfies_coulomb_triangle = .false.
             else
                 satisfies_coulomb_triangle = .true.

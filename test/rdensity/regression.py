@@ -68,9 +68,11 @@ def fixture(folder: Path, gap: bool, multiblock: bool, *, native: bool = True) -
         text += " *\n  2p ( 1)\n      3/2\n       3/2-\n"
     (folder / "case.c").write_text(text)
     # Use a finite nucleus, exercising the suite's default full radial grid.
-    (folder / "isodata").write_text(
-        "Atomic number:\n1.0\nMass number:\n1.0\nFermi a:\n0.5233875553\n"
-        "Fermi c:\n1.0\nMass:\n1.0\nSpin:\n0.5\nDipole:\n1.0\nQuadrupole:\n0.0\n"
+    (folder / "nucleus.nml").write_text(
+        "&isodata\n    nuclear_charge = 1\n    nuclear_mass_number = 1\n"
+        "    fermi_diffuseness_fm = 0.5233875553\n    fermi_half_density_radius_fm = 1\n"
+        "    nuclear_mass_u = 1\n    nuclear_spin = 0.5\n"
+        "    nuclear_magnetic_dipole_moment = 1\n    nuclear_electric_quadrupole_moment = 0\n/\n"
     )
     count = len(orbitals)
     blocks = [Block(1, 1, 2, [1], [-0.5], doubles([0.8, 0.6]))]
@@ -158,9 +160,11 @@ def degenerate_fixture(folder: Path) -> None:
     )
     descriptors(csf)
     csf.unlink()
-    (folder / "isodata").write_text(
-        "Atomic number:\n1\nMass number:\n1\nFermi a:\n0.5233875553\n"
-        "Fermi c:\n1\nMass:\n1\nSpin:\n0.5\nDipole:\n1\nQuadrupole:\n0\n"
+    (folder / "nucleus.nml").write_text(
+        "&isodata\n    nuclear_charge = 1\n    nuclear_mass_number = 1\n"
+        "    fermi_diffuseness_fm = 0.5233875553\n    fermi_half_density_radius_fm = 1\n"
+        "    nuclear_mass_u = 1\n    nuclear_spin = 0.5\n"
+        "    nuclear_magnetic_dipole_moment = 1\n    nuclear_electric_quadrupole_moment = 0\n/\n"
     )
     u, v = 1 / math.sqrt(2), 1 / math.sqrt(6)
     write_stream(
@@ -181,9 +185,9 @@ def read_blocks(output: str, title: str) -> dict[int, list[list[float]]]:
     kappa = ndim = 0
     result: dict[int, list[list[float]]] = {}
     for i, line in enumerate(lines):
-        if line.startswith("KAPPA:"):
+        if line.startswith("kappa ="):
             kappa = int(line.split()[-1])
-        elif line.startswith("NDIM:"):
+        elif line.startswith("block_orbital_count ="):
             ndim = int(line.split()[-1])
         elif line.strip() == title:
             result[kappa] = [
@@ -399,14 +403,14 @@ def main() -> None:
         # Existing repository data: 1042 CSFs, 5 J blocks, 9 levels.
         baseline = root / "ni-serial"
         baseline.mkdir()
-        for name in ("isodata", "test.mix", "test.wfn", "test_desc.parquet", "test_header.toml"):
+        for name in ("nucleus.nml", "test.mix", "test.wfn", "test_desc.parquet", "test_header.toml"):
             shutil.copyfile(args.data / name, baseline / name)
         ni_output = run(serial + ["test", "--nonci"], baseline)
         check_eigensystem(ni_output, 28)
         if args.mpi:
             target = root / "ni-mpi"
             target.mkdir()
-            for name in ("isodata", "test.mix", "test.wfn", "test_desc.parquet", "test_header.toml"):
+            for name in ("nucleus.nml", "test.mix", "test.wfn", "test_desc.parquet", "test_header.toml"):
                 shutil.copyfile(args.data / name, target / name)
             check_eigensystem(run(parallel + ["test", "--nonci"], target), 28)
             compare_outputs(baseline, target, "test")

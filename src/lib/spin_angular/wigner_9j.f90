@@ -1,4 +1,4 @@
-! Test a Wigner 9j symbol's triangles or sum its three-6j products.
+! Check or evaluate a Wigner 9j symbol from doubled angular momenta.
 module wigner_9j
     implicit none (type, external)
 
@@ -28,7 +28,7 @@ contains
             triangle_bound_6, min_two_intermediate_j, max_two_intermediate_j, two_intermediate_j
         real(real64) :: first_six_j, second_six_j, third_six_j, weighted_six_j_product
 
-        ! Check the three rows and three columns when no value is requested.
+        ! Flag 1 checks only the rows and columns. Evaluation assumes those triangles hold.
         if (check_triangles_only == 1) then
             evaluation_status = 0
             if (satisfies_angular_triangle_and_parity(two_j_11,two_j_12,two_j_13) == 0) return
@@ -65,7 +65,7 @@ contains
                 triangle_bound_5,triangle_bound_6)
             evaluation_status = 1
             nine_j_value = zero
-            ! The triangle parity fixes 2x modulo two, so admissible x values differ by one.
+            ! Step 2x by two. Each product has weight (2x+1) and phase (-1)**(2x).
             do two_intermediate_j = min_two_intermediate_j, max_two_intermediate_j, 2
                 call wigner_6j_value (two_j_11, two_j_12, two_j_13, two_j_23, two_j_33, two_intermediate_j, 0, first_six_j)
                 call wigner_6j_value (two_j_21, two_j_22, two_j_23, two_j_12, two_intermediate_j, two_j_32, 0, second_six_j)

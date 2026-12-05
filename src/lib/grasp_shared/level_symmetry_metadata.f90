@@ -9,5 +9,6 @@ module level_symmetry_metadata
     integer, pointer :: level_two_j_plus_one(:), level_parity_signs(:)
     integer, pointer :: final_level_two_j_plus_one(:), final_level_parity_signs(:)
     integer, pointer :: initial_level_two_j_plus_one(:), initial_level_parity_signs(:)
+    ! Each loaded block packs (2J+1) times its parity sign in a single integer.
     integer :: packed_block_symmetries(max_symmetry_blocks)
 end module level_symmetry_metadata

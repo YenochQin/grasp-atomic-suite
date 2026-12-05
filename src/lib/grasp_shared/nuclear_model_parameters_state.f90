@@ -7,7 +7,8 @@ module nuclear_model_parameters_state
     ! Module interface
     private :: real64
 
-    ! Module state
+    ! A parameter count of zero selects a point nucleus. For a Fermi nucleus the two entries
+    ! hold the half-density radius followed by the diffuseness, both in Bohr.
     integer :: nuclear_model_parameter_count
     real(real64) :: nuclear_model_parameters(2)
 end module nuclear_model_parameters_state

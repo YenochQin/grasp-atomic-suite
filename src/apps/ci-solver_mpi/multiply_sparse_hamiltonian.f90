@@ -7,21 +7,12 @@ module multiply_sparse_hamiltonian_interface
     public :: multiply_sparse_hamiltonian
 contains
 
-    !   Matrix-matrix product: C = AB.  The lower triangle of the  (NxN)
-    !   matrix is assumed available in packed form in the array EMT. The
-    !   matrices B and C are (NxM).
-    !
-    !   This is an adaptation of  Andreas Stathopulos'  routine  TRSBMV,
-    !   and is specific to GRASP2 derivatives.
-    !
-    ! F A Parpia and A Stathopoulos. Last revision: 09 Oct 1992
-    ! Block version by Xinghong He. Last revision: 18 Jun 1998
-    subroutine multiply_sparse_hamiltonian(n, m, b, c)
+    ! Apply the stored lower triangle to every trial vector.
+    subroutine multiply_sparse_hamiltonian(matrix_order, vector_count, input_vectors, output_vectors)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64, int64
         use sparse_hamiltonian_storage,          only: hamiltonian_values
         use mpi_state, only: mpi_process_count, mpi_rank
-        use real_vector_initialization, only: initialize_real_vector
 
         ! Procedure interfaces
         use reduce_sparse_matrix_product_interface, only: reduce_sparse_matrix_product
@@ -33,37 +24,39 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: n
-        integer, intent(in) :: m
-        real(real64), intent(in) :: b(n, m)
-        real(real64), intent(inout) :: c(n, m)
+        integer, intent(in) :: matrix_order
+        integer, intent(in) :: vector_count
+        real(real64), intent(in) :: input_vectors(matrix_order, vector_count)
+        real(real64), intent(inout) :: output_vectors(matrix_order, vector_count)
 
         ! Local declarations
         integer :: value_count
-        integer :: icol, iv
-        integer(int64) :: ibeg, iend
-        real(real64) :: diag, dl
+        integer :: matrix_row_index, vector_index
+        integer(int64) :: first_packed_index, last_packed_index
+        real(real64) :: output_with_diagonal, off_diagonal_dot_product
 
-        ! Initialise the result matrix; note that this is specific to the
-        ! data structure of DVDSON --- there is no overdimensioning
+        ! Zero the result array before accumulating the symmetric product.
 
-        value_count = checked_mpi_count(size(c,kind=mpi_count_kind), "multiply_sparse_hamiltonian")
-        call initialize_real_vector (value_count, 0.0_real64, c, 1)
+        value_count = checked_mpi_count(size(output_vectors,kind=mpi_count_kind), "multiply_sparse_hamiltonian")
+        output_vectors = 0.0_real64
 
-        ibeg = 1
-        iend = 0
-        do icol = mpi_rank + 1, n, mpi_process_count
-            iend = iend + icol
-            do iv = 1, m
-                diag = c(icol,iv) + hamiltonian_values(iend)*b(icol,iv)
-                call reduce_sparse_matrix_product (icol - 1, b(1:n,iv), c(1:n,iv), &
-                    hamiltonian_values(ibeg:iend), b(icol,iv), dl)
-                c(icol,iv) = diag + dl
+        first_packed_index = 1
+        last_packed_index = 0
+        do matrix_row_index = mpi_rank + 1, matrix_order, mpi_process_count
+            last_packed_index = last_packed_index + matrix_row_index
+            do vector_index = 1, vector_count
+                output_with_diagonal = output_vectors(matrix_row_index,vector_index) + &
+                    & hamiltonian_values(last_packed_index)*input_vectors(matrix_row_index,vector_index)
+                call reduce_sparse_matrix_product (matrix_row_index - 1, input_vectors(1:matrix_order,vector_index), &
+                    & output_vectors(1:matrix_order,vector_index), &
+                    hamiltonian_values(first_packed_index:last_packed_index), input_vectors(matrix_row_index,vector_index), &
+                        & off_diagonal_dot_product)
+                output_vectors(matrix_row_index,vector_index) = output_with_diagonal + off_diagonal_dot_product
             end do
-            ibeg = iend + 1
+            first_packed_index = last_packed_index + 1
         end do
 
-        call allreduce_mpi_real_sum (c,value_count)
+        call allreduce_mpi_real_sum (output_vectors,value_count)
 
         return
     end subroutine multiply_sparse_hamiltonian

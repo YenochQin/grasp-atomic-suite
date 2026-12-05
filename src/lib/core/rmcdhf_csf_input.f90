@@ -17,36 +17,17 @@ module rmcdhf_csf_input
 
     ! Module interface
     private
-    public :: load_rmcdhf_descriptors, descriptor_path, rmcdhf_csf_symmetry
+    public :: load_rmcdhf_descriptors, descriptor_path
 contains
-    ! Resolve a global CSF index through cumulative block lengths.
-    integer function rmcdhf_csf_symmetry(csf_index) result(packed_symmetry)
-        ! Arguments
-        integer, intent(in) :: csf_index
 
-        ! Local declarations
-        integer :: block_index
-        integer(int64) :: cumulative_csf_count
-        if (csf_index < 1) error stop "Invalid CSF index"
-        cumulative_csf_count=0_int64
-        do block_index=1,symmetry_block_count
-            cumulative_csf_count=cumulative_csf_count+int(csf_counts_by_block(block_index),int64)
-            if (int(csf_index,int64) <= cumulative_csf_count) then
-                packed_symmetry=packed_block_symmetries(block_index)
-                if (packed_symmetry == 0) error stop "Missing CSF block symmetry"
-                return
-            end if
-        end do
-        error stop "CSF index exceeds basis"
-    end function rmcdhf_csf_symmetry
-
-    subroutine load_rmcdhf_descriptors(state_name, core_subshell_count, block_labels, status, expected_basis_id)
+    subroutine load_rmcdhf_descriptors(state_name, core_subshell_count, block_labels, status, expected_basis_id, occupations)
         ! Arguments
         character(len=*), intent(in) :: state_name
         integer, intent(out) :: core_subshell_count, status
         character(len=8), intent(in) :: block_labels(:)
 
         character(len=64), intent(in), optional :: expected_basis_id
+        integer(int8), contiguous, target, optional, intent(out) :: occupations(:,:)
 
         ! Local declarations
         type(descriptor_source) :: basis_reader
@@ -62,21 +43,23 @@ contains
                 return
             end if
         end if
-        call read_rmcdhf_basis(basis_reader, core_subshell_count, block_labels, status)
+        call read_rmcdhf_basis(basis_reader, core_subshell_count, block_labels, status, occupations)
         call close_descriptor_source(basis_reader)
         if (status /= 0) write(*,*) "RMCDHF descriptor loading or spin-angular data check failed"
     end subroutine load_rmcdhf_descriptors
 
-    subroutine read_rmcdhf_basis(basis_reader, core_subshell_count, block_labels, status)
+    subroutine read_rmcdhf_basis(basis_reader, core_subshell_count, block_labels, status, occupations)
         ! Arguments
         type(descriptor_source), intent(inout) :: basis_reader
         integer, intent(out) :: core_subshell_count, status
         character(len=8), intent(in) :: block_labels(:)
+        integer(int8), contiguous, target, optional, intent(out) :: occupations(:,:)
 
         ! Local declarations
         integer :: block_index, first_csf, last_csf
         integer(int64) :: csf_offset
-        integer(int8), allocatable :: new_occupations(:,:)
+        integer(int8), allocatable, target :: new_occupations(:,:)
+        integer(int8), pointer, contiguous :: occupation_buffer(:,:)
 
         status = 1
         if (basis_reader%core_count /= closed_core_subshell_count .or. &
@@ -92,17 +75,23 @@ contains
             if (block_labels(block_index) /= descriptor_block_label(basis_reader%block_two_j(block_index), &
                 & basis_reader%block_parities(block_index))) return
         end do
-        allocate(new_occupations(max_orbitals,csf_count), stat=status)
-        if (status /= 0) return
+        if (present(occupations)) then
+            if (any(shape(occupations) /= [max_orbitals,csf_count])) return
+            occupation_buffer => occupations
+        else
+            allocate(new_occupations(max_orbitals,csf_count), stat=status)
+            if (status /= 0) return
+            occupation_buffer => new_occupations
+        end if
         csf_offset = 0_int64
         do block_index = 1, basis_reader%block_count
             first_csf = int(csf_offset+1_int64)
             csf_offset = csf_offset+int(basis_reader%block_lengths(block_index),int64)
             last_csf = int(csf_offset)
-            call read_descriptor_block(basis_reader, block_index, new_occupations(:,first_csf:last_csf), status=status)
+            call read_descriptor_block(basis_reader, block_index, occupation_buffer(:,first_csf:last_csf), status=status)
             if (status /= 0) return
         end do
-        call move_alloc(new_occupations, csf_subshell_occupations)
+        if (.not. present(occupations)) call move_alloc(new_occupations, csf_subshell_occupations)
         core_subshell_count = basis_reader%core_count
         orbital_principal_n(:orbital_count) = basis_reader%principal_numbers
         orbital_kappa(:orbital_count) = basis_reader%relativistic_kappas

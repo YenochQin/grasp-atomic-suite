@@ -3,7 +3,7 @@ set -euo pipefail
 export GRASP="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 build_directory="build"
 # The default command configures every retained ordinary application, including
-# wfn-estimate. Explicit options below may select a smaller or extended scope.
+# wfn-estimator. Explicit options below may select a smaller or extended scope.
 cmake_args=(-DGRASP_BUILD_SERIAL_APPS=ON -DGRASP_ENABLE_MPI=ON
             -DGRASP_JJ2LSJ_OPENMP=ON)
 
@@ -23,21 +23,21 @@ show_next_steps() {
     local build_arg python_executable install_prefix
     local build_scope="CUSTOM: compile only the selected program groups listed below"
     local compile_description="Compile the selected program groups"
-    local wfn_estimate_status="not selected"
+    local wfn_estimator_status="not selected"
     build_arg=$(fish_quote "$build_abspath")
     python_executable=$(cache_value Python3_EXECUTABLE)
     if [[ -z "$python_executable" ]]; then
         python_executable=$(cache_value _Python3_EXECUTABLE)
     fi
     install_prefix=$(cache_value CMAKE_INSTALL_PREFIX)
-    if grep -Fxq wfn-estimate "$build_abspath/f2018-targets.txt"; then
-        wfn_estimate_status="included"
+    if grep -Fxq wfn-estimator "$build_abspath/f2018-targets.txt"; then
+        wfn_estimator_status="included"
     fi
     if [[ $(cache_value GRASP_BUILD_SERIAL_APPS) == ON &&
           $(cache_value GRASP_ENABLE_MPI) == ON &&
           $(cache_value GRASP_JJ2LSJ_OPENMP) == ON ]]; then
         build_scope="ALL ENABLED PROGRAMS: serial + MPI + OpenMP"
-        compile_description="Compile all enabled programs, including wfn-estimate"
+        compile_description="Compile all enabled programs, including wfn-estimator"
     fi
     cat <<EOF
 
@@ -47,7 +47,7 @@ Build configuration
   Profile:         $(cache_value GRASP_FORTRAN_PROFILE) ($(cache_value CMAKE_BUILD_TYPE))
   Fortran:         $(cache_value CMAKE_Fortran_COMPILER)
   Build scope:     $build_scope
-  wfn-estimate:    $wfn_estimate_status
+  wfn-estimator:    $wfn_estimator_status
   Serial applications:            $(cache_value GRASP_BUILD_SERIAL_APPS)
   MPI applications:               $(cache_value GRASP_ENABLE_MPI)
   OpenMP: jj2lsj=$(cache_value GRASP_JJ2LSJ_OPENMP)
@@ -93,10 +93,10 @@ show_help() {
     fi
     cat <<EOF
 Configure the supported serial, MPI and jj2lsj OpenMP programs.
-This includes wfn-estimate. Compilation is the next step shown after configuration.
+This includes wfn-estimator. Compilation is the next step shown after configuration.
 
 Usage: ./configure.sh [options] [-DNAME=VALUE ...]
-  --no-serial       Explicitly omit ordinary serial applications, including wfn-estimate
+  --no-serial       Explicitly omit ordinary serial applications, including wfn-estimator
   --no-mpi          Disable MPI programs (enabled by default)
   --no-openmp       Disable jj2lsj OpenMP support
   --debug           Use a Debug build; default directory becomes build-debug

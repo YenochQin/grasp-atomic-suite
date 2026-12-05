@@ -44,7 +44,21 @@ SPIN_ANGULAR_NAMES_SNAPSHOT = Path("docs/reference/rmcdhf_spin_angular_names_sna
 BATCH_LIMIT_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_limit_snapshot.json")
 BATCH_DEFAULT_SNAPSHOT = Path("docs/reference/rmcdhf_read_batch_default_snapshot.json")
 FROZEN_MULTIPLIER_SNAPSHOT = Path("docs/reference/rmcdhf_frozen_multiplier_snapshot.json")
+NUCLEUS_DATA_SNAPSHOT = Path("docs/reference/rmcdhf_nucleus_data_snapshot.json")
 VARIATION_STEP_SNAPSHOT = Path("docs/reference/rmcdhf_variation_step_snapshot.json")
+
+APP_COMMENT_CLEANUP_SNAPSHOT = Path("docs/reference/rmcdhf_app_comment_cleanup_snapshot.json")
+APP_LOCAL_NAMES_SNAPSHOT = Path("docs/reference/rmcdhf_app_local_names_snapshot.json")
+SHARED_COMMENT_CLEANUP_SNAPSHOT = Path("docs/reference/rmcdhf_shared_comment_cleanup_snapshot.json")
+SHARED_VARIABLE_IMPORTS_SNAPSHOT = Path("docs/reference/rmcdhf_shared_variable_imports_snapshot.json")
+MPI_MODULE_TARGET_SNAPSHOT = Path("docs/reference/rmcdhf_mpi_module_target_snapshot.json")
+TERMINAL_OUTPUT_SNAPSHOT = Path("docs/reference/rmcdhf_terminal_output_snapshot.json")
+COMMON_VARIABLE_NAMES_SNAPSHOT = Path("docs/reference/rmcdhf_common_variable_names_snapshot.json")
+UNUSED_PROCEDURES_SNAPSHOT = Path("docs/reference/rmcdhf_unused_procedures_snapshot.json")
+NATIVE_ARRAY_STORAGE_SNAPSHOT = Path("docs/reference/rmcdhf_native_array_storage_snapshot.json")
+RADIAL_ORBITAL_SETS_SNAPSHOT = Path("docs/reference/rmcdhf_radial_orbital_sets_snapshot.json")
+OUTPUT_LABELS_SNAPSHOT = Path("docs/reference/rmcdhf_output_labels_snapshot.json")
+NATIVE_IO_SNAPSHOT = Path("docs/reference/rmcdhf_native_io_snapshot.json")
 
 
 ACTIVE_SOLVERS = ("rmcdhf", "rmcdhf_mpi")
@@ -627,22 +641,10 @@ def main(root: Path) -> None:
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= executable_names["files"]
 
-    current_names = read_snapshot(root / "docs/reference/rmcdhf_current_names_snapshot.json")
-    assert current_names["schema_version"] == 1
-    assert current_names["previous_manifest_sha256"] == hashlib.sha256(
-        (root / "docs/reference/rmcdhf_executable_names_snapshot.json").read_bytes()
-    ).hexdigest()
-    assert set(current_names["files"]) == {
-        "src/appl/rmcdhf/rscfvu.f90", "src/appl/rmcdhf_mpi/rscfmpivu.f90", "src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90"
-    }
-    for name, record in current_names["files"].items():
-        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
-    reviewed_migration |= current_names["files"]
-
     directories = read_snapshot(root / "docs/reference/rmcdhf_source_directory_snapshot.json")
     assert directories["schema_version"] == 1
     assert directories["previous_manifest_sha256"] == hashlib.sha256(
-        (root / "docs/reference/rmcdhf_current_names_snapshot.json").read_bytes()
+        (root / "docs/reference/rmcdhf_executable_names_snapshot.json").read_bytes()
     ).hexdigest()
     assert set(directories["files"]) == {
         f"src/appl/{solver}/{filename}"
@@ -663,6 +665,164 @@ def main(root: Path) -> None:
     for name, record in frozen["files"].items():
         assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
     reviewed_migration |= frozen["files"]
+
+    nucleus_input = read_snapshot(root / NUCLEUS_DATA_SNAPSHOT)
+    assert nucleus_input["schema_version"] == 1
+    assert nucleus_input["previous_manifest_sha256"] == hashlib.sha256(
+        (root / FROZEN_MULTIPLIER_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    assert set(nucleus_input["files"]) == {
+        "src/appl/rmcdhf/getscd.f90", "src/appl/rmcdhf/rscfvu.f90",
+        "src/appl/rmcdhf_mpi/getscdmpi.f90", "src/appl/rmcdhf_mpi/rscfmpivu.f90",
+    }
+    for name, record in nucleus_input["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= nucleus_input["files"]
+
+    comment_cleanup = read_snapshot(root / APP_COMMENT_CLEANUP_SNAPSHOT)
+    assert comment_cleanup["schema_version"] == 1
+    assert comment_cleanup["previous_manifest_sha256"] == hashlib.sha256(
+        (root / NUCLEUS_DATA_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    app_folders = {root / "src/apps" / app for app in ("mcdhf", "mcdhf_mpi")}
+    for name, record in comment_cleanup["files"].items():
+        assert name in expected or name in added, name
+        path = suite_source_path(root, name, renamed_paths) if name in expected else current_source_path(root, name)
+        assert path.parent in app_folders and path.suffix == ".f90", name
+        previous = reviewed_migration[name]["after_suite_sha256"] if name in reviewed_migration else added[name]
+        assert record["before_suite_sha256"] == previous, name
+    reviewed_migration |= comment_cleanup["files"]
+
+    local_names = read_snapshot(root / APP_LOCAL_NAMES_SNAPSHOT)
+    assert local_names["schema_version"] == 1
+    assert local_names["previous_manifest_sha256"] == hashlib.sha256(
+        (root / APP_COMMENT_CLEANUP_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    for name, record in local_names["files"].items():
+        assert name in expected or name in added, name
+        path = suite_source_path(root, name, renamed_paths) if name in expected else current_source_path(root, name)
+        assert path.parent in app_folders and path.suffix == ".f90", name
+        previous = reviewed_migration[name]["after_suite_sha256"] if name in reviewed_migration else added[name]
+        assert record["before_suite_sha256"] == previous, name
+    reviewed_migration |= local_names["files"]
+
+    shared_comments = read_snapshot(root / SHARED_COMMENT_CLEANUP_SNAPSHOT)
+    assert shared_comments["schema_version"] == 1
+    assert shared_comments["previous_manifest_sha256"] == hashlib.sha256(
+        (root / APP_LOCAL_NAMES_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    for name, record in shared_comments["files"].items():
+        assert name in shared["files"] and name in expected, name
+        assert suite_source_path(root, name, renamed_paths) in shared_paths, name
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= shared_comments["files"]
+
+    shared_variable_imports = read_snapshot(root / SHARED_VARIABLE_IMPORTS_SNAPSHOT)
+    assert shared_variable_imports["schema_version"] == 1
+    assert shared_variable_imports["previous_manifest_sha256"] == hashlib.sha256(
+        (root / SHARED_COMMENT_CLEANUP_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    for name, record in shared_variable_imports["files"].items():
+        assert name in expected or name in added, name
+        path = suite_source_path(root, name, renamed_paths) if name in expected else current_source_path(root, name)
+        assert (path.parent in app_folders or path in shared_paths) and path.suffix == ".f90", name
+        previous = reviewed_migration[name]["after_suite_sha256"] if name in reviewed_migration else added[name]
+        assert record["before_suite_sha256"] == previous, name
+    reviewed_migration |= shared_variable_imports["files"]
+
+    mpi_module_target = read_snapshot(root / MPI_MODULE_TARGET_SNAPSHOT)
+    assert mpi_module_target["schema_version"] == 1
+    assert mpi_module_target["previous_manifest_sha256"] == hashlib.sha256(
+        (root / SHARED_VARIABLE_IMPORTS_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    assert set(mpi_module_target["files"]) == {
+        f"src/appl/rmcdhf_mpi/{filename}" for filename in ("BUILDCONF.sh", "CMakeLists.txt", "Makefile")
+    }
+    for name, record in mpi_module_target["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= mpi_module_target["files"]
+
+    terminal_output = read_snapshot(root / TERMINAL_OUTPUT_SNAPSHOT)
+    assert terminal_output["schema_version"] == 1
+    assert terminal_output["previous_manifest_sha256"] == hashlib.sha256(
+        (root / MPI_MODULE_TARGET_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    for name, record in terminal_output["files"].items():
+        assert name in expected or name in added, name
+        path = suite_source_path(root, name, renamed_paths) if name in expected else current_source_path(root, name)
+        assert (path.parent in app_folders or path in shared_paths) and path.suffix == ".f90", name
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= terminal_output["files"]
+
+    common_variable_names = json.loads((root / COMMON_VARIABLE_NAMES_SNAPSHOT).read_text())
+    assert common_variable_names["schema_version"] == 1
+    assert common_variable_names["previous_manifest_sha256"] == hashlib.sha256(
+        (root / TERMINAL_OUTPUT_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    for name, record in common_variable_names["files"].items():
+        assert name in expected or name in added, name
+        path = suite_source_path(root, name, renamed_paths) if name in expected else current_source_path(root, name)
+        assert path.parent == shared_folder and path.suffix == ".f90", name
+        previous = reviewed_migration[name]["after_suite_sha256"] if name in reviewed_migration else added[name]
+        assert record["before_suite_sha256"] == previous, name
+    reviewed_migration |= common_variable_names["files"]
+
+    cleanup = read_snapshot(root / UNUSED_PROCEDURES_SNAPSHOT)
+    assert cleanup["schema_version"] == 1
+    assert cleanup["previous_manifest_sha256"] == hashlib.sha256((root / COMMON_VARIABLE_NAMES_SNAPSHOT).read_bytes()).hexdigest()
+    for name, record in (cleanup["files"] | cleanup["removed"]).items():
+        assert name in expected and record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    for name in cleanup["removed"]:
+        path = suite_source_path(root, name, renamed_paths)
+        assert not path.exists(), f"Retired MCDHF source restored: {path}"
+        del expected[name]
+    reviewed_migration |= cleanup["files"]
+
+    storage = read_snapshot(root / NATIVE_ARRAY_STORAGE_SNAPSHOT)
+    assert storage["schema_version"] == 1
+    assert storage["previous_manifest_sha256"] == hashlib.sha256((root / UNUSED_PROCEDURES_SNAPSHOT).read_bytes()).hexdigest()
+    for name, record in storage["files"].items():
+        assert name in expected or name in added, name
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= storage["files"]
+
+    radial_sets = read_snapshot(root / RADIAL_ORBITAL_SETS_SNAPSHOT)
+    assert radial_sets["schema_version"] == 1
+    assert radial_sets["previous_manifest_sha256"] == hashlib.sha256(
+        (root / NATIVE_ARRAY_STORAGE_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    for name, record in radial_sets["files"].items():
+        assert name in expected or name in added, name
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= radial_sets["files"]
+
+    output_labels = read_snapshot(root / OUTPUT_LABELS_SNAPSHOT)
+    assert output_labels["schema_version"] == 1
+    assert output_labels["previous_manifest_sha256"] == hashlib.sha256(
+        (root / RADIAL_ORBITAL_SETS_SNAPSHOT).read_bytes()
+    ).hexdigest()
+    for name, record in output_labels["files"].items():
+        assert name in expected or name in added, name
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= output_labels["files"]
+
+    native_io = read_snapshot(root / NATIVE_IO_SNAPSHOT)
+    assert native_io["schema_version"] == 1
+    assert native_io["previous_manifest_sha256"] == hashlib.sha256((root / OUTPUT_LABELS_SNAPSHOT).read_bytes()).hexdigest()
+    for name, record in native_io["files"].items():
+        assert name in expected or name in added, name
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= native_io["files"]
+
+    integrated_names = read_snapshot(root / "docs/reference/rmcdhf_integrated_names_snapshot.json")
+    main_manifest = root / "docs/reference/rmcdhf_current_names_snapshot.json"
+    assert integrated_names["schema_version"] == 1
+    assert integrated_names["previous_manifest_sha256"] == hashlib.sha256((root / NATIVE_IO_SNAPSHOT).read_bytes()).hexdigest()
+    assert integrated_names["main_manifest_sha256"] == hashlib.sha256(main_manifest.read_bytes()).hexdigest()
+    assert set(integrated_names["files"]) == set(read_snapshot(main_manifest)["files"])
+    for name, record in integrated_names["files"].items():
+        assert record["before_suite_sha256"] == reviewed_migration[name]["after_suite_sha256"], name
+    reviewed_migration |= integrated_names["files"]
 
     actual = {
         path

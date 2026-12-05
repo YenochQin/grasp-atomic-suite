@@ -9,7 +9,6 @@ contains
 
     ! The large and small components must already be tabulated at the first three points.
     ! Propagate both components to matching_grid_index to join the inward solution.
-    ! Written by Farid A Parpia, at Oxford. Last updated: 08 Dec 1992
     subroutine integrate_radial_outward(orbital_index, matching_grid_index, large_component_values, small_component_values)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -27,44 +26,44 @@ contains
         real(real64) , intent(inout) :: small_component_values(max_radial_points)
 
         ! Local declarations
-        integer :: i
-        real(real64) :: dkhb2, dkhb2f, cpi, cmi, pi, qi, tfi, tgi, cpim1, cmim1, &
-            pim1, qim1, tfim1, tgim1, ucim1, udim1, uei
+        integer :: radial_index
+        real(real64) :: dkhb2, dkhb2f, cpi, cmi, current_large_component, current_small_component, &
+            current_large_equation_coefficient, current_small_equation_coefficient, cpim1, cmim1, &
+            previous_large_component, previous_small_component, previous_large_equation_coefficient, &
+                previous_small_equation_coefficient, ucim1, udim1, uei
         ! One global initialization
         dkhb2 = 0.5_real64*transformed_grid_step*dble(orbital_kappa(orbital_index))
-        ! Tabulate P(r) and Q(r) by step-by-step integration
-        !
-        ! Initializations: set quantities for I = 3
-        i = 3
-        dkhb2f = dkhb2*radial_derivative_over_radius(i)
+        ! Start the recurrence from the third sample supplied by the origin solver.
+        radial_index = 3
+        dkhb2f = dkhb2*radial_derivative_over_radius(radial_index)
         cpi = 1.0_real64 + dkhb2f
         cmi = 1.0_real64 - dkhb2f
-        pi = large_component_values(i)
-        qi = small_component_values(i)
-        tfi = large_equation_coefficients(i)
-        tgi = small_equation_coefficients(i)
-        !    March out to from I = 4 to I = JP
-        !
-        ! XHH Use doo-loop
-        do i = 4, matching_grid_index
+        current_large_component = large_component_values(radial_index)
+        current_small_component = small_component_values(radial_index)
+        current_large_equation_coefficient = large_equation_coefficients(radial_index)
+        current_small_equation_coefficient = small_equation_coefficients(radial_index)
+        ! Propagate from the fourth sample through the matching point.
+        do radial_index = 4, matching_grid_index
             cpim1 = cpi
             cmim1 = cmi
-            dkhb2f = dkhb2*radial_derivative_over_radius(i)
+            dkhb2f = dkhb2*radial_derivative_over_radius(radial_index)
             cpi = 1.0_real64 + dkhb2f
             cmi = 1.0_real64 - dkhb2f
-            pim1 = pi
-            qim1 = qi
-            tfim1 = tfi
-            tgim1 = tgi
-            tfi = large_equation_coefficients(i)
-            tgi = small_equation_coefficients(i)
-            ucim1 = cmim1*pim1 - tfim1*qim1 + large_radial_source(i-1)
-            udim1 = cpim1*qim1 - tgim1*pim1 + small_radial_source(i-1)
-            uei = cpi*cmi - tfi*tgi
-            pi = (cmi*ucim1 - tfi*udim1)/uei
-            qi = (cpi*udim1 - tgi*ucim1)/uei
-            large_component_values(i) = pi
-            small_component_values(i) = qi
+            previous_large_component = current_large_component
+            previous_small_component = current_small_component
+            previous_large_equation_coefficient = current_large_equation_coefficient
+            previous_small_equation_coefficient = current_small_equation_coefficient
+            current_large_equation_coefficient = large_equation_coefficients(radial_index)
+            current_small_equation_coefficient = small_equation_coefficients(radial_index)
+            ucim1 = cmim1*previous_large_component - previous_large_equation_coefficient*previous_small_component + &
+                large_radial_source(radial_index-1)
+            udim1 = cpim1*previous_small_component - previous_small_equation_coefficient*previous_large_component + &
+                small_radial_source(radial_index-1)
+            uei = cpi*cmi - current_large_equation_coefficient*current_small_equation_coefficient
+            current_large_component = (cmi*ucim1 - current_large_equation_coefficient*udim1)/uei
+            current_small_component = (cpi*udim1 - current_small_equation_coefficient*ucim1)/uei
+            large_component_values(radial_index) = current_large_component
+            small_component_values(radial_index) = current_small_component
         end do
         return
     end subroutine integrate_radial_outward

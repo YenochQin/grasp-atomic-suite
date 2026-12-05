@@ -7,13 +7,8 @@ module second_spin_angular_factor_interface
     public :: second_spin_angular_factor
 contains
 
-    !   This  routine computes
-    !   [-kappa_a || sigma^(2) ||kappa_b] for convention 1
-    !   <-kappa_a || sigma^(2) ||kappa_b> for convention 2
-    !
-    ! Written by  G. Gaigalas
-    ! Last revision:  11 April 2019
-    subroutine second_spin_angular_factor (spin_matrix_element_convention,i1,i2,spin_angular_factor)
+    ! Evaluate the reduced sigma^(2) matrix element between -kappa_a and kappa_b in the selected convention.
+    subroutine second_spin_angular_factor (spin_matrix_element_convention,bra_orbital_index,ket_orbital_index,spin_angular_factor)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use orbital_csf_basis, only: orbital_kappa
@@ -21,40 +16,39 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: spin_matrix_element_convention, i1, i2
+        integer, intent(in) :: spin_matrix_element_convention, bra_orbital_index, ket_orbital_index
         real(real64), intent(out) :: spin_angular_factor
 
         ! Local declarations
-        integer :: l1, l2, kap1, kap2, bra_two_j, ket_two_j, l2_tilda
-        real(real64) :: rac
-        ! Set KAP1 and KAP2
-        kap1 = orbital_kappa(i1)
-        kap2 = orbital_kappa(i2)
+        integer :: bra_large_l, ket_large_l, bra_kappa, ket_kappa, bra_two_j, ket_two_j, ket_small_l
+        real(real64) :: racah_coefficient
+        bra_kappa = orbital_kappa(bra_orbital_index)
+        ket_kappa = orbital_kappa(ket_orbital_index)
         ! Determine the l quantum numbers
-        if (kap1 > 0) then
-            l1 =  kap1
+        if (bra_kappa > 0) then
+            bra_large_l =  bra_kappa
         else
-            l1 = -kap1-1
+            bra_large_l = -bra_kappa-1
         end if
-        if (kap2 > 0) then
-            l2 =  kap2
+        if (ket_kappa > 0) then
+            ket_large_l =  ket_kappa
         else
-            l2 = -kap2-1
+            ket_large_l = -ket_kappa-1
         end if
         ! Determine the j quantum numbers and l_2 tilda
-        bra_two_j = iabs(orbital_kappa(i1))*2-1
-        ket_two_j = iabs(orbital_kappa(i2))*2-1
-        l2_tilda = ket_two_j - l2
-        if (l2_tilda == l1) then
+        bra_two_j = iabs(orbital_kappa(bra_orbital_index))*2-1
+        ket_two_j = iabs(orbital_kappa(ket_orbital_index))*2-1
+        ket_small_l = ket_two_j - ket_large_l
+        if (ket_small_l == bra_large_l) then
             ! Determine the Racah W coefficients.
-            call evaluate_racah_coefficient (1,bra_two_j,1,ket_two_j,2*l1,2,rac)
-            if (mod(1+bra_two_j+1+ket_two_j,4) == 0) rac=-rac
-            spin_angular_factor =  rac*dsqrt(6.0_real64*(ket_two_j+1))
+            call evaluate_racah_coefficient (1,bra_two_j,1,ket_two_j,2*bra_large_l,2,racah_coefficient)
+            if (mod(1+bra_two_j+1+ket_two_j,4) == 0) racah_coefficient=-racah_coefficient
+            spin_angular_factor =  racah_coefficient*dsqrt(6.0_real64*(ket_two_j+1))
         else
             spin_angular_factor = 0.0_real64
         end if
-        ! Determine the phase factori
-        if(mod(2*l1+1+bra_two_j+2,4) == 0) spin_angular_factor=-spin_angular_factor
+        ! Determine the phase factor.
+        if(mod(2*bra_large_l+1+bra_two_j+2,4) == 0) spin_angular_factor=-spin_angular_factor
         if(spin_matrix_element_convention == 2) then
             spin_angular_factor = dsqrt(dble(bra_two_j+1))*spin_angular_factor
         end if

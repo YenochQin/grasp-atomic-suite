@@ -1,4 +1,4 @@
-! Dispatch Coulomb or Breit coefficients by symmetry and CSF occupation changes.
+! Dispatch two-electron angular coefficients by CSF symmetry and occupation changes.
 module two_electron_angular_coefficients
     implicit none (type, external)
 
@@ -27,7 +27,7 @@ contains
         use closed_shell_mcp, only: calculate_closed_shell_mcp
         implicit none (type, external)
 
-        ! Arguments
+        ! Arguments. Interaction type 1 emits Coulomb V and type 2 emits Breit radial weights.
         procedure(calculate_closed_shell_mcp) :: coefficient_consumer
         integer, intent(in) :: bra_csf_index,ket_csf_index,include_closed_shell_terms,interaction_type
 
@@ -234,7 +234,7 @@ contains
                         if(occupation_pattern_code/=40) then
                             if(occupation_pattern_code/=2) then
                                 call ensure_debug_output()
-                                write(angular_debug_unit,'("   rie zymes 38 atv N=N-N  !!!!!!")')
+                                write(angular_debug_unit,*) "Unexpected core occupation_pattern_code = ", occupation_pattern_code
                                 return
                             else
                                 call accumulate_two_electron_single_transfer(bra_csf_index,ket_csf_index,bra_shell_1, &
@@ -243,7 +243,7 @@ contains
                             end if
                         else
                             call ensure_debug_output()
-                            write(angular_debug_unit,'("   rie zymes 38?? atv N=N-N  !!!!!!")')
+                            write(angular_debug_unit,*) "Unsupported core occupation_pattern_code = ", occupation_pattern_code
                             return
                         end if
                     else
@@ -281,11 +281,14 @@ contains
                             & 1,interaction_type)
                     else if(occupation_pattern_code/=2) then
                         call ensure_debug_output()
-                        write(angular_debug_unit,'("   rie zymes 45 atv N=N-N  !!!!!!")')
+                        write(angular_debug_unit,*) &
+                            "Unsupported subshell occupation pattern for distinct configuration state functions."
                         call ensure_debug_output()
-                        write(angular_debug_unit,*)"JA,JB,JA1,JB1",bra_csf_index,ket_csf_index,bra_shell_1,bra_shell_2
+                        write(angular_debug_unit,*)"bra_csf_index, ket_csf_index, bra_shell_1, bra_shell_2: ", &
+                            bra_csf_index, ket_csf_index, bra_shell_1, bra_shell_2
                         call ensure_debug_output()
-                        write(angular_debug_unit,*)"IDQG IDQ",occupation_pattern_code,total_occupation_difference
+                        write(angular_debug_unit,*)"occupation_pattern_code, total_occupation_difference: ", &
+                            occupation_pattern_code, total_occupation_difference
                         return
                     else
                         call accumulate_two_electron_single_transfer(bra_csf_index,ket_csf_index,bra_shell_1,bra_shell_2, &

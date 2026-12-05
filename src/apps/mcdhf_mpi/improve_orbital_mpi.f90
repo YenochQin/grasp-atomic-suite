@@ -7,19 +7,10 @@ module improve_orbital_mpi_interface
     public :: improve_orbital_mpi
 contains
 
-    !   The difference from the serial version is that it calls MPI
-    !   version subroutines (setlagmpi, cofpotmpi, matrixmpi, newcompi).
-    !
-    !   Improve the orbital J.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 22 Dec 1992
-    ! Modified by Xinghong He. Last update: 05 Aug 1988
-    ! Modified for ifort -i8 by A. Kramida (AK) Last update 22 Mar 2016
     subroutine improve_orbital_mpi (extended_optimal_level, orbital_index, sort_by_self_consistency, maximum_orbital_damping)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use rmcdhf_mcp_io, only: mcp_now, profile_stage
-        use array_memory_management, only: alloc, dalloc, ralloc
         use scf_damping_factors, only: orbital_damping_factors
         use atomic_calculation_state, only: working_tolerance, orbital_updates_per_scf_iteration
         use radial_grid_state, only: radial_point_count, radial_grid_derivative
@@ -31,10 +22,11 @@ contains
             orbital_symmetry_labels
         use mpi_element_counts, only: mpi_gather_displacements
         use scf_orthogonality_control, only: enforce_orbital_orthogonality
-        use scf_iteration_state, only: radial_solution_methods, orbital_self_consistency_errors, direct_coefficient_count, &
+        use scf_iteration_state, only: reserve_potential_coefficients, &
+            radial_solution_methods, orbital_self_consistency_errors, direct_coefficient_count, &
             direct_coefficient_capacity, direct_coefficients, direct_orbital_indices
         use radial_quadrature_workspace, only: integration_last_index, radial_workspace_a
-        use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters
+        use radial_wavefunctions, only: orbitals => current_radial_orbitals
 
         ! Procedure interfaces
         use build_orbital_potential_mpi_interface, only: build_orbital_potential_mpi
@@ -69,110 +61,101 @@ contains
         real(real64), parameter :: iteration_reduction_energy_threshold = 1.0e-4_real64
 
         ! Local declarations
-        integer :: ipr, potential_grid_point_count, orbital_sign_reversal_count, matching_grid_index, radial_node_count, i, nwww
-        integer :: total_direct_coefficients, i_last, iproc, ndcip, jproc
+        integer :: storage_status
+        integer :: unused_damping_flag, potential_grid_point_count, orbital_sign_reversal_count, matching_grid_index, &
+            & radial_node_count, i, orthogonalization_orbital_count
+        integer :: total_direct_coefficients, merged_direct_coefficient_count, gathered_rank_slot, &
+            & rank_direct_coefficient_count, rank_coefficient_index
         integer :: direct_displacements(mpi_process_count)
-        integer :: ifound, ind_buf, k
+        integer :: matched_direct_coefficient_index, gathered_coefficient_index, merged_coefficient_index
         real(real64) :: reduction_started, attempt_started
         real(real64) :: previous_relative_energy_change, origin_exponent, old_orbital_energy, radial_norm_squared, &
             normalization_factor, relative_energy_change, normalization_error, orbital_damping_factor
         logical :: solve_failed, first
-        real(real64), pointer :: da_buffer(:)
-        integer, pointer :: nda_buffer(:),ndcof_buffer(:)
+        real(real64), pointer :: gathered_direct_coefficients(:)
+        integer, pointer :: gathered_direct_orbital_indices(:),gathered_rank_coefficient_counts(:)
 
-        ! Initial values
-        !
-        !   C Froese Fischer's IPR and ED1 parameter
-        data ipr/ 0/
+        data unused_damping_flag/ 0/
         data previous_relative_energy_change/ 0.0_real64/
         data first/ .false./
 
         origin_exponent = orbital_origin_exponents(orbital_index)
-        ! C Froese Fischer's parameters IPR, ED1, ED2 are set and
-        ! used in this routine and in DAMPCK
         do
             attempt_started = mcp_now()
             old_orbital_energy = orbital_energy_parameters(orbital_index)
-            ! Set up the exchange potential and arrays XU, XV as appropriate
-            !
-            ! Set coefficients for YPOT, XPOT, DACON
-            ! Compute direct potential, exchange potential
-            ! Add in Lagrange-multiplier contribution
-            ! Add in derivative-terms contribution
+            ! Assemble the direct, exchange, and constraint terms for the radial equation.
             potential_grid_point_count = radial_point_count
             call build_orbital_potential_mpi (extended_optimal_level, orbital_index, potential_grid_point_count)
             ! Calculate deferred corrections
             call calculate_deferred_corrections (orbital_index)
-            !    Solve the Dirac equation
-            !
-            ! AK     NDCOF, NDA, and DA cannot be reduced by finding the max of NDCOF
-            !           and summing up DA from all nodes. The correct replacement is below
-            ! cjb MPI_ALLREDUCE NDCOF
-            !      :          I_MPI,MPI_MAX,MPI_COMM_WORLD,ierror)
-            !            da(indcof) = 0.0
-            !            nda(indcof) = 0
-            !         ndcof = ndcof_buffer
             orbital_sign_reversal_count = 0
-            ! cjb MPI_ALLREDUCE DA
-            !      :          MPI_DOUBLE_PRECISION,MPI_SUM,MPI_COMM_WORLD,ierror)
-            !          da(1:ndcof) = da_buffer(1:ndcof)
-            !       nda(1:ndcof) = nda_buffer(1:ndcof)
-            ! AK      Consolidate NDA and DA from all nodes
+            ! Gather each rank's direct coefficients and sum contributions with matching orbital indices.
             if (mpi_process_count>1) then
                 reduction_started = mcp_now()
-                call alloc(ndcof_buffer,mpi_process_count,"ndcof_buffer","improve_orbital_mpi")
-                call mpi_allgather(direct_coefficient_count, 1, mpi_integer, ndcof_buffer, 1, mpi_integer, &
+                allocate(gathered_rank_coefficient_counts(mpi_process_count), stat=storage_status)
+                if (storage_status /= 0) error stop "improve_orbital_mpi: cannot allocate gathered_rank_coefficient_counts"
+                call mpi_allgather(direct_coefficient_count, 1, mpi_integer, gathered_rank_coefficient_counts, 1, mpi_integer, &
                     mpi_comm_world, mpi_error_code)
-                call mpi_gather_displacements(ndcof_buffer, direct_displacements, total_direct_coefficients)
+                call mpi_gather_displacements(gathered_rank_coefficient_counts, direct_displacements, total_direct_coefficients)
                 if (total_direct_coefficients > 0) then
-                    call alloc(nda_buffer, total_direct_coefficients, "nda_buffer", "improve_orbital_mpi")
-                    call alloc(da_buffer, total_direct_coefficients, "da_buffer", "improve_orbital_mpi")
+                    allocate(gathered_direct_orbital_indices(total_direct_coefficients), stat=storage_status)
+                    if (storage_status /= 0) error stop "improve_orbital_mpi: cannot allocate gathered_direct_orbital_indices"
+                    allocate(gathered_direct_coefficients(total_direct_coefficients), stat=storage_status)
+                    if (storage_status /= 0) error stop "improve_orbital_mpi: cannot allocate gathered_direct_coefficients"
                     call mpi_allgatherv(direct_orbital_indices(:direct_coefficient_count), direct_coefficient_count, mpi_integer, &
-                        nda_buffer, ndcof_buffer, direct_displacements, mpi_integer, mpi_comm_world, mpi_error_code)
+                        gathered_direct_orbital_indices, gathered_rank_coefficient_counts, direct_displacements, &
+                            & mpi_integer, mpi_comm_world, mpi_error_code)
                     call mpi_allgatherv(direct_coefficients(:direct_coefficient_count), direct_coefficient_count, &
-                        mpi_double_precision, da_buffer, ndcof_buffer, direct_displacements, mpi_double_precision, &
+                        mpi_double_precision, gathered_direct_coefficients, gathered_rank_coefficient_counts, &
+                            & direct_displacements, mpi_double_precision, &
                         mpi_comm_world, mpi_error_code)
-                    i_last = 0
-                    do iproc = 1, mpi_process_count
-                        ndcip = ndcof_buffer(iproc)
-                        do jproc = 1, ndcip
-                            ifound = 0
-                            ind_buf = direct_displacements(iproc) + jproc
-                            do k = 1, i_last
-                                if (nda_buffer(ind_buf) == direct_orbital_indices(k)) then
-                                    direct_coefficients(k) = direct_coefficients(k) + da_buffer(ind_buf)
-                                    ifound = k
+                    merged_direct_coefficient_count = 0
+                    do gathered_rank_slot = 1, mpi_process_count
+                        rank_direct_coefficient_count = gathered_rank_coefficient_counts(gathered_rank_slot)
+                        do rank_coefficient_index = 1, rank_direct_coefficient_count
+                            matched_direct_coefficient_index = 0
+                            gathered_coefficient_index = direct_displacements(gathered_rank_slot) + rank_coefficient_index
+                            do merged_coefficient_index = 1, merged_direct_coefficient_count
+                                if (gathered_direct_orbital_indices(gathered_coefficient_index) == &
+                                    & direct_orbital_indices(merged_coefficient_index)) then
+                                    direct_coefficients(merged_coefficient_index) = &
+                                        & direct_coefficients(merged_coefficient_index) + &
+                                        & gathered_direct_coefficients(gathered_coefficient_index)
+                                    matched_direct_coefficient_index = merged_coefficient_index
                                     exit
                                 end if
                             end do
-                            if (ifound==0) then
-                                i_last = i_last + 1
-                                do while (i_last > direct_coefficient_capacity)
-                                    if (direct_coefficient_capacity > 0) then
-                                        direct_coefficient_capacity = 2*direct_coefficient_capacity
-                                        call ralloc(direct_orbital_indices,direct_coefficient_capacity,"direct_orbital_indices", &
-                                            "improve_orbital_mpi")
-                                        call ralloc(direct_coefficients,direct_coefficient_capacity,"direct_coefficients", &
-                                            "improve_orbital_mpi")
-                                    else
-                                        direct_coefficient_capacity = 64
-                                        call alloc(direct_orbital_indices,direct_coefficient_capacity,"direct_orbital_indices", &
-                                            "improve_orbital_mpi")
-                                        call alloc(direct_coefficients,direct_coefficient_capacity,"direct_coefficients", &
-                                            "improve_orbital_mpi")
-                                    end if
-                                end do
-                                direct_orbital_indices(i_last) = nda_buffer(ind_buf)
-                                direct_coefficients(i_last) = da_buffer(ind_buf)
+                            if (matched_direct_coefficient_index==0) then
+                                merged_direct_coefficient_count = merged_direct_coefficient_count + 1
+                                if (merged_direct_coefficient_count > direct_coefficient_capacity) then
+                                    call reserve_potential_coefficients(direct_orbital_indices, direct_coefficients, &
+                                        direct_coefficient_capacity, merged_direct_coefficient_count)
+                                end if
+                                direct_orbital_indices(merged_direct_coefficient_count) = &
+                                    & gathered_direct_orbital_indices(gathered_coefficient_index)
+                                direct_coefficients(merged_direct_coefficient_count) = &
+                                    & gathered_direct_coefficients(gathered_coefficient_index)
                             end if
                         end do
                     end do
                     ! Preserve the existing radial solver's effective coefficient count.
-                    direct_coefficient_count = maxval(ndcof_buffer)
-                    call dalloc(nda_buffer,"nda_buffer","improve_orbital_mpi")
-                    call dalloc(da_buffer,"da_buffer","improve_orbital_mpi")
+                    direct_coefficient_count = maxval(gathered_rank_coefficient_counts)
+                    if (associated(gathered_direct_orbital_indices)) then
+                        deallocate(gathered_direct_orbital_indices)
+                    else
+                        write(*,'(a)') "improve_orbital_mpi: gathered_direct_orbital_indices is not allocated"
+                    end if
+                    if (associated(gathered_direct_coefficients)) then
+                        deallocate(gathered_direct_coefficients)
+                    else
+                        write(*,'(a)') "improve_orbital_mpi: gathered_direct_coefficients is not allocated"
+                    end if
                 end if
-                call dalloc(ndcof_buffer,"ndcof_buffer","improve_orbital_mpi")
+                if (associated(gathered_rank_coefficient_counts)) then
+                    deallocate(gathered_rank_coefficient_counts)
+                else
+                    write(*,'(a)') "improve_orbital_mpi: gathered_rank_coefficient_counts is not allocated"
+                end if
                 call profile_stage("direct_coefficient_reduction",orbital_index,0,reduction_started)
             end if
 
@@ -187,10 +170,7 @@ contains
                 if (radial_solution_methods(orbital_index) /= 2) then
                     call profile_stage("radial_failure_retry",orbital_index,0,attempt_started)
                     radial_solution_methods(orbital_index) = 2
-                    ! XHH orthsc does not have any argument
-                    !     Orbital J [PF() and QF()]is not updated, why redo orthogonalization
                     call orthogonalize_radial_orbitals
-                    ! ... avoid rediagonalization
                     call calculate_lagrange_multipliers_mpi (extended_optimal_level)
                     cycle
                 else
@@ -207,7 +187,7 @@ contains
 
             call integrate_radial_grid (radial_norm_squared)
 
-            ! Determine self-consistency [multiplied by SQRT(UCF(J))]
+            ! Measure the orbital change using the square root of its occupation as a weight.
 
             call evaluate_radial_self_consistency (orbital_index)
             ! Normalize
@@ -235,7 +215,7 @@ contains
         end do
         ! Damp the orbital --- if not converged
         if (orbital_self_consistency_errors(orbital_index) > working_tolerance) then
-            call check_orbital_damping (ipr, orbital_index, previous_relative_energy_change, old_orbital_energy)
+            call check_orbital_damping (unused_damping_flag, orbital_index, previous_relative_energy_change, old_orbital_energy)
             orbital_damping_factor = dabs(orbital_damping_factors(orbital_index))
         else
             orbital_damping_factor = 0.0_real64                           ! take the whole new orbital
@@ -248,18 +228,17 @@ contains
         ! to their self-consistency and energy.
 
         if (enforce_orbital_orthogonality) then
-            nwww = orbital_count
-            call orthogonalize_same_kappa_orbitals (nwww, orbital_index, sort_by_self_consistency)
+            orthogonalization_orbital_count = orbital_count
+            call orthogonalize_same_kappa_orbitals (orthogonalization_orbital_count, orbital_index, sort_by_self_consistency)
         end if
         ! Print details of iteration
         if (mpi_rank == 0)                                                &
-            write (*, '(1x,1i2,1a2,1p,1d16.7,1x,1i2,d11.3,1d10.2,1d10.2,0p,f6.3,1x,1i5,1x,1i5,1x,1i2,1x,1i2)') &
+            write (*, '(4x,i2,a2,1x,1p,d16.7,1x,i6,6x,d11.3,7x,d10.2,1x,d10.2,1x,0p,f7.3,1x,i19,1x,i15,1x,i14,1x,i12)') &
             orbital_principal_n(orbital_index),orbital_symmetry_labels(orbital_index),orbital_energy_parameters(orbital_index), &
             & radial_solution_methods(orbital_index), &
-            & orbital_origin_parameters(orbital_index),orbital_self_consistency_errors(orbital_index), &
-            ! cjb DNORM-1 -> SQRT(DNORM)-1
-            ! DNORM - 1, ODAMPJ, JP, MF(J), INV, NNP
-            sqrt(radial_norm_squared)-1, orbital_damping_factor, matching_grid_index, orbital_last_grid_index(orbital_index), &
+            & orbitals%origin_parameters(orbital_index),orbital_self_consistency_errors(orbital_index), &
+            ! Report the orbital norm error and applied damping factor.
+            sqrt(radial_norm_squared)-1, orbital_damping_factor, matching_grid_index, orbitals%last_grid_index(orbital_index), &
             & orbital_sign_reversal_count, radial_node_count
         maximum_orbital_damping = dmax1(maximum_orbital_damping,dabs(orbital_damping_factor))
 

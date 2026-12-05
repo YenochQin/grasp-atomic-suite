@@ -23,16 +23,16 @@ from mixing_stream import read_stream
 from native_fixture import descriptors
 from compare_rwfn import read_radial_stream, read_record
 
-ISODATA = (
-    "Atomic number:\n10\nMass number (integer) :\n20\n"
-    "Fermi distribution parameter a:\n0.52338755531043146\n"
-    "Fermi distribution parameter c:\n3.0\nMass of nucleus (in amu):\n0\n"
-    "Nuclear spin:\n0\nNuclear dipole moment:\n0\nNuclear quadrupole moment:\n0\n"
+NUCLEUS = (
+    "&isodata\n    nuclear_charge = 10\n    nuclear_mass_number = 20\n"
+    "    fermi_diffuseness_fm = 0.52338755531043146\n    fermi_half_density_radius_fm = 3.0\n"
+    "    nuclear_mass_u = 0\n    nuclear_spin = 0\n"
+    "    nuclear_magnetic_dipole_moment = 0\n    nuclear_electric_quadrupole_moment = 0\n/\n"
 )
 CSF = "Core subshells:\n\nPeel subshells:\n  1s\nCSF(s):\n  1s ( 2)\n\n         0+\n"
 BINARY_FILES = {"sweep.initial.wfn", "sweep.wfn", "sweep.mix", "spin-angular.30", "spin-angular.31", "spin-angular.32", "spin-angular.33"}
 NATIVE_TEXT_FILES = {"sweep.rangular.log", "sweep.rmcdhf.log", "sweep.rmcdhf.summary"}
-INPUT_FILES = ("isodata", "sweep_header.toml", "sweep_desc.parquet")
+INPUT_FILES = ("nucleus.nml", "sweep_header.toml", "sweep_desc.parquet")
 MCP_RECORD_SIZES = {
     "spin-angular.30": [12, 4, 8, 15, 80, 12, 11, 4, 8],
     "spin-angular.31": [15, 80, 12, 15, 8],
@@ -47,7 +47,8 @@ METADATA = (
     r"\s*Time \(Hr/Min/Sec\): \d{2}/\d{2}/\d{2}\.\d+\s*",
     r"\s*Zone: [+-]\d{4}\s*",
 )
-RUN_TIMESTAMP = re.compile(r"(Date and Time:|Finish Date and Time:) \d{4}-\d{2}-\d{2} "
+RUN_TIMESTAMP = re.compile(r"(Date and Time:|Finish Date and Time:|Start Calculation :|Calculation Completed :) "
+                           r"\d{4}-\d{2}-\d{2} "
                            r"\d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{4}")
 
 
@@ -73,7 +74,9 @@ def normalize(text: str) -> str:
         elif wall_time and re.fullmatch(r"\s*\d+ seconds\s*", line):
             result.append("<wall seconds>\n")
         elif timestamp:
-            result.append(f"{timestamp[1]} <date/time metadata>\n")
+            label = {"Start Calculation :": "Date and Time:",
+                     "Calculation Completed :": "Finish Date and Time:"}.get(timestamp[1], timestamp[1])
+            result.append(f"{label} <date/time metadata>\n")
         elif any(re.fullmatch(pattern, line) for pattern in METADATA):
             result.append("<date/time metadata>\n")
         else:
@@ -105,31 +108,36 @@ def run(binary: Path, program: str, stdin: str, work: Path) -> dict[str, object]
     if result.returncode:
         raise RuntimeError(f"{binary.name} exited {result.returncode}: {work}")
     combined = result.stdout + result.stderr
-    marker = {"wfn-estimate": "RWFNESTIMATE", "spin-angular": "RANGULAR", "mcdhf": "RMCDHF"}[program]
+    marker = {"wfn-estimator": "wfn-estimator", "spin-angular": "RANGULAR", "mcdhf": "RMCDHF"}[program]
     if f"{marker}: Execution complete." not in combined:
         raise ValueError(f"{binary.name}: missing completion marker")
     if program == "mcdhf":
         if re.findall(r"Iteration number\s+(\d+)", combined) != ["1"]:
             raise ValueError("Expected exactly one SCF iteration")
-        if combined.count("Maximum iterations in SCF Exceeded.") != 1:
+        limit_messages = ("Maximum iterations in SCF Exceeded.", "Self-consistent field did not converge within maximum_scf_iterations")
+        if sum(combined.count(marker) for marker in limit_messages) != 1:
             raise ValueError("Expected the fixed one-iteration limit, not a convergence claim")
     return {"returncode": result.returncode, "stdout": normalize(result.stdout), "stderr": normalize(result.stderr)}
 
 
 def check_binary_files(work: Path) -> dict[str, Path]:
     paths = {name: work / name for name in BINARY_FILES}
+    basis_id = sha256((work / "sweep_desc.parquet").read_bytes()).encode("ascii")
     for name in BINARY_FILES:
         path = paths[name]
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"Missing/empty required output: {name}")
-        records = []
-        if name.startswith("spin-angular."):
-            endian = "<"
+        if name in MCP_RECORD_SIZES:
+            records = []
             with path.open("rb") as stream:
-                while (record := read_record(stream, endian)) is not None:
+                while (record := read_record(stream, "<")) is not None:
                     records.append(record)
-        if name in MCP_RECORD_SIZES and [len(record) for record in records] != MCP_RECORD_SIZES[name]:
-            raise ValueError(f"Incomplete/unexpected MCP records for the frozen single-CSF fixture: {name}")
+            if [len(record) for record in records] != MCP_RECORD_SIZES[name]:
+                raise ValueError(f"Incomplete/unexpected MCP records for the frozen single-CSF fixture: {name}")
+            channel = int(name.removeprefix("spin-angular."))
+            identity_record = records[4 if channel == 30 else 1]
+            if struct.unpack("<4i64s", identity_record) != (2, 1, 1, channel, basis_id):
+                raise ValueError(f"Incorrect MCP basis identity for the frozen single-CSF fixture: {name}")
         if path.suffix == ".wfn":
             orbitals = read_radial_stream(path)
             if set(orbitals) != {(1, -1)}:
@@ -149,7 +157,7 @@ def check_binary_files(work: Path) -> dict[str, Path]:
 
 def prepare_inputs(work: Path) -> dict[str, str]:
     work.mkdir()
-    (work / "isodata").write_text(ISODATA)
+    (work / "nucleus.nml").write_text(NUCLEUS)
     source = work / "sweep.c"
     source.write_text(CSF)
     descriptors(source)
@@ -161,7 +169,7 @@ def exercise(bindir: Path, solver: str, work: Path, inputs: Path, input_hashes: 
     for name in INPUT_FILES:
         shutil.copyfile(inputs / name, work / name)
     runs = {}
-    for binary, stdin in (("wfn-estimate", "sweep\ny\n2\n*\n"), ("spin-angular", "sweep\ny\n"), (solver, solver_inputs(1))):
+    for binary, stdin in (("wfn-estimator", "sweep\ny\n2\n*\n"), ("spin-angular", "sweep\ny\n"), (solver, solver_inputs(1))):
         runs[binary] = run(bindir / binary, binary, stdin, work)
     binaries = check_binary_files(work)
     texts = {}
@@ -206,7 +214,7 @@ def main() -> int:
             "sweep.c": sha256(CSF.encode()), "scf_stdin": sha256(solver_inputs(1).encode())
         }
         report["executables"] = {
-            side: {name: sha256((bindir / name).read_bytes()) for name in ["wfn-estimate", "spin-angular", *args.solvers]}
+            side: {name: sha256((bindir / name).read_bytes()) for name in ["wfn-estimator", "spin-angular", *args.solvers]}
             for side, bindir in (("reference", reference), ("candidate", candidate))}
         for solver in args.solvers:
             old = exercise(reference, solver, output / solver / "reference", inputs, input_hashes)

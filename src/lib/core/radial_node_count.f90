@@ -11,7 +11,7 @@ contains
         use calculation_file_units, only: calculation_log_unit, ensure_calculation_log
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: max_radial_points
-        use radial_node_count_settings, only: count_context, count_trace_rank, relative_extremum_cutoff
+        use radial_node_count_settings, only: node_count_trace_orbital_index, node_count_trace_rank, relative_extremum_cutoff
         use atomic_calculation_state, only: working_tolerance
         use radial_grid_state, only: radial_grid
         implicit none (type, external)
@@ -82,13 +82,13 @@ contains
             node_count = node_count + 1
         end do
         first_extremum_sign = sign(1.0_real64,radial_values(extremum_grid_indices(1)))
-        if (trace_enabled .and. last_radial_index > 300 .and. count_trace_rank == 0) then
+        if (trace_enabled .and. last_radial_index > 300 .and. node_count_trace_rank == 0) then
             call ensure_calculation_log()
             write (calculation_log_unit,"(A,I0,A,I0,A,ES16.8,A,ES16.8,A,I0)") "COUNT_TRACE orbital=", &
-                count_context, " mtp=", last_radial_index, " emx=", peak_amplitude, " thre=", extremum_cutoff, " nodes=", &
-                & node_count
+                node_count_trace_orbital_index, " last_radial_index=", last_radial_index, " peak_amplitude=", peak_amplitude, &
+                " extremum_cutoff=", extremum_cutoff, " node_count=", node_count
             call ensure_calculation_log()
-            write (calculation_log_unit,"(A,I0)") "COUNT_EXTREMA orbital=", count_context
+            write (calculation_log_unit,"(A,I0)") "COUNT_EXTREMA orbital=", node_count_trace_orbital_index
             do sample_index = 1, extremum_count
                 if (extremum_grid_indices(sample_index) > 0) then
                     call ensure_calculation_log()

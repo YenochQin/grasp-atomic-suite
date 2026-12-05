@@ -1,4 +1,4 @@
-! Generate angular coefficients for an even scalar one-electron operator.
+! Generate even scalar one-electron angular coefficients, including the transfer weights used for MCP T.
 module one_electron_scalar_coefficients
     implicit none (type, external)
 
@@ -34,7 +34,7 @@ contains
         integer :: two_rank_plus_one,operator_parity,orbital_index,total_occupation_difference,bra_shell_position, &
             ket_shell_position,occupation_difference,active_shell_count,diagonal_orbital,shell_position,shift_step, &
             first_orbital,shift_count, &
-            peel_position,two_bra_j_plus_one,two_ket_j_plus_one,orbital_difference,peel_coupling_count,subshell_occupation
+            peel_position,two_bra_j_plus_one,two_ket_j_plus_one,orbital_difference,peel_coupling_count,diagonal_occupation_class
         real(real64) ::  angular_coefficient
 
         ! A zero bra orbital index signals that no coefficient channel has been identified.
@@ -85,9 +85,9 @@ contains
             if (total_occupation_difference /= 2) then
                 diagonal_orbital = diagonal_orbital+1
                 if (diagonal_orbital > orbital_count) return
-                subshell_occupation = classify_subshell_occupation(diagonal_orbital,bra_csf_index)
-                if (subshell_occupation == -1) cycle
-                if (subshell_occupation == 0) then
+                diagonal_occupation_class = classify_subshell_occupation(diagonal_orbital,bra_csf_index)
+                if (diagonal_occupation_class == -1) cycle
+                if (diagonal_occupation_class == 0) then
                     active_shell_count = peel_orbital_count
                     do peel_position = 1,peel_orbital_count
                         orbital_difference = diagonal_orbital-peel_orbital_indices(peel_position)
@@ -149,7 +149,7 @@ contains
                     call calculate_scalar_transfer_coefficient(bra_csf_index,ket_csf_index,bra_shell_position, &
                         & ket_shell_position,angular_coefficient)
 
-                    ! Store a transfer coefficient in slot 1 and return the orbital indices separately.
+                    ! For a transfer, return the T weight in slot 1 and the bra and ket orbital indices separately.
                     shell_coefficients(1) = angular_coefficient
                     return
                 end if

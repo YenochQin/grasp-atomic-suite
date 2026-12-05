@@ -32,7 +32,7 @@
 
 另在临时构建的串行及 MPI 2/4-rank 内核中记录普通、反常两个算符的对角约化矩阵元。24 次观测均复现未插桩报告。各 rank 的归约结果相同，用 `math.fsum` 独立重加局部矩阵元，与 MPI 归约的最大绝对差分别为 `6.94e-18`（MCDHF，J=4 第 1 根）和 `1.11e-16`（纯 Coulomb CI，J=3 第 1 根）。与串行矩阵元的最大绝对差分别为 `7.98e-17` 和 `4.44e-15`，均出现在纯 Coulomb CI 的 J=2 第 3 根。单电子模型只有三个 CSF，第四个 rank 的两项局部贡献逐态均为零。[MPI 分列累加与归约](../../src/apps/gj/compute_gj_only_mpi.f90)
 
-本机记录位于工作区 `temp/tests/gj-p1/`。两组 RCI 应答、输入和输出在 `ni-input/`、`ni-breit/`，原始错标输入在 `baseline-wrong-J/`，32 组配对结果在 `comparison.json`，各 rank 的局部值及归约值在 `matrix/` 和 `matrix-summary.json`。以下命令从 Suite 根目录复跑已配置、已构建的两个 profile。各 12 项定向 CTest 全部通过。部署平台的完整构建矩阵及活性空间的物理收敛仍由后续批次验收。[实施计划](../plans/plan-0004-f2018-follow-up-validation.md)
+本机记录位于工作区 `temp/tests/gj-p1/`。两组 RCI 应答、输入和输出在 `ni-input/`、`ni-breit/`，原始错标输入在 `baseline-wrong-J/`，32 组配对结果在 `comparison.json`，各 rank 的局部值及归约值在 `matrix/` 和 `matrix-summary.json`。以下命令从 Suite 根目录复跑已配置、已构建的两个 profile。各 12 项定向 CTest 全部通过。部署平台的完整构建矩阵及活性空间的物理收敛仍由后续批次验收。[实施计划](../archive/plan-0004-f2018-follow-up-validation.md)
 
 ```fish
 set -gx TMPDIR (realpath ../temp/tests)

@@ -1,6 +1,7 @@
-# libgrasp_mpi 变量与常量命名迁移
+# MPI 支持库变量与常量命名迁移
 
 下列清单沿用迁移当时的过程名。2026-11-21 更新的 MPI 过程名见[共享库过程对照](design-0007-shared-library-procedure-names.md)。
+现行构建目标为 `mpi_module`。[2026-12-04 逐作用域清单](../reference/breit_spin_mpi_variable_names_snapshot.json)
 
 核对日期为 2026-11-20。声明盘点基准为 `2d4c721` 的 `src/lib/mpi90`。实施时纳入工作区已进行的
 `double` 导入清理。
@@ -406,13 +407,13 @@ Fortran 标识符不区分大小写，表中采用小写。现行文件与模块
 | `lengths` | `root_csf_counts_by_block` | rank 0 的各对称性块 CSF 数。 |
 | `root_labels` | `root_block_labels` | rank 0 广播的对称性块标签。 |
 
-## [mpi_isotope_input.f90](../../src/lib/mpi/mpi_isotope_input.f90)
+## [mpi_nucleus_input.f90](../../src/lib/mpi/mpi_nucleus_input.f90)
 
 ### `setisompi`
 
 | 原名 | 迁移后 | 用途 |
 | --- | --- | --- |
-| `isofile` | `isotope_file_path` | rank 0 读入的同位素文件路径。 |
+| `isofile` | `nucleus_file_path` | rank 0 读入的原子核数据文件路径。 |
 | `j` | — | 旧径向波函数加载器遗留声明，无引用。 |
 | `i` | — | 旧径向波函数加载器遗留声明，无引用。 |
 | `k` | — | 旧径向波函数加载器遗留声明，无引用。 |

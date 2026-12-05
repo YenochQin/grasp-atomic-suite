@@ -7,10 +7,7 @@ module energy_outside_bounds_interface
     public :: energy_outside_bounds
 contains
 
-    !   This  subprogram determines whether the trial eigenvalue etry is
-    !   within the bounds (EPSMIN,EPSMAX)
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 08 Dec 1992
+    ! The endpoints are outside the open trial-energy bracket.
     logical function energy_outside_bounds (trial_energy)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64

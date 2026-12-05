@@ -4,7 +4,7 @@ module radial_grid_setup
 
     ! Module interface
     private
-    public :: initialize_radial_grid
+    public :: initialize_radial_grid, write_radial_grid_parameters, write_radial_grid_summary
 contains
     subroutine initialize_radial_grid
         ! Module dependencies
@@ -23,7 +23,7 @@ contains
             & grid_step_ratio, previous_radius_estimate, radius_estimate, transformed_coordinate, shifted_radius_estimate, &
             & grid_equation_residual, &
             inverse_grid_equation_derivative, radius_correction
-        ! Initialize the extra points used by the radial stencils as well as the active grid.
+        ! Add ten workspace samples beyond the active grid.
         grid_points_with_padding = radial_point_count + 10
         radial_grid(1) = 0.0_real64
         radial_derivative_over_radius(1) = 0.0_real64
@@ -68,8 +68,10 @@ contains
         end if
         if (rmcdhf_debug_flags(1)) then
             call ensure_debug_output()
-            write (angular_debug_unit, '(/,"From SUBROUTINE RADGRD:"/,2(" -------- r -------- -------- r'' -------",&
-                &" ------- r''/r ------"))')
+            write (angular_debug_unit, '(/,A)') "Radial grid and derivatives with respect to the transformed coordinate"
+            write (angular_debug_unit, '(2(1X,A19,1X,A22,1X,A29))') &
+                "radial_grid", "radial_grid_derivative", "radial_derivative_over_radius", &
+                "radial_grid", "radial_grid_derivative", "radial_derivative_over_radius"
             half_grid_point_count = radial_point_count/2
             if (2*half_grid_point_count == radial_point_count) then
                 debug_row_count = half_grid_point_count
@@ -81,14 +83,14 @@ contains
                 right_grid_index = left_grid_index + debug_row_count
                 if (right_grid_index <= radial_point_count) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(1p,6(1x,1d19.12))') &
+                    write (angular_debug_unit, '(1p,2(1x,d19.12,1x,d22.12,1x,d29.12))') &
                         radial_grid(left_grid_index), radial_grid_derivative(left_grid_index), &
                         & radial_derivative_over_radius(left_grid_index), radial_grid(right_grid_index), &
                         & radial_grid_derivative(right_grid_index), &
                         radial_derivative_over_radius(right_grid_index)
                 else if (left_grid_index <= radial_point_count) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(1p,6(1x,1d19.12))') &
+                    write (angular_debug_unit, '(1p,2(1x,d19.12,1x,d22.12,1x,d29.12))') &
                         radial_grid(left_grid_index), radial_grid_derivative(left_grid_index), &
                         & radial_derivative_over_radius(left_grid_index)
                 end if
@@ -97,4 +99,32 @@ contains
         return
         return
     end subroutine initialize_radial_grid
+
+    subroutine write_radial_grid_parameters(report_unit)
+        use radial_grid_state, only: radial_grid_scale, transformed_grid_step, asymptotic_grid_step, radial_point_count
+        integer, intent(in) :: report_unit
+
+        write (report_unit, '(A,1P,D19.12,A)') "  radial_grid_scale = ", radial_grid_scale, " Bohr radii"
+        write (report_unit, '(A,1P,D19.12,A)') "  transformed_grid_step = ", transformed_grid_step, " (dimensionless)"
+        write (report_unit, '(A,1P,D19.12,A)') "  asymptotic_grid_step = ", asymptotic_grid_step, " Bohr radii"
+        write (report_unit, '(A,I0)') "  radial_point_count = ", radial_point_count
+    end subroutine write_radial_grid_parameters
+
+    subroutine write_radial_grid_summary(report_unit)
+        use, intrinsic :: iso_fortran_env, only: real64
+        use radial_grid_state, only: radial_grid, radial_point_count, asymptotic_grid_step
+        integer, intent(in) :: report_unit
+
+        write (report_unit, '(A)') "Radial grid: r = radial_grid(i), i = 1, ..., radial_point_count", &
+            "  x = (i - 1) * transformed_grid_step"
+        if (abs(asymptotic_grid_step) <= 0.0_real64) then
+            write (report_unit, '(A)') "  r = radial_grid_scale * (exp(x) - 1)"
+        else
+            write (report_unit, '(A)') "  log(1 + r / radial_grid_scale) + r * transformed_grid_step / asymptotic_grid_step = x"
+        end if
+        call write_radial_grid_parameters(report_unit)
+        write (report_unit, '(A,1P,D19.12,A)') "  radial_grid(1) = ", radial_grid(1), " Bohr radii", &
+            "  radial_grid(2) = ", radial_grid(2), " Bohr radii", &
+            "  radial_grid(radial_point_count) = ", radial_grid(radial_point_count), " Bohr radii"
+    end subroutine write_radial_grid_summary
 end module radial_grid_setup

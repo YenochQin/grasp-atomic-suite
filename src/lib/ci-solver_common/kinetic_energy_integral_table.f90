@@ -8,7 +8,7 @@ module kinetic_energy_integral_table
 
     ! Module state
     integer :: kinetic_integral_capacity, kinetic_integral_count
-    integer, pointer :: kinetic_integral_indices(:)
-    real(real64), pointer :: kinetic_integral_values(:)
+    integer, allocatable :: kinetic_integral_indices(:)
+    real(real64), allocatable :: kinetic_integral_values(:)
     logical :: first_kinetic_integral_lookup
 end module kinetic_energy_integral_table

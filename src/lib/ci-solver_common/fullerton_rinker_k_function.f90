@@ -9,31 +9,27 @@ contains
 
     !    This  function  evaluates the KN(X) functions using the analytic
     !    functions defined in tables 1 and 3 of Fullerton and Rinker.
-    !
-    ! Last update: 09 Oct 1992
-    !
-    !  Modified by Charlotte Froese Fischer
-    !                       Gediminas Gaigalas  10/05/17
-    real(real64) function fullerton_rinker_k_function (x, n)
+    real(real64) function fullerton_rinker_k_function (kernel_argument, kernel_order)
         !  Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: n
-        real(real64) , intent(in) :: x
+        integer, intent(in) :: kernel_order
+        real(real64) , intent(in) :: kernel_argument
 
         ! Local declarations
-        integer :: np(4)
-        integer :: k, nn, i
-        real(real64) :: p(10, 4)
-        real(real64) :: b(2, 4)
-        real(real64) :: c(3, 4)
-        real(real64) :: d(5, 4), e(5, 4)
-        real(real64) :: xn, sum, x2, bsum, csum, dsum, esum, xm
+        integer :: polynomial_term_counts(4)
+        integer :: coefficient_column, polynomial_term_count, term_index
+        real(real64) :: polynomial_coefficients(10, 4)
+        real(real64) :: log_numerator_coefficients(2, 4)
+        real(real64) :: log_denominator_coefficients(3, 4)
+        real(real64) :: asymptotic_numerator_coefficients(5, 4), asymptotic_denominator_coefficients(5, 4)
+        real(real64) :: argument_power, sum, argument_squared, log_numerator, log_denominator, asymptotic_numerator, &
+            asymptotic_denominator, negative_argument
 
         ! Initial values
-        data p/ 8.8357293375e-1_real64, -2.8259817381e-1_real64, -5.8904879578e-1_real64, &
+        data polynomial_coefficients/ 8.8357293375e-1_real64, -2.8259817381e-1_real64, -5.8904879578e-1_real64, &
             1.2500133434e-1_real64, -3.2729913852e-2_real64, 8.2888574511e-3_real64, &
             -1.0327765800e-5_real64, 6.3643668900e-5_real64, 0.0_real64, 0.0_real64, -7.1740181754e-1_real64&
             , 1.1780972274_real64, -3.7499963087e-1_real64, 1.3089675530e-1_real64, &
@@ -45,76 +41,81 @@ contains
             2.1049413000e-6_real64, -2.6711271500e-5_real64, -1.3705236152e-1_real64, &
             -6.3476104090e-4_real64, -7.8739801501e-2_real64, -1.9641740173e-3_real64, &
             -3.4752369349e-3_real64,  - 7.3145316220e-4_real64/
-        data b/ -3.19999594323e2_real64, 2.53900995981_real64, -6.40514843293e1_real64, &
+        data log_numerator_coefficients/ -3.19999594323e2_real64, 2.53900995981_real64, -6.40514843293e1_real64, &
             7.11722714285e-1_real64, 5.19010136460e3_real64, 8.28495496200e1_real64, &
             3.18150793824e2_real64, 4.33898867347e1_real64/
-        data c/ -3.19999594333e2_real64, 2.53901020662_real64, 0.0_real64, 6.40514843287e1_real64&
+        data log_denominator_coefficients/ -3.19999594333e2_real64, 2.53901020662_real64, 0.0_real64, 6.40514843287e1_real64&
             , -7.11722686403e-1_real64, 8.042207748e-4_real64, 2.76805406060e4_real64, &
             -3.27039477790e2_real64, 0.0_real64, 8.48402116837e2_real64, -2.56939867765e1_real64, &
             3.20844906346e-1_real64/
-        data d/ 5.018065179_real64, 7.151891262e1_real64, 2.116209929e2_real64, &
+        data asymptotic_numerator_coefficients/ 5.018065179_real64, 7.151891262e1_real64, 2.116209929e2_real64, &
             3.140327478e1_real64, -1.0_real64, 2.172386409e2_real64, 1.643364528e3_real64, &
             2.122244512e3_real64, -4.512004044e1_real64, 1.0_real64, 8.540770444_real64, &
             6.076242766e1_real64, 9.714630584e1_real64, 3.154973593e1_real64, 1.0_real64, &
             5.9243015865e-1_real64, 2.0596312871_real64, 3.7785190424_real64, 3.5614853214_real64, &
             1.0_real64/
-        data e/ 2.669207401_real64, 5.172549669e1_real64, 2.969809720e2_real64, &
+        data asymptotic_denominator_coefficients/ 2.669207401_real64, 5.172549669e1_real64, 2.969809720e2_real64, &
             5.364324164e2_real64, 1.535335924e2_real64, 1.155589983e2_real64, 1.292191441e3_real64, &
             3.831198012e3_real64, 2.904410075e3_real64, 0.0_real64, 4.543392478_real64, &
             3.514920169e1_real64, 6.019668656e1_real64, 8.468839579_real64, 0.0_real64, &
             3.1511867816e-1_real64, 3.473245222e-1_real64, 3.8791936870e-2_real64, -1.3059741497e-3_real64&
             , 0.0_real64/
-        data np/ 8, 8, 9, 10/
-        if (x /= 0.0_real64) then
-            select case (n)
+        data polynomial_term_counts/ 8, 8, 9, 10/
+        if (kernel_argument /= 0.0_real64) then
+            select case (kernel_order)
             case (0, 1)
-                k = n + 1
-                xn = 1.0_real64
+                coefficient_column = kernel_order + 1
+                argument_power = 1.0_real64
             case (3)
-                k = n
-                xn = 1.0_real64/x**2
+                coefficient_column = kernel_order
+                argument_power = 1.0_real64/kernel_argument**2
             case (5)
-                k = n - 1
-                xn = 1.0_real64/x**4
+                coefficient_column = kernel_order - 1
+                argument_power = 1.0_real64/kernel_argument**4
             case default
                 write (*, '(/," Attempt to calculate FUNK (X,N) for N other than"," 0, 1, 3 and 5.")')
                 stop
             end select
-            if (x <= 1.0_real64) then
+            if (kernel_argument <= 1.0_real64) then
                 ! Calculate function for X < = 1
-                nn = np(k)
+                polynomial_term_count = polynomial_term_counts(coefficient_column)
                 sum = 0.0_real64
-                do i = 1, nn
-                    sum = sum + p(i,k)*xn
-                    xn = xn*x
+                do term_index = 1, polynomial_term_count
+                    sum = sum + polynomial_coefficients(term_index,coefficient_column)*argument_power
+                    argument_power = argument_power*kernel_argument
                 end do
-                x2 = x*x
-                bsum = b(1,k) + x2*(b(2,k)+x2)
-                csum = c(1,k) + x2*(c(2,k)+x2*c(3,k))
-                if (k == 1) bsum = bsum*x
-                if (k == 3) bsum = bsum*x2
-                sum = sum + bsum*log(x)/csum
+                argument_squared = kernel_argument*kernel_argument
+                log_numerator = log_numerator_coefficients(1,coefficient_column) + argument_squared* &
+                    (log_numerator_coefficients(2,coefficient_column)+argument_squared)
+                log_denominator = log_denominator_coefficients(1,coefficient_column) + argument_squared* &
+                    (log_denominator_coefficients(2,coefficient_column)+argument_squared*log_denominator_coefficients(3, &
+                    coefficient_column))
+                if (coefficient_column == 1) log_numerator = log_numerator*kernel_argument
+                if (coefficient_column == 3) log_numerator = log_numerator*argument_squared
+                sum = sum + log_numerator*log(kernel_argument)/log_denominator
                 fullerton_rinker_k_function = sum
                 return
             end if
             ! Calculate function for X > 1
-            xn = 1.0_real64
-            dsum = 0.0_real64
-            esum = 0.0_real64
-            do i = 1, 5
-                dsum = dsum + d(i,k)*xn
-                esum = esum + e(i,k)*xn
-                xn = xn/x
+            argument_power = 1.0_real64
+            asymptotic_numerator = 0.0_real64
+            asymptotic_denominator = 0.0_real64
+            do term_index = 1, 5
+                asymptotic_numerator = asymptotic_numerator + asymptotic_numerator_coefficients(term_index, &
+                    coefficient_column)*argument_power
+                asymptotic_denominator = asymptotic_denominator + asymptotic_denominator_coefficients(term_index, &
+                    coefficient_column)*argument_power
+                argument_power = argument_power/kernel_argument
             end do
-            xm = -x
-            sum = dsum*exp(xm)/(esum*sqrt(x**3))
+            negative_argument = -kernel_argument
+            sum = asymptotic_numerator*exp(negative_argument)/(asymptotic_denominator*sqrt(kernel_argument**3))
             fullerton_rinker_k_function = sum
             return
         end if
-        if (n /= 0) then
+        if (kernel_order /= 0) then
             write (*, '(/," Attempt to calculate FUNK (0,N) for N > 0")')
             stop
         end if
-        fullerton_rinker_k_function = p(1,1)
+        fullerton_rinker_k_function = polynomial_coefficients(1,1)
     end function fullerton_rinker_k_function
 end module fullerton_rinker_k_function_interface

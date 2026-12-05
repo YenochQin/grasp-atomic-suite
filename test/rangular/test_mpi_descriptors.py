@@ -124,7 +124,7 @@ class MpiDescriptorTests(unittest.TestCase):
         summary = (candidate / "000" / "fort.24").read_text()
         self.assertEqual(
             [line.strip() for line in summary.splitlines() if "zero-order space" in line],
-            [f"CSFs 1--{count} constitute the zero-order space." for count in [1, 2, 2]],
+            [f"Configuration state functions 1--{count} constitute the zero-order space." for count in [1, 2, 2]],
         )
         self.assertTrue((self.root / "profile.rank000.csv").is_file())
         self.assertTrue((self.root / "profile.rank001.csv").is_file())
@@ -183,7 +183,7 @@ class MpiDescriptorTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertTrue((directory / "case.cimix").is_file())
                 summary = (directory / "case.cisum").read_text()
-                self.assertEqual("CSFs 1--1 constitute the zero-order space" in summary, answer == "y")
+                self.assertEqual("Configuration state functions 1--1 constitute the zero-order space" in summary, answer == "y")
                 block, = read_stream(directory / "case.cimix", directory / "case_desc.parquet")
                 energy, = block.energies
                 self.assertTrue(math.isfinite(energy), f"{name}: nonfinite CI energy {energy}")

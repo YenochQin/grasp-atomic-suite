@@ -1,5 +1,6 @@
 ! Read the settings that select CSF interactions for angular-coefficient generation.
 module read_calculation_options_interface
+    use input_error_handling, only: flush_answer_prompt
     implicit none (type, external)
 
     ! Module interface
@@ -7,38 +8,26 @@ module read_calculation_options_interface
     public :: read_calculation_options
 contains
 
-    ! Interactively determines data governing the generation of spin-angular co-
-    ! efficients.
-    !
-    ! Written by Farid A. Parpia. Last revision: 19 Dec 1992
-    ! Modified Xinghong He. Last revision: 30 Jun 1998
-    !
-    ! File shared (hard link) by mcpmpi, mcpblk
-    !
-    ! Updated to treat ICCUT for block
     subroutine read_calculation_options
         ! Module dependencies
         use calculation_file_units, only: angular_log_unit
         use csf_block_cutoffs, only: active_csf_cutoffs
         use calculation_input_defaults, only: nondefault_options_flag
-        use standard_io_units, only: stderr_unit
+        use, intrinsic :: iso_fortran_env, only: error_unit
         use mcp_generation_options, only: diagonal_only, use_first_order_restriction
         use hamiltonian_symmetry_blocks, only: symmetry_block_count
         use yes_no_input, only: read_yes_no
         implicit none (type, external)
 
         ! Local declarations
-        integer :: i
+        integer :: symmetry_block_index
 
-        ! Determine the physical effects specifications
-        !
-        !   Commenting out the EAL option
         active_csf_cutoffs = 0
         diagonal_only = .false.
         if (diagonal_only) then
             use_first_order_restriction = .false.
-            do i = 1,100
-                active_csf_cutoffs(i) = 0
+            do symmetry_block_index = 1,100
+                active_csf_cutoffs(symmetry_block_index) = 0
             end do
         else
             if (nondefault_options_flag /= 0) then
@@ -47,14 +36,17 @@ contains
             else
                 use_first_order_restriction = .false.
             end if
+            ! The first ICCUT CSFs in each block remain in the variational space.
             if (use_first_order_restriction) then
-                write (stderr_unit,*) "The contribution of CSFs 1 -- ICCUT will",&
-                    " be treated variationally;"
-                write (stderr_unit,*) "the remainder perturbatively; enter ICCUT:"
-                do i = 1,symmetry_block_count
-                    write(stderr_unit,*) "Give ICCUT for block",i
-                    read *, active_csf_cutoffs(i)
-                    write(angular_log_unit,*) active_csf_cutoffs(i), "! ICCUT FOR BLOCK",i
+                write (error_unit,*) "For each block, enter the number of configuration state functions to treat variationally."
+                write (error_unit,*) "The remaining functions are treated by first-order perturbation theory."
+                do symmetry_block_index = 1,symmetry_block_count
+                    write(error_unit,*) "Enter active_csf_cutoffs for block ",symmetry_block_index
+                    call flush_answer_prompt()
+                    read *, active_csf_cutoffs(symmetry_block_index)
+                    write (error_unit, "(a)") ""
+                    write(angular_log_unit,*) active_csf_cutoffs(symmetry_block_index), &
+                        "! active_csf_cutoffs for block ", symmetry_block_index
 
                 end do
             end if

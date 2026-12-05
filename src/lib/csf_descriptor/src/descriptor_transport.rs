@@ -1,10 +1,11 @@
-//! On-disk layout of the Suite's V3 CSF descriptors.
+//! Ordered V3 columns as decoded from Parquet's required signed Int8 logical types.
 use anyhow::{Result, ensure};
 use arrow_schema::{DataType, Field, Schema};
 
 /// On-disk version tag accepted by this reader.
 pub const DESCRIPTOR_VERSION: u8 = 3;
-/// V3 channels per peel subshell, ordered by occupation, seniority, 2J+1 and 2K+1.
+/// V3 channels per peel subshell, ordered by occupation, physical seniority,
+/// subshell `2J + 1`, and cumulative `2K + 1` in peel order.
 pub const CHANNELS_PER_SUBSHELL: usize = 4;
 /// Largest doubled angular momentum encodable as `2J+1` in a signed byte.
 pub const MAX_TWO_J: i32 = 126;
@@ -17,7 +18,7 @@ pub struct DescriptorLayout {
 }
 
 impl DescriptorLayout {
-    /// Total channels per row, including the two global channels.
+    /// Total channels per row, including the trailing columns for total `2J + 1` and parity.
     #[must_use]
     pub fn descriptor_row_channel_count(self) -> usize {
         CHANNELS_PER_SUBSHELL * self.subshell_count + 2

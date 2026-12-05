@@ -63,7 +63,7 @@ def compare(actual: dict[Level, Factors], expected: dict[Level, Factors]) -> Non
 
 def ls_input(work: Path) -> dict[Level, Factors]:
     work.mkdir()
-    (work / "isodata").write_text(ISOTOPE)
+    (work / "nucleus.nml").write_text(ISOTOPE)
     csf = work / "test.c"
     csf.write_text(
         "Core subshells:\n\nPeel subshells:\n  1s   2p-  2p\nCSF(s):\n"
@@ -173,7 +173,7 @@ BREIT = {
 def nickel(work: Path, gj: Path, rci: Path, launcher: list[str]) -> None:
     work.mkdir()
     for name in (
-        "isodata",
+        "nucleus.nml",
         "test_desc.parquet",
         "test_header.toml",
         "test.mix",
@@ -224,7 +224,7 @@ def nickel(work: Path, gj: Path, rci: Path, launcher: list[str]) -> None:
 def wrong_inputs(work: Path, gj: Path, launcher: list[str]) -> None:
     """Keep the correct descriptor digest and a structurally consistent native stream."""
     work.mkdir()
-    for name in ("isodata", "test_desc.parquet", "test_header.toml", "test.wfn"):
+    for name in ("nucleus.nml", "test_desc.parquet", "test_header.toml", "test.wfn"):
         shutil.copyfile(DATA / name, work / name)
     descriptor = work / "test_desc.parquet"
     errors = {

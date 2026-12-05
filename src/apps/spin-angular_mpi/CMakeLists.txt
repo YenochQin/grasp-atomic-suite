@@ -12,5 +12,5 @@ add_executable(spin-angular_mpi
     compute_mcp_angular_coefficients_mpi.f90
     rangular_mpi_main.f90
 )
-target_link_libraries_Fortran(spin-angular_mpi PUBLIC rangular_support spin_angular breit_angular_support grasp_mpi core grasp_shared)
+target_link_libraries_Fortran(spin-angular_mpi PUBLIC rangular_support spin_angular breit_angular_support mpi_module core grasp_shared)
 install(TARGETS spin-angular_mpi DESTINATION bin/)

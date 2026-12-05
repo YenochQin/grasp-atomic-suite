@@ -1,0 +1,1854 @@
+{
+  "schema_version": 1,
+  "source_revision": "00661c0b1b83a1e31064b41192629abccc8229a5 + prior working-tree changes",
+  "purpose": "Record the variable naming decisions for the Fortran sources compiled directly into isotope and isotope_mpi.",
+  "other_targets_in_directory": {
+    "isotope-line-shift": [
+      "src/apps/isotope/isotope_line_shift_main.f90"
+    ]
+  },
+  "counts": {
+    "scopes": 37,
+    "original_entities": 683,
+    "renamed": 285,
+    "retained": 398,
+    "introduced_variables": 13,
+    "changed_files": 31,
+    "scopes_without_declarations": 1,
+    "files": 33
+  },
+  "files": {
+    "src/apps/isotope/isotope_shift_options.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "1ce7b86c1fca8818421650e9bedb948fbdbabf4c38fc14aca832a99a5f02e960",
+      "after_sha256": "1ce7b86c1fca8818421650e9bedb948fbdbabf4c38fc14aca832a99a5f02e960",
+      "scopes": {
+        "isotope_shift_options": {
+          "meaning": "Shared per-level accumulators for contact density, radial moments, and leading and total mass shifts.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "contact_density_by_level",
+            "inverse_radius_by_level",
+            "inverse_radius_squared_by_level",
+            "leading_nms_by_level",
+            "leading_sms_by_level",
+            "radius_by_level",
+            "radius_squared_by_level",
+            "total_nms_by_level",
+            "total_sms_by_level"
+          ]
+        }
+      }
+    },
+    "src/apps/isotope/isotope_main.f90": {
+      "targets": [
+        "isotope"
+      ],
+      "before_sha256": "8616b86b0bcc42507210ee1a39fc2c2665b024b39ca022ee0f9009c7c2378b34",
+      "after_sha256": "8f6bc31db99e7413c055307bb3834d18388bde07ade524837db35df556a3cd92",
+      "scopes": {
+        "isotope_main": {
+          "meaning": "Read serial settings and state inputs, load the wavefunctions and mixing coefficients, and run the isotope-shift driver.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "yes": "use_default_settings",
+            "name": "state_name"
+          },
+          "retained": [
+            "mixing_file_kind",
+            "start_clock_count",
+            "unused_core_subshell_count"
+          ],
+          "retained_rationale": {
+            "mixing_file_kind": "The project-wide property code, 0 for CI and 1 for MCDHF.",
+            "unused_core_subshell_count": "Required result of the basis loader, unused by this property driver."
+          },
+          "split_uses": {
+            "yes": [
+              "read_ci_mixing"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/isotope/open_isotope_shift_angular_cache.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "9311dc84a07fd70c58b704b19ae2758743cac48fe06dd79af4bddaf35bfe0665",
+      "after_sha256": "1d4dbb0b6708f2115080d8a331ebee461cf31901df4186dfdbd06b9d9a50962e",
+      "scopes": {
+        "open_isotope_shift_angular_cache_interface": {
+          "meaning": "Native cache suffixes by operator kind and the on-disk format version.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "cache_suffixes",
+            "cache_version"
+          ],
+          "retained_rationale": {
+            "cache_suffixes": "On-disk pathname suffixes indexed by the operator kind.",
+            "cache_version": "The fixed format tag stored on disk, independent of the application version."
+          }
+        },
+        "isotope_shift_cache_path": {
+          "meaning": "Build the native cache path for a state and operator kind (1 for one-body, 2 for two-body).",
+          "arguments": [
+            "state_name",
+            "operator_kind"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "operator": "operator_kind",
+            "path": "cache_path"
+          },
+          "retained": []
+        },
+        "finish_angular_cache": {
+          "meaning": "Write the coefficient end marker followed by compatibility metadata.",
+          "arguments": [
+            "cache_unit",
+            "operator_kind"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_field_shift_factors.f90",
+            "src/apps/isotope/calculate_seltzer_field_shift_factors.f90",
+            "src/apps/isotope/calculate_specific_mass_shift.f90",
+            "test/ris4/cache_io.F90"
+          ],
+          "renamed": {
+            "unit": "cache_unit",
+            "operator": "operator_kind"
+          },
+          "retained": []
+        },
+        "open_isotope_shift_angular_cache": {
+          "meaning": "Select a native or legacy cache path and validate readability, metadata and completeness before returning a rewinded read unit.",
+          "arguments": [
+            "state_name",
+            "cache_available",
+            "operator_kind",
+            "cache_io_status",
+            "cache_unit"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90",
+            "test/ris4/cache_io.F90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "avail": "cache_available",
+            "whichone": "operator_kind",
+            "status": "cache_io_status",
+            "found": "cache_exists",
+            "istat": "trailer_io_status",
+            "iword": "end_marker",
+            "filename": "cache_path",
+            "version": "stored_cache_version",
+            "basis": "stored_basis_id",
+            "operator": "stored_operator_kind",
+            "radix": "stored_orbital_radix",
+            "cutoff_bits": "stored_cutoff_bits",
+            "probe": "probe_byte"
+          },
+          "retained": [
+            "cache_probe_unit",
+            "cache_unit",
+            "close_status"
+          ],
+          "retained_rationale": {
+            "cache_unit": "Fortran logical unit for the cache, or -1 for an unavailable cache."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/read_field_shift_factors.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "eebfc82747ae0905d611dd14de1d9a6b23a4b06c36363c7c8d1d169ce13b11e3",
+      "after_sha256": "8b0ec0a22c6799adc4927a5512dba3647e73687639b27fd4d9c46603e9ac0c6b",
+      "scopes": {
+        "read_field_shift_factors": {
+          "meaning": "Read and decode one-body angular coefficients and contract them with radial integrals and mixing amplitudes for contact density, normal mass shifts and radial moments.",
+          "arguments": [
+            "contact_density_integrals",
+            "total_nms_integrals",
+            "radius_integrals",
+            "radius_squared_integrals",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_integrals",
+            "leading_nms_integrals"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "column_csf": "column_csf_index",
+            "ia": "bra_orbital_index",
+            "ib": "ket_orbital_index",
+            "i": "coefficient_index",
+            "previous_column_csf": "previous_column_csf_index",
+            "previous_row_csf": "previous_row_csf_index"
+          },
+          "retained": [
+            "cached_shell_coefficients",
+            "coefficient_count",
+            "contact_density_contribution",
+            "contact_density_element",
+            "contact_density_integrals",
+            "inverse_radius_contribution",
+            "inverse_radius_element",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_contribution",
+            "inverse_radius_squared_element",
+            "inverse_radius_squared_integrals",
+            "io_status",
+            "leading_nms_contribution",
+            "leading_nms_element",
+            "leading_nms_integrals",
+            "level_index",
+            "packed_orbital_label",
+            "radius_contribution",
+            "radius_element",
+            "radius_integrals",
+            "radius_squared_contribution",
+            "radius_squared_element",
+            "radius_squared_integrals",
+            "total_nms_contribution",
+            "total_nms_element",
+            "total_nms_integrals"
+          ],
+          "retained_rationale": {
+            "inverse_radius_integrals": "Radial overlaps weighted by 1/r.",
+            "inverse_radius_squared_integrals": "Radial overlaps weighted by 1/r squared.",
+            "leading_nms_integrals": "Leading normal mass-shift integrals, excluding relativistic corrections.",
+            "packed_orbital_label": "Orbital indices encoded with the project orbital radix for an angular cache record.",
+            "radius_integrals": "Radial overlaps weighted by r.",
+            "radius_squared_integrals": "Radial overlaps weighted by r squared.",
+            "total_nms_integrals": "Normal mass-shift integrals including relativistic corrections."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/read_seltzer_field_shift_factors.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "0a0d36bda138f9e92e14522ccf6fedb679ad9ea193d4467ac43bf829e6342252",
+      "after_sha256": "e2f641ea793933d703a8b1591134d116bde3bd28e21c3625b2495e88dd288c5c",
+      "scopes": {
+        "read_seltzer_field_shift_factors": {
+          "meaning": "Read and decode one-body angular coefficients and contract them with radial integrals and mixing amplitudes for normal mass shifts, radial moments, and the density profile for the higher-order field fit.",
+          "arguments": [
+            "contact_density_integrals",
+            "total_nms_integrals",
+            "radius_integrals",
+            "radius_squared_integrals",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_integrals",
+            "leading_nms_integrals",
+            "orbital_density_profiles",
+            "level_density_profiles",
+            "nuclear_density_point_count"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "column_csf": "column_csf_index",
+            "ia": "bra_orbital_index",
+            "ib": "ket_orbital_index",
+            "i": "coefficient_index",
+            "l": "radial_index",
+            "previous_column_csf": "previous_column_csf_index",
+            "previous_row_csf": "previous_row_csf_index"
+          },
+          "retained": [
+            "cached_shell_coefficients",
+            "coefficient_count",
+            "contact_density_contribution",
+            "contact_density_element",
+            "contact_density_integrals",
+            "csf_pair_density_profile",
+            "inverse_radius_contribution",
+            "inverse_radius_element",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_contribution",
+            "inverse_radius_squared_element",
+            "inverse_radius_squared_integrals",
+            "io_status",
+            "leading_nms_contribution",
+            "leading_nms_element",
+            "leading_nms_integrals",
+            "level_density_profile_contribution",
+            "level_density_profiles",
+            "level_index",
+            "nuclear_density_point_count",
+            "orbital_density_profiles",
+            "packed_orbital_label",
+            "radius_contribution",
+            "radius_element",
+            "radius_integrals",
+            "radius_squared_contribution",
+            "radius_squared_element",
+            "radius_squared_integrals",
+            "total_nms_contribution",
+            "total_nms_element",
+            "total_nms_integrals"
+          ],
+          "retained_rationale": {
+            "inverse_radius_integrals": "Radial overlaps weighted by 1/r.",
+            "inverse_radius_squared_integrals": "Radial overlaps weighted by 1/r squared.",
+            "leading_nms_integrals": "Leading normal mass-shift integrals, excluding relativistic corrections.",
+            "packed_orbital_label": "Orbital indices encoded with the project orbital radix for an angular cache record.",
+            "radius_integrals": "Radial overlaps weighted by r.",
+            "radius_squared_integrals": "Radial overlaps weighted by r squared.",
+            "total_nms_integrals": "Normal mass-shift integrals including relativistic corrections."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/calculate_field_shift_factors.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "cfccf108f1777f8c83d15a73c8bb02e441491f62a9ac9a35fc5a1d3bc86b4596",
+      "after_sha256": "82daddd7945cc628be62f7672549e9d2327029bd54d179b4459b98dc8d722655",
+      "scopes": {
+        "calculate_field_shift_factors": {
+          "meaning": "Generate one-body angular coefficients and contract them with radial integrals and mixing amplitudes for contact density, normal mass shifts and radial moments.",
+          "arguments": [
+            "angular_cache_write_mode",
+            "contact_density_integrals",
+            "total_nms_integrals",
+            "radius_integrals",
+            "radius_squared_integrals",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_integrals",
+            "leading_nms_integrals"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "csf_index": "column_csf_index",
+            "number_text": "column_number_text",
+            "text_length": "column_number_length",
+            "i": "coefficient_index",
+            "orbital_index": "bra_orbital_index"
+          },
+          "retained": [
+            "angular_cache_write_mode",
+            "coefficient_count",
+            "column_two_j_plus_one",
+            "contact_density_contribution",
+            "contact_density_element",
+            "contact_density_integrals",
+            "contributing_orbitals",
+            "include_closed_shell_terms",
+            "inverse_radius_contribution",
+            "inverse_radius_element",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_contribution",
+            "inverse_radius_squared_element",
+            "inverse_radius_squared_integrals",
+            "ket_orbital_index",
+            "leading_nms_contribution",
+            "leading_nms_element",
+            "leading_nms_integrals",
+            "level_index",
+            "operator_parity",
+            "operator_rank",
+            "packed_orbital_label",
+            "radius_contribution",
+            "radius_element",
+            "radius_integrals",
+            "radius_squared_contribution",
+            "radius_squared_element",
+            "radius_squared_integrals",
+            "shell_coefficients",
+            "stored_shell_coefficients",
+            "total_nms_contribution",
+            "total_nms_element",
+            "total_nms_integrals"
+          ],
+          "retained_rationale": {
+            "angular_cache_write_mode": "Integer mode, 1 writes angular records and 0 leaves the cache untouched.",
+            "contributing_orbitals": "Orbital indices corresponding to the retained coefficient slots.",
+            "include_closed_shell_terms": "The angular routine\u2019s integer switch for closed-shell contributions.",
+            "inverse_radius_integrals": "Radial overlaps weighted by 1/r.",
+            "inverse_radius_squared_integrals": "Radial overlaps weighted by 1/r squared.",
+            "leading_nms_integrals": "Leading normal mass-shift integrals, excluding relativistic corrections.",
+            "packed_orbital_label": "Orbital indices encoded with the project orbital radix for an angular cache record.",
+            "radius_integrals": "Radial overlaps weighted by r.",
+            "radius_squared_integrals": "Radial overlaps weighted by r squared.",
+            "total_nms_integrals": "Normal mass-shift integrals including relativistic corrections."
+          },
+          "split_uses": {
+            "orbital_index": [
+              "diagonal_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/isotope/calculate_seltzer_field_shift_factors.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "284b9331a3d37ff603473fb3a53586139a00de8c1146da5201b390f81872aa8e",
+      "after_sha256": "1702491b4ee094082de9438b0ca4affa52b0c3cb4eb22ed2ae35fffcd92eac1c",
+      "scopes": {
+        "calculate_seltzer_field_shift_factors": {
+          "meaning": "Generate one-body angular coefficients and contract them with radial integrals and mixing amplitudes for normal mass shifts, radial moments, and the density profile for the higher-order field fit.",
+          "arguments": [
+            "angular_cache_write_mode",
+            "contact_density_integrals",
+            "total_nms_integrals",
+            "radius_integrals",
+            "radius_squared_integrals",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_integrals",
+            "leading_nms_integrals",
+            "orbital_density_profiles",
+            "level_density_profiles",
+            "nuclear_density_point_count"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "csf_index": "column_csf_index",
+            "number_text": "column_number_text",
+            "text_length": "column_number_length",
+            "i": "coefficient_index",
+            "orbital_index": "bra_orbital_index",
+            "l": "radial_index"
+          },
+          "retained": [
+            "angular_cache_write_mode",
+            "coefficient_count",
+            "column_two_j_plus_one",
+            "contact_density_contribution",
+            "contact_density_element",
+            "contact_density_integrals",
+            "contributing_orbitals",
+            "csf_pair_density_profile",
+            "include_closed_shell_terms",
+            "inverse_radius_contribution",
+            "inverse_radius_element",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_contribution",
+            "inverse_radius_squared_element",
+            "inverse_radius_squared_integrals",
+            "ket_orbital_index",
+            "leading_nms_contribution",
+            "leading_nms_element",
+            "leading_nms_integrals",
+            "level_density_profile_contribution",
+            "level_density_profiles",
+            "level_index",
+            "nuclear_density_point_count",
+            "operator_parity",
+            "operator_rank",
+            "orbital_density_profiles",
+            "packed_orbital_label",
+            "radius_contribution",
+            "radius_element",
+            "radius_integrals",
+            "radius_squared_contribution",
+            "radius_squared_element",
+            "radius_squared_integrals",
+            "shell_coefficients",
+            "stored_shell_coefficients",
+            "total_nms_contribution",
+            "total_nms_element",
+            "total_nms_integrals"
+          ],
+          "retained_rationale": {
+            "angular_cache_write_mode": "Integer mode, 1 writes angular records and 0 leaves the cache untouched.",
+            "contributing_orbitals": "Orbital indices corresponding to the retained coefficient slots.",
+            "include_closed_shell_terms": "The angular routine\u2019s integer switch for closed-shell contributions.",
+            "inverse_radius_integrals": "Radial overlaps weighted by 1/r.",
+            "inverse_radius_squared_integrals": "Radial overlaps weighted by 1/r squared.",
+            "leading_nms_integrals": "Leading normal mass-shift integrals, excluding relativistic corrections.",
+            "packed_orbital_label": "Orbital indices encoded with the project orbital radix for an angular cache record.",
+            "radius_integrals": "Radial overlaps weighted by r.",
+            "radius_squared_integrals": "Radial overlaps weighted by r squared.",
+            "total_nms_integrals": "Normal mass-shift integrals including relativistic corrections."
+          },
+          "split_uses": {
+            "orbital_index": [
+              "diagonal_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/isotope/fit_electron_density.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "340e1d34cb1a24203418ad3100a09a9a882b417c1f600585cc199fa7e64ff0ed",
+      "after_sha256": "f7d1a109fdad679f00fd6a5e860dd2fc2d9bd530e093f851784bf0f4ee92414a",
+      "scopes": {
+        "fit_electron_density_interface": {
+          "meaning": "The first reliable radial sample for the density fit.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "first_fit_point"
+          ],
+          "retained_rationale": {
+            "first_fit_point": "The first reliable radial sample used by the near-origin fit."
+          }
+        },
+        "density_fit_point_count": {
+          "meaning": "Find the first active grid point past the Fermi fit radius in bohr and enforce enough samples for the fit.",
+          "arguments": [
+            "active_radial_grid",
+            "nuclear_parameter_count",
+            "fermi_parameters"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "count": "fit_point_count",
+            "grid": "active_radial_grid",
+            "parameters": "fermi_parameters",
+            "parameter_count": "nuclear_parameter_count",
+            "radius": "fit_outer_radius"
+          },
+          "retained": []
+        },
+        "fit_electron_density": {
+          "meaning": "Extrapolate contact density, fit the even radial expansion using weighted least squares, and form electronic and effective field factors.",
+          "arguments": [
+            "sample_radii_bohr",
+            "sample_densities_au",
+            "nuclear_charge",
+            "fermi_parameters_bohr",
+            "nuclear_density_point_count",
+            "field_shift_factors",
+            "density_at_origin",
+            "relative_rms_per_mille"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "m": "interp_matrix",
+            "mi": "interp_inverse",
+            "rm": "interp_density_samples",
+            "pm": "interp_coefficients",
+            "mdet": "interp_determinant",
+            "xvec": "sample_radii_bohr",
+            "yvec": "sample_densities_au",
+            "z": "nuclear_charge",
+            "par": "fermi_parameters_bohr",
+            "f": "field_shift_factors",
+            "rho": "density_at_origin",
+            "res": "relative_rms_per_mille",
+            "p": "density_expansion_coefficients",
+            "x": "fit_radii",
+            "y": "fit_density_samples",
+            "w": "sample_weights",
+            "c": "normal_matrix",
+            "ci": "normal_matrix_inverse",
+            "cdet": "normal_matrix_determinant",
+            "b": "normal_rhs",
+            "dr2": "linear_moment_weights",
+            "parf": "fermi_parameters_fm",
+            "au2fm": "bohr_to_fm",
+            "norm": "density_difference_scale",
+            "const": "field_factor_conversion",
+            "fdsum": "linear_field_factor",
+            "i": "radial_index",
+            "nmin": "first_fit_index",
+            "nmax": "last_fit_index"
+          },
+          "retained": [
+            "nuclear_density_point_count"
+          ],
+          "split_uses": {
+            "i": [
+              "moment_index"
+            ],
+            "dr2": [
+              "quadratic_moment_weights"
+            ],
+            "fdsum": [
+              "quadratic_field_factor"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/isotope/read_mixing_blocks.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "be1bf871821b3123700770f16d6b79c45180d3a15ecaf8f0ca7a066d60bbe6b9",
+      "after_sha256": "fe57547b56dde7e292d3ba15bf35598c4a20f20ae4ae8be33f69aaff105c50d4",
+      "scopes": {
+        "read_mixing_blocks": {
+          "meaning": "Assemble block mixing vectors into the full CSF basis and shift levels relative to the CSF-weighted average energy.",
+          "arguments": [
+            "state_name",
+            "ci_input_mode",
+            "abort_handler"
+          ],
+          "callers": [
+            "src/apps/isotope/isotope_main.f90",
+            "src/apps/isotope/isotope_mpi_main.f90"
+          ],
+          "renamed": {
+            "nvectot": "total_level_count",
+            "nblock": "block_count",
+            "nvecpat": "preceding_level_count",
+            "ncfpat": "preceding_csf_count",
+            "nvecsizpat": "preceding_coefficient_count",
+            "neavsum": "contributing_csf_count",
+            "jb": "block_index",
+            "nb": "stored_block_index",
+            "ncfblk": "block_csf_count",
+            "nevblk": "block_level_count",
+            "iatjp": "block_two_j_plus_one",
+            "iaspa": "block_parity_sign",
+            "eavsum": "weighted_energy_shift_sum",
+            "file_path": "mixing_path",
+            "input_file": "mixing_input"
+          },
+          "retained": [
+            "abort_handler",
+            "ci_input_mode",
+            "state_name",
+            "total_csf_count"
+          ],
+          "retained_rationale": {
+            "ci_input_mode": "The existing mixing-file selector, 0 for CI and 1 for MCDHF."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/prepare_isotope_calculation.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "b436e9b935cbf842d14f89fe4acd81ed0233cf1bbb3ab18d4eb7eb2cffd94745",
+      "after_sha256": "506c68d9714704e7ea6f064c43ee9dc738be441af8403c7adcf4019558d1669e",
+      "scopes": {
+        "prepare_isotope_calculation": {
+          "meaning": "Construct the radial grid and nuclear potential, then load the state orbitals.",
+          "arguments": [
+            "state_name"
+          ],
+          "callers": [
+            "src/apps/isotope/isotope_main.f90",
+            "src/apps/isotope/isotope_mpi_main.f90"
+          ],
+          "renamed": {
+            "name": "state_name"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/isotope/interpolate_electron_density.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "02dc1af56dc35550b8af82e4ea119819df5866f11ecd20d3bf3688cbdbbe4e3a",
+      "after_sha256": "4ca1f5604747a0e2d97979617963b92561d2100c53d32cfcb17fdc48c04d0e4c",
+      "scopes": {
+        "interpolate_electron_density": {
+          "meaning": "Extrapolate the density in atomic units at the origin using an even quartic through three radial samples.",
+          "arguments": [
+            "sample_radii",
+            "sample_densities",
+            "density_at_origin"
+          ],
+          "callers": [
+            "src/apps/isotope/field_shift_radial_integral.f90"
+          ],
+          "renamed": {
+            "m": "interp_matrix",
+            "mi": "interp_inverse",
+            "rm": "interp_density_samples",
+            "pm": "interp_coefficients",
+            "mdet": "interp_determinant",
+            "xa": "sample_radii",
+            "ya": "sample_densities",
+            "dens": "density_at_origin"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/isotope/calculate_isotope_shifts.f90": {
+      "targets": [
+        "isotope"
+      ],
+      "before_sha256": "ff6f7f1b2d2ef69a0c018e8fed4cf520dd2f7e1387dfd349287e3baa0effac79",
+      "after_sha256": "01ae339ed92f113caace7f73a8edcafa4768b433fe5c5ece7fe74aa4441363b2",
+      "scopes": {
+        "calculate_isotope_shifts": {
+          "meaning": "Tabulate orbital integrals, select cold or cached contractions, and write energy, mass-shift, density, and field-shift reports.",
+          "arguments": [
+            "state_name"
+          ],
+          "callers": [
+            "src/apps/isotope/isotope_main.f90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "yes2": "compute_higher_order_field_shift",
+            "avail_ob": "one_body_cache_available",
+            "avail_tb": "two_body_cache_available",
+            "i": "level_index",
+            "orbital_index": "table_ket_orbital_index",
+            "field_shift_radial_integral_profiles": "orbital_density_profiles",
+            "density_fit_parameters": "field_shift_factors_by_level",
+            "density_fit_residual": "density_fit_residual_per_mille",
+            "effective_electron_density": "contact_density_at_origin",
+            "normal_mass_shift_hz_u": "leading_nms_hz_u",
+            "specific_mass_shift_hz_u": "leading_sms_hz_u",
+            "yes": "save_angular_cache"
+          },
+          "retained": [
+            "cache_status",
+            "contact_density_integrals",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_integrals",
+            "leading_nms_integrals",
+            "level_electron_density_profiles",
+            "nuclear_density_grid_point_count",
+            "one_body_cache_mode",
+            "radius_integrals",
+            "radius_squared_integrals",
+            "recoil_corrected_vinti_integrals",
+            "reduced_rank1_angular_element",
+            "total_nms_integrals",
+            "two_body_cache_mode",
+            "vinti_integrals"
+          ],
+          "retained_rationale": {
+            "inverse_radius_integrals": "Radial overlaps weighted by 1/r.",
+            "inverse_radius_squared_integrals": "Radial overlaps weighted by 1/r squared.",
+            "leading_nms_integrals": "Leading normal mass-shift integrals, excluding relativistic corrections.",
+            "one_body_cache_mode": "Integer cache write mode for one-body coefficients, 0 or 1.",
+            "radius_integrals": "Radial overlaps weighted by r.",
+            "radius_squared_integrals": "Radial overlaps weighted by r squared.",
+            "recoil_corrected_vinti_integrals": "Vinti integral plus the two relativistic recoil corrections.",
+            "total_nms_integrals": "Normal mass-shift integrals including relativistic corrections.",
+            "two_body_cache_mode": "Integer cache write mode for two-body coefficients, 0 or 1."
+          },
+          "split_uses": {
+            "i": [
+              "table_bra_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/isotope/field_shift_radial_integral.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "c679eae75ed142231f67d83d145b603ad86f1a2145731ed8330a072bf32a5a4b",
+      "after_sha256": "6bf003cedecbeafeeb050e38114f33d67153989336f4ccc5b2869e4207b093ab",
+      "scopes": {
+        "field_shift_radial_integral": {
+          "meaning": "Extrapolate the orbital-pair contact density from three positive-radius samples.",
+          "arguments": [
+            "bra_orbital_index",
+            "ket_orbital_index"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "first_orbital": "bra_orbital_index",
+            "second_orbital": "ket_orbital_index"
+          },
+          "retained": [
+            "density_at_origin",
+            "field_shift_radial_integral",
+            "first_grid_index",
+            "radial_index",
+            "sample_densities",
+            "sample_index",
+            "sample_radii"
+          ]
+        }
+      }
+    },
+    "src/apps/isotope/field_shift_radial_integral_vector.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "a59d1ade03acb2b75852106d1874ef44bc30fbb6f4f81e7b463f27c8f4b7d228",
+      "after_sha256": "06ac6535b45dd82cc939619f4ec5966f9284460ef182a2eee5d19d136526e5ed",
+      "scopes": {
+        "field_shift_radial_integral_vector": {
+          "meaning": "Tabulate the orbital-pair density on the nuclear fit grid.",
+          "arguments": [
+            "bra_orbital_index",
+            "ket_orbital_index",
+            "orbital_density_profiles",
+            "nuclear_grid_point_count"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "first_orbital": "bra_orbital_index",
+            "second_orbital": "ket_orbital_index"
+          },
+          "retained": [
+            "nuclear_grid_point_count",
+            "orbital_density_profiles",
+            "radial_index"
+          ]
+        }
+      }
+    },
+    "src/apps/isotope/normal_mass_shift_radial_integral.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "f1665e826790f7ab0abfe14d3c4a441bc464e0d8a39c7ba5d18ab539f3980043",
+      "after_sha256": "c920037eaac916c98c91297dbdc6f125d2e3f6eef7a7b3ad5d93ab837d4243a9",
+      "scopes": {
+        "normal_mass_shift_radial_integral": {
+          "meaning": "Evaluate the leading kinetic terms and the relativistic corrections to the normal mass-shift integral in atomic units.",
+          "arguments": [
+            "bra_orbital_index",
+            "ket_orbital_index",
+            "total_nms_integral",
+            "leading_nms_integral"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "first_orbital": "bra_orbital_index",
+            "second_orbital": "ket_orbital_index",
+            "relativistic_nms_integral": "total_nms_integral",
+            "pa": "bra_large_derivative",
+            "pb": "ket_large_derivative",
+            "qa": "bra_small_derivative",
+            "qb": "ket_small_derivative",
+            "a1": "large_l_factor",
+            "a2": "small_l_factor",
+            "piece1": "derivative_kinetic_term",
+            "piece2": "angular_kinetic_term",
+            "piece3": "derivative_recoil_term",
+            "piece4": "angular_recoil_term",
+            "kap1": "bra_kappa",
+            "kap2": "ket_kappa",
+            "l1": "bra_large_l",
+            "l2": "ket_large_l",
+            "i": "radial_index",
+            "j1": "unused_bra_two_j",
+            "j2": "ket_two_j",
+            "l2_tilda": "ket_small_l"
+          },
+          "retained": [
+            "leading_nms_integral"
+          ]
+        }
+      }
+    },
+    "src/apps/isotope/specific_mass_shift_radial_integral_2.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "ded7d48bed12a5b55df4619934aca7f673b8a283a49eb5ece0d9c46f47e69fd0",
+      "after_sha256": "4848d5aaa11c26d4e0e4a75fe8f577286a7812f64ca23cb3e443da820e51ef63",
+      "scopes": {
+        "specific_mass_shift_radial_integral_2": {
+          "meaning": "Compute the second relativistic SMS radial factor from mixed large/small spinor components with spin-angular weights.",
+          "arguments": [
+            "bra_orbital_index",
+            "ket_orbital_index"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "first_orbital": "bra_orbital_index",
+            "second_orbital": "ket_orbital_index",
+            "l": "radial_index",
+            "result": "mixed_component_integral",
+            "apart1": "bra_small_spin_factor",
+            "apart2": "ket_small_spin_factor"
+          },
+          "retained": [
+            "specific_mass_shift_radial_integral_2"
+          ]
+        }
+      }
+    },
+    "src/apps/isotope/specific_mass_shift_radial_integral_3.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "87f7bc45fb67b0ecfef4d48c8141362b8546c77e93598b4a8d703edce980ab78",
+      "after_sha256": "897e5fe6930c1acf2a24f3d108f138edbfda0865a1fa0777d7a8607f392c495c",
+      "scopes": {
+        "specific_mass_shift_radial_integral_3": {
+          "meaning": "Compute the third relativistic SMS radial factor from the antisymmetric mixed-component overlap.",
+          "arguments": [
+            "bra_orbital_index",
+            "ket_orbital_index"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "first_orbital": "bra_orbital_index",
+            "second_orbital": "ket_orbital_index",
+            "l": "radial_index",
+            "result": "mixed_component_integral"
+          },
+          "retained": [
+            "specific_mass_shift_radial_integral_3"
+          ]
+        }
+      }
+    },
+    "src/apps/isotope/configure_debug_output.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "12f24a475fbea714d8d3b8a8c740989d5b7d9500fef18f06330dd77934078f3a",
+      "after_sha256": "12f24a475fbea714d8d3b8a8c740989d5b7d9500fef18f06330dd77934078f3a",
+      "scopes": {
+        "configure_debug_output": {
+          "meaning": "Configure isotope debug output through the shared property helper. No local declarations.",
+          "arguments": [],
+          "callers": [
+            "src/apps/isotope/isotope_main.f90",
+            "src/apps/isotope/isotope_mpi_main.f90"
+          ],
+          "renamed": {},
+          "retained": []
+        }
+      }
+    },
+    "src/apps/isotope/open_summary_file.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "5155fae548be83d3c87206c26b465398dee108598a2dcb93b489415729bd3b71",
+      "after_sha256": "718eea9f3654407dde11c8c2fd1decbe626149142341b21c8442ed12f2982f9c",
+      "scopes": {
+        "open_summary_file": {
+          "meaning": "Build and open the isotope-shift report path for the selected mixing-file kind.",
+          "arguments": [
+            "state_name",
+            "mixing_file_kind"
+          ],
+          "callers": [
+            "src/apps/isotope/isotope_main.f90",
+            "src/apps/isotope/isotope_mpi_main.f90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "nci": "mixing_file_kind",
+            "file_path": "report_path"
+          },
+          "retained": [
+            "open_status"
+          ]
+        }
+      }
+    },
+    "src/apps/isotope/write_input_summary.f90": {
+      "targets": [
+        "isotope"
+      ],
+      "before_sha256": "6ed88e08d0b89c8cc736c27fe2b22437431f79574f2bc5f51ce60e41bde5bd98",
+      "after_sha256": "084503bc9c963a79c9502a0a61aeb2087c3ab1e039d98590de4806c1ba57ef8a",
+      "scopes": {
+        "write_input_summary": {
+          "meaning": "Legacy settings, orbital, and level-energy formatter, compiled without a call from the current drivers.",
+          "arguments": [],
+          "callers": [
+            "src/apps/isotope/isotope_main.f90"
+          ],
+          "renamed": {
+            "lenth": "formatted_length",
+            "record": "formatted_integer",
+            "iccut": "first_order_summary_cutoff"
+          },
+          "retained": [
+            "orbital_index"
+          ],
+          "renamed_rationale": {
+            "iccut": "Lower-space cutoff printed in the first-order summary. This unused formatter declares the local cutoff without assigning it."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/read_specific_mass_shift.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "f195fe72c189dce1540ad4fc9f6db61968d6feb796c9d8a9ba4fb2e8f7c8d39d",
+      "after_sha256": "ea59e7a1ffbfd859ab0c7b4448bad1de6f5bf09f1ede7fef40aa68d8837bfe36",
+      "scopes": {
+        "read_specific_mass_shift": {
+          "meaning": "Read and decode two-body angular coefficients and contract them with radial integrals and mixing amplitudes for leading and recoil-corrected specific mass-shift factors.",
+          "arguments": [
+            "vinti_integrals",
+            "recoil_corrected_vinti_integrals"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "column_csf": "column_csf_index",
+            "coeffsms": "angular_coefficient"
+          },
+          "retained": [
+            "io_status",
+            "leading_sms_contribution",
+            "level_index",
+            "orbital_a",
+            "orbital_b",
+            "orbital_c",
+            "orbital_d",
+            "packed_orbital_label",
+            "recoil_corrected_vinti_integrals",
+            "total_sms_contribution",
+            "vinti_integrals"
+          ],
+          "retained_rationale": {
+            "orbital_a": "First electron bra orbital in the two-body coefficient record.",
+            "orbital_b": "Second electron bra orbital in the two-body coefficient record.",
+            "orbital_c": "First electron ket orbital in the two-body coefficient record.",
+            "orbital_d": "Second electron ket orbital in the two-body coefficient record.",
+            "packed_orbital_label": "Orbital indices encoded with the project orbital radix for an angular cache record.",
+            "recoil_corrected_vinti_integrals": "Vinti integral plus the two relativistic recoil corrections."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/calculate_specific_mass_shift.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "9cf31bc8c7da085529584be4add40865113508622ec481d8716218128f52f167",
+      "after_sha256": "39c8096ecc79cea617fa28f8124009e7606bdea440527755a0ac580bf5c5cfa9",
+      "scopes": {
+        "calculate_specific_mass_shift": {
+          "meaning": "Generate two-body angular coefficients and contract them with radial integrals and mixing amplitudes for leading and recoil-corrected specific mass-shift factors.",
+          "arguments": [
+            "angular_cache_write_mode",
+            "vinti_integrals",
+            "recoil_corrected_vinti_integrals"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts.f90",
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "csf_index": "column_csf_index",
+            "number_text": "column_number_text",
+            "text_length": "column_number_length",
+            "i": "coefficient_index",
+            "k": "tensor_rank"
+          },
+          "retained": [
+            "angular_cache_write_mode",
+            "angular_coefficient",
+            "column_two_j_plus_one",
+            "include_closed_shell_terms",
+            "leading_sms_contribution",
+            "level_index",
+            "orbital_a",
+            "orbital_b",
+            "orbital_c",
+            "orbital_d",
+            "packed_orbital_label",
+            "recoil_corrected_vinti_integrals",
+            "total_sms_contribution",
+            "vinti_integrals"
+          ],
+          "retained_rationale": {
+            "angular_cache_write_mode": "Integer mode, 1 writes angular records and 0 leaves the cache untouched.",
+            "include_closed_shell_terms": "The angular routine\u2019s integer switch for closed-shell contributions.",
+            "orbital_a": "First electron bra orbital in the two-body coefficient record.",
+            "orbital_b": "Second electron bra orbital in the two-body coefficient record.",
+            "orbital_c": "First electron ket orbital in the two-body coefficient record.",
+            "orbital_d": "Second electron ket orbital in the two-body coefficient record.",
+            "packed_orbital_label": "Orbital indices encoded with the project orbital radix for an angular cache record.",
+            "recoil_corrected_vinti_integrals": "Vinti integral plus the two relativistic recoil corrections."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/first_spin_angular_factor.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "6962bdf91751fda85a1ae512a35d9301eefd4b946a6876f21dac0c8e130887f0",
+      "after_sha256": "f527d30734b7825b638f1db6851a9699c8bde64f9cb74a8c3e86b8706e6a7426",
+      "scopes": {
+        "first_spin_angular_factor": {
+          "meaning": "Reduced spin matrix element with the bra small-component orbital angular momentum.",
+          "arguments": [
+            "spin_matrix_element_convention",
+            "bra_orbital_index",
+            "ket_orbital_index",
+            "spin_angular_factor"
+          ],
+          "callers": [
+            "src/apps/isotope/specific_mass_shift_radial_integral_2.f90"
+          ],
+          "renamed": {
+            "i1": "bra_orbital_index",
+            "i2": "ket_orbital_index",
+            "kap1": "bra_kappa",
+            "kap2": "ket_kappa",
+            "l1": "bra_large_l",
+            "l2": "ket_large_l",
+            "rac": "racah_coefficient",
+            "l1_tilda": "bra_small_l"
+          },
+          "retained": [
+            "bra_two_j",
+            "ket_two_j",
+            "spin_angular_factor",
+            "spin_matrix_element_convention"
+          ],
+          "retained_rationale": {
+            "spin_matrix_element_convention": "Convention code 2 includes a square-root (2J_bra+1) normalization."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/second_spin_angular_factor.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "c8c4e10ab069cdf375679a0d40e0d23a79db1846f2a534294a1b1fd27b071d57",
+      "after_sha256": "4e5d55c656111a8197f5b1bd908f6e37c371c10443b1dc658febcfb1971115d7",
+      "scopes": {
+        "second_spin_angular_factor": {
+          "meaning": "Reduced spin matrix element with the ket small-component orbital angular momentum.",
+          "arguments": [
+            "spin_matrix_element_convention",
+            "bra_orbital_index",
+            "ket_orbital_index",
+            "spin_angular_factor"
+          ],
+          "callers": [
+            "src/apps/isotope/specific_mass_shift_radial_integral_2.f90"
+          ],
+          "renamed": {
+            "i1": "bra_orbital_index",
+            "i2": "ket_orbital_index",
+            "kap1": "bra_kappa",
+            "kap2": "ket_kappa",
+            "l1": "bra_large_l",
+            "l2": "ket_large_l",
+            "rac": "racah_coefficient",
+            "l2_tilda": "ket_small_l"
+          },
+          "retained": [
+            "bra_two_j",
+            "ket_two_j",
+            "spin_angular_factor",
+            "spin_matrix_element_convention"
+          ],
+          "retained_rationale": {
+            "spin_matrix_element_convention": "Convention code 2 includes a square-root (2J_bra+1) normalization."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/write_level_energies.f90": {
+      "targets": [
+        "isotope",
+        "isotope_mpi"
+      ],
+      "before_sha256": "23f3f649e537bf1e4fd52422d0b982be0daba3468b2245c246f876bd8da7febf",
+      "after_sha256": "ac2bf5ff8200777b87b1bb1e17b6068ed9e1f3a8116589ec8b7942f70a2e4995",
+      "scopes": {
+        "write_level_energies": {
+          "meaning": "Format absolute and relative energies in Hartree, cm^-1, and eV for the input summary.",
+          "arguments": [
+            "hamiltonian_energy_shift",
+            "shifted_eigenvalues",
+            "level_two_j_plus_one",
+            "level_parity_signs",
+            "level_indices",
+            "level_count",
+            "energy_separation_mode"
+          ],
+          "callers": [
+            "src/apps/isotope/write_input_summary.f90"
+          ],
+          "renamed": {
+            "e": "shifted_eigenvalues",
+            "jtot": "level_two_j_plus_one",
+            "ipar": "level_parity_signs",
+            "mode": "energy_separation_mode",
+            "j": "level_index",
+            "i": "reported_root_index",
+            "ip": "parity_label_index",
+            "eau": "reported_energy_hartree",
+            "ecm": "reported_wavenumber_cm",
+            "eev": "reported_energy_ev"
+          },
+          "retained": [
+            "hamiltonian_energy_shift",
+            "level_count",
+            "level_indices"
+          ]
+        }
+      }
+    },
+    "src/apps/isotope/read_field_shift_factors_mpi.f90": {
+      "targets": [
+        "isotope_mpi"
+      ],
+      "before_sha256": "332c57115c00827da93f478a496c212958f08f53b585c290d3eb34d91a01bbb0",
+      "after_sha256": "0d071932e1c68fa1bcdbb1efc8226b42109e97cf128c77978f10e8911f9e69e1",
+      "scopes": {
+        "read_field_shift_factors_mpi": {
+          "meaning": "Read and decode one-body angular coefficients and contract them with radial integrals and mixing amplitudes for contact density, normal mass shifts and radial moments. The MPI implementation assigns contributions to ranks.",
+          "arguments": [
+            "contact_density_integrals",
+            "total_nms_integrals",
+            "radius_integrals",
+            "radius_squared_integrals",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_integrals",
+            "leading_nms_integrals"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "column_csf": "column_csf_index",
+            "ia": "bra_orbital_index",
+            "ib": "ket_orbital_index",
+            "i": "coefficient_index",
+            "pair_scale": "csf_pair_weight"
+          },
+          "retained": [
+            "cached_shell_coefficients",
+            "coefficient_count",
+            "contact_density_contribution",
+            "contact_density_element",
+            "contact_density_integrals",
+            "inverse_radius_contribution",
+            "inverse_radius_element",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_contribution",
+            "inverse_radius_squared_element",
+            "inverse_radius_squared_integrals",
+            "io_status",
+            "leading_nms_contribution",
+            "leading_nms_element",
+            "leading_nms_integrals",
+            "level_index",
+            "packed_orbital_label",
+            "radius_contribution",
+            "radius_element",
+            "radius_integrals",
+            "radius_squared_contribution",
+            "radius_squared_element",
+            "radius_squared_integrals",
+            "rank_owns_record",
+            "total_nms_contribution",
+            "total_nms_element",
+            "total_nms_integrals",
+            "weighted_mixing_product"
+          ],
+          "retained_rationale": {
+            "inverse_radius_integrals": "Radial overlaps weighted by 1/r.",
+            "inverse_radius_squared_integrals": "Radial overlaps weighted by 1/r squared.",
+            "leading_nms_integrals": "Leading normal mass-shift integrals, excluding relativistic corrections.",
+            "packed_orbital_label": "Orbital indices encoded with the project orbital radix for an angular cache record.",
+            "radius_integrals": "Radial overlaps weighted by r.",
+            "radius_squared_integrals": "Radial overlaps weighted by r squared.",
+            "rank_owns_record": "Selects ownership of a cache record using the column CSF index.",
+            "total_nms_integrals": "Normal mass-shift integrals including relativistic corrections.",
+            "weighted_mixing_product": "Level-wise product of CSF mixing amplitudes times the diagonal or off-diagonal pair weight."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/read_seltzer_field_shift_factors_mpi.f90": {
+      "targets": [
+        "isotope_mpi"
+      ],
+      "before_sha256": "7aee3672c7ba70fbe18b765904d49a3bcf0a8752e201b986c9d2acee47d71c22",
+      "after_sha256": "c31afa6a467126017b37d5d91a9c8980d5f8a1c48ea0c34babb72407ba796627",
+      "scopes": {
+        "read_seltzer_field_shift_factors_mpi": {
+          "meaning": "Read and decode one-body angular coefficients and contract them with radial integrals and mixing amplitudes for normal mass shifts, radial moments, and the density profile for the higher-order field fit. The MPI implementation assigns contributions to ranks.",
+          "arguments": [
+            "contact_density_integrals",
+            "total_nms_integrals",
+            "radius_integrals",
+            "radius_squared_integrals",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_integrals",
+            "leading_nms_integrals",
+            "orbital_density_profiles",
+            "level_density_profiles",
+            "nuclear_density_point_count"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "column_csf": "column_csf_index",
+            "ia": "bra_orbital_index",
+            "ib": "ket_orbital_index",
+            "i": "coefficient_index",
+            "l": "radial_index",
+            "pair_scale": "csf_pair_weight"
+          },
+          "retained": [
+            "cached_shell_coefficients",
+            "coefficient_count",
+            "contact_density_contribution",
+            "contact_density_element",
+            "contact_density_integrals",
+            "csf_pair_density_profile",
+            "inverse_radius_contribution",
+            "inverse_radius_element",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_contribution",
+            "inverse_radius_squared_element",
+            "inverse_radius_squared_integrals",
+            "io_status",
+            "leading_nms_contribution",
+            "leading_nms_element",
+            "leading_nms_integrals",
+            "level_density_profile_contribution",
+            "level_density_profiles",
+            "level_index",
+            "nuclear_density_point_count",
+            "orbital_density_profiles",
+            "packed_orbital_label",
+            "radius_contribution",
+            "radius_element",
+            "radius_integrals",
+            "radius_squared_contribution",
+            "radius_squared_element",
+            "radius_squared_integrals",
+            "rank_owns_record",
+            "total_nms_contribution",
+            "total_nms_element",
+            "total_nms_integrals",
+            "weighted_mixing_product"
+          ],
+          "retained_rationale": {
+            "inverse_radius_integrals": "Radial overlaps weighted by 1/r.",
+            "inverse_radius_squared_integrals": "Radial overlaps weighted by 1/r squared.",
+            "leading_nms_integrals": "Leading normal mass-shift integrals, excluding relativistic corrections.",
+            "packed_orbital_label": "Orbital indices encoded with the project orbital radix for an angular cache record.",
+            "radius_integrals": "Radial overlaps weighted by r.",
+            "radius_squared_integrals": "Radial overlaps weighted by r squared.",
+            "rank_owns_record": "Selects ownership of a cache record using the column CSF index.",
+            "total_nms_integrals": "Normal mass-shift integrals including relativistic corrections.",
+            "weighted_mixing_product": "Level-wise product of CSF mixing amplitudes times the diagonal or off-diagonal pair weight."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/calculate_field_shift_factors_mpi.f90": {
+      "targets": [
+        "isotope_mpi"
+      ],
+      "before_sha256": "ca94d6538cfb4578156de8ee04de1e225cdc7f0e17396d3d369d99e8adf8feb4",
+      "after_sha256": "578d3ceb1be8b23fcd2c683ffc6f78234795123ea6868fb26333175f247876cf",
+      "scopes": {
+        "calculate_field_shift_factors_mpi": {
+          "meaning": "Generate one-body angular coefficients and contract them with radial integrals and mixing amplitudes for contact density, normal mass shifts and radial moments. The MPI implementation assigns contributions to ranks.",
+          "arguments": [
+            "angular_cache_write_mode",
+            "contact_density_integrals",
+            "total_nms_integrals",
+            "radius_integrals",
+            "radius_squared_integrals",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_integrals",
+            "leading_nms_integrals"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "csf_index": "column_csf_index",
+            "number_text": "column_number_text",
+            "text_length": "column_number_length",
+            "i": "coefficient_index",
+            "orbital_index": "bra_orbital_index",
+            "column_csf_occupation": "column_orbital_occupation",
+            "row_csf_occupation": "row_orbital_occupation",
+            "has_contr": "has_contributing_coefficient",
+            "pair_scale": "csf_pair_weight"
+          },
+          "retained": [
+            "angular_cache_write_mode",
+            "coefficient_count",
+            "column_two_j_plus_one",
+            "contact_density_contribution",
+            "contact_density_element",
+            "contact_density_integrals",
+            "contributing_orbitals",
+            "differing_subshell_count",
+            "include_closed_shell_terms",
+            "inverse_radius_contribution",
+            "inverse_radius_element",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_contribution",
+            "inverse_radius_squared_element",
+            "inverse_radius_squared_integrals",
+            "ket_orbital_index",
+            "leading_nms_contribution",
+            "leading_nms_element",
+            "leading_nms_integrals",
+            "level_index",
+            "operator_parity",
+            "operator_rank",
+            "packed_orbital_label",
+            "radius_contribution",
+            "radius_element",
+            "radius_integrals",
+            "radius_squared_contribution",
+            "radius_squared_element",
+            "radius_squared_integrals",
+            "shell_coefficients",
+            "stored_shell_coefficients",
+            "total_nms_contribution",
+            "total_nms_element",
+            "total_nms_integrals",
+            "weighted_mixing_product"
+          ],
+          "retained_rationale": {
+            "angular_cache_write_mode": "Integer mode, 1 writes angular records and 0 leaves the cache untouched.",
+            "contributing_orbitals": "Orbital indices corresponding to the retained coefficient slots.",
+            "include_closed_shell_terms": "The angular routine\u2019s integer switch for closed-shell contributions.",
+            "inverse_radius_integrals": "Radial overlaps weighted by 1/r.",
+            "inverse_radius_squared_integrals": "Radial overlaps weighted by 1/r squared.",
+            "leading_nms_integrals": "Leading normal mass-shift integrals, excluding relativistic corrections.",
+            "packed_orbital_label": "Orbital indices encoded with the project orbital radix for an angular cache record.",
+            "radius_integrals": "Radial overlaps weighted by r.",
+            "radius_squared_integrals": "Radial overlaps weighted by r squared.",
+            "total_nms_integrals": "Normal mass-shift integrals including relativistic corrections.",
+            "weighted_mixing_product": "Level-wise product of CSF mixing amplitudes times the diagonal or off-diagonal pair weight."
+          },
+          "split_uses": {
+            "i": [
+              "occupation_orbital_index"
+            ],
+            "orbital_index": [
+              "diagonal_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/isotope/calculate_seltzer_field_shift_factors_mpi.f90": {
+      "targets": [
+        "isotope_mpi"
+      ],
+      "before_sha256": "a8d85dc3cd41c39b00f6a4cdb9cc8f04b2c853a127533c2b2c048be088f54299",
+      "after_sha256": "f0c598a5e9094aec8fa74bb395f2da7484727555c01ab882ff92ae9127fc146c",
+      "scopes": {
+        "calculate_seltzer_field_shift_factors_mpi": {
+          "meaning": "Generate one-body angular coefficients and contract them with radial integrals and mixing amplitudes for normal mass shifts, radial moments, and the density profile for the higher-order field fit. The MPI implementation assigns contributions to ranks.",
+          "arguments": [
+            "angular_cache_write_mode",
+            "contact_density_integrals",
+            "total_nms_integrals",
+            "radius_integrals",
+            "radius_squared_integrals",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_integrals",
+            "leading_nms_integrals",
+            "orbital_density_profiles",
+            "level_density_profiles",
+            "nuclear_density_point_count"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "csf_index": "column_csf_index",
+            "number_text": "column_number_text",
+            "text_length": "column_number_length",
+            "column_csf_occupation": "column_orbital_occupation",
+            "row_csf_occupation": "row_orbital_occupation",
+            "ia": "bra_orbital_index",
+            "orbital_index": "occupation_orbital_index",
+            "l": "radial_index",
+            "has_contr": "has_contributing_coefficient",
+            "pair_scale": "csf_pair_weight"
+          },
+          "retained": [
+            "angular_cache_write_mode",
+            "coefficient_count",
+            "column_two_j_plus_one",
+            "contact_density_contribution",
+            "contact_density_element",
+            "contact_density_integrals",
+            "contributing_orbitals",
+            "csf_pair_density_profile",
+            "differing_subshell_count",
+            "include_closed_shell_terms",
+            "inverse_radius_contribution",
+            "inverse_radius_element",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_contribution",
+            "inverse_radius_squared_element",
+            "inverse_radius_squared_integrals",
+            "ket_orbital_index",
+            "leading_nms_contribution",
+            "leading_nms_element",
+            "leading_nms_integrals",
+            "level_density_profile_contribution",
+            "level_density_profiles",
+            "level_index",
+            "nuclear_density_point_count",
+            "operator_parity",
+            "operator_rank",
+            "orbital_density_profiles",
+            "radius_contribution",
+            "radius_element",
+            "radius_integrals",
+            "radius_squared_contribution",
+            "radius_squared_element",
+            "radius_squared_integrals",
+            "shell_coefficients",
+            "stored_shell_coefficients",
+            "total_nms_contribution",
+            "total_nms_element",
+            "total_nms_integrals",
+            "weighted_mixing_product"
+          ],
+          "retained_rationale": {
+            "angular_cache_write_mode": "Integer mode, 1 writes angular records and 0 leaves the cache untouched.",
+            "contributing_orbitals": "Orbital indices corresponding to the retained coefficient slots.",
+            "include_closed_shell_terms": "The angular routine\u2019s integer switch for closed-shell contributions.",
+            "inverse_radius_integrals": "Radial overlaps weighted by 1/r.",
+            "inverse_radius_squared_integrals": "Radial overlaps weighted by 1/r squared.",
+            "leading_nms_integrals": "Leading normal mass-shift integrals, excluding relativistic corrections.",
+            "radius_integrals": "Radial overlaps weighted by r.",
+            "radius_squared_integrals": "Radial overlaps weighted by r squared.",
+            "total_nms_integrals": "Normal mass-shift integrals including relativistic corrections.",
+            "weighted_mixing_product": "Level-wise product of CSF mixing amplitudes times the diagonal or off-diagonal pair weight."
+          },
+          "split_uses": {
+            "ia": [
+              "diagonal_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/isotope/calculate_isotope_shifts_mpi.f90": {
+      "targets": [
+        "isotope_mpi"
+      ],
+      "before_sha256": "7aba6a25a0ed655b5a8ec0814166a0beccea060b4474f7a2c95bd8fbb21ee0c5",
+      "after_sha256": "9d3e1b3c88194375c9a8c456ffd7a78e7ae0ab358203a239a62b10527f37a018",
+      "scopes": {
+        "calculate_isotope_shifts_mpi": {
+          "meaning": "Distribute contractions and sum per-level factors at the root. Use serial contraction on the root when saving a reusable cache.",
+          "arguments": [
+            "state_name"
+          ],
+          "callers": [
+            "src/apps/isotope/isotope_mpi_main.f90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "yes2": "compute_higher_order_field_shift",
+            "avail_ob": "one_body_cache_available",
+            "avail_tb": "two_body_cache_available",
+            "i": "level_index",
+            "orbital_index": "table_ket_orbital_index",
+            "field_shift_radial_integral_profiles": "orbital_density_profiles",
+            "density_fit_parameters": "field_shift_factors_by_level",
+            "density_fit_residual": "density_fit_residual_per_mille",
+            "effective_electron_density": "contact_density_at_origin",
+            "normal_mass_shift_hz_u": "leading_nms_hz_u",
+            "specific_mass_shift_hz_u": "leading_sms_hz_u",
+            "saveyes": "save_angular_cache",
+            "serial_save": "write_cache_on_root",
+            "yes2_mpi": "higher_order_field_shift_flag",
+            "avail_ob_mpi": "one_body_cache_available_flag",
+            "avail_tb_mpi": "two_body_cache_available_flag",
+            "serial_save_mpi": "write_cache_on_root_flag"
+          },
+          "retained": [
+            "cache_status",
+            "contact_density_integrals",
+            "inverse_radius_integrals",
+            "inverse_radius_squared_integrals",
+            "leading_nms_integrals",
+            "level_electron_density_profiles",
+            "nuclear_density_grid_point_count",
+            "one_body_cache_mode",
+            "radius_integrals",
+            "radius_squared_integrals",
+            "recoil_corrected_vinti_integrals",
+            "reduced_rank1_angular_element",
+            "total_nms_integrals",
+            "two_body_cache_mode",
+            "vinti_integrals"
+          ],
+          "retained_rationale": {
+            "inverse_radius_integrals": "Radial overlaps weighted by 1/r.",
+            "inverse_radius_squared_integrals": "Radial overlaps weighted by 1/r squared.",
+            "leading_nms_integrals": "Leading normal mass-shift integrals, excluding relativistic corrections.",
+            "one_body_cache_mode": "Integer cache write mode for one-body coefficients, 0 or 1.",
+            "radius_integrals": "Radial overlaps weighted by r.",
+            "radius_squared_integrals": "Radial overlaps weighted by r squared.",
+            "recoil_corrected_vinti_integrals": "Vinti integral plus the two relativistic recoil corrections.",
+            "total_nms_integrals": "Normal mass-shift integrals including relativistic corrections.",
+            "two_body_cache_mode": "Integer cache write mode for two-body coefficients, 0 or 1."
+          },
+          "split_uses": {
+            "i": [
+              "table_bra_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/isotope/read_specific_mass_shift_mpi.f90": {
+      "targets": [
+        "isotope_mpi"
+      ],
+      "before_sha256": "5a26c771efd3d7183c8387794655c1b9f2129d3d0cef673065fe9589febebd44",
+      "after_sha256": "ae828d614a78fbde17a650ddbad8866b81dc8c954bcd22da6857164bc71210cf",
+      "scopes": {
+        "read_specific_mass_shift_mpi": {
+          "meaning": "Read and decode two-body angular coefficients and contract them with radial integrals and mixing amplitudes for leading and recoil-corrected specific mass-shift factors. The MPI implementation assigns contributions to ranks.",
+          "arguments": [
+            "vinti_integrals",
+            "recoil_corrected_vinti_integrals"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "column_csf": "column_csf_index",
+            "radial_k1": "leading_radial_product",
+            "radial_sms": "recoil_radial_product",
+            "term_k1": "leading_sms_element",
+            "term_sms": "total_sms_element",
+            "pair_scale": "csf_pair_weight",
+            "coeffsms": "angular_coefficient"
+          },
+          "retained": [
+            "io_status",
+            "leading_sms_contribution",
+            "level_index",
+            "orbital_a",
+            "orbital_b",
+            "orbital_c",
+            "orbital_d",
+            "packed_orbital_label",
+            "rank_owns_record",
+            "recoil_corrected_vinti_integrals",
+            "total_sms_contribution",
+            "vinti_integrals",
+            "weighted_mixing_product"
+          ],
+          "retained_rationale": {
+            "orbital_a": "First electron bra orbital in the two-body coefficient record.",
+            "orbital_b": "Second electron bra orbital in the two-body coefficient record.",
+            "orbital_c": "First electron ket orbital in the two-body coefficient record.",
+            "orbital_d": "Second electron ket orbital in the two-body coefficient record.",
+            "packed_orbital_label": "Orbital indices encoded with the project orbital radix for an angular cache record.",
+            "rank_owns_record": "Selects ownership of a cache record using the column CSF index.",
+            "recoil_corrected_vinti_integrals": "Vinti integral plus the two relativistic recoil corrections.",
+            "weighted_mixing_product": "Level-wise product of CSF mixing amplitudes times the diagonal or off-diagonal pair weight."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/calculate_specific_mass_shift_mpi.f90": {
+      "targets": [
+        "isotope_mpi"
+      ],
+      "before_sha256": "e20190c679ffab19423d0cfa1bccefbeffa31825d0fa20f7948152cf8c932b6f",
+      "after_sha256": "2933a1f5199e00c651504681a083e77d45b32034580e0ed528d70ea99585bced",
+      "scopes": {
+        "calculate_specific_mass_shift_mpi": {
+          "meaning": "Generate two-body angular coefficients and contract them with radial integrals and mixing amplitudes for leading and recoil-corrected specific mass-shift factors. The MPI implementation assigns contributions to ranks.",
+          "arguments": [
+            "angular_cache_write_mode",
+            "vinti_integrals",
+            "recoil_corrected_vinti_integrals"
+          ],
+          "callers": [
+            "src/apps/isotope/calculate_isotope_shifts_mpi.f90"
+          ],
+          "renamed": {
+            "row_csf": "row_csf_index",
+            "level_mixing_offset": "level_coefficient_offset",
+            "csf_index": "column_csf_index",
+            "number_text": "column_number_text",
+            "text_length": "column_number_length",
+            "radial_k1": "leading_radial_product",
+            "radial_sms": "recoil_radial_product",
+            "term_k1": "leading_sms_element",
+            "term_sms": "total_sms_element",
+            "pair_scale": "csf_pair_weight",
+            "column_csf_occupation": "column_orbital_occupation",
+            "row_csf_occupation": "row_orbital_occupation",
+            "k": "coefficient_index",
+            "orbital_index": "occupation_orbital_index"
+          },
+          "retained": [
+            "angular_cache_write_mode",
+            "angular_coefficient",
+            "column_two_j_plus_one",
+            "differing_subshell_count",
+            "include_closed_shell_terms",
+            "leading_sms_contribution",
+            "level_index",
+            "orbital_a",
+            "orbital_b",
+            "orbital_c",
+            "orbital_d",
+            "recoil_corrected_vinti_integrals",
+            "total_sms_contribution",
+            "vinti_integrals",
+            "weighted_mixing_product"
+          ],
+          "retained_rationale": {
+            "angular_cache_write_mode": "Integer mode, 1 writes angular records and 0 leaves the cache untouched.",
+            "include_closed_shell_terms": "The angular routine\u2019s integer switch for closed-shell contributions.",
+            "orbital_a": "First electron bra orbital in the two-body coefficient record.",
+            "orbital_b": "Second electron bra orbital in the two-body coefficient record.",
+            "orbital_c": "First electron ket orbital in the two-body coefficient record.",
+            "orbital_d": "Second electron ket orbital in the two-body coefficient record.",
+            "recoil_corrected_vinti_integrals": "Vinti integral plus the two relativistic recoil corrections.",
+            "weighted_mixing_product": "Level-wise product of CSF mixing amplitudes times the diagonal or off-diagonal pair weight."
+          }
+        }
+      }
+    },
+    "src/apps/isotope/isotope_mpi_main.f90": {
+      "targets": [
+        "isotope_mpi"
+      ],
+      "before_sha256": "bd793a064c527fb141563acfaa0292b2bf09248af3082f2f09cda03ac714d563",
+      "after_sha256": "7e9e9b345271e089004680c469f5dfe70946721dac89d5b76e2689a3e7da8323",
+      "scopes": {
+        "isotope_mpi_main": {
+          "meaning": "Read command-line or interactive settings at the root, broadcast the state and mixing-file kind, and run the MPI driver.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "yes": "use_default_settings",
+            "name": "state_name",
+            "input_status": "command_line_status",
+            "use_args": "use_command_line_arguments"
+          },
+          "retained": [
+            "mixing_file_kind",
+            "start_clock_count",
+            "unused_core_subshell_count"
+          ],
+          "retained_rationale": {
+            "mixing_file_kind": "The project-wide property code, 0 for CI and 1 for MCDHF.",
+            "unused_core_subshell_count": "Required result of the basis loader, unused by this property driver."
+          },
+          "split_uses": {
+            "yes": [
+              "read_ci_mixing"
+            ],
+            "input_status": [
+              "state_name_read_status"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -73,7 +73,7 @@ contains
         if (status /= 0) call fail_input_io(status, unit, "RCI writing restart basis identity", abort_handler)
     end subroutine write_rci_restart_identity
 
-    ! The original header and radial records were written by Farid A. Parpia and Xinghong He.
+    ! Validate the descriptor identity, then restore the nuclear model, grid, Hamiltonian options and orbital samples.
     subroutine read_rci_restart_header(unit, abort_handler, run_id)
         use grasp_parameters, only: max_radial_points, radial_workspace_capacity
         use qed_orbital_cutoffs, only: self_energy_max_principal_n
@@ -86,8 +86,7 @@ contains
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count, nuclear_model_parameters
         use nuclear_potential_state, only: negative_radius_times_potential, first_grid_index_beyond_fermi_c
         use orbital_csf_basis, only: csf_count, orbital_count, orbital_energy_parameters, orbital_origin_exponents
-        use radial_wavefunctions, only: orbital_last_grid_index, orbital_origin_parameters, radial_large_components, &
-            radial_small_components
+        use radial_wavefunctions, only: allocate_radial_orbital_set, current_radial_orbitals
         use breit_frequency_scale, only: transverse_photon_frequency_scale
         use hamiltonian_symmetry_blocks, only: symmetry_block_count, csf_counts_by_block
         use csf_block_cutoffs, only: csf_cutoff_by_block
@@ -168,29 +167,31 @@ contains
         working_tolerance = transformed_grid_step**6
         call initialize_radial_stencil_weights
 
-        allocate(radial_large_components(max_radial_points, orbital_count), &
-            radial_small_components(max_radial_points, orbital_count), stat=status)
+        call allocate_radial_orbital_set(current_radial_orbitals, orbital_count, status)
         if (status /= 0) call fail_input_io(status, unit, "RCI restart allocating radial orbitals", abort_handler)
         do orbital = 1, orbital_count
             write(orbital_label, "(i0)") orbital
             read(unit, iostat=status) orbital_energy_parameters(orbital), orbital_origin_exponents(orbital), &
-                orbital_origin_parameters(orbital), last_point
+                current_radial_orbitals%origin_parameters(orbital), last_point
             if (status /= 0) call fail_input_io(status, unit, "RCI restart metadata for orbital "//trim(orbital_label), &
                 abort_handler)
             if (last_point < 1 .or. last_point > radial_point_count) &
                 call fail_input_io(0, unit, "RCI restart invalid radial point count for orbital "//trim(orbital_label), &
                     abort_handler)
-            orbital_last_grid_index(orbital) = last_point
-            read(unit, iostat=status) radial_large_components(:last_point, orbital), radial_small_components(:last_point, orbital)
+            current_radial_orbitals%last_grid_index(orbital) = last_point
+            read(unit, iostat=status) current_radial_orbitals%large_components(:last_point, orbital), &
+                current_radial_orbitals%small_components(:last_point, orbital)
             if (status /= 0) call fail_input_io(status, unit, "RCI restart radial components for orbital "//trim(orbital_label), &
                 abort_handler)
             ! Radial differentiation uses the full active grid, including the unsaved tail.
-            radial_large_components(last_point+1:radial_point_count, orbital) = 0.0_real64
-            radial_small_components(last_point+1:radial_point_count, orbital) = 0.0_real64
+            current_radial_orbitals%large_components(last_point+1:radial_point_count, orbital) = 0.0_real64
+            current_radial_orbitals%small_components(last_point+1:radial_point_count, orbital) = 0.0_real64
         end do
     end subroutine read_rci_restart_header
 
-    ! A clean end of file at a record boundary is a partial checkpoint and can be resumed.
+    ! Scan complete rows at rank+1, rank+1+ranks, and so on. A clean EOF marks a resumable boundary.
+    ! Each record stores the entry count, separated Breit shift, values and ascending partner indices.
+    ! The final entry is the diagonal for this row.
     subroutine scan_rci_matrix_block(unit, block, csfs, cutoff, rank, ranks, header_status, rows, last_shift, abort_handler)
         use sparse_hamiltonian_storage, only: stored_matrix_element_count
         use eigenstate_expansions, only: hamiltonian_energy_shift

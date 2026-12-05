@@ -141,11 +141,11 @@ def run(root: Path, args: argparse.Namespace) -> None:
         shutil.copyfile(
             basis.with_name(basis.name.replace("_desc.parquet", "_header.toml")), work / "case_header.toml"
         )
-        shutil.copyfile(SUITE / "data/isodata", work / "isodata")
+        shutil.copyfile(SUITE / "data/nucleus.nml", work / "nucleus.nml")
 
     radial = root / "radial"
     install(radial, pool)
-    execute([str(args.binaries / "wfn-estimate")], radial, "case\ny\n2\n*\n", name="estimate")
+    execute([str(args.binaries / "wfn-estimator")], radial, "case\ny\n2\n*\n", name="estimate")
 
     def solve(
         name: str,
@@ -164,10 +164,10 @@ def run(root: Path, args: argparse.Namespace) -> None:
             install(work, basis)
             shutil.copyfile(wave or radial / "case.initial.wfn", work / "case.wfn")
             if nuclear_mass is not None:
-                isotope = work / "isodata"
+                isotope = work / "nucleus.nml"
                 text = isotope.read_text()
                 text, n = re.subn(
-                    r"(Mass of nucleus \(in amu\):\n)[^\n]+", lambda m: m[1] + str(nuclear_mass), text
+                    r"(nuclear_mass_u = )[^\n]+", lambda m: m[1] + str(nuclear_mass), text
                 )
                 assert n == 1
                 isotope.write_text(text)
@@ -233,7 +233,7 @@ def run(root: Path, args: argparse.Namespace) -> None:
     )[0]
     template = root / "padded-orbitals"
     install(template, padded)
-    execute([str(args.binaries / "wfn-estimate")], template, "case\ny\n2\n*\n", name="estimate")
+    execute([str(args.binaries / "wfn-estimator")], template, "case\ny\n2\n*\n", name="estimate")
     same_wave = template / "case.initial.wfn"
     upper, _ = solve("upper-breit-rank", new, 0, [], flags="ynnnnn", wave=same_wave)
     spectator, _ = solve("spectator-breit", padded, 0, [], flags="ynnnnn", wave=same_wave)
@@ -336,7 +336,7 @@ def run(root: Path, args: argparse.Namespace) -> None:
     next_basis = write_fixture(root / "cluster-new-basis", [], labels, [[configs[i] for i in (1, 3, 0, 2)]])[0]
     template = root / "cluster-orbitals"
     install(template, next_basis)
-    execute([str(args.binaries / "wfn-estimate")], template, "case\ny\n2\n*\n", name="estimate")
+    execute([str(args.binaries / "wfn-estimator")], template, "case\ny\n2\n*\n", name="estimate")
     raw = bytearray((template / "case.initial.wfn").read_bytes())
     count, points = struct.unpack_from("<ii", raw, 8)
     assert count == len(labels)

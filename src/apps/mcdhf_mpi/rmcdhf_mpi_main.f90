@@ -1,18 +1,10 @@
 ! Optimize orbitals with the MPI MCDHF solver using rank-local MCP files.
-! Relativistic Self-Consistent-Field Program
-!
-! This program is a derivative of GRASP2 (F. A. Parpia, I. P.
-! Grant, and C. F. Fischer, 1990)
-!
-! GRASP92
-! F. A. Parpia, C. F. Fischer, and I. P. Grant
-! Modified by C.F. FIscher for block input
-! Written by Farid A. Parpia. Last revision: 31 Dec 1992
-! Block version by Xinghong He. Last revision: 17 Aug 1998
-! Modified by G. Gaigalas. 05 Feb 2017
 program rmcdhf_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64
+    use nucleus_data_format, only: nucleus_data_filename
+    use hamiltonian_symmetry_blocks, only: symmetry_block_count
+    use orbital_csf_basis, only: csf_count
     use rmcdhf_mcp_io, only: read_mcp_options, start_mcp_logs, close_mcp_input
     use mpi_indexed_mcp, only: mpi_spin_angular_prefix
     use calculation_file_units, only: calculation_log_unit
@@ -45,66 +37,84 @@ program rmcdhf_mpi_main
     use run_scf_iterations_mpi_interface, only: run_scf_iterations_mpi
 
     ! Module dependencies
+    use run_timer, only: write_run_stage
+    use program_banners, only: mcdhf_banner, mcdhf_mpi_startup
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
     implicit none (type, external)
-    integer, parameter :: maximum_input_symmetry_blocks = 50  ! Maximum number of blocks
-    integer :: core_subshell_count, lenperm
+    integer, parameter :: maximum_input_symmetry_blocks = 50
+    integer :: core_subshell_count, serial_io_directory_length
     integer(int64) :: start_clock_count
-    type(state_files) :: files
-    character(state_name_length+1) :: state
-    logical :: extended_optimal_level, yes
+    type(state_files) :: calculation_files
+    character(state_name_length+1) :: state_name
+    logical :: extended_optimal_level, use_default_settings
     character :: block_labels(maximum_input_symmetry_blocks)*8
     character (len = 128) :: startup_directory,serial_io_directory,rank_scratch_root
-    character(:), allocatable :: csf_descriptor_path, isotope_file_path, initial_radial_file_path
+    character(:), allocatable :: csf_descriptor_path, nucleus_file_path, initial_radial_file_path
     character(:), allocatable :: mixing_output_path, radial_output_path
 
     ! Initialize MPI and set up the I/O and scratch directories.
     startup_directory = "  "
     csf_descriptor_path = "  "
     serial_io_directory = "  "
-    isotope_file_path = "  "
+    nucleus_file_path = "  "
     rank_scratch_root = "  "
     initial_radial_file_path = "  "
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count,       &
-        startup_directory, serial_io_directory, rank_scratch_root, "RMCDHF_MPI")
+        startup_directory, serial_io_directory, rank_scratch_root, "RMCDHF_MPI", banner=mcdhf_banner, &
+            startup=mcdhf_mpi_startup)
     call read_mcp_options()
-    lenperm = len_trim (serial_io_directory)
+    serial_io_directory_length = len_trim (serial_io_directory)
 
     ! Record whether the run uses default SCF options.
 
-    call read_mpi_state_name(state)
-    call read_mpi_state_settings("Default settings? (y/n)", yes)
-    files = files_for_state(state)
-    if (mpi_rank == 0) call check_orbital_output(trim(serial_io_directory)//"/"//files%orbitals, writing_initial=.false.)
-    nondefault_options_flag = merge(0, 1, yes)
+    call read_mpi_state_name(state_name)
+    call read_mpi_state_settings("Default settings? (y/n)", use_default_settings)
+    calculation_files = files_for_state(state_name)
+    if (mpi_rank == 0) call check_orbital_output(trim(serial_io_directory)//"/"//calculation_files%orbitals, &
+        & writing_initial=.false.)
+    nondefault_options_flag = merge(0, 1, use_default_settings)
     if (mpi_rank == 0) then
-        open(newunit=calculation_log_unit,file=trim(startup_directory)//"/"//files%scf_log,status="UNKNOWN")
-        write(calculation_log_unit,"(A)") trim(state)
-        write(calculation_log_unit,"(A)") merge("y","n",yes)//"            ! Default settings"
+        call write_run_stage("Input")
+        write (*, "(2x,a)") "State             "//trim(state_name), &
+            "Basis descriptor  "//trim(serial_io_directory)//"/"//calculation_files%descriptors, &
+            "Basis header      "//trim(serial_io_directory)//"/"//calculation_files%header, &
+            "Initial orbitals  "//trim(serial_io_directory)//"/"//calculation_files%initial_orbitals
+        open(newunit=calculation_log_unit,file=trim(startup_directory)//"/"//calculation_files%scf_log,status="UNKNOWN")
+        write(calculation_log_unit,"(A)") trim(state_name)
+        write(calculation_log_unit,"(A)") merge("y","n",use_default_settings)//"            ! Default settings"
     end if
 
     ! Load the MCP metadata and the descriptor basis, then check that they agree.
-    call configure_debug_output_mpi (trim(serial_io_directory)//"/"//files%scf_debug)
+    call configure_debug_output_mpi (trim(serial_io_directory)//"/"//calculation_files%scf_debug)
     call initialize_machine_constants
     call initialize_physical_constants
 
-    if (mpi_rank == 0) call open_summary_file (trim(serial_io_directory)//"/"//files%scf_summary)
+    if (mpi_rank == 0) call open_summary_file (trim(serial_io_directory)//"/"//calculation_files%scf_summary)
 
+    if (mpi_rank == 0) then
+        call write_run_stage("Spin-angular coefficients")
+        write (*, "(2x,a)") "Angular data      "//trim(rank_scratch_root)//"/mpi_<rank>.spin-angular-index"
+    end if
     call connect_mcp_files (closed_core_subshell_count, maximum_input_symmetry_blocks, block_labels, &
         mpi_spin_angular_prefix(startup_directory, rank_scratch_root))
-    if(mpi_rank == 0) csf_descriptor_path = trim(serial_io_directory)//"/"//files%descriptors
+    if(mpi_rank == 0) csf_descriptor_path = trim(serial_io_directory)//"/"//calculation_files%descriptors
     call load_csf_basis_data_mpi (csf_descriptor_path, core_subshell_count, block_labels)
     if (closed_core_subshell_count /= core_subshell_count) error stop "rmcdhf_mpi_main: closed-core subshell count mismatch"
 
+    if (mpi_rank == 0) then
+        write (*, "(2x,a,i0)") "Configuration state functions (csf_count) = ", csf_count
+        write (*, "(2x,a,i0)") "Symmetry blocks (symmetry_block_count) = ", symmetry_block_count
+    end if
+
     ! Read the SCF controls and prepare the radial orbitals.
 
-    if(mpi_rank == 0) isotope_file_path = serial_io_directory(1:lenperm) // "/isodata"
-    if(mpi_rank == 0) initial_radial_file_path = trim(serial_io_directory)//"/"//files%initial_orbitals
-    call read_scf_options_mpi (extended_optimal_level, block_labels, isotope_file_path, initial_radial_file_path )
+    if(mpi_rank == 0) nucleus_file_path = serial_io_directory(1:serial_io_directory_length) // "/"//nucleus_data_filename
+    if(mpi_rank == 0) initial_radial_file_path = trim(serial_io_directory)//"/"//calculation_files%initial_orbitals
+    call read_scf_options_mpi (extended_optimal_level, block_labels, nucleus_file_path, initial_radial_file_path )
     mixing_output_path = "  "
-    if(mpi_rank == 0) mixing_output_path = trim(serial_io_directory)//"/"//files%mixing
+    if(mpi_rank == 0) mixing_output_path = trim(serial_io_directory)//"/"//calculation_files%mixing
     if (mpi_rank == 0) then
         call write_input_summary
         if (extended_optimal_level) call open_mixing_output (mixing_output_path)
@@ -115,11 +125,17 @@ program rmcdhf_mpi_main
     ! Iterate the SCF solution and save the optimized orbitals.
 
     radial_output_path = "  "
-    if(mpi_rank == 0) radial_output_path = trim(serial_io_directory)//"/"//files%orbitals
+    if(mpi_rank == 0) radial_output_path = trim(serial_io_directory)//"/"//calculation_files%orbitals
 
-    call start_mcp_logs(trim(state)//".spin-angular")
+    call start_mcp_logs(trim(state_name)//".spin-angular")
+    if (mpi_rank == 0) call write_run_stage("Self-consistent field iterations")
     call run_scf_iterations_mpi (extended_optimal_level, radial_output_path)
     call close_mcp_input()
+    if (mpi_rank == 0) then
+        call write_run_stage("Output")
+        write (*, "(2x,a)") "Orbitals          "//radial_output_path
+        if (extended_optimal_level) write (*, "(2x,a)") "Mixing            "//mixing_output_path
+    end if
 
     ! Report elapsed time.
 

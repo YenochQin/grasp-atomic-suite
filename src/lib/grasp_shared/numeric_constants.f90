@@ -1,4 +1,4 @@
-! Supplies numerical constants and tolerances shared by the calculation routines.
+! Supplies shared real64 numerical values and the dimensionless angular tolerance.
 module numeric_constants
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: real64
@@ -7,7 +7,7 @@ module numeric_constants
     ! Module interface
     private :: real64
 
-    ! Module state
+    ! Module state. These values are initialized module variables.
     real(real64) :: zero  = 0.0_real64, &
         half  = 0.5_real64, &
         tenth = 0.1_real64, &

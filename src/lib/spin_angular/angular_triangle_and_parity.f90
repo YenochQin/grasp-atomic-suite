@@ -1,4 +1,4 @@
-! Test triangle bounds and even parity for three integer angular labels.
+! Test triangle bounds and an even sum for three integer angular labels.
 module angular_triangle_and_parity
     implicit none (type, external)
 
@@ -6,6 +6,7 @@ module angular_triangle_and_parity
     private
     public :: satisfies_angular_triangle_and_parity
 contains
+    ! Wigner callers pass doubled angular momenta. Coulomb orbital selection passes l, l' and rank.
     integer function satisfies_angular_triangle_and_parity (first_angular_label, second_angular_label, &
         & third_angular_label) result(triangle_allowed)
         implicit none (type, external)

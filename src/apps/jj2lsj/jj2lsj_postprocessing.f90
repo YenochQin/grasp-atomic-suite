@@ -12,78 +12,85 @@ module jj2lsj_postprocessing
     ! Derived types
     type :: ls_ranking
         ! Components
-        integer, allocatable :: order(:)
-        real(real64) :: norm = 0.0_real64
-        real(real64) :: seconds = 0.0_real64
+        integer, allocatable :: component_order(:)
+        real(real64) :: squared_norm = 0.0_real64
+        real(real64) :: ranking_seconds = 0.0_real64
     end type ls_ranking
 contains
-    integer function post_worker_count(levels) result(workers)
+    integer function post_worker_count(level_count) result(worker_count)
 !$      use omp_lib, only: omp_get_max_threads
         ! Arguments
-        integer, intent(in) :: levels
+        integer, intent(in) :: level_count
 
         ! Local declarations
-        character(len=16) :: setting
-        integer :: status
-        workers=1
+        character(len=16) :: serial_setting
+        integer :: environment_status
+        worker_count=1
         ! Keep the conversion team's size between active regions: its SIXJ
         ! threadprivate caches must not depend on a changing team size.
-!$      if (levels>1) workers=omp_get_max_threads()
-        call get_environment_variable("JJ2LSJ_SERIAL",setting,status=status)
-        if (status==0) then
-            if (trim(setting)=="1") workers=1
+!$      if (level_count>1) worker_count=omp_get_max_threads()
+        call get_environment_variable("JJ2LSJ_SERIAL",serial_setting,status=environment_status)
+        if (environment_status==0) then
+            if (trim(serial_setting)=="1") worker_count=1
         end if
-        call get_environment_variable("JJ2LSJ_POST_SERIAL",setting,status=status)
-        if (status==0) then
-            if (trim(setting)=="1") workers=1
+        call get_environment_variable("JJ2LSJ_POST_SERIAL",serial_setting,status=environment_status)
+        if (environment_status==0) then
+            if (trim(serial_setting)=="1") worker_count=1
         end if
     end function post_worker_count
 
-    recursive subroutine rank_ls_components(values, ranking)
+    recursive subroutine rank_ls_components(amplitudes, ranking)
         ! Arguments
-        real(real64), intent(in) :: values(:)
+        real(real64), intent(in) :: amplitudes(:)
         type(ls_ranking), intent(inout) :: ranking
 
         ! Local declarations
-        real(real64), allocatable :: squares(:)
-        integer, allocatable :: scratch(:)
-        integer :: n, i, width, first, middle, last, left, right, out
-        n=size(values)
-        if (allocated(ranking%order)) deallocate(ranking%order)
-        allocate(ranking%order(n),squares(n),scratch(n))
-        ranking%norm=0.0_real64
-        do i=1,n
-            if (.not. ieee_is_finite(values(i))) error stop "rank_ls_components: nonfinite LS coefficient"
-            squares(i)=values(i)*values(i)
+        real(real64), allocatable :: component_weights(:)
+        integer, allocatable :: merged_component_order(:)
+        integer :: component_count, component_index, merge_run_width, first_merge_index, last_left_index, last_merge_index, &
+            left_run_index, right_run_index, output_index
+        component_count=size(amplitudes)
+        if (allocated(ranking%component_order)) deallocate(ranking%component_order)
+        allocate(ranking%component_order(component_count),component_weights(component_count), &
+            merged_component_order(component_count))
+        ranking%squared_norm=0.0_real64
+        do component_index=1,component_count
+            if (.not. ieee_is_finite(amplitudes(component_index))) error stop "rank_ls_components: nonfinite LS coefficient"
+            component_weights(component_index)=amplitudes(component_index)*amplitudes(component_index)
             ! Match the legacy accumulation in original LS order.
-            ranking%norm=ranking%norm+squares(i)
-            ranking%order(i)=i
+            ranking%squared_norm=ranking%squared_norm+component_weights(component_index)
+            ranking%component_order(component_index)=component_index
         end do
-        width=1
-        do while (width<n)
-            first=1
-            do while (first<=n)
-                middle=first+min(width,n-first+1)-1
-                last=middle+min(width,n-middle)
-                left=first; right=middle+1
-                do out=first,last
-                    if (left>middle) then
-                        scratch(out)=ranking%order(right); right=right+1
-                    else if (right>last) then
-                        scratch(out)=ranking%order(left); left=left+1
-                    else if (squares(ranking%order(right))>squares(ranking%order(left))) then
-                        scratch(out)=ranking%order(right); right=right+1
+        merge_run_width=1
+        do while (merge_run_width<component_count)
+            first_merge_index=1
+            do while (first_merge_index<=component_count)
+                last_left_index=first_merge_index+min(merge_run_width,component_count-first_merge_index+1)-1
+                last_merge_index=last_left_index+min(merge_run_width,component_count-last_left_index)
+                left_run_index=first_merge_index; right_run_index=last_left_index+1
+                do output_index=first_merge_index,last_merge_index
+                    if (left_run_index>last_left_index) then
+                        merged_component_order(output_index)=ranking%component_order(right_run_index); right_run_index= &
+                            right_run_index+1
+                    else if (right_run_index>last_merge_index) then
+                        merged_component_order(output_index)=ranking%component_order(left_run_index); left_run_index= &
+                            left_run_index+1
+                    else if (component_weights(ranking%component_order(right_run_index))>component_weights &
+                        (ranking%component_order(left_run_index))) then
+                        merged_component_order(output_index)=ranking%component_order(right_run_index); right_run_index= &
+                            right_run_index+1
                     else
                         ! Strict > reproduces insertion-sort ties, including +/-0.
-                        scratch(out)=ranking%order(left); left=left+1
+                        merged_component_order(output_index)=ranking%component_order(left_run_index); left_run_index= &
+                            left_run_index+1
                     end if
                 end do
-                if (last==n) exit
-                first=last+1
+                if (last_merge_index==component_count) exit
+                first_merge_index=last_merge_index+1
             end do
-            ranking%order=scratch
-            if (width>n/2) exit
-            width=width*2
+            ranking%component_order=merged_component_order
+            if (merge_run_width>component_count/2) exit
+            merge_run_width=merge_run_width*2
         end do
     end subroutine rank_ls_components
 end module jj2lsj_postprocessing

@@ -1,0 +1,2834 @@
+{
+  "basis_revision": "fe0e2f3a",
+  "compiled_scope_index": "plan_0009_compiled_scopes.tsv",
+  "newly_indexed_source_files": [
+    "src/lib/ci-solver_common/radial_integral_cache.f90",
+    "src/lib/core/csf_progress.f90"
+  ],
+  "former_batch_files_outside_current_build": {
+    "src/apps/biorthtransform_mpi/load_biorthogonal_csf_basis_mpi.f90": "removed in 3a6db536",
+    "src/apps/biorthtransform_mpi/load_merged_csf_basis.f90": "removed in 3a6db536",
+    "src/apps/ci-solver/electron_screening_factor.f90": "removed in fe0f0984",
+    "src/apps/hyperfine/write_hyperfine_energies.f90": "removed in fe0f0984",
+    "src/apps/isotope/write_input_summary.f90": "removed in fe0f0984",
+    "src/apps/isotope/write_level_energies.f90": "removed in fe0f0984",
+    "src/apps/mcdhf/read_al_average_options.f90": "removed in fe0f0984",
+    "src/apps/mcdhf/write_hamiltonian_records.f90": "removed in fe0f0984",
+    "src/apps/mcdhf_mpi/read_al_average_options_mpi.f90": "removed in fe0f0984",
+    "src/apps/mcdhf_mpi/write_hamiltonian_records_mpi.f90": "removed in fe0f0984",
+    "src/lib/biorthogonal_common/copy_vector.f90": "removed in d704dd40",
+    "src/lib/biorthogonal_common/fill_vector.f90": "removed in d704dd40",
+    "src/lib/biorthogonal_common/scale_vector.f90": "removed in d704dd40",
+    "src/lib/biorthogonal_common/sum_integer_vector.f90": "removed in d704dd40",
+    "src/lib/biorthogonal_common/transpose_matrix.f90": "removed in d704dd40",
+    "src/lib/biorthogonal_common/vector_inner_product.f90": "removed in d704dd40",
+    "src/lib/ci-solver_common/find_breit_integral_index.f90": "removed in fe0f0984",
+    "src/lib/ci-solver_common/hydrogenic_radial_overlap.f90": "removed in fe0f0984",
+    "src/lib/ci-solver_common/rci_hamiltonian_records.f90": "removed in fe0f0984",
+    "src/lib/ci-solver_common/write_ci_eigenvectors.f90": "removed in fe0f0984",
+    "src/lib/core/angular_recoupling_tables.f90": "removed in fe0f0984",
+    "src/lib/core/calendar_clock.f90": "removed in d704dd40",
+    "src/lib/core/coulomb_tensor_rank_range.f90": "removed in fe0f0984",
+    "src/lib/core/csf_byte_packing.f90": "removed in fe0f0984",
+    "src/lib/core/file_open.f90": "retired in the native Fortran I/O migration",
+    "src/lib/core/integer_vector_copy.f90": "removed in d704dd40",
+    "src/lib/core/real_vector_initialization.f90": "removed in d704dd40",
+    "src/lib/core/subshell_parent_table.f90": "removed in fe0f0984",
+    "src/lib/davidson_eigensolver/davidson_sparse_initial_estimates.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/angular_coupling_triads.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/angular_coupling_workspace.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/angular_matrix_element_workspace.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/array_memory_management.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/array_storage_size.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/calculation_header.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/csf_match_workspace.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/csf_pair_subshell_couplings.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/final_orbital_rotation_matrix.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/initial_orbital_rotation_matrix.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/legacy_plant_settings.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/orbital_overlap_control.f90": "removed in fe0f0984",
+    "src/lib/grasp_shared/standard_io_units.f90": "retired in the native Fortran I/O migration",
+    "src/lib/grasp_shared/subshell_term_table.f90": "removed in fe0f0984",
+    "src/lib/mcdhf_common/basis_csf_parity.f90": "removed in fe0f0984",
+    "src/lib/mcdhf_common/basis_csf_two_j_plus_one.f90": "removed in fe0f0984",
+    "src/lib/mcdhf_common/orthogonalize_to_more_consistent_orbitals.f90": "removed in fe0f0984",
+    "src/lib/mcdhf_common/read_al_level_weights.f90": "removed in fe0f0984",
+    "src/lib/spin-angular_support/locate_mcp_restart_position.f90": "removed in fe0f0984",
+    "src/lib/spin-angular_support/rangular_summary_file.f90": "removed in fe0f0984",
+    "src/lib/spin_angular/jj_reduced_w_from_cfp.f90": "removed in fe0f0984",
+    "src/lib/transition_common/check_transition_mixing_coefficients.f90": "removed in fe0f0984",
+    "src/lib/transition_common/right_csf_intermediate_coupling.f90": "removed in fe0f0984",
+    "src/lib/transition_common/right_csf_parity.f90": "removed in fe0f0984",
+    "src/lib/transition_common/right_csf_subshell_occupation.f90": "removed in fe0f0984",
+    "src/lib/transition_common/right_csf_subshell_quantum_number.f90": "removed in fe0f0984",
+    "src/lib/transition_common/right_csf_two_j_plus_one.f90": "removed in fe0f0984",
+    "src/lib/transition_serial/open_transition_angular_cache.f90": "removed in fe0f0984",
+    "src/lib/transition_serial/read_transition_angular_coefficients.f90": "removed in fe0f0984",
+    "src/lib/transition_serial/write_transition_angular_coefficients.f90": "removed in fe0f0984",
+    "src/lib/transition_serial/write_transition_csf_weights.f90": "removed in fe0f0984"
+  },
+  "renamed_definitions": {
+    "src/lib/ci-solver_common/coulomb_radial_integral.f90": {
+      "recoupling_coefficient": "ac_radial_product",
+      "rbd": "bd_radial_product",
+      "mxrac": "ac_last_grid_index",
+      "mxrbd": "bd_last_grid_index"
+    },
+    "src/lib/ci-solver_common/transverse_radial_integral.f90": {
+      "recoupling_coefficient": "ac_radial_product",
+      "rbd": "bd_radial_product",
+      "mxrac": "ac_last_grid_index",
+      "mxrbd": "bd_last_grid_index"
+    },
+    "src/lib/grasp_shared/bessel_function_workspace.f90": {
+      "breit_bessel_frequencies": "breit_photon_wave_numbers",
+      "breit_spherical_bessel_values": "breit_phi_minus_one",
+      "breit_spherical_neumann_values": "breit_psi_minus_one"
+    },
+    "src/lib/ci-solver_common/breit_radial_integral.f90": {
+      "rac": "ac_radial_product",
+      "rbd": "bd_radial_product"
+    },
+    "src/lib/ci-solver_common/accumulate_closed_shell_breit.f90": {
+      "kap1": "orbital_kappa_value",
+      "nup1": "next_radial_order",
+      "const": "occupation_product",
+      "gam": "three_j_value",
+      "dksks": "degeneracy_squared",
+      "dnunu1": "order_times_next_order",
+      "coef": "direct_weight",
+      "proc": "exchange_prefactor",
+      "prod": "signed_exchange_prefactor"
+    },
+    "src/apps/ci-solver/diagonalize_hamiltonian_block.f90": {
+      "in_memory_matrix_element_limit": "in_memory_storage_word_limit"
+    },
+    "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90": {
+      "in_memory_matrix_element_limit": "per_rank_matrix_element_limit"
+    }
+  },
+  "supplemental_definitions": {
+    "src/apps/biorthtransform/read_biorthogonal_mcp.f90": {
+      "read_biorthogonal_mcp_interface::read_biorthogonal_mcp": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/biorthtransform/read_state_mixing_coefficients.f90": {
+      "read_state_mixing_coefficients_interface::read_state_mixing_coefficients": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/biorthtransform/transform_orbital_sets.f90": {
+      "transform_orbital_sets_interface::transform_orbital_sets": {
+        "correction_size": "Number of elements in the smaller-orbital by unpaired-orbital correction block.",
+        "destination_column_start": "First 1-based workspace element of the destination column.",
+        "final_component_block": "View of the selected side's radial-component columns for a kappa group.",
+        "final_orbitals": "Radial orbital set for the named side of the biorthogonal transformation.",
+        "initial_component_block": "View of the selected side's radial-component columns for a kappa group.",
+        "initial_orbitals": "Radial orbital set for the named side of the biorthogonal transformation.",
+        "inverse_overlap": "Workspace view in which the paired overlap block is inverted.",
+        "last_final_orbital": "Inclusive 1-based last orbital of this side's kappa group.",
+        "last_initial_orbital": "Inclusive 1-based last orbital of this side's kappa group.",
+        "paired_matrix_size": "Square of the paired orbital count, in matrix elements.",
+        "paired_rotation": "Square rotation block for the orbitals present on both sides of the kappa group.",
+        "rotated_component_block": "Temporary grid-by-orbital component matrix after applying the rotation.",
+        "source_column_start": "First 1-based workspace element of the source rotation or correction column.",
+        "transposed_block": "Workspace matrix holding the transpose before overwriting the source block."
+      },
+      "transform_orbital_sets_interface::transform_orbital_sets::associate@372": {
+        "prefix": "Workspace slice of the column preceding the current diagonal element."
+      },
+      "transform_orbital_sets_interface::transform_orbital_sets::associate@386": {
+        "prefix": "Workspace slice of the column preceding the current diagonal element."
+      }
+    },
+    "src/apps/biorthtransform/write_biorthogonal_mcp.f90": {
+      "write_biorthogonal_mcp_interface::write_biorthogonal_mcp": {
+        "block_csf_count": "Number of CSFs between the inclusive endpoints of the current symmetry block.",
+        "phase": "Text identifying the computation in the progress report.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90": {
+      "biorthtransform_mpi_main": {
+        "basis_pool": "Owner of the node-shared CSF descriptor storage for this basis.",
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/biorthtransform_mpi/configure_radial_grid.f90": {
+      "configure_radial_grid_interface::configure_radial_grid": {
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/biorthtransform_mpi/read_biorthogonal_mcp.f90": {
+      "read_biorthogonal_mcp_interface::read_biorthogonal_mcp": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/biorthtransform_mpi/read_state_mixing_coefficients.f90": {
+      "read_state_mixing_coefficients_interface::read_state_mixing_coefficients": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/biorthtransform_mpi/select_biorthogonal_symmetries.f90": {
+      "select_biorthogonal_symmetries_interface::select_biorthogonal_symmetries": {
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/biorthtransform_mpi/transform_orbital_sets.f90": {
+      "transform_orbital_sets_interface::transform_orbital_sets": {
+        "correction_size": "Number of elements in the smaller-orbital by unpaired-orbital correction block.",
+        "destination_column_start": "First 1-based workspace element of the destination column.",
+        "final_component_block": "View of the selected side's radial-component columns for a kappa group.",
+        "final_orbitals": "Radial orbital set for the named side of the biorthogonal transformation.",
+        "initial_component_block": "View of the selected side's radial-component columns for a kappa group.",
+        "initial_orbitals": "Radial orbital set for the named side of the biorthogonal transformation.",
+        "inverse_overlap": "Workspace view in which the paired overlap block is inverted.",
+        "last_final_orbital": "Inclusive 1-based last orbital of this side's kappa group.",
+        "last_initial_orbital": "Inclusive 1-based last orbital of this side's kappa group.",
+        "paired_matrix_size": "Square of the paired orbital count, in matrix elements.",
+        "paired_rotation": "Square rotation block for the orbitals present on both sides of the kappa group.",
+        "rotated_component_block": "Temporary grid-by-orbital component matrix after applying the rotation.",
+        "source_column_start": "First 1-based workspace element of the source rotation or correction column.",
+        "transposed_block": "Workspace matrix holding the transpose before overwriting the source block."
+      },
+      "transform_orbital_sets_interface::transform_orbital_sets::associate@358": {
+        "prefix": "Workspace slice of the column preceding the current diagonal element."
+      },
+      "transform_orbital_sets_interface::transform_orbital_sets::associate@372": {
+        "prefix": "Workspace slice of the column preceding the current diagonal element."
+      }
+    },
+    "src/apps/biorthtransform_mpi/write_biorthogonal_mcp.f90": {
+      "write_biorthogonal_mcp_interface::write_biorthogonal_mcp": {
+        "block_csf_count": "Number of CSFs between the inclusive endpoints of the current symmetry block.",
+        "local_sort_counts": "Per-rank record totals by block, with slot zero indicating a rebuilt cache.",
+        "phase": "Text identifying the computation in the progress report.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      },
+      "write_biorthogonal_mcp_interface::write_biorthogonal_mcp::report_sorted_blocks": {
+        "block_index": "1-based symmetry block number.",
+        "reduction_status": "MPI return code from the collective reduction, MPI_SUCCESS on success.",
+        "sort_counts": "Global sums by symmetry block. Slot zero counts ranks that rebuilt their cache."
+      }
+    },
+    "src/apps/ci-solver/connect_ci_restart_file.f90": {
+      "connect_ci_restart_file_interface::connect_ci_restart_file": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/ci-solver/diagonalize_hamiltonian_block.f90": {
+      "diagonalize_hamiltonian_block_interface::diagonalize_hamiltonian_block": {
+        "in_memory_storage_word_limit": "Serial sparse-storage threshold in estimated words: N + ceil(N/2) + number_of_CSFs + 1.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/ci-solver/initialize_dense_eigenvectors.f90": {
+      "initialize_dense_eigenvectors_interface::initialize_dense_eigenvectors": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/ci-solver/initialize_sparse_eigenvectors.f90": {
+      "initialize_sparse_eigenvectors_interface::initialize_sparse_eigenvectors": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/ci-solver/read_ci_mixing_coefficients.f90": {
+      "read_ci_mixing_coefficients_interface::read_ci_mixing_coefficients": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/ci-solver/read_ci_options.f90": {
+      "read_ci_options_interface::write_ci_restart_header": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/apps/ci-solver/solve_hamiltonian_blocks.f90": {
+      "solve_hamiltonian_blocks_interface::solve_hamiltonian_blocks": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      },
+      "solve_hamiltonian_blocks_interface::solve_hamiltonian_blocks::block@132": {
+        "input_status": "Status from loading the selected CSF descriptor block (zero on success)."
+      }
+    },
+    "src/apps/ci-solver_mpi/assemble_hamiltonian_block.f90": {
+      "assemble_hamiltonian_block_interface::assemble_hamiltonian_block": {
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/ci-solver_mpi/connect_ci_restart_file.f90": {
+      "connect_ci_restart_file_interface::connect_ci_restart_file": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success.",
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90": {
+      "diagonalize_hamiltonian_block_interface::diagonalize_hamiltonian_block": {
+        "per_rank_matrix_element_limit": "MPI threshold in nonzero matrix elements on the most heavily populated rank.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/ci-solver_mpi/initialize_dense_eigenvectors.f90": {
+      "initialize_dense_eigenvectors_interface::initialize_dense_eigenvectors": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/ci-solver_mpi/initialize_sparse_eigenvectors.f90": {
+      "initialize_sparse_eigenvectors_interface::initialize_sparse_eigenvectors": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/ci-solver_mpi/rci_mpi_main.f90": {
+      "rci_mpi_main": {
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/ci-solver_mpi/read_ci_mixing_coefficients_mpi.f90": {
+      "read_ci_mixing_coefficients_mpi_interface::read_ci_mixing_coefficients_mpi": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/ci-solver_mpi/read_ci_options.f90": {
+      "read_ci_options_interface::read_ci_options": {
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      },
+      "read_ci_options_interface::write_ci_restart_header": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/apps/ci-solver_mpi/read_ci_restart.f90": {
+      "read_ci_restart_interface::read_ci_restart": {
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/ci-solver_mpi/solve_hamiltonian_blocks.f90": {
+      "solve_hamiltonian_blocks_interface::solve_hamiltonian_blocks": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/energy-levels/energy_levels_main.f90": {
+      "energy_levels_main::command_inputs": {
+        "argument_size": "Length of one command-line argument in characters.",
+        "input_files": "Banner input descriptions, one entry per input path or standard companion input.",
+        "item": "1-based command-line argument number.",
+        "longest": "Allocated character length of a banner entry, including its label and file path."
+      },
+      "energy_levels_main::read_labels::associate@234": {
+        "matched_level": "Alias of the merged level matched to a label record."
+      },
+      "energy_levels_main::print_levels::associate@310": {
+        "current_level": "Alias of the level at the current position of the sorted output table."
+      }
+    },
+    "src/apps/gj/compute_gj_only.f90": {
+      "compute_gj_only_interface::compute_gj_only": {
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/gj/compute_gj_only_mpi.f90": {
+      "compute_gj_only_mpi_interface::compute_gj_only_mpi": {
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/gj/gj.f90": {
+      "gj": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/gj/gj_mpi.f90": {
+      "gj_mpi": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success.",
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90": {
+      "calculate_hyperfine_matrix_elements_interface::calculate_hyperfine_matrix_elements": {
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90": {
+      "calculate_hyperfine_matrix_elements_mpi_interface::calculate_hyperfine_matrix_elements_mpi": {
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/hyperfine/configure_debug_output.f90": {
+      "configure_debug_output_interface::configure_debug_output": {
+        "open_message": "Fortran IOMSG describing a failed file open."
+      }
+    },
+    "src/apps/hyperfine/hyperfine_mpi_main.f90": {
+      "hyperfine_mpi_main": {
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/hyperfine/hyperfine_radial_integral.f90": {
+      "hyperfine_radial_integral_interface::hyperfine_radial_integral": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/apps/hyperfine/read_mixing_blocks.f90": {
+      "read_mixing_blocks_interface::read_mixing_blocks": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/isotope/calculate_field_shift_factors.f90": {
+      "calculate_field_shift_factors_interface::calculate_field_shift_factors": {
+        "distributed": "True for MPI-format progress reporting from rank zero.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/calculate_field_shift_factors_mpi.f90": {
+      "calculate_field_shift_factors_mpi_interface::calculate_field_shift_factors_mpi": {
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/calculate_isotope_shifts.f90": {
+      "calculate_isotope_shifts_interface::calculate_isotope_shifts": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/isotope/calculate_isotope_shifts_mpi.f90": {
+      "calculate_isotope_shifts_mpi_interface::calculate_isotope_shifts_mpi": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success.",
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/isotope/calculate_seltzer_field_shift_factors.f90": {
+      "calculate_seltzer_field_shift_factors_interface::calculate_seltzer_field_shift_factors": {
+        "distributed": "True for MPI-format progress reporting from rank zero.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/calculate_seltzer_field_shift_factors_mpi.f90": {
+      "calculate_seltzer_field_shift_factors_mpi_interface::calculate_seltzer_field_shift_factors_mpi": {
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/calculate_specific_mass_shift.f90": {
+      "calculate_specific_mass_shift_interface::calculate_specific_mass_shift": {
+        "distributed": "True for MPI-format progress reporting from rank zero.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/calculate_specific_mass_shift_mpi.f90": {
+      "calculate_specific_mass_shift_mpi_interface::calculate_specific_mass_shift_mpi": {
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/field_shift_radial_integral.f90": {
+      "field_shift_radial_integral_interface::field_shift_radial_integral": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/apps/isotope/field_shift_radial_integral_vector.f90": {
+      "field_shift_radial_integral_vector_interface::field_shift_radial_integral_vector": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/apps/isotope/isotope_mpi_main.f90": {
+      "isotope_mpi_main": {
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/isotope/normal_mass_shift_radial_integral.f90": {
+      "normal_mass_shift_radial_integral_interface::normal_mass_shift_radial_integral": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/apps/isotope/read_field_shift_factors.f90": {
+      "read_field_shift_factors_interface::read_field_shift_factors": {
+        "distributed": "True for MPI-format progress reporting from rank zero.",
+        "previous_reported_column": "Most recent CSF column passed to the progress reporter.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/read_field_shift_factors_mpi.f90": {
+      "read_field_shift_factors_mpi_interface::read_field_shift_factors_mpi": {
+        "previous_reported_column": "Most recent CSF column passed to the progress reporter.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/read_mixing_blocks.f90": {
+      "read_mixing_blocks_interface::read_mixing_blocks": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/isotope/read_seltzer_field_shift_factors.f90": {
+      "read_seltzer_field_shift_factors_interface::read_seltzer_field_shift_factors": {
+        "distributed": "True for MPI-format progress reporting from rank zero.",
+        "previous_reported_column": "Most recent CSF column passed to the progress reporter.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/read_seltzer_field_shift_factors_mpi.f90": {
+      "read_seltzer_field_shift_factors_mpi_interface::read_seltzer_field_shift_factors_mpi": {
+        "previous_reported_column": "Most recent CSF column passed to the progress reporter.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/read_specific_mass_shift.f90": {
+      "read_specific_mass_shift_interface::read_specific_mass_shift": {
+        "distributed": "True for MPI-format progress reporting from rank zero.",
+        "previous_reported_column": "Most recent CSF column passed to the progress reporter.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/read_specific_mass_shift_mpi.f90": {
+      "read_specific_mass_shift_mpi_interface::read_specific_mass_shift_mpi": {
+        "previous_reported_column": "Most recent CSF column passed to the progress reporter.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval."
+      }
+    },
+    "src/apps/isotope/specific_mass_shift_radial_integral_2.f90": {
+      "specific_mass_shift_radial_integral_2_interface::specific_mass_shift_radial_integral_2": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/apps/isotope/specific_mass_shift_radial_integral_3.f90": {
+      "specific_mass_shift_radial_integral_3_interface::specific_mass_shift_radial_integral_3": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/apps/mcdhf/assemble_hamiltonian_block.f90": {
+      "assemble_hamiltonian_block_interface::assemble_hamiltonian_block": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf/assemble_orbital_potential_coefficients.f90": {
+      "assemble_orbital_potential_coefficients_interface::assemble_orbital_potential_coefficients": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf/calculate_lagrange_multipliers.f90": {
+      "calculate_lagrange_multipliers_interface::calculate_lagrange_multipliers": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf/configure_debug_output.f90": {
+      "configure_debug_output_interface::configure_debug_output": {
+        "open_message": "Fortran IOMSG describing a failed file open."
+      }
+    },
+    "src/apps/mcdhf/connect_mcp_files.f90": {
+      "connect_mcp_files_interface::connect_mcp_files": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf/diagonalize_hamiltonian_block.f90": {
+      "diagonalize_hamiltonian_block_interface::diagonalize_hamiltonian_block": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf/improve_orbital.f90": {
+      "improve_orbital_interface::improve_orbital": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/apps/mcdhf/read_eol_average_options.f90": {
+      "read_eol_average_options_interface::read_eol_average_options": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf/run_scf_iterations.f90": {
+      "run_scf_iterations_interface::run_scf_iterations": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf/serial_mpi_context.f90": {
+      "serial_mpi_context": {
+        "mpi_process_count": "Serial substitutes for MPI size and rank, 1 and 0 respectively.",
+        "mpi_rank": "Serial substitutes for MPI size and rank, 1 and 0 respectively."
+      }
+    },
+    "src/apps/mcdhf/solve_hamiltonian_blocks.f90": {
+      "solve_hamiltonian_blocks_interface::solve_hamiltonian_blocks": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      },
+      "solve_hamiltonian_blocks_interface::solve_hamiltonian_blocks::block@102": {
+        "mcp_column_ends": "Cumulative end offsets delimiting MCP columns of the selected block."
+      },
+      "solve_hamiltonian_blocks_interface::solve_hamiltonian_blocks::block@221": {
+        "block_mixing_vectors": "CI mixing coefficients for the selected symmetry block.",
+        "selected_root_indices": "1-based eigenvector roots requested in this block."
+      }
+    },
+    "src/apps/mcdhf_mpi/calculate_lagrange_multipliers_mpi.f90": {
+      "calculate_lagrange_multipliers_mpi_interface::calculate_lagrange_multipliers_mpi": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf_mpi/configure_debug_output.f90": {
+      "configure_debug_output_interface::configure_debug_output": {
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration.",
+        "open_message": "Fortran IOMSG describing a failed file open."
+      }
+    },
+    "src/apps/mcdhf_mpi/connect_mcp_files.f90": {
+      "connect_mcp_files_interface": {
+        "connect_mcp_files": "Local binding to the procedure named by the USE association."
+      }
+    },
+    "src/apps/mcdhf_mpi/diagonalize_hamiltonian_block_mpi.f90": {
+      "diagonalize_hamiltonian_block_mpi_interface::diagonalize_hamiltonian_block_mpi": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf_mpi/improve_orbital_mpi.f90": {
+      "improve_orbital_mpi_interface::improve_orbital_mpi": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf_mpi/mcp_density_contractions.f90": {
+      "mcp_density_contractions": {
+        "cache_ready": "True after assembling the density contraction cache for the current epoch.",
+        "contracted_labels": "Packed orbital labels for stored density contractions, in group order.",
+        "contracted_values": "Density-contracted MCP coefficients in the same order as contracted_labels.",
+        "group_bounds": "Inclusive first and last stored group, indexed by MCP channel and symmetry block.",
+        "solver_workspace_reserve_bytes": "Largest solver workspace estimate reserved in the cache memory budget, in bytes."
+      }
+    },
+    "src/apps/mcdhf_mpi/read_eol_average_options_mpi.f90": {
+      "read_eol_average_options_mpi_interface::read_eol_average_options_mpi": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf_mpi/read_scf_options_mpi.f90": {
+      "read_scf_options_mpi_interface::read_scf_options_mpi": {
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/mcdhf_mpi/rmcdhf_mcp_io.f90": {
+      "rmcdhf_mcp_io": {
+        "bits_unit": "Fortran I/O unit for the corresponding MCP verification or trace stream.",
+        "directory_batch_size": "Number of MCP directory entries in a batch.",
+        "directory_buffer_bytes": "Bytes budgeted for the MCP directory buffer.",
+        "io_context": "Diagnostic context for MCP I/O operations.",
+        "logging_enabled": "Logical switches for MCP logging and verification respectively.",
+        "max_read_batch_records": "Maximum and configured read batch sizes respectively, in MCP records.",
+        "mcp_epoch": "Generation number used to invalidate cached MCP contractions.",
+        "read_batch_records": "Maximum and configured read batch sizes respectively, in MCP records.",
+        "trace_unit": "Fortran I/O unit for the corresponding MCP verification or trace stream.",
+        "verification_enabled": "Logical switches for MCP logging and verification respectively."
+      }
+    },
+    "src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90": {
+      "run_scf_iterations_mpi_interface::run_scf_iterations_mpi": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/mcdhf_mpi/solve_hamiltonian_blocks_mpi.f90": {
+      "solve_hamiltonian_blocks_mpi_interface::solve_hamiltonian_blocks_mpi": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      },
+      "solve_hamiltonian_blocks_mpi_interface::solve_hamiltonian_blocks_mpi::block@201": {
+        "block_mixing_vectors": "CI mixing coefficients for the selected symmetry block.",
+        "selected_root_indices": "1-based eigenvector roots requested in this block."
+      }
+    },
+    "src/apps/nucleus/nucleus_main.f90": {
+      "nucleus_main": {
+        "start_clock_count": "Starting SYSTEM_CLOCK tick for the application timer."
+      }
+    },
+    "src/apps/rdensity/density_parallel_mpi.f90": {
+      "density_parallel": {
+        "density_abort": "Local name of the input-failure callback imported at the declaration.",
+        "read_nucleus_data": "Local binding to the procedure named by the USE association.",
+        "load_density_basis": "MPI RDENSITY entry for the collective CSF basis loader."
+      }
+    },
+    "src/apps/rdensity/density_parallel_serial.f90": {
+      "density_parallel": {
+        "load_density_basis": "Serial RDENSITY name for the CSF basis loader."
+      }
+    },
+    "src/apps/rdensity/read_mixing_blocks.f90": {
+      "read_mixing_blocks_interface::read_mixing_blocks": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/spin-angular/compute_mcp_angular_coefficients.f90": {
+      "compute_mcp_angular_coefficients_interface::compute_spin_angular_coefficients": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      },
+      "compute_mcp_angular_coefficients_interface::compute_spin_angular_coefficients::store_contribution": {
+        "buffered_counts": "Number of buffered records in each sorting channel.",
+        "grew": "True if buffer growth succeeded.",
+        "new_capacity": "Allocated number of entries after growth."
+      }
+    },
+    "src/apps/spin-angular/configure_debug_output.f90": {
+      "configure_debug_output_interface::configure_debug_output": {
+        "open_message": "Fortran IOMSG describing a failed file open."
+      }
+    },
+    "src/apps/spin-angular/open_temporary_mcp_channels.f90": {
+      "open_temporary_mcp_channels_interface::open_temporary_mcp_channels": {
+        "open_message": "Fortran IOMSG describing a failed file open."
+      }
+    },
+    "src/apps/spin-angular/rangular_input.f90": {
+      "rangular_input::parse_angular_options::block@100": {
+        "argument_value": "Character buffer receiving one command-line option."
+      }
+    },
+    "src/apps/spin-angular/rangular_reuse.f90": {
+      "rangular_reuse": {
+        "bucket_entry_indices": "Hash-table buckets holding cache entry indices, zero for an empty bucket.",
+        "byte_limit": "Maximum bytes allowed for the angular-pair cache.",
+        "cache_bypass_count": "Pair lookups bypassing the cache.",
+        "cache_entries": "Per-pair metadata locating full keys and angular terms.",
+        "cache_hit_count": "Counts of successful and unsuccessful angular-pair lookups respectively.",
+        "cache_miss_count": "Counts of successful and unsuccessful angular-pair lookups respectively.",
+        "cached_key_words": "Packed integer words making up full keys, checked after hashing.",
+        "cached_term_coefficients": "Real angular coefficients of the cached terms.",
+        "cached_term_labels": "Five integer labels per cached angular term.",
+        "entry_bytes": "Size of one cache metadata record in bytes.",
+        "entry_count": "Number of pair metadata records in use.",
+        "fixed_bytes": "Bytes allocated for the hash buckets.",
+        "occupied_bucket_probe_count": "Number of probes finding an occupied hash bucket.",
+        "pair_count": "Number of CSF pairs processed for the block.",
+        "report_open": "True if the cache report stream is open.",
+        "report_unit": "Fortran unit of the cache report.",
+        "reserved_bytes": "Total bytes reserved by the angular-pair cache.",
+        "reuse_cache_active": "True when this block can use the allocated cache.",
+        "reuse_requested": "User option requesting reuse of angular coefficients.",
+        "stored_key_word_count": "Number of occupied packed-key words or cached angular terms respectively.",
+        "stored_term_count": "Number of occupied packed-key words or cached angular terms respectively.",
+        "uncached_miss_count": "Count of misses for which no entry was stored."
+      }
+    },
+    "src/apps/spin-angular/sort_mcp_coefficients.f90": {
+      "sort_mcp_coefficients_interface::sort_mcp_coefficients": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/spin-angular/sort_mcp_coefficients_in_memory.f90": {
+      "sort_mcp_coefficients_in_memory_interface::sort_mcp_coefficients_in_memory": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/spin-angular/try_allocate_sort_buffers.f90": {
+      "try_allocate_sort_buffers_interface::try_allocate_sort_buffers": {
+        "buffered_counts": "Number of buffered records in each sorting channel.",
+        "channel": "1-based MCP sorting-channel index.",
+        "channels": "Number of sorting channels, size(buffered_counts).",
+        "coefficients": "Replacement real coefficient storage, indexed by record then channel.",
+        "columns": "Replacement CSF column indices, indexed by record then channel.",
+        "labels": "Replacement packed labels corresponding to the stored coefficients.",
+        "new_capacity": "Allocated number of entries after growth.",
+        "positions": "Replacement sparse matrix positions, indexed by record then channel.",
+        "status": "Operation status returned to the caller. Zero indicates success.",
+        "succeeded": "True if all four replacement arrays were allocated together.",
+        "used": "Number of populated entries to preserve when resizing."
+      }
+    },
+    "src/apps/spin-angular/write_mcp_sparsity.f90": {
+      "write_mcp_sparsity_interface::write_mcp_sparsity": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90": {
+      "compute_mcp_angular_coefficients_mpi_interface::compute_spin_angular_coefficients_mpi": {
+        "block_sorted_counts": "Rank-zero reduced record counts [one-electron T, two-electron V] for this symmetry block.",
+        "local_sorted_counts": "Local record counts [one-electron T, two-electron V] for this symmetry block.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval.",
+        "reduction_status": "MPI return code from the collective reduction, MPI_SUCCESS on success.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/spin-angular_mpi/configure_debug_output.f90": {
+      "configure_debug_output_interface::configure_debug_output": {
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration.",
+        "open_message": "Fortran IOMSG describing a failed file open."
+      }
+    },
+    "src/apps/spin-angular_mpi/open_temporary_mcp_channels.f90": {
+      "open_temporary_mcp_channels_interface::open_temporary_mcp_channels": {
+        "open_message": "Fortran IOMSG describing a failed file open."
+      }
+    },
+    "src/apps/spin-angular_mpi/sort_mcp_coefficients.f90": {
+      "sort_mcp_coefficients_interface::sort_mcp_coefficients": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/spin-angular_mpi/write_mcp_sparsity.f90": {
+      "write_mcp_sparsity_interface::write_mcp_sparsity": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/transition_mpi/load_final_transition_basis.f90": {
+      "load_final_transition_basis_interface::load_final_transition_basis": {
+        "pool": "Owner of the node-shared CSF descriptor storage for this basis."
+      }
+    },
+    "src/apps/transition_mpi/load_initial_transition_basis.f90": {
+      "load_initial_transition_basis_interface::load_initial_transition_basis": {
+        "pool": "Owner of the node-shared CSF descriptor storage for this basis."
+      }
+    },
+    "src/apps/transition_mpi/merge_transition_basis_records.f90": {
+      "merge_transition_basis_records_interface::merge_transition_basis_records": {
+        "final_pool": "Owner of the node-shared CSF descriptor storage for this basis.",
+        "initial_csf_count": "Number of initial-state CSFs preceding the final-state range.",
+        "initial_pool": "Owner of the node-shared CSF descriptor storage for this basis.",
+        "merged_pool": "Owner of the node-shared CSF descriptor storage for this basis.",
+        "plan": "Merged orbital table, source-index maps and dimensions prepared before installing descriptors."
+      }
+    },
+    "src/apps/transition_mpi/merge_transition_csf_bases.f90": {
+      "merge_transition_csf_bases_interface::merge_transition_csf_bases": {
+        "final_pool": "Owner of the node-shared CSF descriptor storage for this basis.",
+        "initial_pool": "Owner of the node-shared CSF descriptor storage for this basis.",
+        "merged_pool": "Owner of the node-shared CSF descriptor storage for this basis."
+      }
+    },
+    "src/apps/transition_mpi/read_multipole_options.f90": {
+      "read_multipole_options_interface::read_multipole_options": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success.",
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/transition_mpi/read_transition_options.f90": {
+      "read_transition_options_interface::read_transition_options": {
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      }
+    },
+    "src/apps/transition_mpi/rtransition_mpi_main.f90": {
+      "rtransition_mpi_main": {
+        "merged_pool": "Owner of the node-shared CSF descriptor storage for this basis.",
+        "terminal_abort": "Local name of the input-failure callback imported at the declaration."
+      },
+      "rtransition_mpi_main::collect_angular_sort_counts": {
+        "counts": "Rank-local and reduced totals of sorted angular records.",
+        "global_counts": "Rank-local and reduced totals of sorted angular records.",
+        "reduction_status": "MPI return code from the collective reduction, MPI_SUCCESS on success."
+      }
+    },
+    "src/apps/wfn-estimator/configure_debug_output.f90": {
+      "configure_debug_output_interface::configure_debug_output": {
+        "open_message": "Fortran IOMSG describing a failed file open."
+      }
+    },
+    "src/apps/wfn-estimator/estimate_from_saved_orbitals.f90": {
+      "estimate_from_saved_orbitals_interface::estimate_from_saved_orbitals": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/wfn-estimator/estimate_hydrogenic_orbitals.f90": {
+      "estimate_hydrogenic_orbitals_interface::estimate_hydrogenic_orbitals": {
+        "custom_shift_description": "Text printed to identify the user-selected hydrogenic screening shift.",
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/apps/wfn-estimator/generate_initial_radial_wavefunctions.f90": {
+      "generate_initial_radial_wavefunctions_interface::generate_initial_radial_wavefunctions": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/wfn-estimator/open_summary_file.f90": {
+      "open_summary_file_interface::open_summary_file": {
+        "open_message": "Fortran IOMSG describing a failed file open."
+      }
+    },
+    "src/apps/wfn-estimator/solve_homogeneous_radial_equation.f90": {
+      "solve_homogeneous_radial_equation_interface::solve_homogeneous_radial_equation": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/apps/wfn-estimator/wfn_estimator_main.f90": {
+      "wfn_estimator_main::block@50": {
+        "header_basename": "Final path component of the input header, compared with reserved estimator output names."
+      }
+    },
+    "src/apps/wfn-estimator/write_initial_wavefunction_summary.f90": {
+      "write_initial_wavefunction_summary_interface::write_initial_wavefunction_summary": {
+        "heading_format": "Fortran formats for the orbital-summary heading and its data rows.",
+        "real_separator": "Sixteen dashes under each 16-character real-valued table heading.",
+        "row_format": "Fortran formats for the orbital-summary heading and its data rows.",
+        "subshell_heading": "Subshell column heading in the initial wavefunction summary."
+      }
+    },
+    "src/lib/biorthogonal_common/biorthogonal_final_wavefunction_input.f90": {
+      "biorthogonal_final_wavefunction_input::read_final_radial_wavefunctions": {
+        "abort_handler": "Optional input-error callback supplied by the serial or MPI caller.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/biorthogonal_common/biorthogonal_initial_wavefunction_input.f90": {
+      "biorthogonal_initial_wavefunction_input::read_initial_radial_wavefunctions": {
+        "abort_handler": "Optional input-error callback supplied by the serial or MPI caller.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/biorthogonal_common/factor_lower_upper.f90": {
+      "factor_lower_upper_interface::factor_lower_upper": {
+        "column_offset": "Offsets identifying the matrix column, row and pivot in LU factorization.",
+        "pivot_offset": "Offsets identifying the matrix column, row and pivot in LU factorization.",
+        "row_offset": "Offsets identifying the matrix column, row and pivot in LU factorization."
+      }
+    },
+    "src/lib/biorthogonal_common/interpolate_final_orbital.f90": {
+      "interpolate_final_orbital_interface::interpolate_final_orbital": {
+        "abort_handler": "Optional input-error callback supplied by the serial or MPI caller.",
+        "candidate_offset": "Signed candidate source radius minus target radius, in bohr.",
+        "current_cell": "Packed interpolation-table position currently being updated.",
+        "current_node_offset": "Signed radial offsets used in the Aitken update, in bohr.",
+        "diagonal_cell": "Previous diagonal cell used to update the interpolation table.",
+        "first_tail_index": "First target grid index in the tail following the interpolated samples.",
+        "found_candidate": "True once an unused interpolation node has been found.",
+        "inverse_node_separation": "Reciprocal separation of the two source radii in the Aitken update, in inverse bohr.",
+        "large_component_table": "Packed Aitken table for P or Q on the current stencil.",
+        "large_estimate": "Current interpolation estimate of P or Q at the target radius.",
+        "large_relative_change": "Relative change between successive component estimates, dimensionless.",
+        "last_target_index": "Last target radial grid point in the interpolation interval, inclusive.",
+        "lower_bracket_index": "Source indices bracketing the target radius.",
+        "maximum_stencil_size": "Maximum count of distinct input nodes used by Aitken interpolation.",
+        "nearest_offset": "Signed source radius minus target radius for the nearest unused input node, in bohr.",
+        "nearest_unused_index": "Source index of the nearest candidate not yet in the stencil.",
+        "node_offsets": "Stencil-node radii relative to the target radius, in bohr.",
+        "normalization_factor": "Multiplicative factor that rescales P and Q to unit radial norm.",
+        "orbital_index": "1-based orbital slot in the destination radial set.",
+        "original_norm_squared": "Integrated squared radial norm before rescaling P and Q.",
+        "previous_cell": "Preceding packed cell used in the interpolation recurrence.",
+        "previous_large_estimate": "Preceding estimates used to estimate relative change in P or Q.",
+        "previous_node_offset": "Signed radial offsets used in the Aitken update, in bohr.",
+        "previous_small_estimate": "Preceding estimates used to estimate relative change in P or Q.",
+        "radial_index": "1-based radial grid index.",
+        "search_lower_bound": "Bounds of the search for an unused interpolation node.",
+        "search_or_table_index": "Loop index reused by the search and packed-table operations.",
+        "search_upper_bound": "Bounds of the search for an unused interpolation node.",
+        "selected_nodes": "Mask over the source mesh. True for a source node already in the current interpolation stencil.",
+        "small_component_table": "Packed Aitken table for P or Q on the current stencil.",
+        "small_estimate": "Current interpolation estimate of P or Q at the target radius.",
+        "small_relative_change": "Relative change between successive component estimates, dimensionless.",
+        "source_grid_size": "Number of radial mesh samples in the source arrays.",
+        "source_large_component": "Samples of the large radial Dirac component P on the input mesh.",
+        "source_radial_grid": "Input radial mesh, in bohr.",
+        "source_small_component": "Samples of the small radial Dirac component Q on the input mesh.",
+        "stencil_nodes": "Radii of the selected input nodes, in bohr.",
+        "stencil_row": "Current number or row of selected nodes in the interpolation table.",
+        "stencil_size": "Number of nodes in the current interpolation stencil.",
+        "target_radius": "Target radial mesh coordinate, in bohr.",
+        "unconverged_point_count": "Number of target points that exhausted the stencil without meeting the convergence criterion.",
+        "upper_bracket_index": "Source indices bracketing the target radius."
+      }
+    },
+    "src/lib/biorthogonal_common/interpolate_initial_orbital.f90": {
+      "interpolate_initial_orbital_interface::interpolate_initial_orbital": {
+        "abort_handler": "Optional input-error callback supplied by the serial or MPI caller.",
+        "candidate_offset": "Signed candidate source radius minus target radius, in bohr.",
+        "current_cell": "Packed interpolation-table position currently being updated.",
+        "current_node_offset": "Signed radial offsets used in the Aitken update, in bohr.",
+        "diagonal_cell": "Previous diagonal cell used to update the interpolation table.",
+        "first_tail_index": "First target grid index in the tail following the interpolated samples.",
+        "found_candidate": "True once an unused interpolation node has been found.",
+        "inverse_node_separation": "Reciprocal separation of the two source radii in the Aitken update, in inverse bohr.",
+        "large_component_table": "Packed Aitken table for P or Q on the current stencil.",
+        "large_estimate": "Current interpolation estimate of P or Q at the target radius.",
+        "large_relative_change": "Relative change between successive component estimates, dimensionless.",
+        "last_target_index": "Last target radial grid point in the interpolation interval, inclusive.",
+        "lower_bracket_index": "Source indices bracketing the target radius.",
+        "maximum_stencil_size": "Maximum count of distinct input nodes used by Aitken interpolation.",
+        "nearest_offset": "Signed source radius minus target radius for the nearest unused input node, in bohr.",
+        "nearest_unused_index": "Source index of the nearest candidate not yet in the stencil.",
+        "node_offsets": "Stencil-node radii relative to the target radius, in bohr.",
+        "normalization_factor": "Multiplicative factor that rescales P and Q to unit radial norm.",
+        "orbital_index": "1-based orbital slot in the destination radial set.",
+        "original_norm_squared": "Integrated squared radial norm before rescaling P and Q.",
+        "previous_cell": "Preceding packed cell used in the interpolation recurrence.",
+        "previous_large_estimate": "Preceding estimates used to estimate relative change in P or Q.",
+        "previous_node_offset": "Signed radial offsets used in the Aitken update, in bohr.",
+        "previous_small_estimate": "Preceding estimates used to estimate relative change in P or Q.",
+        "radial_index": "1-based radial grid index.",
+        "search_lower_bound": "Bounds of the search for an unused interpolation node.",
+        "search_or_table_index": "Loop index reused by the search and packed-table operations.",
+        "search_upper_bound": "Bounds of the search for an unused interpolation node.",
+        "selected_nodes": "Mask over the source mesh. True for a source node already in the current interpolation stencil.",
+        "small_component_table": "Packed Aitken table for P or Q on the current stencil.",
+        "small_estimate": "Current interpolation estimate of P or Q at the target radius.",
+        "small_relative_change": "Relative change between successive component estimates, dimensionless.",
+        "source_grid_size": "Number of radial mesh samples in the source arrays.",
+        "source_large_component": "Samples of the large radial Dirac component P on the input mesh.",
+        "source_radial_grid": "Input radial mesh, in bohr.",
+        "source_small_component": "Samples of the small radial Dirac component Q on the input mesh.",
+        "stencil_nodes": "Radii of the selected input nodes, in bohr.",
+        "stencil_row": "Current number or row of selected nodes in the interpolation table.",
+        "stencil_size": "Number of nodes in the current interpolation stencil.",
+        "target_radius": "Target radial mesh coordinate, in bohr.",
+        "unconverged_point_count": "Number of target points that exhausted the stencil without meeting the convergence criterion.",
+        "upper_bracket_index": "Source indices bracketing the target radius."
+      }
+    },
+    "src/lib/biorthogonal_common/sort_biorthogonal_mcp.f90": {
+      "sort_biorthogonal_mcp_interface::sort_biorthogonal_mcp": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/biorthogonal_common/write_transformed_radial_wavefunctions.f90": {
+      "write_transformed_radial_wavefunctions_interface::write_transformed_radial_wavefunctions::write_orbitals": {
+        "energies": "Orbital energies written to the orbital records, in hartree.",
+        "kappa": "Signed relativistic orbital quantum number kappa.",
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second.",
+        "path": "Output wavefunction file path.",
+        "principal_n": "Principal quantum number of each orbital.",
+        "wavefunction_output_unit": "Fortran unit of the output radial wavefunction stream."
+      }
+    },
+    "src/lib/breit_angular_support/breit_angular_coefficient_buffer.f90": {
+      "breit_angular_coefficient_buffer::interface@8::collect_breit_angular_coefficient": {
+        "bra_csf_index": "Bra CSF index in the angular debug record.",
+        "ket_csf_index": "Ket CSF index in the angular debug record.",
+        "radial_integral_order": "Radial multipole order of the integral.",
+        "bra_orbital_1": "First bra orbital index.",
+        "bra_orbital_2": "Second bra orbital index.",
+        "ket_orbital_1": "First ket orbital index.",
+        "ket_orbital_2": "Second ket orbital index.",
+        "integral_type_code": "Signed Breit integral type.",
+        "coefficient": "Signed Breit angular weight."
+      },
+      "breit_angular_coefficient_buffer::trace_breit_angular_coefficient": {
+        "bra_csf_index": "Bra CSF index in the angular debug record.",
+        "ket_csf_index": "Ket CSF index in the angular debug record.",
+        "labels": "Ordered bra and ket orbital indices, radial order and signed integral type.",
+        "coefficient": "Signed Breit angular weight."
+      },
+      "breit_angular_coefficient_buffer::store_breit_angular_coefficient": {
+        "labels": "Ordered bra and ket orbital indices, radial order and signed integral type."
+      }
+    },
+    "src/lib/breit_angular_support/collect_breit_angular_coefficient.f90": {
+      "collect_breit_angular_coefficient": {
+        "labels": "Ordered bra and ket orbital indices, radial order and signed integral type."
+      }
+    },
+    "src/lib/ci-solver_common/accumulate_closed_shell_breit.f90": {
+      "accumulate_closed_shell_breit_interface::accumulate_closed_shell_breit": {
+        "degeneracy_squared": "Square of the subshell degeneracy (2j+1)^2, dimensionless.",
+        "direct_weight": "Dimensionless same-orbital direct factor: occupation product times 2(2j+1)^2 times the squared three-j value divided by nu(nu+1).",
+        "exchange_prefactor": "Negative occupation product divided by the product of the two subshell degeneracies, before applying the angular phase.",
+        "next_radial_order": "One plus the current radial multipole order nu.",
+        "occupation_product": "Product of the bra and ket subshell occupation numbers.",
+        "orbital_kappa_value": "Signed Dirac kappa of the identical subshell in the direct Breit term.",
+        "order_times_next_order": "Dimensionless denominator nu(nu+1).",
+        "signed_exchange_prefactor": "Exchange prefactor multiplied by the parity sign of the branch's phase exponent.",
+        "three_j_value": "Value returned by relativistic_three_j_value(kappa,nu,kappa), dimensionless.",
+        "bra_csf_index": "1-based index of the bra CSF in the current symmetry block.",
+        "ket_csf_index": "1-based index of the ket CSF in the current symmetry block.",
+        "bra_list_position": "1-based position in the bra orbital list selected by bra_list_code.",
+        "bra_list_code": "2 selects the core orbital list. The other branch selects the peel list.",
+        "ket_core_list_position": "1-based position in the ket core orbital list.",
+        "max_radial_order_count": "Capacity of the exchange-coefficient table in radial orders (20).",
+        "orbital_indices": "Four orbital slots set to [bra, ket, bra, ket] before evaluating rank bounds.",
+        "twice_orbital_kappa": "Signed integer 2*kappa for each of the four orbital slots.",
+        "two_j_plus_one": "Subshell degeneracy 2*j+1 = abs(2*kappa) in each slot.",
+        "bra_orbital_index": "1-based orbital selected from the core or peel list for the bra.",
+        "ket_orbital_index": "1-based orbital selected from the core list for the ket.",
+        "integral_type_sign": "Multiplier +1 or -1 attached to the stored Breit type according to the diagonal/core branch.",
+        "bra_orbital_occupation": "Electron occupation of the selected subshell in the bra CSF.",
+        "ket_orbital_occupation": "Electron occupation of the selected subshell in the ket CSF.",
+        "orbital_slot": "1-based position in the four-orbital list.",
+        "first_direct_nu": "First allowed radial order for the direct or exchange series returned by breit_rank_bounds.",
+        "first_exchange_nu": "First allowed radial order for the direct or exchange series returned by breit_rank_bounds.",
+        "direct_nu_count": "Number of allowed radial orders in the direct or exchange branch, respectively.",
+        "exchange_nu_count": "Number of allowed radial orders in the direct or exchange branch, respectively.",
+        "direct_integral_type": "Direct or exchange type code returned by breit_rank_bounds and used to select Breit angular factors.",
+        "exchange_integral_type": "Direct or exchange type code returned by breit_rank_bounds and used to select Breit angular factors.",
+        "radial_order_index": "1-based position in the allowed series of orders, spaced by two.",
+        "radial_integral_order": "Actual radial order nu at the current position in the allowed series.",
+        "tensor_rank": "Angular tensor rank K used by the current coefficient branch.",
+        "signed_integral_type": "Stored integral-family code multiplied by integral_type_sign (4, 5 or 6 in magnitude here).",
+        "coefficient_slot": "1-based component of the angular/radial coefficient vector.",
+        "phase_exponent": "Integer angular phase exponent (g_bra-g_ket)/2 + K, with g=2*j+1.",
+        "next_phase_exponent": "phase_exponent+1 for the adjacent-rank phase.",
+        "two_rank_plus_one": "Angular triangle code 2*K+1.",
+        "exchange_coefficients": "Dimensionless exchange weights indexed by the seven coefficient channels and radial-order position.",
+        "radial_integral_coefficients": "Twelve dimensionless angular prefactors returned by calculate_breit_radial_integral_coefficients."
+      }
+    },
+    "src/lib/ci-solver_common/breit_radial_integral.f90": {
+      "breit_radial_integral_interface::breit_radial_integral": {
+        "ac_radial_product": "Radial pair factor on the common grid for the (a,c) arguments. Starts as P_a(r) Q_c(r) and can include the exchanged product P_c(r) Q_a(r) for a type-3 integral.",
+        "bd_radial_product": "Radial pair factor on the common grid for the (b,d) arguments. Starts as P_b(r) Q_d(r) and can include the exchanged product P_d(r) Q_b(r) for a type-3 integral.",
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/ci-solver_common/breit_radial_integral_3.f90": {
+      "breit_radial_integral_3_interface::breit_radial_integral_3": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/ci-solver_common/breit_radial_integral_4.f90": {
+      "breit_radial_integral_4_interface::breit_radial_integral_4": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/ci-solver_common/breit_radial_integral_5.f90": {
+      "breit_radial_integral_5_interface::breit_radial_integral_5": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/ci-solver_common/breit_radial_integral_6.f90": {
+      "breit_radial_integral_6_interface::breit_radial_integral_6": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/ci-solver_common/build_breit_bessel_kernels.f90": {
+      "build_breit_bessel_kernels_interface::build_breit_bessel_kernels": {
+        "epsi": "Dimensionless series convergence tolerance sqrt(0.1*working_tolerance).",
+        "dfn": "Regular-kernel factorial multiplier (2K+1)!! in the asymptotic branch.",
+        "dfnm": "After the factorial loop this holds 1/(2K-1)!!, the irregular-kernel scale.",
+        "ssn": "Sign of the sine-phase term for K modulo four.",
+        "scn": "Sign of the cosine-phase term for K modulo four.",
+        "radial_argument": "Dimensionless x=k*r.",
+        "photon_wave_number": "Scaled absolute orbital energy difference divided by c, in inverse bohr."
+      }
+    },
+    "src/lib/ci-solver_common/calculate_vacuum_polarization_integral.f90": {
+      "calculate_vacuum_polarization_integral_interface::calculate_vacuum_polarization_integral": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/ci-solver_common/calculate_vinti_integral.f90": {
+      "calculate_vinti_integral_interface::calculate_vinti_integral": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/ci-solver_common/collect_breit_angular_coefficient.f90": {
+      "collect_breit_angular_coefficient": {
+        "labels": "Ordered bra and ket orbital indices, radial order and signed integral type."
+      }
+    },
+    "src/lib/ci-solver_common/coulomb_radial_integral.f90": {
+      "coulomb_radial_integral_interface::coulomb_radial_integral": {
+        "ac_last_grid_index": "Inclusive last grid index shared by orbital_a and orbital_c, the smaller of their two endpoints.",
+        "ac_radial_product": "Radial pair factor on the common grid for the (a,c) arguments. Starts as P_a(r) Q_c(r) and can include the exchanged product P_c(r) Q_a(r) for a type-3 integral.",
+        "bd_last_grid_index": "Inclusive last grid index shared by orbital_b and orbital_d, the smaller of their two endpoints.",
+        "bd_radial_product": "Radial pair factor on the common grid for the (b,d) arguments. Starts as P_b(r) Q_d(r) and can include the exchanged product P_d(r) Q_b(r) for a type-3 integral."
+      }
+    },
+    "src/lib/ci-solver_common/distributed_slater_integrals.f90": {
+      "distributed_slater_integrals::rk_local_count": {
+        "local_integral_count": "Number of radial integrals assigned to this MPI rank."
+      }
+    },
+    "src/lib/ci-solver_common/kinetic_energy_integral.f90": {
+      "kinetic_energy_integral_interface::kinetic_energy_integral": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/ci-solver_common/one_electron_integral.f90": {
+      "one_electron_integral_interface::one_electron_integral": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/ci-solver_common/radial_integral_cache.f90": {
+      "radial_integral_cache::grow_radial_integral_cache": {
+        "indices": "Packed orbital/rank keys of populated radial-integral cache entries.",
+        "new_capacity": "Allocated number of entries after growth.",
+        "new_indices": "Replacement array of packed orbital/rank keys. The first used keys are copied before move_alloc transfers ownership.",
+        "new_values": "Replacement array of radial integral values. The first used integrals are copied before move_alloc transfers ownership.",
+        "used": "Number of populated entries to preserve when resizing.",
+        "values": "Stored radial integrals corresponding to the cache keys."
+      }
+    },
+    "src/lib/ci-solver_common/rci_restart_records.f90": {
+      "rci_restart_records::read_rci_restart_header::block@105": {
+        "probe": "One extra character in a restart-record read used to detect incorrect record length."
+      }
+    },
+    "src/lib/ci-solver_common/tabulate_breit_integrals_1.f90": {
+      "tabulate_breit_integrals_1_interface::tabulate_breit_integrals_1": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/ci-solver_common/tabulate_breit_integrals_2.f90": {
+      "tabulate_breit_integrals_2_interface::tabulate_breit_integrals_2": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/ci-solver_common/tabulate_slater_integrals.f90": {
+      "tabulate_slater_integrals_interface::tabulate_slater_integrals": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/ci-solver_common/transverse_radial_integral.f90": {
+      "transverse_radial_integral_interface::transverse_radial_integral": {
+        "ac_last_grid_index": "Inclusive last grid index shared by orbital_a and orbital_c, the smaller of their two endpoints.",
+        "ac_radial_product": "Radial pair factor on the common grid for the (a,c) arguments. Starts as P_a(r) Q_c(r) and can include the exchanged product P_c(r) Q_a(r) for a type-3 integral.",
+        "bd_last_grid_index": "Inclusive last grid index shared by orbital_b and orbital_d, the smaller of their two endpoints.",
+        "bd_radial_product": "Radial pair factor on the common grid for the (b,d) arguments. Starts as P_b(r) Q_d(r) and can include the exchanged product P_d(r) Q_b(r) for a type-3 integral."
+      }
+    },
+    "src/lib/ci-solver_common/vacuum_polarization_integral.f90": {
+      "vacuum_polarization_integral_interface::vacuum_polarization_integral": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/core/angular_coefficient_buffer.f90": {
+      "angular_coefficient_buffer::manage_angular_coefficient_buffer": {
+        "new_coefficients": "Replacement storage for coefficient values and their matching packed labels.",
+        "new_labels": "Replacement storage for coefficient values and their matching packed labels.",
+        "retained_terms": "Number of populated angular terms copied to replacement storage.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success.",
+        "used": "Number of populated entries to preserve when resizing."
+      }
+    },
+    "src/lib/core/biorthogonal_state_files.f90": {
+      "biorthogonal_state_files::report_pair_inputs": {
+        "include_transformed": "Whether to list the transformed biorthogonal files in the startup report.",
+        "names": "The two state names, initial then final.",
+        "pair": "Paired initial/final state file description.",
+        "roles": "Banner labels Initial and Final, in state order.",
+        "side": "Index selecting the initial or final side of a state pair."
+      }
+    },
+    "src/lib/core/calculation_state_files.f90": {
+      "calculation_state_files::report_state_inputs": {
+        "files": "State file paths used to construct the report.",
+        "include_orbitals": "Optional request and resolved switch for including radial orbital input in the banner.",
+        "log_unit": "Fortran I/O unit used for the requested progress or input-file report.",
+        "name": "State prefix displayed alongside its input file paths.",
+        "report_orbitals": "Optional request and resolved switch for including radial orbital input in the banner.",
+        "unit": "Fortran I/O unit used for the requested progress or input-file report.",
+        "use_ci": "Select CI mixing data when true, MCDHF mixing data otherwise."
+      },
+      "calculation_state_files::read_state_settings": {
+        "abort_handler": "Optional input-error callback supplied by the serial or MPI caller."
+      }
+    },
+    "src/lib/core/csf_basis_merging.f90": {
+      "csf_basis_merging::csf_basis_merge_plan": {
+        "csf_count": "Sum of the number of CSFs in the input bases.",
+        "kappa": "Signed relativistic orbital quantum number kappa.",
+        "labels": "Spectroscopic subshell labels in merged orbital order.",
+        "left_orbital_map": "Map from merged orbital slot to the source slot on that side, zero where the source lacks the orbital.",
+        "orbital_count": "Number of orbital slots in the destination table.",
+        "principal_n": "Principal quantum number of each orbital.",
+        "right_orbital_map": "Map from merged orbital slot to the source slot on that side, zero where the source lacks the orbital."
+      },
+      "csf_basis_merging::merge_csf_bases": {
+        "plan": "Merged orbital table, source-index maps and dimensions prepared before installing descriptors.",
+        "subshell_codes": "Three encoded one-byte subshell quantum fields per orbital and CSF, in destination or source order."
+      },
+      "csf_basis_merging::prepare_csf_basis_merge": {
+        "left_core_subshell_count": "Number of closed core subshells on the indicated side.",
+        "left_orbital_in_right_tail": "Whether the current orbital occurs later in the opposite side's unmerged list.",
+        "left_orbital_index": "Current 1-based position in the corresponding input orbital list.",
+        "merge_choice": "1 consumes the left orbital, 2 the right orbital, 3 both copies of a common orbital.",
+        "merged_orbital_count": "Number of orbital slots in the destination table.",
+        "message": "Diagnostic text returned with a failed basis merge.",
+        "plan": "Merged orbital table, source-index maps and dimensions prepared before installing descriptors.",
+        "right_core_subshell_count": "Number of closed core subshells on the indicated side.",
+        "right_orbital_in_left_tail": "Whether the current orbital occurs later in the opposite side's unmerged list.",
+        "right_orbital_index": "Current 1-based position in the corresponding input orbital list.",
+        "status": "Operation status returned to the caller. Zero indicates success.",
+        "wide_merged_csf_count": "64-bit sum of left and right CSF counts, checked before conversion."
+      },
+      "csf_basis_merging::remap_csf_descriptors": {
+        "angular_codes": "Destination one-byte angular codes in merged CSF order. Empty subshells inherit the preceding coupling code.",
+        "input_orbital_index": "1-based source or destination orbital slot in descriptor remapping.",
+        "merged_orbital_index": "1-based source or destination orbital slot in descriptor remapping.",
+        "occupations": "One-byte occupation counts by orbital and CSF in destination or source order.",
+        "orbital_map": "Map from merged orbital slot to the source slot on that side, zero where the source lacks the orbital.",
+        "source_angular_codes": "Packed angular-coupling bytes for each CSF in destination or source order.",
+        "source_occupations": "One-byte occupation counts by orbital and CSF in destination or source order.",
+        "source_subshell_codes": "Three encoded one-byte subshell quantum fields per orbital and CSF, in destination or source order.",
+        "subshell_codes": "Three encoded one-byte subshell quantum fields per orbital and CSF, in destination or source order."
+      },
+      "csf_basis_merging::install_merged_basis": {
+        "merged_orbital_count": "Number of orbital slots in the destination table.",
+        "plan": "Merged orbital table, source-index maps and dimensions prepared before installing descriptors."
+      }
+    },
+    "src/lib/core/csf_descriptor_reader.f90": {
+      "csf_descriptor_reader::descriptor_source": {
+        "is_open": "True while the descriptor source owns an open reader."
+      },
+      "csf_descriptor_reader::descriptor_header_path": {
+        "filename": "Input descriptor file name or its derived header file name.",
+        "header_filename": "Optional explicit header path, used when present and nonempty.",
+        "path": "Header path returned from an explicit override or inferred from the descriptor filename.",
+        "path_length": "Number of characters in the path or last character in its stem.",
+        "stem_end": "Number of characters in the path or last character in its stem."
+      }
+    },
+    "src/lib/core/csf_full_basis_reader.f90": {
+      "csf_full_basis_reader::load_csf_basis": {
+        "angular_codes": "Packed angular-coupling bytes for each CSF in destination or source order.",
+        "occupations": "One-byte occupation counts by orbital and CSF in destination or source order.",
+        "subshell_codes": "Three encoded one-byte subshell quantum fields per orbital and CSF, in destination or source order."
+      },
+      "csf_full_basis_reader::open_full_csf_basis": {
+        "basis_reader": "Handle used to load a full CSF descriptor basis.",
+        "spin_angular": "Whether the reader must validate spin-angular descriptor data.",
+        "state_name": "Name of the calculation used to resolve state input files.",
+        "status": "Operation status returned to the caller. Zero indicates success."
+      },
+      "csf_full_basis_reader::read_full_basis": {
+        "angular_codes": "Packed angular-coupling bytes for each CSF in destination or source order.",
+        "occupations": "One-byte occupation counts by orbital and CSF in destination or source order.",
+        "subshell_codes": "Three encoded one-byte subshell quantum fields per orbital and CSF, in destination or source order."
+      }
+    },
+    "src/lib/core/csf_progress.f90": {
+      "csf_progress::csf_progress_reporter": {
+        "interval_ticks": "Minimum interval between progress messages, measured in SYSTEM_CLOCK ticks.",
+        "last_report_tick": "SYSTEM_CLOCK timestamp of the previous progress message. A negative value marks a fresh reporter.",
+        "report": "Type-bound procedure that emits a throttled CSF progress line."
+      },
+      "csf_progress::report_csf_progress": {
+        "block_index": "1-based symmetry block number.",
+        "block_label": "Formatted symmetry block number or initial/final block pair.",
+        "csf_count": "Number of CSFs represented by the current basis or block.",
+        "csf_index": "1-based current CSF within the reported range.",
+        "current_tick": "Current SYSTEM_CLOCK tick.",
+        "distributed": "True for MPI-format progress reporting from rank zero.",
+        "final_block_index": "Optional 1-based final symmetry block in a reported block pair.",
+        "interval_seconds": "Wall-clock reporting interval selected from the block CSF count, in seconds.",
+        "phase": "Text identifying the computation in the progress report.",
+        "progress": "Per-loop CSF reporter carrying the previous tick and throttling interval.",
+        "rank_suffix": "Optional text identifying the report as emitted by MPI rank zero.",
+        "ticks_per_second": "SYSTEM_CLOCK count rate, in ticks per second."
+      },
+      "csf_progress::report_csf_completion": {
+        "csf_count": "Number of CSFs represented by the current basis or block.",
+        "phase": "Text identifying the computation in the progress report."
+      }
+    },
+    "src/lib/core/csf_quantum_queries.f90": {
+      "csf_quantum_queries": {
+        "shared_csf_angular_codes": "Node-shared views of angular code bytes, occupancy bytes and subshell code bytes respectively.",
+        "shared_csf_occupations": "Node-shared views of angular code bytes, occupancy bytes and subshell code bytes respectively.",
+        "shared_csf_subshell_codes": "Node-shared views of angular code bytes, occupancy bytes and subshell code bytes respectively."
+      },
+      "csf_quantum_queries::bind_shared_csf_descriptors": {
+        "angular_codes": "Packed angular-coupling bytes for each CSF in destination or source order.",
+        "occupations": "One-byte occupation counts by orbital and CSF in destination or source order.",
+        "subshell_codes": "Three encoded one-byte subshell quantum fields per orbital and CSF, in destination or source order."
+      }
+    },
+    "src/lib/core/hartree_yz_functions.f90": {
+      "hartree_yz_functions::evaluate_hartree_yz_functions": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/core/level_selection_parser.f90": {
+      "level_selection_parser::parse_level_selection": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/core/mixing_file_format.f90": {
+      "mixing_file_format::open_mixing_input::associate@275": {
+        "block_directory_entry": "Alias for the selected column of the mixing-file block directory."
+      }
+    },
+    "src/lib/core/one_electron_radial_integral.f90": {
+      "one_electron_radial_integral::integrate_one_electron_radial": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/core/program_banners.f90": {
+      "program_banners": {
+        "biorthogonal_input": "Literal startup banner description of biorthogonal input, including its file naming convention.",
+        "biorthtransform_startup": "Program-specific startup description: title and ordered input lines for biorthtransform.",
+        "ci_solver_mpi_startup": "Program-specific startup description: title and ordered input lines for ci solver mpi.",
+        "ci_solver_startup": "Program-specific startup description: title and ordered input lines for ci solver.",
+        "descriptor_input": "Literal startup banner description of descriptor input, including its file naming convention.",
+        "energy_levels_startup": "Program-specific startup description: title and ordered input lines for energy levels.",
+        "g_factor_startup": "Program-specific startup description: title and ordered input lines for g factor.",
+        "header_input": "Literal startup banner description of header input, including its file naming convention.",
+        "hyperfine_startup": "Program-specific startup description: title and ordered input lines for hyperfine.",
+        "initial_orbitals": "Literal startup banner description of initial orbitals, including its file naming convention.",
+        "isotope_line_shift_startup": "Program-specific startup description: title and ordered input lines for isotope line shift.",
+        "isotope_startup": "Program-specific startup description: title and ordered input lines for isotope.",
+        "jj2lsj_startup": "Program-specific startup description: title and ordered input lines for jj2lsj.",
+        "lsj_input": "Literal startup banner description of lsj input, including its file naming convention.",
+        "mcdhf_mpi_startup": "Program-specific startup description: title and ordered input lines for mcdhf mpi.",
+        "mcdhf_startup": "Program-specific startup description: title and ordered input lines for mcdhf.",
+        "mixing_input": "Literal startup banner description of mixing input, including its file naming convention.",
+        "nuclear_input": "Literal startup banner description of nuclear input, including its file naming convention.",
+        "nucleus_startup": "Program-specific startup description: title and ordered input lines for nucleus.",
+        "orbital_input": "Literal startup banner description of orbital input, including its file naming convention.",
+        "pair_descriptors": "Literal startup banner description of pair descriptors, including its file naming convention.",
+        "pair_headers": "Literal startup banner description of pair headers, including its file naming convention.",
+        "pair_mixing": "Literal startup banner description of pair mixing, including its file naming convention.",
+        "pair_orbitals": "Literal startup banner description of pair orbitals, including its file naming convention.",
+        "rdensity_startup": "Program-specific startup description: title and ordered input lines for rdensity.",
+        "spin_angular_startup": "Program-specific startup description: title and ordered input lines for spin angular.",
+        "transition_phase_startup": "Program-specific startup description: title and ordered input lines for transition phase.",
+        "transition_startup": "Program-specific startup description: title and ordered input lines for transition.",
+        "wfn_estimator_startup": "Program-specific startup description: title and ordered input lines for wfn estimator."
+      },
+      "program_banners::startup_description": {
+        "inputs": "Input descriptions printed with the program banner.",
+        "title": "Program title printed with the startup banner."
+      },
+      "program_banners::angular_startup_files": {
+        "descriptor_path": "Resolved descriptor, header and angular-reuse package paths respectively.",
+        "header_path": "Resolved descriptor, header and angular-reuse package paths respectively.",
+        "inputs": "Input descriptions printed with the program banner.",
+        "lbl_directory": "Resolved descriptor, header and angular-reuse package paths respectively."
+      },
+      "program_banners::estimator_startup_files": {
+        "header_path": "Resolved descriptor, header and angular-reuse package paths respectively.",
+        "inputs": "Input descriptions printed with the program banner."
+      }
+    },
+    "src/lib/core/property_debug_output.f90": {
+      "property_debug_output::configure_property_debug_output": {
+        "open_message": "Fortran IOMSG describing a failed file open."
+      }
+    },
+    "src/lib/core/radial_grid_setup.f90": {
+      "radial_grid_setup::write_radial_grid_parameters": {
+        "report_unit": "Fortran output unit selected by the caller for the radial grid report."
+      },
+      "radial_grid_setup::write_radial_grid_summary": {
+        "report_unit": "Fortran output unit selected by the caller for the radial grid report."
+      }
+    },
+    "src/lib/core/radial_orbital_interpolation.f90": {
+      "radial_orbital_interpolation::interpolation_extent": {
+        "abort_handler": "Optional input-error callback supplied by the serial or MPI caller.",
+        "context": "Caller-supplied description used in interpolation error messages.",
+        "count": "Number of radial mesh samples in the source arrays.",
+        "include_outer_point": "True allows the outermost target-grid point to be considered, provided it lies within the input mesh.",
+        "last": "Last supported target radial grid index, with radial_grid(last) at most the largest source radius.",
+        "p": "Samples of the large radial Dirac component P on the input mesh.",
+        "q": "Samples of the small radial Dirac component Q on the input mesh.",
+        "radii": "Input radial mesh, in bohr."
+      },
+      "radial_orbital_interpolation::normalization_scale": {
+        "abort_handler": "Optional input-error callback supplied by the serial or MPI caller.",
+        "context": "Caller-supplied description used in interpolation error messages.",
+        "norm_squared": "Integrated squared radial norm before rescaling P and Q.",
+        "normalization_scale": "Multiplicative factor that rescales P and Q to unit radial norm."
+      },
+      "radial_orbital_interpolation::interpolate_radial_orbital": {
+        "abort_handler": "Optional input-error callback supplied by the serial or MPI caller.",
+        "candidate_node_index": "Source-node index being tested for inclusion in the stencil.",
+        "candidate_offset": "Signed candidate source radius minus target radius, in bohr.",
+        "current_node_offset": "Signed radial offsets used in the Aitken update, in bohr.",
+        "first_tail_index": "First target grid index in the tail following the interpolated samples.",
+        "found_candidate": "True once an unused interpolation node has been found.",
+        "inverse_node_separation": "Reciprocal separation of the two source radii in the Aitken update, in inverse bohr.",
+        "large_component_table": "Packed Aitken table for P or Q on the current stencil.",
+        "large_estimate": "Current interpolation estimate of P or Q at the target radius.",
+        "large_relative_change": "Relative change between successive component estimates, dimensionless.",
+        "last_target_index": "Last target radial grid point in the interpolation interval, inclusive.",
+        "lower_bracket_index": "Source indices bracketing the target radius.",
+        "maximum_stencil_size": "Maximum count of distinct input nodes used by Aitken interpolation.",
+        "nearest_offset": "Signed source radius minus target radius for the nearest unused input node, in bohr.",
+        "nearest_unused_index": "Source index of the nearest candidate not yet in the stencil.",
+        "node_offsets": "Stencil-node radii relative to the target radius, in bohr.",
+        "normalization_factor": "Multiplicative factor that rescales P and Q to unit radial norm.",
+        "orbital_index": "1-based orbital slot in the destination radial set.",
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second.",
+        "original_norm_squared": "Integrated squared radial norm before rescaling P and Q.",
+        "preceding_table_cell_index": "Preceding packed cell used in the interpolation recurrence.",
+        "previous_large_estimate": "Preceding estimates used to estimate relative change in P or Q.",
+        "previous_node_offset": "Signed radial offsets used in the Aitken update, in bohr.",
+        "previous_small_estimate": "Preceding estimates used to estimate relative change in P or Q.",
+        "prior_diagonal_cell_index": "Previous diagonal cell used to update the interpolation table.",
+        "radial_index": "1-based radial grid index.",
+        "search_lower_bound": "Bounds of the search for an unused interpolation node.",
+        "search_upper_bound": "Bounds of the search for an unused interpolation node.",
+        "selected_nodes": "Mask over the source mesh. True for a source node already in the current interpolation stencil.",
+        "small_component_table": "Packed Aitken table for P or Q on the current stencil.",
+        "small_estimate": "Current interpolation estimate of P or Q at the target radius.",
+        "small_relative_change": "Relative change between successive component estimates, dimensionless.",
+        "source_grid_size": "Number of radial mesh samples in the source arrays.",
+        "source_large_component": "Samples of the large radial Dirac component P on the input mesh.",
+        "source_radial_grid": "Input radial mesh, in bohr.",
+        "source_small_component": "Samples of the small radial Dirac component Q on the input mesh.",
+        "stencil_nodes": "Radii of the selected input nodes, in bohr.",
+        "stencil_row": "Current number or row of selected nodes in the interpolation table.",
+        "stencil_size": "Number of nodes in the current interpolation stencil.",
+        "table_cell_index": "Packed interpolation-table position currently being updated.",
+        "table_column_index": "Column index in the interpolation recurrence.",
+        "target_radius": "Target radial mesh coordinate, in bohr.",
+        "unconverged_point_count": "Number of target points that exhausted the stencil without meeting the convergence criterion.",
+        "upper_bracket_index": "Source indices bracketing the target radius."
+      }
+    },
+    "src/lib/core/radial_orbital_orthogonalization.f90": {
+      "radial_orbital_orthogonalization::orthogonalize_radial_orbitals": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/core/radial_origin_solution.f90": {
+      "radial_origin_solution::solve_radial_origin": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/core/radial_wavefunction_derivatives.f90": {
+      "radial_wavefunction_derivatives::differentiate_radial_wavefunctions": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/core/radial_wavefunction_records.f90": {
+      "radial_wavefunction_records::read_radial_wavefunction_records": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/core/rci_csf_block_reader.f90": {
+      "rci_csf_block_reader::read_csf_block": {
+        "angular_codes": "Packed angular-coupling bytes for each CSF in destination or source order.",
+        "block_index": "1-based symmetry block number.",
+        "occupations": "One-byte occupation counts by orbital and CSF in destination or source order.",
+        "status": "Operation status returned to the caller. Zero indicates success.",
+        "subshell_codes": "Three encoded one-byte subshell quantum fields per orbital and CSF, in destination or source order."
+      }
+    },
+    "src/lib/core/rmcdhf_csf_input.f90": {
+      "rmcdhf_csf_input::load_rmcdhf_descriptors": {
+        "occupations": "One-byte occupation counts by orbital and CSF in destination or source order."
+      },
+      "rmcdhf_csf_input::read_rmcdhf_basis": {
+        "occupation_buffer": "Temporary contiguous occupation-byte buffer used to read the MCDHF basis.",
+        "occupations": "One-byte occupation counts by orbital and CSF in destination or source order."
+      }
+    },
+    "src/lib/core/run_timer.f90": {
+      "run_timer::write_run_stage": {
+        "log_unit": "Fortran I/O unit used for the requested progress or input-file report.",
+        "name": "Stage description printed to the selected output unit.",
+        "stage_output_unit": "Fortran I/O unit used for the requested progress or input-file report."
+      },
+      "run_timer::begin_run_timer": {
+        "input_files": "Banner input descriptions, one entry per input path or standard companion input.",
+        "startup": "Structured program title and input descriptions passed to the run timer."
+      },
+      "run_timer::write_input_paths": {
+        "path_index": "1-based position in the input path list.",
+        "paths": "Input path descriptions written to the selected Fortran unit.",
+        "unit": "Fortran I/O unit used for the requested progress or input-file report."
+      }
+    },
+    "src/lib/core/slater_radial_integral.f90": {
+      "slater_radial_integral::calculate_slater_radial_integral": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/core/sparse_eigensolver_initial_basis.f90": {
+      "sparse_eigensolver_initial_basis::estimate_sparse_initial_basis": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/core/vinti_radial_integral.f90": {
+      "vinti_radial_integral_interface::vinti_radial_integral": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/core/yes_no_input.f90": {
+      "yes_no_input::read_yes_no": {
+        "abort_handler": "Optional input-error callback supplied by the serial or MPI caller.",
+        "question": "Text of the yes/no question or identifying description in an error report.",
+        "read_status": "IOSTAT from reading the answer, zero on success."
+      }
+    },
+    "src/lib/davidson_eigensolver/davidson_orthonormalization.f90": {
+      "davidson_orthonormalization::orthonormalize_davidson_vectors": {
+        "reference_vector_end": "Inclusive end of the reference or target vector slice in the packed Davidson workspace.",
+        "target_vector_end": "Inclusive end of the reference or target vector slice in the packed Davidson workspace."
+      },
+      "davidson_orthonormalization::subtract_projection": {
+        "projection_coefficient": "Inner product used to subtract the projection of the target onto the reference vector.",
+        "reference_vector": "Reference vector and mutable target vector in the orthogonalization step.",
+        "target_vector": "Reference vector and mutable target vector in the orthogonalization step."
+      }
+    },
+    "src/lib/grasp_shared/atomic_calculation_state.f90": {
+      "atomic_calculation_state::resize_requested_levels": {
+        "new_size": "Requested length of the replacement vector, in elements.",
+        "resized": "New array preserving the active prefix before move_alloc.",
+        "used": "Number of populated entries to preserve when resizing."
+      }
+    },
+    "src/lib/grasp_shared/bessel_function_workspace.f90": {
+      "bessel_function_workspace": {
+        "breit_phi_minus_one": "Dimensionless normalized regular Breit kernel Phi_K(x)-1 where x=k*r. Indexed by rank slot, wave-number slot and radial grid point.",
+        "breit_photon_wave_numbers": "Scaled absolute orbital energy difference divided by the atomic-unit speed of light, in inverse bohr, one per pair slot.",
+        "breit_psi_minus_one": "Dimensionless normalized irregular Breit kernel Psi_K(x)-1 on the same grid. The integral uses 1+the cached value."
+      }
+    },
+    "src/lib/grasp_shared/biorthogonal_subshell_layout.f90": {
+      "biorthogonal_subshell_layout::rotate_orbital_metadata": {
+        "column": "1-based rotation-matrix column for the resulting orbital.",
+        "last_points": "Last active radial-grid indices of the output and original orbitals, respectively.",
+        "original_last": "Last active radial-grid indices of the output and original orbitals, respectively.",
+        "origins": "Origin coefficients transformed along with the orbital components.",
+        "rotation": "Coefficient matrix mixing the original orbitals into the rotated set."
+      }
+    },
+    "src/lib/grasp_shared/debug_output_settings.f90": {
+      "debug_output_settings": {
+        "legacy_jj_term_table_debug_flag": "Historical integer debug switches for the indicated subshell table, quantum numbers and recoupling diagnostics.",
+        "legacy_mct_quantum_number_debug_flag": "Historical integer debug switches for the indicated subshell table, quantum numbers and recoupling diagnostics.",
+        "legacy_mct_recoupling_debug_flag": "Historical integer debug switches for the indicated subshell table, quantum numbers and recoupling diagnostics."
+      }
+    },
+    "src/lib/grasp_shared/input_error_handling.f90": {
+      "input_error_handling::fail_input_answer": {
+        "abort_handler": "Optional input-error callback supplied by the serial or MPI caller.",
+        "question": "Text of the yes/no question or identifying description in an error report.",
+        "status": "Fortran input IOSTAT that triggered rejection of an interactive answer."
+      }
+    },
+    "src/lib/grasp_shared/isotope_properties.f90": {
+      "isotope_properties": {
+        "legacy_sms_nuclear_electric_quadrupole_moment": "Legacy SMS nuclear quadrupole field in barns.",
+        "legacy_sms_nuclear_magnetic_dipole_moment": "Legacy SMS nuclear magnetic dipole field in nuclear magnetons.",
+        "legacy_sms_nuclear_spin": "Legacy SMS nuclear spin field in units of hbar."
+      }
+    },
+    "src/lib/grasp_shared/radial_wavefunctions.f90": {
+      "radial_wavefunctions": {
+        "current_radial_orbitals": "Owning radial orbital table for the active, initial or final state respectively.",
+        "final_radial_orbitals": "Owning radial orbital table for the active, initial or final state respectively.",
+        "initial_radial_orbitals": "Owning radial orbital table for the active, initial or final state respectively."
+      },
+      "radial_wavefunctions::radial_orbital_set": {
+        "large_components": "Large radial component P, indexed first by radial grid point and then by orbital.",
+        "last_grid_index": "Inclusive last valid grid index per orbital. Zero denotes an orbital still to load.",
+        "origin_parameters": "Per-orbital origin coefficient stored separately from the radial samples.",
+        "small_components": "Small radial component Q, indexed first by radial grid point and then by orbital."
+      },
+      "radial_wavefunctions::allocate_radial_orbital_set": {
+        "orbital_count": "Number of orbital slots in the destination table.",
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second.",
+        "status": "Operation status returned to the caller. Zero indicates success."
+      }
+    },
+    "src/lib/grasp_shared/scf_iteration_state.f90": {
+      "scf_iteration_state::reserve_potential_coefficients": {
+        "capacity": "Allocated and required numbers of potential-coefficient slots, respectively.",
+        "coefficients": "X or Y potential coefficients stored alongside the corresponding packed labels.",
+        "labels": "Packed orbital labels identifying X or Y potential coefficients.",
+        "new_capacity": "Allocated number of entries after growth.",
+        "new_coefficients": "Replacement storage for coefficient values and their matching packed labels.",
+        "new_labels": "Replacement storage for coefficient values and their matching packed labels.",
+        "required": "Allocated and required numbers of potential-coefficient slots, respectively."
+      }
+    },
+    "src/lib/grasp_shared/transition_matrix_workspace.f90": {
+      "transition_matrix_workspace": {
+        "cached_first_orbital_indices": "First and second orbital indices forming a cached one-electron transition element.",
+        "cached_forward_babushkin_elements": "Cached one-electron babushkin matrix element for the forward ordering of the orbital pair.",
+        "cached_forward_coulomb_elements": "Cached one-electron coulomb matrix element for the forward ordering of the orbital pair.",
+        "cached_forward_magnetic_elements": "Cached one-electron magnetic matrix element for the forward ordering of the orbital pair.",
+        "cached_reverse_babushkin_elements": "Cached one-electron babushkin matrix element for the reverse ordering of the orbital pair.",
+        "cached_reverse_coulomb_elements": "Cached one-electron coulomb matrix element for the reverse ordering of the orbital pair.",
+        "cached_reverse_magnetic_elements": "Cached one-electron magnetic matrix element for the reverse ordering of the orbital pair.",
+        "cached_second_orbital_indices": "First and second orbital indices forming a cached one-electron transition element."
+      },
+      "transition_matrix_workspace::resize_multipole_codes": {
+        "new_size": "Requested length of the replacement vector, in elements.",
+        "resized": "New array preserving the active prefix before move_alloc.",
+        "used": "Number of populated entries to preserve when resizing."
+      }
+    },
+    "src/lib/mcdhf_common/calculate_deferred_corrections.f90": {
+      "calculate_deferred_corrections_interface::calculate_deferred_corrections": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/mcdhf_common/damp_orbital_update.f90": {
+      "damp_orbital_update_interface::damp_orbital_update": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/mcdhf_common/evaluate_radial_self_consistency.f90": {
+      "evaluate_radial_self_consistency_interface::evaluate_radial_self_consistency": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/mcdhf_common/finish_summary.f90": {
+      "finish_summary_interface::finish_summary": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/mcdhf_common/orthogonalize_same_kappa_orbitals.f90": {
+      "orthogonalize_same_kappa_orbitals_interface::orthogonalize_same_kappa_orbitals": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/mcdhf_common/print_radial_wavefunction.f90": {
+      "print_radial_wavefunction_interface::print_radial_wavefunction": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/mcdhf_common/solve_radial_eigenvalue.f90": {
+      "solve_radial_eigenvalue_interface::solve_radial_eigenvalue": {
+        "orbitals": "Radial orbital set used by the procedure. P and Q have grid point as first index and orbital as second."
+      }
+    },
+    "src/lib/mpi/mpi_indexed_mcp.f90": {
+      "mpi_indexed_mcp::table_end": {
+        "position": "One-based Fortran stream position of the first byte following the MCP directory tables."
+      },
+      "mpi_indexed_mcp::indexed_column_count": {
+        "columns": "Number of CSF columns owned by this rank under cyclic distribution."
+      }
+    },
+    "src/lib/mpi/mpi_initial_eigenvectors.f90": {
+      "mpi_initial_eigenvectors::estimate_mpi_initial_eigenvectors": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/mpi/mpi_mcp_calculation_input.f90": {
+      "mpi_mcp_calculation_input": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/mpi/mpi_radial_wavefunction_reader.f90": {
+      "mpi_radial_wavefunction_reader::read_mpi_radial_wavefunction_records": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/mpi/mpi_shared_csf_descriptors.f90": {
+      "mpi_shared_csf_descriptors::shared_csf_pool": {
+        "allocate": "Type-bound operations for allocating a shared CSF pool, binding descriptor views, making writes visible and releasing the windows.",
+        "bind": "Type-bound operations for allocating a shared CSF pool, binding descriptor views, making writes visible and releasing the windows.",
+        "publish": "Type-bound operations for allocating a shared CSF pool, binding descriptor views, making writes visible and releasing the windows.",
+        "release": "Type-bound operations for allocating a shared CSF pool, binding descriptor views, making writes visible and releasing the windows."
+      }
+    },
+    "src/lib/transition_common/read_transition_mixing_coefficients.f90": {
+      "read_transition_mixing_coefficients_interface::read_transition_mixing_coefficients": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/transition_common/resize_transition_coefficient_arrays.f90": {
+      "resize_transition_coefficient_arrays_interface::resize_transition_coefficient_arrays": {
+        "resized_coefficient_sort_links": "Replacement array for coefficient sort links. Copies the populated prefix before move_alloc.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/transition_common/resize_transition_integral_arrays.f90": {
+      "resize_transition_integral_arrays_interface::resize_transition_integral_arrays": {
+        "populated": "Optional count of valid entries to preserve during a resize.",
+        "resized_transition_angular_coefficients": "Replacement array for transition angular coefficients. Copies the populated prefix before move_alloc.",
+        "resized_transition_bra_csf_indices": "Replacement array for transition bra csf indices. Copies the populated prefix before move_alloc.",
+        "resized_transition_ket_csf_indices": "Replacement array for transition ket csf indices. Copies the populated prefix before move_alloc.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success.",
+        "used": "Number of populated entries to preserve when resizing."
+      }
+    },
+    "src/lib/transition_common/resize_transition_label_arrays.f90": {
+      "resize_transition_label_arrays_interface::resize_transition_label_arrays": {
+        "resized_first_coefficient_indices": "Replacement array for first coefficient indices. Copies the populated prefix before move_alloc.",
+        "resized_left_child_nodes": "Replacement array for left child nodes. Copies the populated prefix before move_alloc.",
+        "resized_node_integral_labels": "Replacement array for node integral labels. Copies the populated prefix before move_alloc.",
+        "resized_parent_nodes": "Replacement array for parent nodes. Copies the populated prefix before move_alloc.",
+        "resized_right_child_nodes": "Replacement array for right child nodes. Copies the populated prefix before move_alloc.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/transition_common/resize_transition_matrix_arrays.f90": {
+      "resize_transition_matrix_arrays_interface::resize_transition_matrix_arrays": {
+        "populated": "Optional count of valid entries to preserve during a resize.",
+        "resized_lab": "Replacement label and pointer arrays preserving the active prefix of the transition workspace.",
+        "resized_nptr": "Replacement label and pointer arrays preserving the active prefix of the transition workspace.",
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success.",
+        "used": "Number of populated entries to preserve when resizing."
+      }
+    },
+    "src/lib/transition_common/sort_transition_angular_coefficients.f90": {
+      "sort_transition_angular_coefficients_interface::sort_transition_angular_coefficients": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/transition_common/transition_angular_generation.f90": {
+      "transition_angular_generation::prepare_angular_coefficients": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      },
+      "transition_angular_generation::prepare_angular_coefficients::grow_angular_record": {
+        "new_coefficients": "Replacement storage for coefficient values and their matching packed labels.",
+        "new_labels": "Replacement storage for coefficient values and their matching packed labels.",
+        "used": "Number of populated entries to preserve when resizing."
+      }
+    },
+    "src/lib/transition_common/transition_final_wavefunction_input.f90": {
+      "transition_final_wavefunction_input::read_final_radial_wavefunctions": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/transition_common/transition_initial_wavefunction_input.f90": {
+      "transition_initial_wavefunction_input::read_initial_radial_wavefunctions": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/lib/transition_common/transition_line_report.f90": {
+      "transition_line_report::signed_element": {
+        "element": "Square root of the gauge strength with the sign of the corresponding transition amplitude."
+      }
+    },
+    "src/lib/transition_common/transition_output_cutoff.f90": {
+      "transition_output_cutoff::passes_rate_cutoff": {
+        "passes_rate_cutoff": "True when the absolute rate in inverse seconds meets the cutoff in each supplied gauge, using the required statistical weights."
+      }
+    },
+    "src/lib/transition_serial/read_multipole_options.f90": {
+      "read_multipole_options_interface::read_multipole_options": {
+        "storage_status": "STAT of the allocation/deallocation in this scope, zero on success."
+      }
+    },
+    "src/apps/ci-solver/assemble_ci_matrix_from_restart.f90": {
+      "assemble_ci_matrix_from_restart_interface::assemble_ci_matrix_from_restart": {
+        "block_size": "Number of CSFs in this Hamiltonian block, promoted to a 64-bit integer before counting lower-triangle positions."
+      }
+    }
+  },
+  "additional_scope_references": {
+    "src/lib/core/block_level_selection.f90": {
+      "block_level_selection::read_block_level_selection::interface@23::abort_handler": {
+        "src/lib/core/block_level_selection.f90": [
+          28,
+          68
+        ],
+        "src/apps/mcdhf_mpi/read_eol_average_options_mpi.f90": [
+          60
+        ],
+        "src/apps/ci-solver_mpi/read_ci_mixing_coefficients_mpi.f90": [
+          37
+        ]
+      }
+    },
+    "src/lib/grasp_shared/radial_wavefunctions.f90": {
+      "radial_wavefunctions::allocate_radial_orbital_set": {
+        "src/apps/wfn-estimator/generate_initial_radial_wavefunctions.f90": [
+          56
+        ],
+        "src/lib/biorthogonal_common/biorthogonal_final_wavefunction_input.f90": [
+          60
+        ],
+        "src/lib/biorthogonal_common/biorthogonal_initial_wavefunction_input.f90": [
+          62
+        ],
+        "src/lib/ci-solver_common/rci_restart_records.f90": [
+          170
+        ],
+        "src/lib/core/radial_wavefunction_records.f90": [
+          41
+        ],
+        "src/lib/mpi/mpi_radial_wavefunction_reader.f90": [
+          42
+        ],
+        "src/lib/transition_common/transition_final_wavefunction_input.f90": [
+          37
+        ],
+        "src/lib/transition_common/transition_initial_wavefunction_input.f90": [
+          37
+        ]
+      },
+      "radial_wavefunctions::radial_orbital_set": {
+        "src/apps/biorthtransform/transform_orbital_sets.f90": [
+          38
+        ],
+        "src/apps/biorthtransform_mpi/transform_orbital_sets.f90": [
+          39
+        ],
+        "src/lib/biorthogonal_common/write_transformed_radial_wavefunctions.f90": [
+          36
+        ],
+        "src/lib/grasp_shared/radial_wavefunctions.f90": [
+          20,
+          26
+        ]
+      }
+    },
+    "src/lib/core/program_banners.f90": {
+      "program_banners::angular_startup_files": {
+        "src/apps/spin-angular/rangular_main.f90": [
+          54
+        ],
+        "src/apps/spin-angular_mpi/rangular_mpi_main.f90": [
+          68
+        ]
+      },
+      "program_banners::estimator_startup_files": {
+        "src/apps/wfn-estimator/wfn_estimator_main.f90": [
+          43
+        ]
+      },
+      "program_banners::startup_description": {
+        "src/lib/core/program_banners.f90": [
+          26,
+          29,
+          32,
+          35,
+          38,
+          41,
+          44,
+          47,
+          50,
+          54,
+          56,
+          59,
+          61,
+          63,
+          67,
+          71,
+          74
+        ],
+        "src/lib/core/run_timer.f90": [
+          24
+        ],
+        "src/lib/mpi/mpi_utilities.f90": [
+          39,
+          90
+        ]
+      }
+    },
+    "src/apps/mcdhf_mpi/mcp_density_contractions.f90": {
+      "mcp_density_contractions::begin_density_epoch": {
+        "src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90": [
+          166
+        ],
+        "src/apps/mcdhf_mpi/update_scf_mixing_mpi.f90": [
+          120
+        ]
+      },
+      "mcp_density_contractions::release_contractions": {
+        "src/apps/mcdhf_mpi/mcp_density_contractions.f90": [
+          43
+        ],
+        "src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90": [
+          233,
+          248
+        ]
+      }
+    },
+    "src/lib/core/csf_quantum_queries.f90": {
+      "csf_quantum_queries::bind_shared_csf_descriptors": {
+        "src/lib/mpi/mpi_shared_csf_descriptors.f90": [
+          120
+        ]
+      },
+      "csf_quantum_queries::clear_shared_csf_descriptors": {
+        "src/lib/mpi/mpi_shared_csf_descriptors.f90": [
+          157
+        ]
+      }
+    },
+    "src/lib/ci-solver_common/build_vacuum_polarization.f90": {
+      "build_vacuum_polarization_interface::build_vacuum_polarization": {
+        "src/lib/ci-solver_common/prepare_correction_integral_tables.f90": [
+          81
+        ]
+      }
+    },
+    "src/apps/mcdhf_mpi/rmcdhf_mcp_io.f90": {
+      "rmcdhf_mcp_io::close_mcp_input": {
+        "src/apps/mcdhf_mpi/rmcdhf_mpi_main.f90": [
+          133
+        ]
+      }
+    },
+    "src/lib/spin-angular_support/rangular_profile.f90": {
+      "rangular_profile::close_stage_profile": {
+        "src/apps/spin-angular/rangular_main.f90": [
+          124
+        ],
+        "src/apps/spin-angular_mpi/rangular_mpi_main.f90": [
+          148
+        ]
+      }
+    },
+    "src/lib/transition_common/transition_line_report.f90": {
+      "transition_line_report::close_transition_csv": {
+        "src/lib/transition_common/transition_strengths.f90": [
+          189
+        ]
+      }
+    },
+    "src/apps/transition_mpi/rtransition_mpi_main.f90": {
+      "rtransition_mpi_main::collect_angular_sort_counts": {
+        "src/apps/transition_mpi/rtransition_mpi_main.f90": [
+          114
+        ]
+      }
+    },
+    "src/apps/energy-levels/energy_levels_main.f90": {
+      "energy_levels_main::command_inputs": {
+        "src/apps/energy-levels/energy_levels_main.f90": [
+          42
+        ]
+      }
+    },
+    "src/lib/ci-solver_common/configure_ci_debug_output.f90": {
+      "configure_ci_debug_output_interface::configure_ci_debug_output": {
+        "src/apps/ci-solver/rci_main.f90": [
+          92
+        ],
+        "src/apps/ci-solver_mpi/rci_mpi_main.f90": [
+          119
+        ]
+      }
+    },
+    "src/apps/spin-angular_mpi/connect_mcp_files.f90": {
+      "connect_mcp_files_interface::configure_mcp_channels": {
+        "src/apps/spin-angular_mpi/open_mcp_outputs_mpi.f90": [
+          46
+        ]
+      }
+    },
+    "src/lib/core/csf_basis_merging.f90": {
+      "csf_basis_merging::csf_basis_merge_plan": {
+        "src/apps/transition_mpi/merge_transition_basis_records.f90": [
+          26
+        ],
+        "src/lib/core/csf_basis_merging.f90": [
+          31,
+          64,
+          168
+        ]
+      },
+      "csf_basis_merging::install_merged_basis": {
+        "src/apps/transition_mpi/merge_transition_basis_records.f90": [
+          46
+        ],
+        "src/lib/core/csf_basis_merging.f90": [
+          57
+        ]
+      },
+      "csf_basis_merging::prepare_csf_basis_merge": {
+        "src/apps/transition_mpi/merge_transition_basis_records.f90": [
+          29
+        ],
+        "src/lib/core/csf_basis_merging.f90": [
+          35
+        ]
+      },
+      "csf_basis_merging::remap_csf_descriptors": {
+        "src/apps/transition_mpi/merge_transition_basis_records.f90": [
+          36,
+          39
+        ],
+        "src/lib/core/csf_basis_merging.f90": [
+          48,
+          51
+        ]
+      }
+    },
+    "src/lib/core/csf_progress.f90": {
+      "csf_progress::csf_progress_reporter": {
+        "src/apps/biorthtransform/write_biorthogonal_mcp.f90": [
+          58,
+          81
+        ],
+        "src/apps/biorthtransform_mpi/write_biorthogonal_mcp.f90": [
+          61,
+          90
+        ],
+        "src/apps/ci-solver_mpi/assemble_hamiltonian_block.f90": [
+          92
+        ],
+        "src/apps/gj/compute_gj_only.f90": [
+          40
+        ],
+        "src/apps/gj/compute_gj_only_mpi.f90": [
+          44
+        ],
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90": [
+          47
+        ],
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90": [
+          53
+        ],
+        "src/apps/isotope/calculate_field_shift_factors.f90": [
+          44
+        ],
+        "src/apps/isotope/calculate_field_shift_factors_mpi.f90": [
+          43
+        ],
+        "src/apps/isotope/calculate_seltzer_field_shift_factors.f90": [
+          34
+        ],
+        "src/apps/isotope/calculate_seltzer_field_shift_factors_mpi.f90": [
+          45
+        ],
+        "src/apps/isotope/calculate_specific_mass_shift.f90": [
+          41
+        ],
+        "src/apps/isotope/calculate_specific_mass_shift_mpi.f90": [
+          40
+        ],
+        "src/apps/isotope/read_field_shift_factors.f90": [
+          36
+        ],
+        "src/apps/isotope/read_field_shift_factors_mpi.f90": [
+          37
+        ],
+        "src/apps/isotope/read_seltzer_field_shift_factors.f90": [
+          27
+        ],
+        "src/apps/isotope/read_seltzer_field_shift_factors_mpi.f90": [
+          41
+        ],
+        "src/apps/isotope/read_specific_mass_shift.f90": [
+          33
+        ],
+        "src/apps/isotope/read_specific_mass_shift_mpi.f90": [
+          33
+        ],
+        "src/apps/spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90": [
+          77
+        ],
+        "src/lib/core/csf_progress.f90": [
+          19
+        ],
+        "src/lib/transition_common/transition_angular_generation.f90": [
+          66,
+          96
+        ]
+      },
+      "csf_progress::report_csf_completion": {
+        "src/apps/gj/compute_gj_only.f90": [
+          141
+        ],
+        "src/apps/gj/compute_gj_only_mpi.f90": [
+          147
+        ],
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90": [
+          262
+        ],
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90": [
+          336
+        ],
+        "src/apps/isotope/calculate_isotope_shifts.f90": [
+          275
+        ],
+        "src/apps/isotope/calculate_isotope_shifts_mpi.f90": [
+          384
+        ]
+      },
+      "csf_progress::report_csf_progress": {
+        "src/apps/biorthtransform/write_biorthogonal_mcp.f90": [
+          92
+        ],
+        "src/apps/biorthtransform_mpi/write_biorthogonal_mcp.f90": [
+          101
+        ],
+        "src/apps/ci-solver_mpi/assemble_hamiltonian_block.f90": [
+          130
+        ],
+        "src/apps/gj/compute_gj_only.f90": [
+          76
+        ],
+        "src/apps/gj/compute_gj_only_mpi.f90": [
+          80
+        ],
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90": [
+          121
+        ],
+        "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90": [
+          150
+        ],
+        "src/apps/isotope/calculate_field_shift_factors.f90": [
+          68
+        ],
+        "src/apps/isotope/calculate_field_shift_factors_mpi.f90": [
+          71
+        ],
+        "src/apps/isotope/calculate_seltzer_field_shift_factors.f90": [
+          76
+        ],
+        "src/apps/isotope/calculate_seltzer_field_shift_factors_mpi.f90": [
+          74
+        ],
+        "src/apps/isotope/calculate_specific_mass_shift.f90": [
+          52
+        ],
+        "src/apps/isotope/calculate_specific_mass_shift_mpi.f90": [
+          54
+        ],
+        "src/apps/isotope/read_field_shift_factors.f90": [
+          59
+        ],
+        "src/apps/isotope/read_field_shift_factors_mpi.f90": [
+          58
+        ],
+        "src/apps/isotope/read_seltzer_field_shift_factors.f90": [
+          69
+        ],
+        "src/apps/isotope/read_seltzer_field_shift_factors_mpi.f90": [
+          65
+        ],
+        "src/apps/isotope/read_specific_mass_shift.f90": [
+          49
+        ],
+        "src/apps/isotope/read_specific_mass_shift_mpi.f90": [
+          52
+        ],
+        "src/apps/spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90": [
+          105
+        ],
+        "src/lib/core/csf_progress.f90": [
+          13
+        ],
+        "src/lib/transition_common/transition_angular_generation.f90": [
+          108
+        ]
+      }
+    },
+    "src/lib/core/csf_descriptor_reader.f90": {
+      "csf_descriptor_reader::descriptor_header_path": {
+        "src/apps/spin-angular/rangular_main.f90": [
+          54,
+          62
+        ],
+        "src/apps/spin-angular_mpi/rangular_mpi_main.f90": [
+          68,
+          84
+        ],
+        "src/lib/core/csf_descriptor_reader.f90": [
+          139
+        ]
+      }
+    },
+    "src/lib/grasp_shared/input_error_handling.f90": {
+      "input_error_handling::fail_input_answer": {
+        "src/lib/core/yes_no_input.f90": [
+          26,
+          27
+        ]
+      },
+      "input_error_handling::flush_answer_prompt": {
+        "src/apps/biorthtransform/configure_radial_grid.f90": [
+          47,
+          51,
+          55,
+          59,
+          73
+        ],
+        "src/apps/biorthtransform/select_biorthogonal_symmetries.f90": [
+          29,
+          35,
+          42,
+          48
+        ],
+        "src/apps/biorthtransform_mpi/configure_radial_grid.f90": [
+          50,
+          54,
+          58,
+          62,
+          82
+        ],
+        "src/apps/biorthtransform_mpi/select_biorthogonal_symmetries.f90": [
+          30,
+          36,
+          43,
+          49
+        ],
+        "src/apps/ci-solver/read_ci_options.f90": [
+          54,
+          96,
+          112,
+          130
+        ],
+        "src/apps/ci-solver_mpi/read_ci_options.f90": [
+          61,
+          98,
+          121
+        ],
+        "src/apps/hyperfine/configure_debug_output.f90": [
+          46,
+          56
+        ],
+        "src/apps/isotope/isotope_line_shift_main.f90": [
+          142,
+          153,
+          162,
+          177,
+          186,
+          195,
+          205,
+          221,
+          227,
+          233,
+          237,
+          241
+        ],
+        "src/apps/jj2lsj/jj2lsj_conversion.f90": [
+          1519,
+          1524,
+          1551,
+          1567,
+          1581,
+          1624
+        ],
+        "src/apps/mcdhf/configure_debug_output.f90": [
+          53
+        ],
+        "src/apps/mcdhf/read_eol_level_weights.f90": [
+          41,
+          63
+        ],
+        "src/apps/mcdhf/read_scf_options.f90": [
+          94,
+          108,
+          112,
+          116,
+          120,
+          133,
+          168,
+          195,
+          332,
+          354,
+          380,
+          385,
+          401,
+          416
+        ],
+        "src/apps/mcdhf/run_scf_iterations.f90": [
+          77
+        ],
+        "src/apps/mcdhf_mpi/configure_debug_output.f90": [
+          53
+        ],
+        "src/apps/mcdhf_mpi/read_eol_level_weights.f90": [
+          41,
+          63
+        ],
+        "src/apps/mcdhf_mpi/read_scf_options_mpi.f90": [
+          95,
+          109,
+          113,
+          117,
+          121,
+          134,
+          182,
+          212,
+          349,
+          371,
+          397,
+          402,
+          418,
+          433
+        ],
+        "src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90": [
+          85
+        ],
+        "src/apps/rdensity/rdensity.f90": [
+          96
+        ],
+        "src/apps/spin-angular/configure_debug_output.f90": [
+          54,
+          64
+        ],
+        "src/apps/spin-angular/read_calculation_options.f90": [
+          46
+        ],
+        "src/apps/spin-angular_mpi/configure_debug_output.f90": [
+          50,
+          60
+        ],
+        "src/apps/transition_mpi/read_multipole_options.f90": [
+          45
+        ],
+        "src/apps/transition_mpi/read_transition_options.f90": [
+          57,
+          96,
+          100,
+          104,
+          108
+        ],
+        "src/apps/wfn-estimator/configure_debug_output.f90": [
+          38,
+          47
+        ],
+        "src/apps/wfn-estimator/estimate_hydrogenic_orbitals.f90": [
+          40,
+          52
+        ],
+        "src/apps/wfn-estimator/generate_initial_radial_wavefunctions.f90": [
+          93,
+          106
+        ],
+        "src/apps/wfn-estimator/open_summary_file.f90": [
+          27,
+          36
+        ],
+        "src/apps/wfn-estimator/read_calculation_options.f90": [
+          55,
+          68,
+          72,
+          76,
+          80
+        ],
+        "src/lib/core/block_level_selection.f90": [
+          56
+        ],
+        "src/lib/core/property_debug_output.f90": [
+          43,
+          53
+        ],
+        "src/lib/core/property_radial_grid.f90": [
+          32,
+          50,
+          82,
+          86,
+          90,
+          94
+        ],
+        "src/lib/core/subshell_label_selection.f90": [
+          29
+        ],
+        "src/lib/transition_serial/read_multipole_options.f90": [
+          38
+        ],
+        "src/lib/transition_serial/read_transition_options.f90": [
+          56,
+          90,
+          94,
+          98,
+          102
+        ]
+      }
+    },
+    "src/lib/transition_common/transition_angular_generation.f90": {
+      "transition_angular_generation::prepare_angular_coefficients::grow_angular_record": {
+        "src/lib/transition_common/transition_angular_generation.f90": [
+          128,
+          138
+        ]
+      }
+    },
+    "src/lib/ci-solver_common/radial_integral_cache.f90": {
+      "radial_integral_cache::grow_radial_integral_cache": {
+        "src/lib/ci-solver_common/breit_radial_integral_3.f90": [
+          77
+        ],
+        "src/lib/ci-solver_common/breit_radial_integral_4.f90": [
+          77
+        ],
+        "src/lib/ci-solver_common/breit_radial_integral_5.f90": [
+          77
+        ],
+        "src/lib/ci-solver_common/breit_radial_integral_6.f90": [
+          77
+        ],
+        "src/lib/ci-solver_common/calculate_vacuum_polarization_integral.f90": [
+          83
+        ],
+        "src/lib/ci-solver_common/calculate_vinti_integral.f90": [
+          76
+        ],
+        "src/lib/ci-solver_common/kinetic_energy_integral.f90": [
+          79
+        ],
+        "src/lib/ci-solver_common/one_electron_integral.f90": [
+          79
+        ]
+      }
+    },
+    "src/lib/biorthogonal_common/interpolate_final_orbital.f90": {
+      "interpolate_final_orbital_interface::interpolate_final_orbital": {
+        "src/lib/biorthogonal_common/biorthogonal_final_wavefunction_input.f90": [
+          118
+        ]
+      }
+    },
+    "src/lib/biorthogonal_common/interpolate_initial_orbital.f90": {
+      "interpolate_initial_orbital_interface::interpolate_initial_orbital": {
+        "src/lib/biorthogonal_common/biorthogonal_initial_wavefunction_input.f90": [
+          121
+        ]
+      }
+    },
+    "src/lib/core/radial_orbital_interpolation.f90": {
+      "radial_orbital_interpolation::interpolation_extent": {
+        "src/lib/biorthogonal_common/interpolate_final_orbital.f90": [
+          53
+        ],
+        "src/lib/biorthogonal_common/interpolate_initial_orbital.f90": [
+          53
+        ],
+        "src/lib/core/radial_orbital_interpolation.f90": [
+          90
+        ]
+      },
+      "radial_orbital_interpolation::normalization_scale": {
+        "src/lib/biorthogonal_common/interpolate_final_orbital.f90": [
+          160
+        ],
+        "src/lib/biorthogonal_common/interpolate_initial_orbital.f90": [
+          160
+        ],
+        "src/lib/core/radial_orbital_interpolation.f90": [
+          191
+        ]
+      },
+      "radial_orbital_interpolation::interpolate_radial_orbital": {
+        "src/apps/wfn-estimator/estimate_from_saved_orbitals.f90": [
+          85
+        ],
+        "src/lib/core/radial_wavefunction_records.f90": [
+          85
+        ],
+        "src/lib/mpi/mpi_radial_wavefunction_reader.f90": [
+          114
+        ]
+      }
+    },
+    "src/lib/core/csf_full_basis_reader.f90": {
+      "csf_full_basis_reader::open_full_csf_basis": {
+        "src/lib/core/csf_full_basis_reader.f90": [
+          30
+        ],
+        "src/lib/mpi/mpi_csf_basis_input.f90": [
+          35
+        ]
+      }
+    },
+    "src/lib/mpi/mpi_shared_csf_descriptors.f90": {
+      "mpi_shared_csf_descriptors::publish_shared_csf": {
+        "src/apps/spin-angular_mpi/rangular_mpi_input.f90": [
+          192
+        ],
+        "src/lib/mpi/mpi_csf_basis_input.f90": [
+          76
+        ],
+        "src/lib/mpi/mpi_csf_block_input.f90": [
+          72
+        ],
+        "src/lib/mpi/mpi_rmcdhf_csf_input.f90": [
+          64
+        ]
+      },
+      "mpi_shared_csf_descriptors::release_shared_csf": {
+        "src/apps/ci-solver_mpi/solve_hamiltonian_blocks.f90": [
+          270
+        ],
+        "src/apps/gj/gj_mpi.f90": [
+          124
+        ],
+        "src/apps/hyperfine/hyperfine_mpi_main.f90": [
+          152
+        ],
+        "src/apps/isotope/isotope_mpi_main.f90": [
+          121
+        ],
+        "src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90": [
+          278
+        ],
+        "src/apps/rdensity/density_parallel_mpi.f90": [
+          45
+        ],
+        "src/apps/spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90": [
+          210
+        ]
+      }
+    },
+    "src/lib/core/rci_csf_block_reader.f90": {
+      "rci_csf_block_reader::read_csf_block": {
+        "src/lib/core/rci_csf_block_reader.f90": [
+          54
+        ],
+        "src/lib/mpi/mpi_csf_block_input.f90": [
+          69
+        ]
+      }
+    },
+    "src/apps/spin-angular/rangular_reuse.f90": {
+      "rangular_reuse::release_cache": {
+        "src/apps/spin-angular/rangular_reuse.f90": [
+          100,
+          329
+        ]
+      }
+    },
+    "src/lib/spin_angular/two_electron_single_transfer.f90": {
+      "two_electron_single_transfer::accumulate_two_electron_single_transfer::report_invalid_shell_transfer": {
+        "src/lib/spin_angular/two_electron_single_transfer.f90": [
+          25,
+          43,
+          61,
+          79,
+          96
+        ]
+      }
+    },
+    "src/lib/core/biorthogonal_state_files.f90": {
+      "biorthogonal_state_files::report_pair_inputs": {
+        "src/apps/biorthtransform/biorthtransform_main.f90": [
+          122
+        ],
+        "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90": [
+          157
+        ],
+        "src/apps/transition_mpi/rtransition_mpi_main.f90": [
+          102
+        ],
+        "src/lib/transition_serial/transition_serial_driver.f90": [
+          86
+        ]
+      }
+    },
+    "src/lib/spin_angular/two_electron_unchanged_occupations.f90": {
+      "two_electron_unchanged_occupations::accumulate_two_electron_unchanged_occupations::report_rank_limit": {
+        "src/lib/spin_angular/two_electron_unchanged_occupations.f90": [
+          170,
+          214,
+          250,
+          261
+        ]
+      }
+    },
+    "src/lib/spin_angular/single_transfer_with_spectator_shell.f90": {
+      "single_transfer_with_spectator_shell::accumulate_single_transfer_with_spectator_shell::report_rank_limit": {
+        "src/lib/spin_angular/single_transfer_with_spectator_shell.f90": [
+          126,
+          175,
+          213,
+          226
+        ]
+      }
+    },
+    "src/lib/spin_angular/four_shell_transfer_12_34.f90": {
+      "four_shell_transfer_12_34::accumulate_four_shell_transfer_12_34::report_rank_limit": {
+        "src/lib/spin_angular/four_shell_transfer_12_34.f90": [
+          151,
+          214,
+          366
+        ]
+      }
+    },
+    "src/lib/spin_angular/four_shell_transfer_13_24.f90": {
+      "four_shell_transfer_13_24::accumulate_four_shell_transfer_13_24::report_rank_limit": {
+        "src/lib/spin_angular/four_shell_transfer_13_24.f90": [
+          149,
+          199,
+          346
+        ]
+      }
+    },
+    "src/lib/spin_angular/four_shell_transfer_14_23.f90": {
+      "four_shell_transfer_14_23::accumulate_four_shell_transfer_14_23::report_rank_limit": {
+        "src/lib/spin_angular/four_shell_transfer_14_23.f90": [
+          149,
+          199,
+          345
+        ]
+      }
+    },
+    "src/apps/biorthtransform_mpi/write_biorthogonal_mcp.f90": {
+      "write_biorthogonal_mcp_interface::write_biorthogonal_mcp::report_sorted_blocks": {
+        "src/apps/biorthtransform_mpi/write_biorthogonal_mcp.f90": [
+          77,
+          187
+        ]
+      }
+    },
+    "src/lib/core/calculation_state_files.f90": {
+      "calculation_state_files::report_state_inputs": {
+        "src/apps/gj/gj.f90": [
+          65
+        ],
+        "src/apps/gj/gj_mpi.f90": [
+          100
+        ],
+        "src/apps/hyperfine/hyperfine_main.f90": [
+          93
+        ],
+        "src/apps/hyperfine/hyperfine_mpi_main.f90": [
+          110
+        ],
+        "src/apps/isotope/isotope_main.f90": [
+          74
+        ],
+        "src/apps/isotope/isotope_mpi_main.f90": [
+          111
+        ],
+        "src/apps/jj2lsj/jj2lsj_conversion.f90": [
+          1448
+        ],
+        "src/apps/rdensity/rdensity.f90": [
+          87
+        ]
+      }
+    },
+    "src/lib/grasp_shared/scf_iteration_state.f90": {
+      "scf_iteration_state::reserve_potential_coefficients": {
+        "src/apps/mcdhf/assemble_orbital_potential_coefficients.f90": [
+          117,
+          159,
+          326,
+          504,
+          552,
+          588,
+          635,
+          657,
+          685
+        ],
+        "src/apps/mcdhf_mpi/assemble_orbital_potential_coefficients.f90": [
+          98,
+          140,
+          178,
+          238,
+          286,
+          322,
+          369,
+          391,
+          419
+        ],
+        "src/apps/mcdhf_mpi/improve_orbital_mpi.f90": [
+          131
+        ]
+      }
+    },
+    "src/lib/grasp_shared/transition_matrix_workspace.f90": {
+      "transition_matrix_workspace::resize_multipole_codes": {
+        "src/apps/transition_mpi/read_multipole_options.f90": [
+          86,
+          107
+        ],
+        "src/lib/transition_serial/read_multipole_options.f90": [
+          79,
+          97
+        ]
+      }
+    },
+    "src/lib/grasp_shared/atomic_calculation_state.f90": {
+      "atomic_calculation_state::resize_requested_levels": {
+        "src/apps/ci-solver_mpi/read_ci_mixing_coefficients_mpi.f90": [
+          48
+        ],
+        "src/apps/mcdhf_mpi/read_eol_average_options_mpi.f90": [
+          71
+        ],
+        "src/lib/core/level_selection_parser.f90": [
+          88,
+          107,
+          127
+        ]
+      }
+    },
+    "src/lib/grasp_shared/biorthogonal_subshell_layout.f90": {
+      "biorthogonal_subshell_layout::rotate_orbital_metadata": {
+        "src/apps/biorthtransform/transform_orbital_sets.f90": [
+          286,
+          288
+        ],
+        "src/apps/biorthtransform_mpi/transform_orbital_sets.f90": [
+          275,
+          277
+        ]
+      }
+    },
+    "src/lib/davidson_eigensolver/davidson_orthonormalization.f90": {
+      "davidson_orthonormalization::subtract_projection": {
+        "src/lib/davidson_eigensolver/davidson_orthonormalization.f90": [
+          40,
+          69
+        ]
+      }
+    },
+    "src/lib/core/run_timer.f90": {
+      "run_timer::write_input_paths": {
+        "src/lib/core/run_timer.f90": [
+          43,
+          45
+        ]
+      },
+      "run_timer::write_run_stage": {
+        "src/apps/biorthtransform/biorthtransform_main.f90": [
+          173
+        ],
+        "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90": [
+          236
+        ],
+        "src/apps/ci-solver/rci_main.f90": [
+          100,
+          110,
+          132
+        ],
+        "src/apps/ci-solver_mpi/rci_mpi_main.f90": [
+          123,
+          131,
+          150
+        ],
+        "src/apps/gj/gj.f90": [
+          75
+        ],
+        "src/apps/gj/gj_mpi.f90": [
+          110
+        ],
+        "src/apps/hyperfine/hyperfine_main.f90": [
+          105
+        ],
+        "src/apps/hyperfine/hyperfine_mpi_main.f90": [
+          135
+        ],
+        "src/apps/isotope/isotope_line_shift_main.f90": [
+          258,
+          943
+        ],
+        "src/apps/isotope/isotope_main.f90": [
+          88
+        ],
+        "src/apps/isotope/isotope_mpi_main.f90": [
+          118
+        ],
+        "src/apps/mcdhf/rmcdhf_main.f90": [
+          56,
+          84,
+          109,
+          112
+        ],
+        "src/apps/mcdhf_mpi/rmcdhf_mpi_main.f90": [
+          79,
+          97,
+          131,
+          135
+        ],
+        "src/apps/rdensity/rdensity.f90": [
+          108
+        ],
+        "src/apps/spin-angular/rangular_main.f90": [
+          60,
+          92
+        ],
+        "src/apps/spin-angular_mpi/rangular_mpi_main.f90": [
+          82,
+          109
+        ],
+        "src/apps/transition_mpi/rtransition_mpi_main.f90": [
+          113
+        ],
+        "src/apps/wfn-estimator/wfn_estimator_main.f90": [
+          68,
+          96
+        ],
+        "src/lib/core/biorthogonal_state_files.f90": [
+          35,
+          123
+        ],
+        "src/lib/core/calculation_state_files.f90": [
+          55
+        ],
+        "src/lib/transition_serial/transition_serial_driver.f90": [
+          91
+        ]
+      }
+    },
+    "src/lib/biorthogonal_common/write_transformed_radial_wavefunctions.f90": {
+      "write_transformed_radial_wavefunctions_interface::write_transformed_radial_wavefunctions::write_orbitals": {
+        "src/lib/biorthogonal_common/write_transformed_radial_wavefunctions.f90": [
+          25,
+          28
+        ]
+      }
+    }
+  },
+  "moved_scopes": {}
+}

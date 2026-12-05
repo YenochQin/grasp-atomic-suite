@@ -58,7 +58,7 @@ def main() -> None:
         root = Path(temporary)
         inputs = root / "inputs"
         inputs.mkdir()
-        shutil.copyfile(data / "isodata", inputs / "isodata")
+        shutil.copyfile(data / "nucleus.nml", inputs / "nucleus.nml")
         shutil.copyfile(data / "test.wfn", inputs / "case.wfn")
         text = inputs / "case.c"
         with (data / "test.c").open() as source:

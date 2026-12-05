@@ -5,10 +5,10 @@ module davidson_projected_matrix
     private
     public :: update_davidson_projected_matrix
 contains
+    ! Append the new columns of B^T W, where W is the cached signed matrix product.
     subroutine update_davidson_projected_matrix(matrix_order, subspace_limit, subspace_size, new_vector_count, basis_vectors, &
         operator_basis, projected_matrix)
         ! Module dependencies
-        ! Append projection columns from the stored operator products in packed upper-triangular form.
         use, intrinsic :: iso_fortran_env, only: real64
         use blas_lapack_interfaces, only: ddot
         implicit none (type, external)
@@ -24,7 +24,7 @@ contains
 
         ! Local declarations
         integer :: operator_column_start, packed_column_offset, new_vector_index, basis_column_start, &
-            basis_vector_index
+            projection_row_index
         real(real64) :: projected_element
         operator_column_start = subspace_size*matrix_order + 1
         ! The one-based packed index for projection element (i,j) is i + j*(j-1)/2 for i <= j.
@@ -32,10 +32,10 @@ contains
         packed_column_offset = subspace_size*(subspace_size + 1)/2
         do new_vector_index = 1, new_vector_count
             basis_column_start = 1
-            do basis_vector_index = 1, subspace_size + new_vector_index
+            do projection_row_index = 1, subspace_size + new_vector_index
                 projected_element = ddot(matrix_order,basis_vectors(basis_column_start),1, &
                     operator_basis(operator_column_start),1)
-                projected_matrix(packed_column_offset+basis_vector_index) = projected_element
+                projected_matrix(packed_column_offset+projection_row_index) = projected_element
                 basis_column_start = basis_column_start + matrix_order
             end do
             packed_column_offset = packed_column_offset + subspace_size + new_vector_index

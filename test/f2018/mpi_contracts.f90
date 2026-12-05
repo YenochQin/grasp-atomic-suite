@@ -1,15 +1,15 @@
 program mpi_contracts
     use mpi_state, only: processor_name, mpi_error_code, processor_name_length, mpi_rank, &
         mpi_process_count, mpi_abort, mpi_allreduce, mpi_bcast, mpi_character, mpi_comm_world, mpi_double_precision, &
-        mpi_finalize, mpi_logical, mpi_success, mpi_sum, mpi_type_free, mpi_type_match_size, mpi_type_size, &
+        mpi_finalize, mpi_logical, mpi_success, mpi_sum, mpi_type_match_size, &
         mpi_count_kind, mpi_datatype, mpi_get_count, mpi_integer, mpi_sendrecv, mpi_status, mpi_typeclass_integer, &
-        create_contiguous_mpi_byte_datatype, initialize_mpi_runtime
+        mpi_integer1, initialize_mpi_runtime
     use mpi_f08, only: mpi_allgather, mpi_allgatherv
     use mpi_element_counts, only: checked_mpi_count, max_mpi_count, mpi_gather_displacements
     use, intrinsic :: iso_fortran_env, only: real64, int64
     use, intrinsic :: iso_fortran_env, only: int8
     implicit none (type, external)
-    type(mpi_datatype) :: byte_type, wide_type
+    type(mpi_datatype) :: wide_type
     type(mpi_status) :: receive_status
     integer :: width, received_rank, previous_rank, next_rank, local_count, total_count, rank_index
     integer, allocatable :: counts(:), offsets(:), gathered(:)
@@ -46,10 +46,6 @@ program mpi_contracts
     if (total_count /= (mpi_process_count+1)/2 .or. &
         any(gathered /= [(rank_index, rank_index=0,mpi_process_count-1,2)])) call MPI_Abort(MPI_COMM_WORLD,11,mpi_error_code)
     if (processor_name_length <= 0 .or. processor_name_length > len(processor_name)) call MPI_Abort(MPI_COMM_WORLD,1,mpi_error_code)
-    call create_contiguous_mpi_byte_datatype(1,byte_type,mpi_error_code)
-    if (mpi_error_code /= MPI_SUCCESS) call MPI_Abort(MPI_COMM_WORLD,2,mpi_error_code)
-    call MPI_Type_size(byte_type,width,mpi_error_code)
-    if (width /= 1) call MPI_Abort(MPI_COMM_WORLD,3,mpi_error_code)
     call MPI_Type_match_size(MPI_TYPECLASS_INTEGER,storage_size(wide(1))/8,wide_type,mpi_error_code)
     packed = 0
     wide = 0
@@ -63,7 +59,7 @@ program mpi_contracts
         enabled = .true.
         message = "rank-zero"
     end if
-    call MPI_Bcast(packed,size(packed),byte_type,0,MPI_COMM_WORLD,mpi_error_code)
+    call MPI_Bcast(packed,size(packed),mpi_integer1,0,MPI_COMM_WORLD,mpi_error_code)
     call MPI_Bcast(wide,size(wide),wide_type,0,MPI_COMM_WORLD,mpi_error_code)
     call MPI_Bcast(values,size(values),MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpi_error_code)
     call MPI_Bcast(enabled,1,MPI_LOGICAL,0,MPI_COMM_WORLD,mpi_error_code)
@@ -76,6 +72,5 @@ program mpi_contracts
     local = real(mpi_rank+1,real64)
     call MPI_Allreduce(local,total,1,MPI_DOUBLE_PRECISION,MPI_SUM,MPI_COMM_WORLD,mpi_error_code)
     if (total /= real(mpi_process_count*(mpi_process_count+1)/2,real64)) call MPI_Abort(MPI_COMM_WORLD,8,mpi_error_code)
-    call MPI_Type_free(byte_type,mpi_error_code)
     call MPI_Finalize(mpi_error_code)
 end program mpi_contracts

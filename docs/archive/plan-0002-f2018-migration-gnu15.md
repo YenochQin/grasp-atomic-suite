@@ -3,7 +3,7 @@
 > 2026-11-17 整理：本文保留尚未完成的数值、状态、平台和发布验收设计；
 > 下文 2026-11-08/09 的实施状态、目标及数量均为历史快照。已完成的逐批报告已移除，
 > 现行实现和接口见[兼容性汇总](../implemented/design-0004-f2018-compatibility.md)，
-> 后续静态工作见[现行验收计划](../plans/plan-0004-f2018-follow-up-validation.md)。
+> 后续静态审查结果见[Plan 0004 归档](plan-0004-f2018-follow-up-validation.md)。
 > 不按历史计划恢复已退役目标、旧输入或构建 flags。
 
 > 2026-11-11 状态更新：文中 strict/diag 独立求解器已按用户决定[移除](../implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md)；相关目标、命令和测试数量仅作对应版本的历史记录。

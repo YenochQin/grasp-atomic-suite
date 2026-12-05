@@ -1,6 +1,6 @@
 module mpi_utilities
     ! Module dependencies
-    use mpi_runtime, only: initialize_mpi_runtime, create_contiguous_mpi_byte_datatype, finalize_mpi_runtime
+    use mpi_runtime, only: initialize_mpi_runtime, finalize_mpi_runtime
     implicit none (type, external)
 
     ! Module interface
@@ -10,22 +10,20 @@ module mpi_utilities
     public :: initialize_mpi_runtime_with_status
     public :: finish_mpi_application
     public :: finalize_mpi_runtime
-    public :: print_mpi_message
-    public :: check_mpi_checkpoint
-    public :: create_contiguous_mpi_byte_datatype
     public :: allreduce_mpi_real_sum
     public :: reduce_mpi_real_sum_to_root
     public :: reduce_mpi_real_max_to_root
     public :: allreduce_mpi_integer_sum
 contains
 
-    ! Start MPI in the caller's working directory and optionally redirect worker output.
+    ! Start MPI in the caller's directory. Rank zero reports inputs and outputs, and workers can silence stdout.
     subroutine start_mpi_application (rank, process_count, processor_name, processor_name_length, start_ticks, &
         program_name, description, input_file_description, &
-        output_file_description, quiet_workers)
+        output_file_description, quiet_workers, banner, startup)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: error_unit, int64, output_unit
         use mpi_run_logging, only: report_mpi_rank_values
+        use program_banners, only: startup_description
         use run_timer, only: begin_run_timer
 
         implicit none (type, external)
@@ -37,6 +35,8 @@ contains
         character(len=*), intent(in) :: program_name, description
         character(len=*), intent(in) :: input_file_description, output_file_description
         logical, intent(in) :: quiet_workers
+        character(len=*), optional, intent(in) :: banner(:)
+        type(startup_description), optional, intent(in) :: startup
 
         ! Local declarations
         integer :: output_open_status
@@ -44,11 +44,13 @@ contains
 
         call initialize_mpi_runtime (rank, process_count, processor_name, processor_name_length)
         start_ticks = 0_int64
-        if (rank == 0) call begin_run_timer (start_ticks, program_name)
+        if (rank == 0) call begin_run_timer (start_ticks, program_name, banner=banner, startup=startup)
 
         if (rank == 0) then
-            write (output_unit, *) trim(description)
-            write (output_unit, *) "Input files:  " // trim(input_file_description)
+            if (.not. present(startup)) then
+                write (output_unit, *) trim(description)
+                write (output_unit, *) "Input files:  " // trim(input_file_description)
+            end if
             write (output_unit, *) "Output files: " // trim(output_file_description)
         else if (quiet_workers) then
             ! Reconnect the standard stream used by WRITE(*) and PRINT.
@@ -65,13 +67,14 @@ contains
         return
     end subroutine start_mpi_application
 
-    ! Start MPI, report the participating ranks and set up rank-local working directories.
+    ! Start MPI and configure per-rank work paths. Rank zero reports host and path groups.
     subroutine initialize_mpi_runtime_with_status (rank, process_count, processor_name, processor_name_length, start_ticks, &
-        startup_directory, serial_io_directory, rank_scratch_root, program_name)
+        startup_directory, serial_io_directory, rank_scratch_root, program_name, banner, startup, input_files)
 
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: int64, output_unit
         use mpi_run_logging, only: report_mpi_rank_values
+        use program_banners, only: startup_description
         use run_timer, only: begin_run_timer
         use mpi_work_paths, only: prepare_mpi_work_directories
 
@@ -83,10 +86,13 @@ contains
         character(len=*), intent(out) :: processor_name
         character(len=*), intent(in) :: program_name
         character(len=*), intent(out) :: startup_directory, serial_io_directory, rank_scratch_root
+        character(len=*), optional, intent(in) :: banner(:)
+        type(startup_description), optional, intent(in) :: startup
+        character(len=*), optional, intent(in) :: input_files(:)
 
         call initialize_mpi_runtime (rank, process_count, processor_name, processor_name_length)
         start_ticks = 0_int64
-        if (rank == 0) call begin_run_timer (start_ticks, program_name)
+        if (rank == 0) call begin_run_timer (start_ticks, program_name, banner=banner, startup=startup, input_files=input_files)
         call report_mpi_rank_values (rank, process_count, "Participating nodes:", processor_name, as_hosts=.true.)
 
         ! Keep the serial I/O directory for rank 0 and select a scratch root for each rank.
@@ -124,64 +130,6 @@ contains
         return
     end subroutine finish_mpi_application
 
-    ! Print messages on rank 0 in rank order. Workers send the length before the payload.
-    subroutine print_mpi_message (message, rank, process_count)
-
-        ! Module dependencies
-        use mpi_f08, only: mpi_character, mpi_comm_world, mpi_integer, mpi_recv, mpi_send, mpi_status_ignore
-        implicit none (type, external)
-
-        ! Arguments
-        integer, intent(in)  ::  rank, process_count
-        character(len=*), intent(inout) :: message
-
-        ! Local declarations
-        integer :: source_rank, mpi_return_code, message_length
-
-        message_length = len_trim (message)
-
-        if (rank /= 0) then
-            call mpi_send (message_length, 1, mpi_integer, 0, rank, &
-                mpi_comm_world, mpi_return_code)
-            call mpi_send (message, message_length, mpi_character, 0, rank+process_count, &
-                mpi_comm_world, mpi_return_code)
-        else
-            print *, message(1:message_length)
-            do source_rank = 1, process_count - 1
-                call mpi_recv (message_length, 1, mpi_integer, source_rank, &
-                    source_rank, mpi_comm_world, mpi_status_ignore, mpi_return_code)
-                call mpi_recv (message, message_length, mpi_character, source_rank, &
-                    source_rank+process_count, mpi_comm_world, mpi_status_ignore, mpi_return_code)
-                print *, message(1:message_length)
-            end do
-        end if
-
-        return
-    end subroutine print_mpi_message
-
-    ! Pause all ranks until rank 0 receives input.
-    subroutine check_mpi_checkpoint (rank, checkpoint_message)
-        ! Module dependencies
-        use mpi_f08, only: mpi_barrier, mpi_comm_world
-        implicit none (type, external)
-
-        ! Arguments
-        integer, intent(in) :: rank
-        character(len=*), intent(in) :: checkpoint_message
-
-        ! Local declarations
-        integer :: mpi_return_code
-        character(len=1) :: confirmation_character
-        if (rank == 0) then
-            print *, checkpoint_message, "hit any key to continue"
-            read (*, "(a)") confirmation_character
-        end if
-
-        call mpi_barrier (mpi_comm_world, mpi_return_code)
-
-        return
-    end subroutine check_mpi_checkpoint
-
     ! Sum real values element by element and return the result on every rank.
     subroutine allreduce_mpi_real_sum (values, value_count)
 
@@ -189,7 +137,6 @@ contains
         use, intrinsic :: iso_fortran_env, only: real64
         use mpi_f08, only: mpi_allreduce, mpi_comm_world, mpi_double_precision, mpi_sum
         use blas_lapack_interfaces, only: dcopy
-        use real_vector_initialization, only: initialize_real_vector
         implicit none (type, external)
 
         ! Arguments
@@ -200,7 +147,7 @@ contains
         integer                                     :: mpi_return_code
         real(real64)                :: summed_values(1:value_count)
 
-        call initialize_real_vector (value_count, 0.0_real64, summed_values, 1)
+        summed_values = 0.0_real64
         call mpi_allreduce (values, summed_values, value_count, mpi_double_precision, &
             mpi_sum, mpi_comm_world, mpi_return_code)
         call dcopy (value_count, summed_values, 1, values, 1)
@@ -208,7 +155,7 @@ contains
         return
     end subroutine allreduce_mpi_real_sum
 
-    ! Sum real values element by element and return the result on rank 0.
+    ! Sum real values element by element and replace the values on rank zero.
     subroutine reduce_mpi_real_sum_to_root (values, value_count)
 
         ! Module dependencies
@@ -216,7 +163,6 @@ contains
         use mpi_state, only: mpi_rank
         use mpi_f08, only: mpi_comm_world, mpi_double_precision, mpi_reduce, mpi_sum
         use blas_lapack_interfaces, only: dcopy
-        use real_vector_initialization, only: initialize_real_vector
         implicit none (type, external)
 
         ! Arguments
@@ -228,7 +174,7 @@ contains
         real(real64)                 :: summed_values(1:value_count)
 
         if (mpi_rank == 0) then
-            call initialize_real_vector (value_count, 0.0_real64, summed_values, 1)
+            summed_values = 0.0_real64
             call mpi_reduce (values, summed_values, value_count, mpi_double_precision, mpi_sum, 0, &
                 mpi_comm_world, mpi_return_code)
             call dcopy (value_count, summed_values, 1, values, 1)
@@ -240,7 +186,7 @@ contains
         return
     end subroutine reduce_mpi_real_sum_to_root
 
-    ! Take element-wise maxima of real values and return the result on rank 0.
+    ! Reduce real values by element-wise maximum and replace the values on rank zero.
     subroutine reduce_mpi_real_max_to_root (values, value_count)
 
         ! Module dependencies
@@ -274,7 +220,6 @@ contains
     subroutine allreduce_mpi_integer_sum (values, value_count)
         ! Module dependencies
         use mpi_f08, only: mpi_allreduce, mpi_comm_world, mpi_integer, mpi_sum
-        use integer_vector_copy, only: copy_integer_vector
         implicit none (type, external)
 
         ! Arguments
@@ -289,7 +234,7 @@ contains
 
         call mpi_allreduce (values, summed_values, value_count, mpi_integer, mpi_sum, &
             mpi_comm_world, mpi_return_code)
-        call copy_integer_vector (value_count, summed_values, 1, values, 1)
+        values = summed_values
 
         return
     end subroutine allreduce_mpi_integer_sum

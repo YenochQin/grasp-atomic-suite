@@ -51,13 +51,15 @@ reader 源码已内置于本仓库，随 suite 编译为 `build/lib/libcsf_descr
 
 | 程序 | 源码目录 | CMake 目标及可执行文件 | 说明 |
 | --- | --- | --- | --- |
-| 普通 GRASP 计算链 | `src/apps/spin-angular*`、`wfn-estimate`、`ci-solver*`、`biorthtransform*`、`transition*` | `spin-angular{,_mpi}`、`wfn-estimate`、`ci-solver{,_mpi}`、`biorthtransform{,_mpi}`、`transition{,_phase,_mpi}` | 十个目标复用 Suite 共享库与集中容量参数。[导入记录](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md) |
+| `nucleus` | `src/apps/nucleus` | `nucleus` | 生成计算所用的 [`nucleus.nml`](src/apps/nucleus/README.md)。 |
+| 普通 GRASP 计算链 | `src/apps/spin-angular*`、`wfn-estimator`、`ci-solver*`、`biorthtransform*`、`transition*` | `spin-angular{,_mpi}`、`wfn-estimator`、`ci-solver{,_mpi}`、`biorthtransform{,_mpi}`、`transition{,_phase,_mpi}` | 十个目标复用 Suite 共享库与集中容量参数。[导入记录](docs/archive/2026-11-08-plan-0002-standard-grasp-integration.md) |
 | `jj2lsj_omp` | `src/apps/jj2lsj` | `jj2lsj_omp` | 普通 CSF 的 OpenMP jj–LS 转换，按 LS 行并行并保留原截断顺序；见[构建、运行和验证说明](docs/implemented/design-0028-jj2lsj-openmp.md)。 |
-| `rlevels` | `src/apps/rlevels` | 从 RMCDHF `.mix` 和 RCI `.cimix` 生成能级表，可附加 `jj2lsj` 标签。见[用法和输出格式](docs/implemented/design-0025-rlevels.md)。 |
-| `gj` | `src/apps/gj` | `gj`, `gj_mpi` | 从 RHFS 计算链路中拆出的 Landé `g_J` 因子程序，读取 `isodata`、该状态的 CSF 描述符文件对、`name.mix/name.cimix`、`name.wfn`，输出 `name.gj/name.cigj`。 |
+| `energy-levels` | `src/apps/energy-levels` | 从 RMCDHF `.mix` 和 RCI `.cimix` 生成能级表，可附加 `jj2lsj` 标签。见[用法和输出格式](docs/implemented/design-0025-rlevels.md)。 |
+| `gj` | `src/apps/gj` | `gj`, `gj_mpi` | 从 RHFS 计算链路中拆出的 Landé `g_J` 因子程序，读取 `nucleus.nml`、该状态的 CSF 描述符文件对、`name.mix/name.cimix`、`name.wfn`，输出 `name.gj/name.cigj`。 |
 | `hyperfine` | `src/apps/hyperfine` | `hyperfine`, `hyperfine_mpi` | 相对论超精细结构程序，计算超精细常数和相关矩阵元，输出 `name.hyperfine/name.cihyperfine` 与 `name.hyperfine.off-diagonal/name.cihyperfine.off-diagonal`。 |
 | `rdensity` | `src/apps/rdensity` | `rdensity`、`rdensity_mpi` | 径向电子密度与按 `2J+1` 平均的自然轨道，详见[迁移与验证说明](docs/implemented/design-0026-rdensity-mpi.md)。 |
 | `isotope` | `src/apps/isotope` | `isotope`, `isotope_mpi` | 相对论同位素位移程序，计算正常质量位移、特殊质量位移和场位移电子因子，按混合系数来源输出电子因子报告及中间角向数据。 |
+| `isotope-line-shift` | `src/apps/isotope` | `isotope-line-shift` | 读取两份 `isotope` 态报告和核数据，计算[谱线同位素位移](src/apps/isotope/README.md#isotope-line-shift)。 |
 | 原版 RMCDHF | `src/apps/mcdhf`、`src/apps/mcdhf_mpi` | `mcdhf`、`mcdhf_mpi` | Suite 开发与验收覆盖的串行和 MPI 求解器。见[求解流程及来源](docs/implemented/design-0019-rmcdhf-flow-and-state.md)。 |
 
 已否决的 strict/diag 独立求解器及专用测试、运行入口均已[移除](docs/implemented/adr-0002-retire-strict-and-diagnostic-rmcdhf.md)。
@@ -162,20 +164,22 @@ CMake 会自动查找 BLAS/LAPACK，并要求 GNU Fortran 15 或更新版本。
 
 ## 输入与输出
 
-所有应用在交互读取状态名时都显示 `Name of state:`。双正交变换和跃迁程序分别标明初态与末态，FICAL 分别标明上态与下态。MPI 版本仅由 rank 0 询问。支持命令行状态名的程序可直接传入状态名。[公共状态输入实现](src/lib/core/calculation_state_files.f90)
+所有应用在交互读取状态名时都显示 `Name of state:`。双正交变换和跃迁程序分别标明初态与末态，`isotope-line-shift` 分别标明上态与下态。MPI 版本仅由 rank 0 询问。支持命令行状态名的程序可直接传入状态名。[公共状态输入实现](src/lib/core/calculation_state_files.f90)
 
-在计算目录依次执行 `wfn-estimate`、`spin-angular`、`mcdhf`，在每步的 `Name of state:` 提示输入相同状态名，例如 `Zn_odd_AS1`。第一步直接读取 `Zn_odd_AS1_header.toml`，后续步骤沿用同一前缀，计算文件在各步间直接交接。
+在计算目录依次执行 `wfn-estimator`、`spin-angular`、`mcdhf`，在每步的 `Name of state:` 提示输入相同状态名，例如 `Zn_odd_AS1`。第一步直接读取 `Zn_odd_AS1_header.toml`，后续步骤沿用同一前缀，计算文件在各步间直接交接。
 
 | 步骤 | 按状态名读取 | 按状态名写出 |
 | --- | --- | --- |
-| `wfn-estimate` | `name_header.toml` | 初猜轨道 `name.initial.wfn` |
+| `wfn-estimator` | `name_header.toml` | 初猜轨道 `name.initial.wfn` |
 | `spin-angular` | `name_desc.parquet` 和配套头文件 | 角系数 `spin-angular.NN`、`name.rangular.log` |
 | `mcdhf` | 同一描述符文件对、初猜轨道和自旋角系数 | 优化轨道 `name.wfn`、OL/EOL 混合系数 `name.mix`、`name.rmcdhf.summary`、`name.rmcdhf.log` |
 | `ci-solver` | 同一描述符文件对和 `name.wfn` | CI 混合系数 `name.cimix`、`name.cisum`、`name.ci-solver.log`、`name.rci.restart` |
 
-MPI 版本由 rank 0 询问状态名。`spin-angular_mpi` 直接在对应 rank 的临时根目录写入 `mpi_RRR.spin-angular-index`，例如 `mpi_tmp/mpi_000.spin-angular-index`。随后用相同基组和 rank 布局运行 `mcdhf_mpi`。求解器要求现行的通道名和分片路径，缺失时须用对应的角系数程序重新生成。缓存与重启文件的路径见[命名迁移](docs/implemented/design-0034-cache-restart-mcp-names.md)。描述符和轨道位于永久 I/O 目录，角系数程序和 SCF 的日志位于启动目录。`isodata` 提供计算目录共用的核与同位素数据。`ci-solver` 沿用先询问默认设置、再询问状态名的顺序。所有程序的状态名上限均为 127 个字符。双态报告或角系数缓存的文件名超过 255 字节时，写入 `state-pairs/<初态>/<末态><后缀>`，FICAL 使用上态和下态。[MPI 自旋角系数格式和验收](docs/implemented/design-0020-rmcdhf-mcp-io.md)
+MPI 版本由 rank 0 询问状态名。`spin-angular_mpi` 直接在对应 rank 的临时根目录写入 `mpi_RRR.spin-angular-index`，例如 `mpi_tmp/mpi_000.spin-angular-index`。随后用相同基组和 rank 布局运行 `mcdhf_mpi`。求解器要求现行的通道名和分片路径，缺失时须用对应的角系数程序重新生成。缓存与重启文件的路径见[命名迁移](docs/implemented/design-0034-cache-restart-mcp-names.md)。描述符和轨道位于永久 I/O 目录，角系数程序和 SCF 的日志位于启动目录。`nucleus.nml` 提供计算目录共用的核与同位素数据。`ci-solver` 沿用先询问默认设置、再询问状态名的顺序。所有程序的状态名上限均为 127 个字符。双态报告或角系数缓存的文件名超过 255 字节时，写入 `state-pairs/<初态>/<末态><后缀>`，`isotope-line-shift` 使用上态和下态。[MPI 自旋角系数格式和验收](docs/implemented/design-0020-rmcdhf-mcp-io.md)
 
-Suite 的 RMCDHF 通过 `isodata` 初始化核库仑势。旧的 `npol.inp` 对计算已无影响。
+在计算目录运行 `nucleus`，可生成串行和 MPI 程序共用的 `nucleus.nml`。字段和单位见[输入说明](src/apps/nucleus/README.md)。
+
+Suite 的 RMCDHF 通过 `nucleus.nml` 初始化核库仑势。旧的 `npol.inp` 对计算已无影响。
 
 RMCDHF 和 RCI 的串行与 MPI 版本都要求为 CSF 基组中的每个 `J/Parity` 块选择至少一个有效 ASF 根。每块输入一行根编号。空行、`0` 或其他无效选择会终止运行并指出对应的块。RMCDHF 将选中的各根纳入共同的轨道优化。选择多个根时，还需输入 EOL 权重选项。旧的仅对角 (E)AL 自旋角系数数据需要用 Suite 对应的 `spin-angular` 程序重新生成角系数。
 
@@ -186,7 +190,7 @@ RMCDHF 和 RCI 的串行与 MPI 版本都要求为 CSF 基组中的每个 `J/Par
 
 常用输入文件：
 
-- `isodata`：核参数和同位素相关数据。
+- `nucleus.nml`：核参数和同位素相关数据。
 - `name_desc.parquet` 和 `name_header.toml`：CSF 描述符及其配套头文件。
 - `name.wfn`：径向轨道波函数。
 - `name.mix`：MCDHF/非 CI 混合系数文件。
@@ -229,7 +233,7 @@ RMCDHF 的 `.mix` 与 RCI 的 `.cimix` 共用 `CSF--MIX`。文件依次包含基
 `data/` 目录包含名为 `test` 的示例数据集：
 
 ```text
-data/isodata
+data/nucleus.nml
 data/test_desc.parquet
 data/test_header.toml
 data/test.mix
@@ -244,7 +248,7 @@ set suite_root (pwd)
 set suite_bin (realpath build-gf16/bin)
 mkdir -p ../temp/tests
 set gj_work (mktemp -d ../temp/tests/gj-example.XXXXXXXX)
-cp data/isodata data/test_desc.parquet data/test_header.toml data/test.mix data/test.wfn "$gj_work/"
+cp data/nucleus.nml data/test_desc.parquet data/test_header.toml data/test.mix data/test.wfn "$gj_work/"
 cd "$gj_work"
 printf '%s\n' y test n | "$suite_bin/gj"
 diff -u "$suite_root/data/test.gj" test.gj

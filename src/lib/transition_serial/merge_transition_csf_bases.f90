@@ -25,11 +25,9 @@ contains
 
         write (output_unit, *)
         write (output_unit, *) "merge_transition_csf_bases: Execution begins ..."
-        ! Load the initial-state CSF descriptors.
+        ! Save the initial basis before replacing the active arrays with the final basis.
         call load_initial_transition_basis (initial_core_subshell_count, state_name(1))
-        ! Load the final-state CSF descriptors.
         call load_final_transition_basis (final_core_subshell_count, state_name(2))
-        ! Merge the two orbital orders and remap the CSF records in memory.
         call merge_transition_basis_records (state_name, initial_core_subshell_count, final_core_subshell_count)
 
         return

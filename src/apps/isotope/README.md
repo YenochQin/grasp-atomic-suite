@@ -1,31 +1,28 @@
 ## ISOTOPE: A program for relativistic isotope shift calculations - official development version
-Note: In modern Fortran and compatible with GRASP2018. First version provided by Jörgen Ekman (Malmö University) on June 7th, 2020.
 
 ### Abstract
 Spectral lines from different isotopes display a small separation in energy, commonly referred to as the line isotope shift. The program ris 4 (Relativistic Isotope Shift) calculates normal and specific mass shift parameters as well as field shift electronic factors from relativistic multiconfiguration Dirac–Hartree–Fock wave functions. These quantities, together with available nuclear data, determine isotope-dependent energy shifts. Using a reformulation of the field shift, it is possible to study, in a model-independent way, the atomic energy shifts arising from changes in nuclear charge distributions, e.g. deformations.
 
-Original publication: [Ekman et al. Comput. Phys. Comm. 235 (2019) 433](https://doi.org/10.1016/j.cpc.2018.08.017)
-
 ### ISOTOPE executables
 
 `isotope` is the serial program and `isotope_mpi` distributes the matrix-element
-calculation across MPI ranks. Both read `isodata`, `name_desc.parquet`,
+calculation across MPI ranks. Both read `nucleus.nml`, `name_desc.parquet`,
 `name_header.toml`, `name.wfn`, and either `name.mix` or `name.cimix`. They
 write `name.mcdhf.isotope-shift` for MCDHF or `name.ci.isotope-shift` for CI.
-These per-state reports are the inputs to [FICAL](#fical). The optional
+These per-state reports are the inputs to [isotope-line-shift](#isotope-line-shift). The optional
 `name.isotope.one-body.angular.cache` and `name.isotope.two-body.angular.cache`
 can be reused across mixing vectors and field models on the same ordered CSF basis.
 The reader checks previous `.ris4.*.angular.cache` files when the corresponding new files are absent.
 
-### FICAL
+### isotope-line-shift
 
-`fical` reads the two states' ISOTOPE reports and an `isodata` file in the working
+`isotope-line-shift` reads the two states' ISOTOPE reports and an `nucleus.nml` file in the working
 directory. Optional LSJ labels use `name.mcdhf.lsj.labels` or `name.ci.lsj.labels`.
-FICAL reads electronic factors from `name.mcdhf.isotope-shift` or `name.ci.isotope-shift`. It writes
+`isotope-line-shift` reads electronic factors from `name.mcdhf.isotope-shift` or `name.ci.isotope-shift`. It writes
 `<state1>.<state2>.fi` or `<state1>.<state2>.cifi`. It uses the unit on each
 converted NMS and SMS row and reports differences in the requested GHz, MHz,
 or meV units. A missing or unsupported mass-shift unit is an input error.
-FICAL orders levels by energy and reports the line shift of the heavier
+`isotope-line-shift` orders levels by energy and reports the line shift of the heavier
 isotope minus that of the lighter isotope. Enter the mean-square charge-radius
 difference as isotope 1 minus isotope 2. Swapping the masses therefore also
 requires reversing the sign of that input. In contact-density mode the field
@@ -36,20 +33,20 @@ the output report is opened. [Validation and numerical example](../../../docs/re
 
 The linear-dependence discrepancy is reported as `NaN` when its normalization denominator is zero.
 
-The Suite builds and installs `fical` as a separate executable linked against
+The Suite builds and installs `isotope-line-shift` as a separate executable linked against
 `core`. After configuring Suite, build the target from the repository root.
 Replace `build-gf16` with your configured build directory. The executable is
 written to that directory's `bin/`. [Suite build setup](../../../README.md#build)
 
 ```fish
-cmake --build build-gf16 --target fical
+cmake --build build-gf16 --target isotope-line-shift
 ```
 
 ### 计算流程
 
 1. `isotope` 和 `isotope_mpi` 在给定基组、混合向量及径向轨道上预计算轨道对的接触密度、径向矩、NMS 和反冲径向积分。以一体、二体角系数与径向表相乘，再与态的混合系数收缩，得到各级电子因子。MPI 版本对 CSF 对分工并归约各级结果。[串行位移计算](calculate_isotope_shifts.f90) · [MPI 位移计算](calculate_isotope_shifts_mpi.f90)
 2. Seltzer 路径额外累计近核密度随 $r$ 的剖面，用 $\rho(r)=p_0+p_2r^2+p_4r^4+p_6r^6$ 拟合，并把各项换算成与核径向矩差对应的电子因子。报告同时记录质量位移及场位移所需的数据。[Seltzer 密度收缩](calculate_seltzer_field_shift_factors.f90) · [电子密度拟合](fit_electron_density.f90)
-3. `fical` 读两态报告，统一每行的质量位移单位，按能级配对取得上下态因子差。质量项结合核质量倒数差，场位移项按选用的径向矩或半径模型计算，最终报告分项及线位移。[谱线同位素位移](isotope_shift_transition_main.f90)
+3. `isotope-line-shift` 读两态报告，统一每行的质量位移单位，按能级配对取得上下态因子差。质量项结合核质量倒数差，场位移项按选用的径向矩或半径模型计算，最终报告分项及线位移。[谱线同位素位移](isotope_line_shift_main.f90)
 
 ### 逐文件计算与数据流程
 
@@ -60,7 +57,7 @@ cmake --build build-gf16 --target fical
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`configure_debug_output.f90`](configure_debug_output.f90) | 初始化诊断位，读取允许的非默认诊断选择，按需连接 `.dbg` 单元，供输入、积分与结果检查使用。 |
-| [`prepare_isotope_calculation.f90`](prepare_isotope_calculation.f90) | 解析核电荷、核质量、核分布及非默认轨道设置，生成网格、差分表和核势，再读取径向波函数供所有位移算符使用。 |
+| [`prepare_isotope_calculation.f90`](prepare_isotope_calculation.f90) | 程序入口读取同位素数据后，此过程通过径向设置生成网格、差分表和核势，再读取径向波函数供所有位移算符使用。 |
 | [`read_mixing_blocks.f90`](read_mixing_blocks.f90) | 读取状态对应的 `CSF--MIX`，逐块提取根编号、$J$、宇称、绝对能量和本征向量，将其按 CSF 偏移铺到共享数组，供各算符按态收缩。 |
 | [`isotope_main.f90`](isotope_main.f90) | 选择 MCDHF／CI，装入状态基组、核和径向数据，再读各级混合向量，调用 ISOTOPE 的电子因子计算并输出每态报告。 |
 | [`isotope_mpi_main.f90`](isotope_mpi_main.f90) | 由 rank 0 解析设置并打开报告，集体读入描述符基组。载入径向、核和混合数据后调用 MPI 位移计算。 |
@@ -97,7 +94,7 @@ cmake --build build-gf16 --target fical
 | [`calculate_specific_mass_shift.f90`](calculate_specific_mass_shift.f90) | 对 CSF 对计算二体角系数，按打包轨道四元组提取 Vinti 及相对论修正积分。组合出首项和总 SMS 矩阵元后与各态混合系数收缩。 |
 | [`calculate_specific_mass_shift_mpi.f90`](calculate_specific_mass_shift_mpi.f90) | 预筛占据差并循环派发 CSF 列，对本 rank 的二体项应用角系数和反冲积分，积累各态的首项及完整 SMS 贡献。 |
 | [`fit_electron_density.f90`](fit_electron_density.f90) | 选取可信的近核网格，先用三点外推确定 $\rho(0)$，再用加权最小二乘拟合剩余 $r^2,r^4,r^6$ 项。将密度系数换算成 $F_0,F_2,F_4,F_6$，并计算拟合偏差与有效高阶贡献。 |
-| [`isotope_shift_transition_main.f90`](isotope_shift_transition_main.f90) | `fical` 读两份态报告和同位素数据，逐行识别 NMS／SMS 单位并统一换算，按能量及能级配对取上下态电子因子差。由核质量倒数差求质量位移，以核径向矩差或输入半径模型求场位移。输出合计和线性偏离指标。 |
+| [`isotope_line_shift_main.f90`](isotope_line_shift_main.f90) | `isotope-line-shift` 读两份态报告和同位素数据，逐行识别 NMS／SMS 单位并统一换算，按能量及能级配对取上下态电子因子差。由核质量倒数差求质量位移，以核径向矩差或输入半径模型求场位移。输出合计和线性偏离指标。 |
 
 #### 存储与输出
 
@@ -111,8 +108,6 @@ cmake --build build-gf16 --target fical
 | [`read_seltzer_field_shift_factors_mpi.f90`](read_seltzer_field_shift_factors_mpi.f90) | 用 rank 记录筛选缓存条目，重建本地一体矩阵元和近核密度剖面，按态累加等待归约。 |
 | [`read_specific_mass_shift.f90`](read_specific_mass_shift.f90) | 解包缓存的二体角标签得到轨道四元组，代入 Vinti 表与修正表，再按各态向量重算首项和总 SMS。 |
 | [`read_specific_mass_shift_mpi.f90`](read_specific_mass_shift_mpi.f90) | 按 rank 所有权筛选二体角缓存，解包轨道标签，用共同径向表重算各能级的局部 SMS 贡献。 |
-| [`write_input_summary.f90`](write_input_summary.f90) | 向 ISOTOPE 报告写电子、轨道和 CSF 规模等输入摘要。 |
-| [`write_level_energies.f90`](write_level_energies.f90) | 按所选能级写能量和可选相邻能差或相对最低态的能差，分别用 Hartree、cm⁻¹ 与 eV 表示。 |
 
 #### 支持例程
 

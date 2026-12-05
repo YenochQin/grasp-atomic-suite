@@ -6,60 +6,106 @@ module resize_transition_label_arrays_interface
     public :: resize_transition_label_arrays
 contains
 
-    ! This  subprogram allocates (IMODE = 1), reallocates (IMODE = 2),
-    ! and deallocates (IMODE = 3) storage for  certain arrays that are
-    ! local to SUBROUTINE TRSORT.
-    !
-    ! Written by Farid A. Parpia. Last revision: 28 Dec 1992
+    ! Resize the integral tree and the arrays that hold its ordered labels and inclusive end offsets.
+    ! resize_mode 1 allocates, 2 doubles capacity while preserving values, and 3 deallocates.
     subroutine resize_transition_label_arrays(first_coefficient_indices, node_integral_labels, parent_nodes, &
         & left_child_nodes, coefficient_end_offsets, right_child_nodes, sorted_integral_labels, &
         label_capacity, resize_mode)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
-        use array_memory_management, only: alloc, dalloc, ralloc
         implicit none (type, external)
 
         ! Arguments
         integer, intent(inout) :: label_capacity
         integer , intent(in) :: resize_mode
-        integer, pointer :: first_coefficient_indices(:), node_integral_labels(:), parent_nodes(:), left_child_nodes(:), &
+        integer, allocatable :: first_coefficient_indices(:), node_integral_labels(:), parent_nodes(:), left_child_nodes(:), &
             coefficient_end_offsets(:), right_child_nodes(:), sorted_integral_labels(:)
 
         ! Local declarations
+        integer :: storage_status
         integer :: new_capacity
+        integer, allocatable :: resized_first_coefficient_indices(:)
+        integer, allocatable :: resized_node_integral_labels(:)
+        integer, allocatable :: resized_parent_nodes(:)
+        integer, allocatable :: resized_left_child_nodes(:)
+        integer, allocatable :: resized_right_child_nodes(:)
 
         select case (resize_mode)
         case (1)
-            ! Initial array dimension
             label_capacity = 64
-            ! Allocate storage for arrays
-            call alloc (first_coefficient_indices, label_capacity, "first_coefficient_indices", "resize_transition_label_arrays")
-            call alloc (node_integral_labels, label_capacity, "node_integral_labels", "resize_transition_label_arrays")
-            call alloc (parent_nodes, label_capacity, "parent_nodes", "resize_transition_label_arrays")
-            call alloc (left_child_nodes, label_capacity, "left_child_nodes", "resize_transition_label_arrays")
-            call alloc (coefficient_end_offsets, label_capacity, "coefficient_end_offsets", "resize_transition_label_arrays")
-            call alloc (right_child_nodes, label_capacity, "right_child_nodes", "resize_transition_label_arrays")
-            call alloc (sorted_integral_labels, label_capacity, "sorted_integral_labels", "resize_transition_label_arrays")
+            allocate(first_coefficient_indices(label_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_label_arrays: cannot allocate first_coefficient_indices"
+            allocate(node_integral_labels(label_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_label_arrays: cannot allocate node_integral_labels"
+            allocate(parent_nodes(label_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_label_arrays: cannot allocate parent_nodes"
+            allocate(left_child_nodes(label_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_label_arrays: cannot allocate left_child_nodes"
+            allocate(coefficient_end_offsets(label_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_label_arrays: cannot allocate coefficient_end_offsets"
+            allocate(right_child_nodes(label_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_label_arrays: cannot allocate right_child_nodes"
+            allocate(sorted_integral_labels(label_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_label_arrays: cannot allocate sorted_integral_labels"
         case (2)
-            ! Double the allocation of storage for the arrays
             new_capacity = 2*label_capacity
-            call ralloc (first_coefficient_indices, new_capacity, "first_coefficient_indices", "resize_transition_label_arrays")
-            call ralloc (node_integral_labels, new_capacity, "node_integral_labels", "resize_transition_label_arrays")
-            call ralloc (parent_nodes, new_capacity, "parent_nodes", "resize_transition_label_arrays")
-            call ralloc (left_child_nodes, new_capacity, "left_child_nodes", "resize_transition_label_arrays")
-            call ralloc (coefficient_end_offsets, new_capacity, "coefficient_end_offsets", "resize_transition_label_arrays")
-            call ralloc (right_child_nodes, new_capacity, "right_child_nodes", "resize_transition_label_arrays")
-            call ralloc (sorted_integral_labels, new_capacity, "sorted_integral_labels", "resize_transition_label_arrays")
+            allocate(resized_first_coefficient_indices(new_capacity))
+            resized_first_coefficient_indices(:label_capacity) = first_coefficient_indices(:label_capacity)
+            call move_alloc(resized_first_coefficient_indices, first_coefficient_indices)
+            allocate(resized_node_integral_labels(new_capacity))
+            resized_node_integral_labels(:label_capacity) = node_integral_labels(:label_capacity)
+            call move_alloc(resized_node_integral_labels, node_integral_labels)
+            allocate(resized_parent_nodes(new_capacity))
+            resized_parent_nodes(:label_capacity) = parent_nodes(:label_capacity)
+            call move_alloc(resized_parent_nodes, parent_nodes)
+            allocate(resized_left_child_nodes(new_capacity))
+            resized_left_child_nodes(:label_capacity) = left_child_nodes(:label_capacity)
+            call move_alloc(resized_left_child_nodes, left_child_nodes)
+            allocate(resized_right_child_nodes(new_capacity))
+            resized_right_child_nodes(:label_capacity) = right_child_nodes(:label_capacity)
+            call move_alloc(resized_right_child_nodes, right_child_nodes)
+            ! These work arrays are filled after storage for the incoming block is ready.
+            deallocate(coefficient_end_offsets)
+            allocate(coefficient_end_offsets(new_capacity))
+            deallocate(sorted_integral_labels)
+            allocate(sorted_integral_labels(new_capacity))
             label_capacity = new_capacity
         case (3)
-            ! Deallocate the storage for the arrays
-            call dalloc (first_coefficient_indices, "first_coefficient_indices", "resize_transition_label_arrays")
-            call dalloc (node_integral_labels, "node_integral_labels", "resize_transition_label_arrays")
-            call dalloc (parent_nodes, "parent_nodes", "resize_transition_label_arrays")
-            call dalloc (left_child_nodes, "left_child_nodes", "resize_transition_label_arrays")
-            call dalloc (coefficient_end_offsets, "coefficient_end_offsets", "resize_transition_label_arrays")
-            call dalloc (right_child_nodes, "right_child_nodes", "resize_transition_label_arrays")
-            call dalloc (sorted_integral_labels, "sorted_integral_labels", "resize_transition_label_arrays")
+            if (allocated(first_coefficient_indices)) then
+                deallocate(first_coefficient_indices)
+            else
+                write(*,'(a)') "resize_transition_label_arrays: first_coefficient_indices is not allocated"
+            end if
+            if (allocated(node_integral_labels)) then
+                deallocate(node_integral_labels)
+            else
+                write(*,'(a)') "resize_transition_label_arrays: node_integral_labels is not allocated"
+            end if
+            if (allocated(parent_nodes)) then
+                deallocate(parent_nodes)
+            else
+                write(*,'(a)') "resize_transition_label_arrays: parent_nodes is not allocated"
+            end if
+            if (allocated(left_child_nodes)) then
+                deallocate(left_child_nodes)
+            else
+                write(*,'(a)') "resize_transition_label_arrays: left_child_nodes is not allocated"
+            end if
+            if (allocated(coefficient_end_offsets)) then
+                deallocate(coefficient_end_offsets)
+            else
+                write(*,'(a)') "resize_transition_label_arrays: coefficient_end_offsets is not allocated"
+            end if
+            if (allocated(right_child_nodes)) then
+                deallocate(right_child_nodes)
+            else
+                write(*,'(a)') "resize_transition_label_arrays: right_child_nodes is not allocated"
+            end if
+            if (allocated(sorted_integral_labels)) then
+                deallocate(sorted_integral_labels)
+            else
+                write(*,'(a)') "resize_transition_label_arrays: sorted_integral_labels is not allocated"
+            end if
         case default
             write (output_unit, *) "resize_transition_label_arrays: Invalid resize_mode = ", resize_mode
             stop

@@ -7,6 +7,7 @@ module transition_level_pairs
     abstract interface
         subroutine sum_amplitudes(primary, babushkin)
             import real64
+            implicit none (type, external)
             real(real64), intent(inout) :: primary, babushkin
         end subroutine sum_amplitudes
     end interface
@@ -27,29 +28,35 @@ contains
         integer, intent(in) :: operator_parity
         logical, intent(in) :: unequal_j, same_state, report_here, signed_elements
         procedure(sum_amplitudes), optional :: reduce_amplitudes
-        integer :: i, j, rank
-        real(real64) :: frequency, gap, primary, babushkin
+        integer :: initial_level_index, final_level_index, multipole_rank
+        real(real64) :: frequency, energy_gap, primary_amplitude, babushkin_amplitude
         type(radiative_line) :: line
 
-        rank = transition_multipole_rank
-        if (rank <= 0) return
-        transition_multipole_type = merge(0, 1, (-1)**rank == operator_parity)
-        do i = 1, initial_level_count
-            do j = 1, final_level_count
-                if (unequal_j .and. initial_level_two_j_plus_one(i) == final_level_two_j_plus_one(j)) cycle
-                if (satisfies_angular_triangle(initial_level_two_j_plus_one(i), final_level_two_j_plus_one(j), 2*rank+1) == 0) cycle
-                if (initial_level_parity_signs(i)*final_level_parity_signs(j)*operator_parity < 0) cycle
-                gap = final_shifted_eigenvalues(j) + final_hamiltonian_energy_shift - &
-                    initial_shifted_eigenvalues(i) - initial_hamiltonian_energy_shift
-                if (abs(gap) <= 0.0_real64 .or. (same_state .and. gap < 0.0_real64)) cycle
-                frequency = -gap
+        multipole_rank = transition_multipole_rank
+        if (multipole_rank <= 0) return
+        transition_multipole_type = merge(0, 1, (-1)**multipole_rank == operator_parity)
+        do initial_level_index = 1, initial_level_count
+            do final_level_index = 1, final_level_count
+                if (unequal_j .and. initial_level_two_j_plus_one(initial_level_index) == final_level_two_j_plus_one &
+                    (final_level_index)) cycle
+                if (satisfies_angular_triangle(initial_level_two_j_plus_one(initial_level_index), &
+                    final_level_two_j_plus_one(final_level_index), 2*multipole_rank+1) == 0) cycle
+                if (initial_level_parity_signs(initial_level_index)*final_level_parity_signs(final_level_index)* &
+                    operator_parity < 0) cycle
+                energy_gap = final_shifted_eigenvalues(final_level_index) + final_hamiltonian_energy_shift - &
+                    initial_shifted_eigenvalues(initial_level_index) - initial_hamiltonian_energy_shift
+                ! Visit one orientation of each same-state pair and keep the signed frequency until reporting.
+                if (abs(energy_gap) <= 0.0_real64 .or. (same_state .and. energy_gap < 0.0_real64)) cycle
+                frequency = -energy_gap
                 call build_transition_bessel_functions(frequency/speed_of_light_au)
-                call contract_transition_amplitudes(primary, babushkin, i, j)
-                if (present(reduce_amplitudes)) call reduce_amplitudes(primary, babushkin)
+                call contract_transition_amplitudes(primary_amplitude, babushkin_amplitude, initial_level_index, final_level_index)
+                ! Combine the signed contributions before forming rates or line strengths.
+                if (present(reduce_amplitudes)) call reduce_amplitudes(primary_amplitude, babushkin_amplitude)
                 if (.not. report_here) cycle
 
-                line = calculate_radiative_line(i, j, frequency, hartree_to_wavenumber_cm, primary, babushkin)
-                call write_transition_line(line, i, j, same_state, signed_elements)
+                line = calculate_radiative_line(initial_level_index, final_level_index, frequency, hartree_to_wavenumber_cm, &
+                    primary_amplitude, babushkin_amplitude)
+                call write_transition_line(line, initial_level_index, final_level_index, same_state, signed_elements)
             end do
         end do
     end subroutine process_transition_block

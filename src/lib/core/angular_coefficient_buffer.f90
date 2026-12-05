@@ -6,34 +6,50 @@ module angular_coefficient_buffer
     private
     public :: manage_angular_coefficient_buffer
 contains
-    subroutine manage_angular_coefficient_buffer(buffer_operation)
+    subroutine manage_angular_coefficient_buffer(buffer_operation, retained_terms)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: output_unit
+        use, intrinsic :: iso_fortran_env, only: output_unit, real64
 
-        use array_memory_management, only: alloc, dalloc, ralloc
         use angular_coefficient_buffer_state,       only: angular_coefficient_labels, angular_coefficients, angular_buffer_capacity
         implicit none (type, external)
 
         ! Arguments
         integer, intent(in) :: buffer_operation
+        integer, optional, intent(in) :: retained_terms
 
         ! Local declarations
-        integer :: new_buffer_capacity
+        integer :: storage_status
+        integer :: new_buffer_capacity, used
+        integer, allocatable :: new_labels(:,:)
+        real(real64), allocatable :: new_coefficients(:)
         select case (buffer_operation)
         case (1)
             angular_buffer_capacity = 10
-            call alloc (angular_coefficient_labels, 6,angular_buffer_capacity, "angular_coefficient_labels", &
-                "manage_angular_coefficient_buffer")
-            call alloc (angular_coefficients, angular_buffer_capacity, "angular_coefficients", "manage_angular_coefficient_buffer")
+            allocate(angular_coefficient_labels(6, angular_buffer_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "manage_angular_coefficient_buffer: cannot allocate angular_coefficient_labels"
+            allocate(angular_coefficients(angular_buffer_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "manage_angular_coefficient_buffer: cannot allocate angular_coefficients"
         case (2)
             new_buffer_capacity = angular_buffer_capacity + angular_buffer_capacity
-            call ralloc(angular_coefficient_labels,6,new_buffer_capacity, "angular_coefficient_labels", &
-                "manage_angular_coefficient_buffer")
-            call ralloc(angular_coefficients,new_buffer_capacity, "angular_coefficients", "manage_angular_coefficient_buffer")
+            used = angular_buffer_capacity
+            if (present(retained_terms)) used = retained_terms
+            allocate(new_labels(6,new_buffer_capacity), new_coefficients(new_buffer_capacity))
+            new_labels(:, :used) = angular_coefficient_labels(:, :used)
+            new_coefficients(:used) = angular_coefficients(:used)
+            call move_alloc(new_labels, angular_coefficient_labels)
+            call move_alloc(new_coefficients, angular_coefficients)
             angular_buffer_capacity = new_buffer_capacity
         case (3)
-            call dalloc(angular_coefficient_labels, "angular_coefficient_labels", "manage_angular_coefficient_buffer")
-            call dalloc(angular_coefficients, "angular_coefficients", "manage_angular_coefficient_buffer")
+            if (allocated(angular_coefficient_labels)) then
+                deallocate(angular_coefficient_labels)
+            else
+                write(*,'(a)') "manage_angular_coefficient_buffer: angular_coefficient_labels is not allocated"
+            end if
+            if (allocated(angular_coefficients)) then
+                deallocate(angular_coefficients)
+            else
+                write(*,'(a)') "manage_angular_coefficient_buffer: angular_coefficients is not allocated"
+            end if
         case default
             write (output_unit, *) "manage_angular_coefficient_buffer: Invalid buffer_operation = ", buffer_operation
             stop

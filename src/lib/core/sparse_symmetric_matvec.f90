@@ -27,8 +27,7 @@ contains
 
         column_start = 1
         do column_index = 1, matrix_order
-            ! The column's last stored entry is the diagonal. scatter the remaining entries into the other
-            ! triangle.
+            ! The last stored entry is the diagonal. Dot and scatter the off-diagonal entries to both triangles.
             column_end = stored_segment_end_offsets(column_index)
             column_entry_count = column_end - column_start + 1
             do vector_index = 1, vector_count

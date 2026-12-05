@@ -15,7 +15,6 @@ contains
         use csf_block_cutoffs, only: active_csf_cutoffs
         use mcp_generation_options, only: diagonal_only, use_first_order_restriction
         use orbital_csf_basis, only: csf_count, orbital_count
-        use calendar_clock, only: read_calendar_clock
         use integer_format, only: format_integer
         implicit none (type, external)
 
@@ -24,15 +23,15 @@ contains
         character :: time_text*10, date_text*8
         character :: record*256
         ! Write a timestamp in the summary header.
-        call read_calendar_clock (time_text, date_text)
+        call date_and_time(date=date_text, time=time_text)
         call ensure_summary_output()
-        write (summary_output_unit, *) "RANGULAR run at ", time_text, " on ", date_text, "."
+        write (summary_output_unit, *) "Spin-angular coefficient calculation at ", time_text, " on ", date_text, "."
         ! Report the electron, orbital, and CSF counts.
         write (summary_output_unit, *)
         call format_integer (electron_count, record, text_length)
         write (summary_output_unit, *) "There are "//record(1:text_length)//" electrons in the cloud"
         call format_integer (csf_count, record, text_length)
-        write (summary_output_unit, *) " in "//record(1:text_length)//" relativistic CSFs"
+        write (summary_output_unit, *) " in "//record(1:text_length)//" relativistic configuration state functions"
         call format_integer (orbital_count, record, text_length)
         write (summary_output_unit, *) " based on "//record(1:text_length)//" relativistic subshells."
         ! Report the first-order cutoff when the calculation restricts CSF interactions.
@@ -44,7 +43,7 @@ contains
                 do symmetry_block_index = 1, symmetry_block_count
                     write (summary_output_unit, *)
                     call format_integer (active_csf_cutoffs(symmetry_block_index), record, text_length)
-                    write (summary_output_unit, *) "CSFs 1--"//record(1:text_length)//" constitute"//&
+                    write (summary_output_unit, *) "Configuration state functions 1--"//record(1:text_length)//" constitute"//&
                         " the zero-order space."
                 end do
             end if

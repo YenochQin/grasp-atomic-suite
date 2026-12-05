@@ -9,7 +9,7 @@ contains
 
     subroutine prepare_correction_integral_tables(max_orbital_two_j, atwinv)
         ! Module dependencies
-        use, intrinsic :: iso_fortran_env, only: real64
+        use, intrinsic :: iso_fortran_env, only: real64, error_unit
         use grasp_parameters,   only: max_orbitals
         use hamiltonian_correction_flags, only: include_normal_mass_shift, include_specific_mass_shift, &
             include_transverse_interaction, include_vacuum_polarization
@@ -23,7 +23,6 @@ contains
         use kinetic_energy_integral_table, only: first_kinetic_integral_lookup, kinetic_integral_count
         use vinti_integral_table, only: first_vinti_lookup, vinti_integral_count
         use orbital_csf_basis, only: orbital_count
-        use standard_io_units, only: stderr_unit
 
         ! Procedure interfaces
         use build_nuclear_charge_distribution_interface, only: build_nuclear_charge_distribution
@@ -35,40 +34,40 @@ contains
         real(real64), intent(out) :: atwinv
 
         ! Local declarations
-        integer :: i
+        integer :: orbital_capacity_limit
 
         first_coulomb_integral_lookup = .true.
         coulomb_integral_count = 0
 
         if (include_transverse_interaction) then
-            ! ...Check the maximum numbers of orbtitals allowed in brint.f
-            i = max_orbitals
+            ! Apply the orbital limit for the requested angular range of the Breit tables.
+            orbital_capacity_limit = max_orbitals
             select case (max_orbital_two_j)
             case (11)
-                i = 114
+                orbital_capacity_limit = 114
             case (12)
-                i = 112
+                orbital_capacity_limit = 112
             case (13)
-                i = 110
+                orbital_capacity_limit = 110
             case (14)
-                i = 108
+                orbital_capacity_limit = 108
             case (15)
-                i = 106
+                orbital_capacity_limit = 106
             case (16)
-                i = 105
+                orbital_capacity_limit = 105
             case (17)
-                i = 103
+                orbital_capacity_limit = 103
             case (18)
-                i = 101
+                orbital_capacity_limit = 101
             case (19)
-                i = 100
+                orbital_capacity_limit = 100
             case (21:)
-                i = 90
+                orbital_capacity_limit = 90
             end select
 
-            if (i < orbital_count) then
-                write (stderr_unit, *) "In prepare_correction_integral_tables. The number of orbitals is too"
-                write (stderr_unit, *) "large for the brint routine"
+            if (orbital_capacity_limit < orbital_count) then
+                write (error_unit, *) "In prepare_correction_integral_tables. The number of orbitals is too"
+                write (error_unit, *) "large for the brint routine"
                 stop
             end if
 
@@ -95,7 +94,7 @@ contains
                 vinti_integral_count = 0
             end if
         else
-            ! atwinv will not be used
+            ! Mass-shift corrections require a positive nuclear mass.
             include_normal_mass_shift = .false.
             include_specific_mass_shift = .false.
         end if

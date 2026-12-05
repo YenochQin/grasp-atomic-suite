@@ -1,11 +1,13 @@
 ! Calculate electronic Landé factors and anomalous magnetic moment corrections for selected levels.
 program gj
     ! Module dependencies
-    use, intrinsic :: iso_fortran_env, only: int64, real64
+    use, intrinsic :: iso_fortran_env, only: int64, real64, error_unit
+    use calculation_state_files, only: report_state_inputs
+    use run_timer, only: write_run_stage
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_input_defaults, only: nondefault_options_flag
-    use standard_io_units, only: stderr_unit
+    use program_banners, only: g_factor_banner, g_factor_startup
     use run_timer, only: begin_run_timer, finish_run_timer
-    use array_memory_management, only: alloc, dalloc
     use selected_level_indices,          only: active_level_count
     use compute_gj_only_interface, only: compute_gj_only
 
@@ -17,6 +19,7 @@ program gj
     use calculation_state_files, only: state_name_length, read_state_name
     use yes_no_input, only: read_yes_no
     use physical_constants, only: initialize_physical_constants
+    use nucleus_data_input, only: read_nucleus_data
     use csf_basis_loader, only: load_angular_csf_basis
 
     ! Procedure interfaces
@@ -31,30 +34,26 @@ program gj
     ! Module dependencies
     use log_factorial_table, only: initialize_log_factorial_table
     implicit none (type, external)
+    integer :: storage_status
     integer :: mixing_file_kind, unused_core_subshell_count
-    logical :: prompt_answer
-    real(real64), pointer :: lande_g_factors(:), lande_g_factor_corrections(:)
+    logical :: use_default_settings
+    logical :: read_ci_mixing
+    real(real64), pointer :: diagonal_magnetic_elements(:), diagonal_anomalous_elements(:)
     character(state_name_length+1) :: state_name
     integer(int64) :: start_clock_count
 
-    call begin_run_timer (start_clock_count, "GJ", log_unit=stderr_unit)
-    write (stderr_unit, *) "This is the serial Lande-factor program"
-    write (stderr_unit, *) "Input files:  isodata, name_desc.parquet, name_header.toml, name.mix/name.cimix, name.wfn"
-    write (stderr_unit, *) "Output files: name.gj or name.cigj"
-    write (stderr_unit, *)
-    write (stderr_unit, *) "Default settings?"
-    prompt_answer = read_yes_no()
-    write (stderr_unit, *)
-    if (prompt_answer) then
+    call begin_run_timer (start_clock_count, "GJ", log_unit=error_unit, banner=g_factor_banner, &
+        startup=g_factor_startup)
+    write (error_unit, *) "Output files: name.gj or name.cigj"
+    use_default_settings = read_yes_no("Default settings? (y/n)")
+    if (use_default_settings) then
         nondefault_options_flag = 0
     else
         nondefault_options_flag = 1
     end if
     call read_state_name(state_name)
-    write (stderr_unit, *)
-    write (stderr_unit, *) "Mixing coefficients from a CI calc.?"
-    prompt_answer = read_yes_no()
-    if (prompt_answer) then
+    read_ci_mixing = read_yes_no("Mixing coefficients from a CI calc.? (y/n)")
+    if (read_ci_mixing) then
         mixing_file_kind = 0
     else
         mixing_file_kind = 1
@@ -62,16 +61,29 @@ program gj
     call configure_debug_output("gj.dbg")
     call initialize_machine_constants
     call initialize_physical_constants
+    call report_state_inputs(state_name, mixing_file_kind == 0, error_unit)
     call load_angular_csf_basis(state_name, unused_core_subshell_count)
+    call read_nucleus_data(nucleus_data_filename)
     call read_hyperfine_options(state_name)
     call read_mixing_blocks(state_name, mixing_file_kind)
     call initialize_log_factorial_table
-    call alloc(lande_g_factors, active_level_count, "lande_g_factors", "GJ")
-    call alloc(lande_g_factor_corrections, active_level_count, "lande_g_factor_corrections", "GJ")
-    call compute_gj_only(lande_g_factors, lande_g_factor_corrections)
-    call write_lande_g_factors(state_name, mixing_file_kind, lande_g_factors, lande_g_factor_corrections)
-    call dalloc(lande_g_factors, "lande_g_factors", "GJ")
-    call dalloc(lande_g_factor_corrections, "lande_g_factor_corrections", "GJ")
-    call finish_run_timer (start_clock_count, "GJ", log_unit=stderr_unit)
+    allocate(diagonal_magnetic_elements(active_level_count), stat=storage_status)
+    if (storage_status /= 0) error stop "GJ: cannot allocate diagonal_magnetic_elements"
+    allocate(diagonal_anomalous_elements(active_level_count), stat=storage_status)
+    if (storage_status /= 0) error stop "GJ: cannot allocate diagonal_anomalous_elements"
+    call write_run_stage("Landé g factors", error_unit)
+    call compute_gj_only(diagonal_magnetic_elements, diagonal_anomalous_elements)
+    call write_lande_g_factors(state_name, mixing_file_kind, diagonal_magnetic_elements, diagonal_anomalous_elements)
+    if (associated(diagonal_magnetic_elements)) then
+        deallocate(diagonal_magnetic_elements)
+    else
+        write(*,'(a)') "GJ: diagonal_magnetic_elements is not allocated"
+    end if
+    if (associated(diagonal_anomalous_elements)) then
+        deallocate(diagonal_anomalous_elements)
+    else
+        write(*,'(a)') "GJ: diagonal_anomalous_elements is not allocated"
+    end if
+    call finish_run_timer (start_clock_count, "GJ", log_unit=error_unit)
     stop
 end program gj

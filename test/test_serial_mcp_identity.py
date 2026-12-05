@@ -16,11 +16,15 @@ def run(root: Path, binaries: Path) -> None:
     for folder in (original, reordered):
         make_basis(folder, reversed_order=(folder == reordered))
         execute([str(binaries / "spin-angular")], folder, "case\ny\n", name="angular")
-    execute([str(binaries / "wfn-estimate")], original, "case\ny\n2\n*\n", name="orbitals")
+    execute([str(binaries / "wfn-estimator")], original, "case\ny\n2\n*\n", name="orbitals")
     command = [str(binaries / "mcdhf")]
     log = execute(command, original, ANSWERS, name="valid")
     assert re.findall(r"Iteration number\s+(\d+)", log) == ["1", "2"], log
-    assert "Maximum iterations in SCF Exceeded" in log, log
+    assert "Self-consistent field did not converge within maximum_scf_iterations = 2" in log, log
+    headings = [line.split() for line in log.splitlines() if "matching_grid_index" in line]
+    assert len(headings) == 2
+    assert all(fields[-6:] == ["matching_grid_index", "last_grid_index", "Sign", "reversals", "Radial", "nodes"]
+               for fields in headings), headings
     blocks = read_stream(original / "case.mix", original / "case_desc.parquet")
     assert [(b.two_j, b.parity, b.csf_count, b.roots) for b in blocks] == [(0, 1, 4, [1]), (2, -1, 1, [1])]
     assert [f"{b.energies[0]:.9f}" for b in blocks] == ["-774.686229925", "-488.684316182"]
@@ -28,7 +32,7 @@ def run(root: Path, binaries: Path) -> None:
 
     def reject(folder: Path, message: str, location: str) -> None:
         log = execute(command, folder, ANSWERS, name="rejected", failure=message)
-        assert location in log and "Iteration number" not in log and "Enter ASF serial numbers" not in log, log
+        assert location in log and "Iteration number" not in log and "Enter the atomic state function indices" not in log, log
         assert all((folder / name).read_bytes() == data for name, data in saved.items())
 
     work = shutil.copytree(original, root / "wrong-descriptors")

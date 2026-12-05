@@ -1,0 +1,1910 @@
+{
+  "schema_version": 1,
+  "purpose": "Record scoped semantic names for the retained serial and MPI MCDHF applications and pin their imported source changes.",
+  "previous_manifest_sha256": "f6cbfaf53fe41de43e3dff999748e05c2b861981b21b222212a0cb9016d87d76",
+  "source_revision": "14face69e56d4ee6e16e82ed6e2f49cbb63fdcf8 + working tree",
+  "counts": {
+    "files": 48,
+    "original_entities": 899,
+    "renamed": 396,
+    "retained": 503,
+    "introduced_indices": 10,
+    "scopes": 76,
+    "changed_files": 36
+  },
+  "files": {
+    "src/appl/rmcdhf/dampck.f90": {
+      "before_suite_sha256": "b0ea2e025abc38f0b53c2cef73a614a98be72afd818282a4c622878f775b4edd",
+      "after_suite_sha256": "a3d8992531822755f5440f79b7825b892b1be43cca8fd3a8a4f50fe4ec282ff3"
+    },
+    "src/appl/rmcdhf/getald.f90": {
+      "before_suite_sha256": "6a01df72d360d0681ef4b376393ef2a7cd3470d10cc29797c14a7c4153692413",
+      "after_suite_sha256": "e84c60a213602de1c01160bcbef1f69fd0bf8c553d7f34cc8bfb414798f623f2"
+    },
+    "src/appl/rmcdhf/getold.f90": {
+      "before_suite_sha256": "366f56cc178d8697fae3ff98f3cb0d6ed64ba25e8c4037163afeddc25ce44d1e",
+      "after_suite_sha256": "a793eae44ce322bf464d8db04ceb81e28a1d0a6afba71ea406b79003f345b354"
+    },
+    "src/appl/rmcdhf/getoldwt.f90": {
+      "before_suite_sha256": "30f8c5084996e8c9cab7119e1ba25d8d33bb5b46d1c0401293a353ee02081384",
+      "after_suite_sha256": "0c4249ff5a078c4fd2e931a58e7090730a1c527460a3b861e24c1ce0685cb71a"
+    },
+    "src/appl/rmcdhf/getscd.f90": {
+      "before_suite_sha256": "823a3ac617a6bbbefbf02ea6c4b0199c33e95e9e2cf0f0ce962c303df7c02ced",
+      "after_suite_sha256": "69fd4bc066849313f8718a7d43a1bbf9c67126c327b114430099f6193e30c8f9"
+    },
+    "src/appl/rmcdhf/improv.f90": {
+      "before_suite_sha256": "4a1b6e37f8b5618c3a6fb8b309b4cbce364088787b052b8e70b8207e175631a1",
+      "after_suite_sha256": "d0f8ccabb184e3adc31552d2dc933c64a110929910e3ce66a7e98701f939eef3"
+    },
+    "src/appl/rmcdhf/maneig.f90": {
+      "before_suite_sha256": "2289fbfd5b08313b991789b414e227f9db4ee405ca5bd795226c4276d38373a6",
+      "after_suite_sha256": "5eafca11db3f534881c31f004b7a6213488ac22d59477a2884b0c25b64f386c4"
+    },
+    "src/appl/rmcdhf/matrix.f90": {
+      "before_suite_sha256": "50faeb51f7d3d4c3705b67fb230021c7ac4314344d854560f2a357b3c08faf39",
+      "after_suite_sha256": "18f3c7d22639b3cacb1476214efe69aa9ad06d421c9e9819508d3447e0cf9b3c"
+    },
+    "src/appl/rmcdhf/rscfvu.f90": {
+      "before_suite_sha256": "77a52a64076b4edddfc6e426246cc4b9a1f1cdcba159406d4510b4e4da40562d",
+      "after_suite_sha256": "3f20934bb6e12470888d65e675f0a2170379726ee617b8ae17220e08eabb2eb7"
+    },
+    "src/appl/rmcdhf/setcof.f90": {
+      "before_suite_sha256": "3b3427f0248cded2f4de05f4a40b8f74d26479f72d11b51576a9ca611de85fa4",
+      "after_suite_sha256": "d243b1566912d2251725c64a34bcf1fafbd8b0a62647f3238f93970ab0f9bf8a"
+    },
+    "src/appl/rmcdhf/setcsl.f90": {
+      "before_suite_sha256": "dbf6d6ec2275520a82b783643c01111c663cd10b3ca5c5ec9cb00a69372921c2",
+      "after_suite_sha256": "94db9b370e4456e350f3756d99efed8a618ce0de84bc37778d0a18b3d3e3a21f"
+    },
+    "src/appl/rmcdhf/setham.f90": {
+      "before_suite_sha256": "296891108332ada9279136c4c0a5327d8fa7906559c3fbcd04443d323047bf5f",
+      "after_suite_sha256": "99a634598d8aafd90a6a3436277643e9b07b52dcf72bc31e856c7000cd44f69a"
+    },
+    "src/appl/rmcdhf/setlag.f90": {
+      "before_suite_sha256": "eab818f250f4c4f68a0fc848a918aedd96bded62710cc22ee420843f01b72c5d",
+      "after_suite_sha256": "b2459a4793fecb800e28b633da72483eed4522376c012e5b231daee52978787d"
+    },
+    "src/appl/rmcdhf/setmcp.f90": {
+      "before_suite_sha256": "3f14ff120d5a166c32532ac2e3bcee44d71194633529c164b0acac4ff7ac3e1a",
+      "after_suite_sha256": "396d932897a6e64efb1a6979cfbcee1bf505f49de921d1ab046d1c049337b368"
+    },
+    "src/appl/rmcdhf/setmix.f90": {
+      "before_suite_sha256": "c721f82c9ee5b7cda1fb71cca4c44a2183bfee031abe5c0fa73d53aaf61d1989",
+      "after_suite_sha256": "b4d83e161cfce394bf7015d17340948d6c941dcdcc49f2e5c968da22f365d317"
+    },
+    "src/appl/rmcdhf/xpot.f90": {
+      "before_suite_sha256": "be7b4a1d8faf0145fcbcf5e0e3d6b0ca8b140e9554c9636278f6c71f873ecd16",
+      "after_suite_sha256": "2b0927877361c4ec330b78754c78499523004406ad9438975d7c7d23d4378851"
+    },
+    "src/appl/rmcdhf/ypot.f90": {
+      "before_suite_sha256": "ce002f5e54579ff3785a7113b818236bfeb52b70524617d0fe576a6ef31a8ed5",
+      "after_suite_sha256": "026b526f72c2d4afc838cccbabcd983564128cc069bb2da4340cd9623bb4f6cd"
+    },
+    "src/appl/rmcdhf_mpi/cofpotmpi.f90": {
+      "before_suite_sha256": "12ffd17601cbf6b12d20fd0c026a3b7d29cd909cd6e8f736baa7aac873fb0b69",
+      "after_suite_sha256": "9bfe1c0173ae56a1553c53a88d0a770ef0a29ef6df89eb5efdcadb1e66169c38"
+    },
+    "src/appl/rmcdhf_mpi/dampck.f90": {
+      "before_suite_sha256": "a3554f5fa666a10581706eeef06b4f1e04a77a8fe76f3b20a8329c680772bc89",
+      "after_suite_sha256": "8832e19c01219002b52f33fa0175e0d5b224a43252e81c8c5fcde08667209cf2"
+    },
+    "src/appl/rmcdhf_mpi/getaldmpi.f90": {
+      "before_suite_sha256": "676e28ced992999e152bbf2aa96734def0461e84ceeac47d34f5648791f2284f",
+      "after_suite_sha256": "2752d139f8cba7837ce87ca38ee706a6e534f5cc2d6484f67c5db5ee3d0f0f95"
+    },
+    "src/appl/rmcdhf_mpi/getoldmpi.f90": {
+      "before_suite_sha256": "38e125e3f93232827ffe02e3cf4175d3a6c77f4136f2140f81f9240ad5aa7986",
+      "after_suite_sha256": "7c6bff34b0c47461b55b43785b9dfa51cdb2192b1a7057261743d4be235ecaa0"
+    },
+    "src/appl/rmcdhf_mpi/getoldwt.f90": {
+      "before_suite_sha256": "931e92f4b996642bfe6456c1416cc79414d45ab034e948c46295f69fbb77407b",
+      "after_suite_sha256": "e954d92942be725ddc512a8ebabb09eca7deb724fcc948dda2292927fef6f8b9"
+    },
+    "src/appl/rmcdhf_mpi/getscdmpi.f90": {
+      "before_suite_sha256": "5f1d9c4cda051650ebb1a9e2fb270344f2484352a026b4b9ca23d5cdd6f43b6d",
+      "after_suite_sha256": "396d6745fbd108d5f273cde992ad6f3905c694895abf200ed77bfbad378ad306"
+    },
+    "src/appl/rmcdhf_mpi/improvmpi.f90": {
+      "before_suite_sha256": "edd633ea1ff792e3e9fca3c348d2423c0bc8cb638c477ee95469a67712da6c7a",
+      "after_suite_sha256": "e50476e6e3c51321fb4e812e7fef7c7710faab9fc93bcda514f4962d055ba6af"
+    },
+    "src/appl/rmcdhf_mpi/maneigmpi.f90": {
+      "before_suite_sha256": "388b866f60bfb930edbfc161f4bc21a269af52a449a96b669471387a31c2dc6c",
+      "after_suite_sha256": "85076db7e2a7902b14b0848e92bc8d1cded3a3cd0736730f6db1bcd9e4c4694a"
+    },
+    "src/appl/rmcdhf_mpi/matrixmpi.f90": {
+      "before_suite_sha256": "26e1d4659c9436eea173c2db1276d74556ba812ad63d24ac8a6a3e6927bccc36",
+      "after_suite_sha256": "0b24751cea7c9c48f50a72fca4dc5e274cdd08f4efdaea42432020f612dda71d"
+    },
+    "src/appl/rmcdhf_mpi/rscfmpivu.f90": {
+      "before_suite_sha256": "2eff51eceb1d4dce7daf3d6f60050cd0468adc339f61ce38b78c76b755ad79bd",
+      "after_suite_sha256": "18eaf8b44c9eb2a7bd6db3db488eab43b2d7e5e98044fddc33dd479ffd16a844"
+    },
+    "src/appl/rmcdhf_mpi/setcof.f90": {
+      "before_suite_sha256": "31b6fbc0b6b90b7bbdd31ca0a3e6fd0465aaacb7667d657c4246b46fb60d4151",
+      "after_suite_sha256": "b0985cb44561fbeeea7c7ad5d75a8d777c89fe0429ce7038ca9b8699989aca23"
+    },
+    "src/appl/rmcdhf_mpi/setcslmpi.f90": {
+      "before_suite_sha256": "1815caf1af24627406eb20f834c40852a259b19db6491839137ac30250d7872e",
+      "after_suite_sha256": "a3de9d8857c31bc08d887fef81593100beb294fed57273afb9afe76710356029"
+    },
+    "src/appl/rmcdhf_mpi/setham.f90": {
+      "before_suite_sha256": "e062ff4cb939059584c24d08b8df6f11c66e9cafb0df61032ffdfdf4f0b29ecb",
+      "after_suite_sha256": "f17239face6ac0281919cba8d92c339c8797249e97509d5df2e9325944e86f1d"
+    },
+    "src/appl/rmcdhf_mpi/setlagmpi.f90": {
+      "before_suite_sha256": "d3b543396c309c5ad984b134fd40ebb979630cb65dd979d4b65929766b7778c0",
+      "after_suite_sha256": "5a4ad77bd6c52d532b7332d05159dd8dccd82667e391a529dc706b8fcf586ebf"
+    },
+    "src/appl/rmcdhf_mpi/setmix.f90": {
+      "before_suite_sha256": "0131296a50866e3d21d27a723de6780981717fb216bc83fcbc2ddc3b256e7f1a",
+      "after_suite_sha256": "1e15710c91e50f5b9aa3bc2df26e088c5ab64a60acd00d3af677a3176374f16e"
+    },
+    "src/appl/rmcdhf_mpi/xpot.f90": {
+      "before_suite_sha256": "bc38a8a2ae2288957884f6ac28da5fbe5fb5ee7d450a5fa447aded2b3dc82212",
+      "after_suite_sha256": "2cf4aa30da157e6c1feba3e4c94b0edeb621139265ff835704a241490d6ae5a6"
+    },
+    "src/appl/rmcdhf_mpi/ypot.f90": {
+      "before_suite_sha256": "04631c1503865a6433636debeae52c9a6035ebfab7e528aff1c029082307d578",
+      "after_suite_sha256": "f563c174eae3f88b0987bf2f9f819291b2e5cc98908a0042f26133cd5475efb1"
+    },
+    "src/apps/rmcdhf_mpi/mcp_density_contractions.f90": {
+      "before_suite_sha256": "23b6d34c5a60ac062b8eb22c9b2e1f190377ea3c11051e5afda87d5c37082df9",
+      "after_suite_sha256": "1c006a8629e5386cce787132cb99fa7579ef322f004d886321d5dd4bd382e4ff"
+    },
+    "src/apps/rmcdhf_mpi/rmcdhf_mcp_io.f90": {
+      "before_suite_sha256": "5395c93755d2fd32505cb7e8f19984fc297da33a0b174cb24df60ede319c327a",
+      "after_suite_sha256": "2881ef4f2213f93ad1730996175e789036200660a2107ab6cbcbf766a48a5d8d"
+    }
+  },
+  "application_audit": {
+    "src/apps/mcdhf/serial_mpi_context.f90": {
+      "target": "mcdhf",
+      "source_sha256": "54f25d66ff3d01970af2b5520024923933014e87da465a6d5be48f5a7240e247",
+      "scopes": {
+        "module": {
+          "meaning": "The serial path fixes MPI rank and process count for the common interfaces.",
+          "renamed": {},
+          "retained": [
+            "mpi_rank",
+            "mpi_process_count"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/assemble_orbital_potential_coefficients.f90": {
+      "target": "mcdhf",
+      "source_sha256": "d243b1566912d2251725c64a34bcf1fafbd8b0a62647f3238f93970ab0f9bf8a",
+      "scopes": {
+        "assemble_orbital_potential_coefficients": {
+          "meaning": "Direct and exchange coefficients for the selected orbital. Track packed integral labels, matched orbital slots, sparse CSF columns and density contractions; eps is an unreferenced historical parameter.",
+          "renamed": {
+            "nfile": "mcp_channel",
+            "i": "coefficient_index",
+            "jblock": "coefficient_symmetry_block_index",
+            "lab": "packed_integral_label",
+            "ia": "first_scalar_orbital_index",
+            "ithis": "packed_potential_label",
+            "irank": "current_orbital_occurrence_count",
+            "iind": "integral_orbital_slot",
+            "il": "partner_integral_slot",
+            "iorb": "exchange_source_orbital_index",
+            "iyo1": "first_potential_orbital_index",
+            "iyo2": "second_potential_orbital_index",
+            "ifound": "matched_orbital_count",
+            "loc1": "first_matching_slot",
+            "loc2": "second_matching_slot",
+            "ithis2": "packed_exchange_label",
+            "sumr": "diagonal_density_sum",
+            "ykab": "direct_potential_coefficient",
+            "xkab": "exchange_potential_coefficient",
+            "sum": "contracted_coefficient",
+            "jblockt": "stored_symmetry_block_index",
+            "iendcdum": "discarded_column_end",
+            "coefficient_count": "stored_channel_coefficient_count",
+            "ic": "csf_column_index",
+            "contr": "weighted_coefficient_contribution",
+            "mcp_channel_label": "mcp_record_signature"
+          },
+          "retained": [
+            "orbital_index",
+            "extended_optimal_level",
+            "routine_name",
+            "eps",
+            "decoded_integral_orbital_indices",
+            "coefficient_buffer_size",
+            "current_orbital_kappa",
+            "current_orbital_two_j",
+            "packed_orbital_label_offset",
+            "packed_orbital_label_stride",
+            "partner_orbital_index",
+            "multipole_rank",
+            "symmetry_block_index",
+            "csf_index",
+            "partner_orbital_two_j",
+            "maximum_multipole_rank",
+            "minimum_multipole_rank",
+            "io_status",
+            "contribution_count",
+            "selected_integral_orbital_index",
+            "channel_record_count",
+            "current_orbital_weight",
+            "channel_coefficients",
+            "channel_csf_columns",
+            "channel_matrix_positions"
+          ],
+          "roles_split": {
+            "ithis": [
+              "packed_potential_label",
+              "one_electron_partner_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/mcdhf/load_csf_basis_data.f90": {
+      "target": "mcdhf",
+      "source_sha256": "94db9b370e4456e350f3756d99efed8a618ce0de84bc37778d0a18b3d3e3a21f",
+      "scopes": {
+        "load_csf_basis_data": {
+          "meaning": "Descriptor path, closed-core subshell count, returned symmetry labels and load status.",
+          "renamed": {
+            "name": "descriptor_path",
+            "status": "descriptor_status"
+          },
+          "retained": [
+            "core_subshell_count",
+            "block_labels"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/configure_debug_output.f90": {
+      "target": "mcdhf",
+      "source_sha256": "b7d1d82245d4944af084304f0b137fc9de7839bbc19c92ac8755b17b902bc74b",
+      "scopes": {
+        "configure_debug_output": {
+          "meaning": "Requested and selected debug paths, OPEN form/status, path lengths and I/O result.",
+          "renamed": {},
+          "retained": [
+            "debug_file_path",
+            "debug_file_format",
+            "debug_file_status",
+            "debug_path_length",
+            "specified_path_length",
+            "open_status",
+            "file_path"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/assemble_hamiltonian_block.f90": {
+      "target": "mcdhf",
+      "source_sha256": "99a634598d8aafd90a6a3436277643e9b07b52dcf72bc31e856c7000cd44f69a",
+      "scopes": {
+        "assemble_hamiltonian_block": {
+          "meaning": "Diagonal radial integrals and occupation factors, plus MCP contributions indexed into sparse Hamiltonian storage.",
+          "renamed": {
+            "itmp": "csf_orbital_occupation",
+            "km": "highest_relevant_multipole_rank",
+            "k": "multipole_rank",
+            "k0": "same_orbital_rank_limit",
+            "ib": "partner_orbital_index",
+            "kmin": "minimum_exchange_rank",
+            "kmax": "maximum_exchange_rank",
+            "i": "contribution_index",
+            "loc": "sparse_matrix_entry_index",
+            "diaa": "diagonal_one_electron_integral",
+            "coef": "angular_coefficient",
+            "f0aa": "same_orbital_monopole_integral",
+            "fkaa": "same_orbital_direct_integral",
+            "f0ab": "distinct_orbital_monopole_integral",
+            "gkab": "exchange_radial_integral",
+            "set": "radial_integral_evaluated",
+            "ndim": "contribution_buffer_capacity",
+            "lod": "wide_sparse_matrix_entry_index",
+            "coeff": "buffered_angular_coefficients",
+            "indx": "buffered_matrix_positions",
+            "mcp_channel_label": "mcp_record_signature",
+            "ic": "orbital_c",
+            "id": "orbital_d"
+          },
+          "retained": [
+            "symmetry_block_index",
+            "mpi_rank",
+            "mpi_process_count",
+            "routine_name",
+            "diagonal_element_index",
+            "block_csf_offset",
+            "orbital_index",
+            "csf_index",
+            "first_orbital_two_j",
+            "second_orbital_two_j",
+            "file_block_index",
+            "file_csf_count",
+            "file_coefficient_count",
+            "io_status",
+            "packed_orbital_label",
+            "contribution_count",
+            "file_csf_column",
+            "mcp_channel",
+            "radial_integral_value"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/build_exchange_radial_potential.f90": {
+      "target": "mcdhf",
+      "source_sha256": "2b0927877361c4ec330b78754c78499523004406ad9438975d7c7d23d4378851",
+      "scopes": {
+        "build_exchange_radial_potential": {
+          "meaning": "Unpack exchange radial pairs and the source orbital, weight the radial integral, and accumulate the P/Q exchange source.",
+          "renamed": {
+            "k": "multipole_rank",
+            "coeff": "exchange_coefficient",
+            "nb2": "complete_output_rows",
+            "row_count": "output_row_count",
+            "ii": "output_row",
+            "ii1": "first_column_grid_index",
+            "ii2": "second_column_grid_index"
+          },
+          "retained": [
+            "orbital_index",
+            "radial_index",
+            "coefficient_index",
+            "packed_coefficient_label",
+            "first_integral_orbital",
+            "second_integral_orbital",
+            "source_orbital",
+            "weighted_radial_integral"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/build_direct_radial_potential.f90": {
+      "target": "mcdhf",
+      "source_sha256": "026b526f72c2d4afc838cccbabcd983564128cc069bb2da4340cd9623bb4f6cd",
+      "scopes": {
+        "build_direct_radial_potential": {
+          "meaning": "Unpack the Slater label and accumulate direct terms on the radial grid; diagnostic slots index radial-grid samples.",
+          "renamed": {
+            "index": "coefficient_index",
+            "label": "packed_coefficient_label",
+            "k": "multipole_rank",
+            "ioy1": "first_integral_orbital",
+            "ioy2": "second_integral_orbital",
+            "coeff": "direct_coefficient",
+            "nb3": "complete_output_rows",
+            "row_count": "output_row_count",
+            "ii": "output_row",
+            "ii1": "first_column_grid_index",
+            "ii2": "second_column_grid_index",
+            "ii3": "third_column_grid_index"
+          },
+          "retained": [
+            "orbital_index"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/check_orbital_damping.f90": {
+      "target": "mcdhf",
+      "source_sha256": "a3d8992531822755f5440f79b7825b892b1be43cca8fd3a8a4f50fe4ec282ff3",
+      "scopes": {
+        "check_orbital_damping": {
+          "meaning": "Current orbital and relative energy changes. The legacy integer argument is unused in the current implementation.",
+          "renamed": {
+            "ipr": "unused_damping_flag"
+          },
+          "retained": [
+            "orbital_index",
+            "previous_relative_energy_change",
+            "orbital_energy_change",
+            "adaptive_damping_enabled"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/calculate_lagrange_multipliers.f90": {
+      "target": "mcdhf",
+      "source_sha256": "b2459a4793fecb800e28b633da72483eed4522376c012e5b231daee52978787d",
+      "scopes": {
+        "calculate_lagrange_multipliers": {
+          "meaning": "Two-pass pair setup separates orbital update-order slots from packed orbital indices and multiplier array indices. P/Q exchange sources and direct potentials belong to each decoded pair member.",
+          "renamed": {
+            "itwice": "pair_setup_pass",
+            "liraw": "earlier_update_position",
+            "li": "multiplier_index",
+            "naklj": "later_orbital_kappa",
+            "orbital_index": "later_update_position",
+            "lj": "later_update_orbital_index",
+            "ieccli": "packed_orbital_pair_label",
+            "l1": "reported_second_orbital_index",
+            "l2": "reported_first_orbital_index",
+            "jlast": "previous_first_orbital_index",
+            "mlast": "previous_second_orbital_index",
+            "m": "second_constrained_orbital_index",
+            "j": "first_constrained_orbital_index",
+            "i": "radial_grid_index",
+            "ypj": "first_orbital_direct_potential",
+            "ypm": "second_orbital_direct_potential",
+            "xpj": "first_orbital_large_exchange_source",
+            "xpm": "second_orbital_large_exchange_source",
+            "xqj": "first_orbital_small_exchange_source",
+            "xqm": "second_orbital_small_exchange_source",
+            "eps": "full_occupation_tolerance",
+            "orbital_j_occupation": "first_orbital_occupation",
+            "orbital_m_occupation": "second_orbital_occupation",
+            "result": "potential_matrix_element",
+            "first": "first_multiplier_call",
+            "fulli": "earlier_orbital_is_fully_occupied",
+            "fullj": "later_orbital_is_fully_occupied",
+            "vli": "earlier_orbital_is_varied",
+            "vlj": "later_orbital_is_varied"
+          },
+          "retained": [
+            "extended_optimal_level",
+            "relative_occupation_difference_threshold",
+            "one_electron_radial_integral",
+            "relative_occupation_difference",
+            "inverse_occupation_difference",
+            "inverse_occupation_sum"
+          ],
+          "roles_split": {
+            "li": [
+              "multiplier_index",
+              "earlier_update_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/mcdhf/connect_mcp_files.f90": {
+      "target": "mcdhf",
+      "source_sha256": "396d932897a6e64efb1a6979cfbcee1bf505f49de921d1ab046d1c049337b368",
+      "scopes": {
+        "connect_mcp_files": {
+          "meaning": "MCP channel files, sparse stream unit, orbital/block metadata, channel existence flags and I/O status.",
+          "renamed": {
+            "ios": "read_status",
+            "i": "symmetry_block_index",
+            "k": "mcp_channel",
+            "found": "all_channels_exist",
+            "found1": "channel_file_exists",
+            "number_text": "channel_number_text"
+          },
+          "retained": [
+            "core_subshell_count",
+            "input_symmetry_block_count",
+            "file_prefix",
+            "block_labels",
+            "sparse_input_unit",
+            "file_prefix_length",
+            "io_status",
+            "text_length",
+            "file_path"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/open_mixing_output.f90": {
+      "target": "mcdhf",
+      "source_sha256": "b4d83e161cfce394bf7015d17340948d6c941dcdcc49f2e5c968da22f365d317",
+      "scopes": {
+        "open_mixing_output": {
+          "meaning": "Output path and open status for the mixing-coefficient stream.",
+          "renamed": {
+            "name": "mixing_output_path"
+          },
+          "retained": [
+            "open_status"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/build_orbital_potential.f90": {
+      "target": "mcdhf",
+      "source_sha256": "3374aa9cda6c0bfa9d2782bb304c63c22548d63684dd8e0d3b9684af1b86b2e7",
+      "scopes": {
+        "build_orbital_potential": {
+          "meaning": "Orbital identity, radial-grid size, and whether to use extended-optimal-level density.",
+          "renamed": {},
+          "retained": [
+            "orbital_index",
+            "radial_point_count",
+            "extended_optimal_level"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/read_al_average_options.f90": {
+      "target": "mcdhf",
+      "source_sha256": "e84c60a213602de1c01160bcbef1f69fd0bf8c553d7f34cc8bfb414798f623f2",
+      "scopes": {
+        "read_al_average_options": {
+          "meaning": "Accumulate each orbital's occupation over the selected average-level CSF basis.",
+          "renamed": {
+            "sum": "orbital_occupation_sum"
+          },
+          "retained": [
+            "orbital_index",
+            "csf_index"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/read_eol_level_weights.f90": {
+      "target": "mcdhf",
+      "source_sha256": "0c4249ff5a078c4fd2e931a58e7090730a1c527460a3b861e24c1ce0685cb71a",
+      "scopes": {
+        "read_eol_level_weights": {
+          "meaning": "Per-level weights and the selected weighting mode; normalize weights by their sum.",
+          "renamed": {
+            "i": "level_index"
+          },
+          "retained": [
+            "nondefault_options_flag",
+            "selected_level_count",
+            "level_weights",
+            "weighting_mode",
+            "weight_sum"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/read_eol_average_options.f90": {
+      "target": "mcdhf",
+      "source_sha256": "a793eae44ce322bf464d8db04ceb81e28a1d0a6afba71ea406b79003f345b354",
+      "scopes": {
+        "read_eol_average_options": {
+          "meaning": "Selected level and subshell records, varied-orbital update order, and per-block level offset.",
+          "renamed": {
+            "idblk": "block_labels",
+            "indx": "selected_orbital_indices",
+            "i": "orbital_order_index",
+            "nsubs": "selected_subshell_count",
+            "norder": "varied_orbital_order_index",
+            "loc": "selected_orbital_index",
+            "noffset": "selected_level_offset"
+          },
+          "retained": [
+            "symmetry_block_index",
+            "level_index"
+          ],
+          "roles_split": {
+            "i": [
+              "orbital_order_index",
+              "selected_subshell_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/mcdhf/read_scf_options.f90": {
+      "target": "mcdhf",
+      "source_sha256": "69fd4bc066849313f8718a7d43a1bbf9c67126c327b114430099f6193e30c8f9",
+      "scopes": {
+        "read_scf_options": {
+          "meaning": "Input selections, yes/no responses, radial-method codes, orbital lists and mixing/orthogonality settings.",
+          "renamed": {
+            "indx": "selected_orbital_indices",
+            "i": "orbital_index",
+            "j": "orbital_label_index",
+            "iend": "label_line_length",
+            "ibeg": "label_fragment_start",
+            "nsubs": "selected_subshell_count",
+            "loc": "selected_orbital_index",
+            "odampu": "requested_orbital_damping",
+            "cdampu": "requested_mixing_damping",
+            "yes": "setting_answer",
+            "record": "orbital_label_line"
+          },
+          "retained": [
+            "extended_optimal_level",
+            "nucleus_file_path",
+            "radial_file_path",
+            "block_labels",
+            "routine_name",
+            "text_length",
+            "number_text"
+          ],
+          "roles_split": {
+            "i": [
+              "orbital_index",
+              "radial_method_code",
+              "selected_subshell_index"
+            ],
+            "j": [
+              "orbital_label_index",
+              "selected_subshell_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/mcdhf/write_hamiltonian_records.f90": {
+      "target": "mcdhf",
+      "source_sha256": "c383315151d5963f83045b89d37d4fb579df5b4eae2cc080b03f2312489c8c87",
+      "scopes": {
+        "write_hamiltonian_records": {
+          "meaning": "Read/write the sparse Hamiltonian by CSF columns, with start, diagonal and contribution positions.",
+          "renamed": {},
+          "retained": [
+            "first_column_debug_unit",
+            "second_column_debug_unit",
+            "third_column_debug_unit",
+            "mpi_rank",
+            "mpi_process_count",
+            "block_csf_count",
+            "column_index",
+            "row_index",
+            "first_matrix_element_index",
+            "diagonal_element_index",
+            "matrix_element_index"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/diagonalize_hamiltonian_block.f90": {
+      "target": "mcdhf",
+      "source_sha256": "5eafca11db3f534881c31f004b7a6213488ac22d59477a2884b0c25b64f386c4",
+      "scopes": {
+        "diagonalize_hamiltonian_block": {
+          "meaning": "Distinguish requested and effective root counts, Davidson workspace and vector regions, root labels and mixing offsets.",
+          "renamed": {
+            "nvect": "requested_davidson_root_count",
+            "nvex": "effective_davidson_root_count",
+            "nend": "davidson_vector_region_size",
+            "jstate": "solved_root_index",
+            "iofset": "selected_mixing_vector_offset",
+            "ierr": "eigensolver_status"
+          },
+          "retained": [
+            "first_davidson_solve",
+            "symmetry_block_index",
+            "block_csf_offset",
+            "block_eigenvalue_offset",
+            "block_mixing_offset",
+            "total_csf_count",
+            "print_details",
+            "subspace_limit",
+            "real_workspace_size",
+            "initial_vector_count",
+            "iteration_limit",
+            "submatrix_order_limit",
+            "expansion_block_size",
+            "lowest_pair_index",
+            "highest_pair_index",
+            "integer_workspace_size",
+            "csf_index",
+            "iteration_count",
+            "matrix_vector_product_count",
+            "level_index",
+            "integer_workspace",
+            "selected_pair_indices",
+            "eigenvalue_tolerance",
+            "coefficient_tolerance",
+            "residual_tolerance",
+            "real_workspace",
+            "matrix_diagonal",
+            "solve_high_end"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/solve_hamiltonian_blocks.f90": {
+      "target": "mcdhf",
+      "source_sha256": "18f3c7d22639b3cacb1476214efe69aa9ad06d421c9e9819508d3447e0cf9b3c",
+      "scopes": {
+        "solve_hamiltonian_blocks": {
+          "meaning": "Track channel/block metadata and CI root vectors, apply damping and projection, and keep previous mixing data in workspace.",
+          "renamed": {
+            "i": "mixing_component_index",
+            "iofset": "current_mixing_vector_offset",
+            "jother": "previous_level_index",
+            "jofset": "previous_mixing_vector_offset",
+            "cmvl": "mixing_vector_workspace",
+            "cdampj": "mixing_update_coefficient",
+            "omcdaj": "current_mixing_fraction",
+            "ovrlap": "mixing_root_overlap",
+            "stage": "root_orientation_stage",
+            "first": "first_hamiltonian_solve",
+            "tmp": "discarded_angular_coefficient",
+            "itmp": "discarded_sparse_index",
+            "lab": "packed_integral_label",
+            "nelmntgg": "rank_local_matrix_element_count",
+            "mcp_channel_label": "mcp_record_signature"
+          },
+          "retained": [
+            "first_davidson_solve",
+            "diagonal_element_index",
+            "mcp_channel",
+            "symmetry_block_index",
+            "file_block_index",
+            "block_csf_offset",
+            "block_eigenvalue_offset",
+            "block_mixing_offset",
+            "file_csf_count",
+            "file_coefficient_count",
+            "contribution_count",
+            "csf_index",
+            "level_index"
+          ]
+        },
+        "solve_hamiltonian_blocks/block": {
+          "meaning": "Selected CI root indices and the mixing vector for each root in this symmetry block.",
+          "renamed": {
+            "roots": "selected_root_indices",
+            "coefficients": "block_mixing_vectors"
+          },
+          "retained": [
+            "mcp_column_ends"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/update_scf_mixing.f90": {
+      "target": "mcdhf",
+      "source_sha256": "07f9e57a568ef9eb41fc75ee41a5c9d914b3f943541002214f42bd6133fd33c2",
+      "scopes": {
+        "update_scf_mixing": {
+          "meaning": "Energy, level weight, orbital occupation and offsets across symmetry-block mixing vectors.",
+          "renamed": {},
+          "retained": [
+            "weighted_average_energy",
+            "weight_index",
+            "orbital_index",
+            "symmetry_block_index",
+            "csf_index",
+            "mixing_coefficient_offset",
+            "selected_level_index",
+            "weight_block_index",
+            "requested_weight",
+            "level_energy",
+            "weight_sum",
+            "occupation_sum",
+            "use_extended_optimal_level"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/improve_orbital.f90": {
+      "target": "mcdhf",
+      "source_sha256": "d0f8ccabb184e3adc31552d2dc933c64a110929910e3ce66a7e98701f939eef3",
+      "scopes": {
+        "improve_orbital": {
+          "meaning": "Orbital update thresholds, grid counts, origin exponent, normalization, relative energy changes and damping. The first logical is initialized but unused.",
+          "renamed": {
+            "ipr": "unused_damping_flag",
+            "nwww": "orthogonalization_orbital_count"
+          },
+          "retained": [
+            "orbital_index",
+            "maximum_orbital_damping",
+            "extended_optimal_level",
+            "sort_by_self_consistency",
+            "method_switch_norm_error_threshold",
+            "method_switch_energy_change_threshold",
+            "iteration_reduction_energy_threshold",
+            "potential_grid_point_count",
+            "orbital_sign_reversal_count",
+            "matching_grid_index",
+            "radial_node_count",
+            "previous_relative_energy_change",
+            "origin_exponent",
+            "old_orbital_energy",
+            "radial_norm_squared",
+            "normalization_factor",
+            "relative_energy_change",
+            "normalization_error",
+            "orbital_damping_factor",
+            "solve_failed",
+            "first"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/run_scf_iterations.f90": {
+      "target": "mcdhf",
+      "source_sha256": "6b9fb2c02ddc4595bfa95c6a9d37af4231768c1daa568a9842f5c643c63a1489",
+      "scopes": {
+        "run_scf_iterations": {
+          "meaning": "Iterate over orbital update order, SCF iterations and the convergence thresholds for energies and orbital errors.",
+          "renamed": {},
+          "retained": [
+            "extended_optimal_level",
+            "output_wavefunction_path",
+            "orbital_index",
+            "symmetry_block_index",
+            "mcp_unit",
+            "scf_iteration",
+            "orbital_update_index",
+            "extra_orbital_update",
+            "least_consistent_orbital",
+            "weighted_average_energy",
+            "previous_weighted_average_energy",
+            "maximum_orbital_damping",
+            "scf_converged",
+            "sort_by_self_consistency",
+            "first_davidson_solve"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf/rmcdhf_main.f90": {
+      "target": "mcdhf",
+      "source_sha256": "3f20934bb6e12470888d65e675f0a2170379726ee617b8ae17220e08eabb2eb7",
+      "scopes": {
+        "rmcdhf_main": {
+          "meaning": "State label and paths, default/extended-optimal-level settings and timer start in ticks.",
+          "renamed": {
+            "files": "calculation_files",
+            "state": "state_name",
+            "yes": "use_default_settings"
+          },
+          "retained": [
+            "maximum_input_symmetry_blocks",
+            "core_subshell_count",
+            "start_clock_count",
+            "extended_optimal_level",
+            "block_labels"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/rmcdhf_mcp_io.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "2881ef4f2213f93ad1730996175e789036200660a2107ab6cbcbf766a48a5d8d",
+      "scopes": {
+        "module": {
+          "meaning": "Rank-local MCP read options, directory batching, trace units and counters.",
+          "renamed": {},
+          "retained": [
+            "logging_enabled",
+            "verification_enabled",
+            "max_read_batch_records",
+            "read_batch_records",
+            "mcp_epoch",
+            "trace_unit",
+            "bits_unit",
+            "io_context",
+            "directory_batch_size",
+            "directory_buffer_bytes"
+          ]
+        },
+        "mcp_cursor": {
+          "meaning": "Rank-local channel, next directory group and payload positions, remaining records, directory-buffer indices and I/O counters.",
+          "renamed": {
+            "index": "next_directory_group_index",
+            "groups_left": "remaining_group_count",
+            "position": "next_group_payload_position",
+            "remaining": "remaining_channel_contribution_count",
+            "max_group": "largest_group_contribution_count",
+            "batch_index": "directory_batch_index",
+            "batch_count": "directory_batch_group_count"
+          },
+          "retained": [
+            "unit",
+            "block",
+            "channel",
+            "previous_label",
+            "groups_read",
+            "groups_skipped",
+            "contributions",
+            "skipped_contributions",
+            "bytes_read",
+            "bytes_skipped",
+            "group",
+            "directory_batch",
+            "payload_reads"
+          ]
+        },
+        "mcp_buffer": {
+          "meaning": "Parallel arrays of MCP payload CSF columns, sparse positions and coefficients.",
+          "renamed": {},
+          "retained": [
+            "columns",
+            "positions",
+            "values"
+          ]
+        },
+        "read_mcp_options": {
+          "meaning": "Read command-line tracing options and the bounded integer contribution batch size.",
+          "renamed": {
+            "option": "batch_option_prefix",
+            "legacy_option": "legacy_batch_option_prefix",
+            "i": "argument_index",
+            "status": "option_read_status",
+            "batch": "requested_batch_records",
+            "value": "batch_value_text",
+            "batch_error": "batch_range_error_message"
+          },
+          "retained": [
+            "argument"
+          ]
+        },
+        "start_mcp_logs": {
+          "meaning": "Log path prefix and open status for trace and verification files.",
+          "renamed": {
+            "prefix": "log_file_prefix",
+            "status": "open_status"
+          },
+          "retained": []
+        },
+        "mcp_now": {
+          "meaning": "Wall clock in seconds.",
+          "renamed": {},
+          "retained": [
+            "mcp_now"
+          ]
+        },
+        "profile": {
+          "meaning": "CSV fields for source, stage, block/channel indices, counts, byte quantities and elapsed time.",
+          "renamed": {},
+          "retained": [
+            "phase",
+            "source",
+            "reason",
+            "orbital",
+            "block",
+            "channel",
+            "sparsity",
+            "groups",
+            "skipped",
+            "contributions",
+            "skipped_contributions",
+            "bytes",
+            "skipped_bytes",
+            "largest",
+            "structure",
+            "table",
+            "solver",
+            "peak",
+            "elapsed"
+          ]
+        },
+        "profile_stage": {
+          "meaning": "A named stage, optional orbital/block location and its start time in seconds.",
+          "renamed": {
+            "started": "stage_start_time"
+          },
+          "retained": [
+            "phase",
+            "orbital",
+            "block"
+          ]
+        },
+        "profile_cache": {
+          "meaning": "Sparse storage, table, solver and peak workspace sizes in bytes.",
+          "renamed": {
+            "structure": "sparse_structure_bytes",
+            "table": "contraction_table_bytes",
+            "solver": "solver_workspace_bytes",
+            "peak": "peak_workspace_bytes"
+          },
+          "retained": [
+            "reason"
+          ]
+        },
+        "profile_channel": {
+          "meaning": "Channel cursor, source tag, orbital index and formatted details.",
+          "renamed": {},
+          "retained": [
+            "source",
+            "orbital",
+            "cursor",
+            "detail"
+          ]
+        },
+        "profile_indexed_matrix_skip": {
+          "meaning": "Per-channel groups, contributions and bytes skipped for an indexed matrix block.",
+          "renamed": {
+            "block": "symmetry_block_index",
+            "channel": "directory_channel_index",
+            "groups": "skipped_group_count",
+            "contributions": "skipped_contribution_count",
+            "bytes": "skipped_byte_count"
+          },
+          "retained": []
+        },
+        "profile_sparse": {
+          "meaning": "Sparse input provenance and rank-local column/row counts and byte size.",
+          "renamed": {},
+          "retained": [
+            "source",
+            "orbital",
+            "block",
+            "bytes",
+            "columns",
+            "rows"
+          ]
+        },
+        "log_bits": {
+          "meaning": "Emit the binary real value with the stage, orbital, block, channel and label used by verification.",
+          "renamed": {},
+          "retained": [
+            "phase",
+            "orbital",
+            "block",
+            "channel",
+            "label",
+            "value"
+          ]
+        },
+        "log_radial_grid": {
+          "meaning": "Emit grid and component values by orbital and radial point.",
+          "renamed": {
+            "i": "radial_grid_index",
+            "points": "grid_point_count"
+          },
+          "retained": [
+            "phase",
+            "orbital"
+          ]
+        },
+        "read_sparse": {
+          "meaning": "Read rank-local column ends and sparse row indices for a selected symmetry block.",
+          "renamed": {
+            "block": "symmetry_block_index",
+            "ends": "sparse_column_ends",
+            "rows": "sparse_row_indices",
+            "columns": "sparse_column_count",
+            "positions": "sparse_entry_count"
+          },
+          "retained": [
+            "source"
+          ]
+        },
+        "start_channel": {
+          "meaning": "Initialize a cursor over a specific block and channel in the indexed MCP input.",
+          "renamed": {},
+          "retained": [
+            "cursor",
+            "block",
+            "channel"
+          ]
+        },
+        "next_group": {
+          "meaning": "Advance the cursor and return whether a verified group is available.",
+          "renamed": {},
+          "retained": [
+            "found",
+            "cursor"
+          ]
+        },
+        "skip_group": {
+          "meaning": "Update the current cursor's skipped record and byte counts.",
+          "renamed": {},
+          "retained": [
+            "cursor"
+          ]
+        },
+        "ensure_buffer": {
+          "meaning": "Provide the required capacity for parallel contribution arrays and report allocation status.",
+          "renamed": {
+            "length": "required_contribution_capacity",
+            "status": "allocation_status"
+          },
+          "retained": [
+            "buffer"
+          ]
+        },
+        "read_segment": {
+          "meaning": "Read a segment of MCP contributions and validate its CSF columns, rank ownership and sparse matrix positions.",
+          "renamed": {
+            "first": "first_contribution_index",
+            "length": "segment_contribution_count",
+            "status": "allocation_status",
+            "n": "block_csf_count",
+            "i": "contribution_index",
+            "column": "csf_column_index",
+            "local_column": "rank_local_column_index",
+            "position": "sparse_matrix_entry_index"
+          },
+          "retained": [
+            "cursor",
+            "buffer",
+            "column_ends"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/mcp_density_contractions.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "1c006a8629e5386cce787132cb99fa7579ef322f004d886321d5dd4bd382e4ff",
+      "scopes": {
+        "module": {
+          "meaning": "Stored packed integral labels and contracted coefficients, block/channel group bounds and cache epoch readiness.",
+          "renamed": {
+            "solver_reserve": "solver_workspace_reserve_bytes"
+          },
+          "retained": [
+            "contracted_labels",
+            "contracted_values",
+            "group_bounds",
+            "cache_ready"
+          ]
+        },
+        "print_multiplier_potentials": {
+          "meaning": "Return whether diagnostics require frozen orbital potential terms.",
+          "renamed": {},
+          "retained": [
+            "print_multiplier_potentials"
+          ]
+        },
+        "record_solver_workspace": {
+          "meaning": "CSF, sparse-row and root dimensions and the Davidson/LAPACK workspace estimate in bytes.",
+          "renamed": {
+            "n": "csf_count_wide",
+            "root": "highest_root_wide",
+            "limit": "davidson_subspace_limit",
+            "submatrix": "packed_submatrix_order",
+            "workspace": "solver_workspace_bytes"
+          },
+          "retained": [
+            "csf_count",
+            "highest_root",
+            "mixing_size",
+            "row_count"
+          ]
+        },
+        "contraction_bounds": {
+          "meaning": "Inclusive group indices for an MCP symmetry block and channel.",
+          "renamed": {
+            "block": "symmetry_block_index",
+            "channel": "mcp_channel",
+            "first": "first_group_index",
+            "last": "last_group_index"
+          },
+          "retained": []
+        },
+        "contract_group": {
+          "meaning": "Iterate over a group in batches, map sparse entries to CSF rows/columns and sum density-weighted coefficient contributions.",
+          "renamed": {
+            "rows": "sparse_row_indices",
+            "column_ends": "sparse_column_ends",
+            "eol": "extended_optimal_level",
+            "length": "segment_contribution_count",
+            "i": "contribution_index",
+            "row": "csf_row_index",
+            "column": "csf_column_index",
+            "block": "symmetry_block_index",
+            "first": "first_contribution_index",
+            "contribution": "weighted_coefficient_contribution",
+            "value": "contracted_group_value"
+          },
+          "retained": [
+            "cursor",
+            "buffer"
+          ]
+        },
+        "prepare_contractions": {
+          "meaning": "Track retained integral groups, sparse workspace capacity and byte bounds. The mask marks orbitals that require a potential.",
+          "renamed": {
+            "eol": "extended_optimal_level",
+            "channel": "mcp_channel",
+            "block": "symmetry_block_index",
+            "status": "allocation_status",
+            "pair": "multiplier_index",
+            "label": "packed_label",
+            "orbitals": "decoded_integral_orbital_indices",
+            "rows": "sparse_row_count",
+            "columns": "sparse_column_count",
+            "peak": "peak_workspace_bytes",
+            "total": "stored_group_count",
+            "bytes_used": "peak_sparse_structure_bytes_used",
+            "row_capacity": "sparse_row_capacity",
+            "column_capacity": "sparse_column_capacity",
+            "needed": "requires_potential",
+            "started": "contraction_scan_start_time"
+          },
+          "retained": [
+            "buffer_capacity",
+            "structure_bytes",
+            "table_bytes",
+            "sparse_rows",
+            "column_ends",
+            "sparse_loaded",
+            "cursor",
+            "buffer"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/assemble_orbital_potential_coefficients.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "b0985cb44561fbeeea7c7ad5d75a8d777c89fe0429ce7038ca9b8699989aca23",
+      "scopes": {
+        "assemble_orbital_potential_coefficients": {
+          "meaning": "Direct and exchange coefficients for the selected orbital. Track packed integral labels, matched orbital slots, sparse CSF columns and density contractions; eps is an unreferenced historical parameter.",
+          "renamed": {
+            "nfile": "mcp_channel",
+            "i": "coefficient_index",
+            "jblock": "coefficient_symmetry_block_index",
+            "lab": "packed_integral_label",
+            "ia": "first_scalar_orbital_index",
+            "ithis": "packed_potential_label",
+            "irank": "current_orbital_occurrence_count",
+            "iind": "integral_orbital_slot",
+            "il": "partner_integral_slot",
+            "iorb": "exchange_source_orbital_index",
+            "iyo1": "first_potential_orbital_index",
+            "iyo2": "second_potential_orbital_index",
+            "ifound": "matched_orbital_count",
+            "loc1": "first_matching_slot",
+            "loc2": "second_matching_slot",
+            "ithis2": "packed_exchange_label",
+            "sumr": "diagonal_density_sum",
+            "ykab": "direct_potential_coefficient",
+            "xkab": "exchange_potential_coefficient",
+            "sum": "contracted_coefficient",
+            "first": "first_group_index",
+            "last": "last_group_index",
+            "started": "potential_setup_start_time"
+          },
+          "retained": [
+            "orbital_index",
+            "extended_optimal_level",
+            "eps",
+            "decoded_integral_orbital_indices",
+            "current_orbital_kappa",
+            "current_orbital_two_j",
+            "packed_orbital_label_offset",
+            "packed_orbital_label_stride",
+            "partner_orbital_index",
+            "multipole_rank",
+            "symmetry_block_index",
+            "csf_index",
+            "partner_orbital_two_j",
+            "maximum_multipole_rank",
+            "minimum_multipole_rank",
+            "selected_integral_orbital_index",
+            "group_index",
+            "current_orbital_weight"
+          ],
+          "roles_split": {
+            "ithis": [
+              "packed_potential_label",
+              "one_electron_partner_orbital_index"
+            ]
+          }
+        },
+        "assemble_orbital_potential_coefficients/begin_groups": {
+          "meaning": "Set the contraction table's inclusive bounds for a block and channel.",
+          "renamed": {
+            "block": "block_index",
+            "channel": "mcp_channel_index"
+          },
+          "retained": []
+        },
+        "assemble_orbital_potential_coefficients/advance_group": {
+          "meaning": "Select the next contracted integral-group label and return whether it is in range.",
+          "renamed": {
+            "found": "has_next_group"
+          },
+          "retained": []
+        },
+        "assemble_orbital_potential_coefficients/normalized_sum": {
+          "meaning": "Scale the cached density contraction by half the reciprocal current orbital occupation.",
+          "renamed": {
+            "block": "block_index",
+            "channel": "mcp_channel_index",
+            "value": "normalized_group_coefficient"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/build_exchange_radial_potential.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "2cf4aa30da157e6c1feba3e4c94b0edeb621139265ff835704a241490d6ae5a6",
+      "scopes": {
+        "build_exchange_radial_potential": {
+          "meaning": "Unpack exchange radial pairs and the source orbital, weight the radial integral, and accumulate the P/Q exchange source.",
+          "renamed": {
+            "k": "multipole_rank",
+            "coeff": "exchange_coefficient",
+            "nb2": "complete_output_rows",
+            "row_count": "output_row_count",
+            "ii": "output_row",
+            "ii1": "first_column_grid_index",
+            "ii2": "second_column_grid_index",
+            "i": "radial_grid_index",
+            "mfi": "source_orbital_last_grid_index"
+          },
+          "retained": [
+            "orbital_index",
+            "coefficient_index",
+            "packed_coefficient_label",
+            "first_integral_orbital",
+            "second_integral_orbital",
+            "source_orbital",
+            "weighted_radial_integral"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/build_direct_radial_potential.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "f563c174eae3f88b0987bf2f9f819291b2e5cc98908a0042f26133cd5475efb1",
+      "scopes": {
+        "build_direct_radial_potential": {
+          "meaning": "Unpack the Slater label and accumulate direct terms on the radial grid; diagnostic slots index radial-grid samples.",
+          "renamed": {
+            "index": "coefficient_index",
+            "label": "packed_coefficient_label",
+            "k": "multipole_rank",
+            "ioy1": "first_integral_orbital",
+            "ioy2": "second_integral_orbital",
+            "coeff": "direct_coefficient",
+            "nb3": "complete_output_rows",
+            "row_count": "output_row_count",
+            "ii": "output_row",
+            "ii1": "first_column_grid_index",
+            "ii2": "second_column_grid_index",
+            "ii3": "third_column_grid_index"
+          },
+          "retained": [
+            "orbital_index"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/build_orbital_potential_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "9bfe1c0173ae56a1553c53a88d0a770ef0a29ef6df89eb5efdcadb1e66169c38",
+      "scopes": {
+        "build_orbital_potential_mpi": {
+          "meaning": "Orbital and radial-grid size, density selection, radial reduction buffer and stage timer.",
+          "renamed": {
+            "started": "potential_reduction_start_time"
+          },
+          "retained": [
+            "orbital_index",
+            "radial_point_count",
+            "extended_optimal_level",
+            "radial_reduction_buffer"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/check_orbital_damping.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "8832e19c01219002b52f33fa0175e0d5b224a43252e81c8c5fcde08667209cf2",
+      "scopes": {
+        "check_orbital_damping": {
+          "meaning": "Current orbital and relative energy changes. The legacy integer argument is unused in the current implementation.",
+          "renamed": {
+            "ipr": "unused_damping_flag"
+          },
+          "retained": [
+            "orbital_index",
+            "previous_relative_energy_change",
+            "orbital_energy_change",
+            "adaptive_damping_enabled"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/read_al_average_options_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "2752d139f8cba7837ce87ca38ee706a6e534f5cc2d6484f67c5db5ee3d0f0f95",
+      "scopes": {
+        "read_al_average_options_mpi": {
+          "meaning": "Accumulate each orbital's occupation over the selected average-level CSF basis.",
+          "renamed": {
+            "sum": "orbital_occupation_sum"
+          },
+          "retained": [
+            "orbital_index",
+            "csf_index"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/read_eol_level_weights.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "e954d92942be725ddc512a8ebabb09eca7deb724fcc948dda2292927fef6f8b9",
+      "scopes": {
+        "read_eol_level_weights": {
+          "meaning": "Per-level weights and the selected weighting mode; normalize weights by their sum.",
+          "renamed": {
+            "i": "level_index"
+          },
+          "retained": [
+            "nondefault_options_flag",
+            "selected_level_count",
+            "level_weights",
+            "weighting_mode",
+            "weight_sum"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/read_eol_average_options_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "7c6bff34b0c47461b55b43785b9dfa51cdb2192b1a7057261743d4be235ecaa0",
+      "scopes": {
+        "read_eol_average_options_mpi": {
+          "meaning": "Selected level and subshell records, varied-orbital update order, and per-block level offset.",
+          "renamed": {
+            "idblk": "block_labels",
+            "indx": "selected_orbital_indices",
+            "i": "orbital_order_index",
+            "nsubs": "selected_subshell_count",
+            "norder": "varied_orbital_order_index",
+            "loc": "selected_orbital_index",
+            "noffset": "selected_level_offset"
+          },
+          "retained": [
+            "symmetry_block_index",
+            "level_index"
+          ],
+          "roles_split": {
+            "i": [
+              "orbital_order_index",
+              "selected_subshell_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/read_scf_options_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "396d6745fbd108d5f273cde992ad6f3905c694895abf200ed77bfbad378ad306",
+      "scopes": {
+        "read_scf_options_mpi": {
+          "meaning": "Input selections, yes/no responses, radial-method codes, orbital lists and mixing/orthogonality settings in MPI.",
+          "renamed": {
+            "indx": "selected_orbital_indices",
+            "i": "orbital_index",
+            "j": "orbital_label_index",
+            "iend": "label_line_length",
+            "ibeg": "label_fragment_start",
+            "nsubs": "selected_subshell_count",
+            "loc": "selected_orbital_index",
+            "odampu": "requested_orbital_damping",
+            "cdampu": "requested_mixing_damping",
+            "yes": "setting_answer",
+            "record": "orbital_label_line"
+          },
+          "retained": [
+            "extended_optimal_level",
+            "nucleus_file_path",
+            "radial_file_path",
+            "block_labels",
+            "routine_name",
+            "text_length",
+            "number_text"
+          ],
+          "roles_split": {
+            "i": [
+              "orbital_index",
+              "radial_method_code",
+              "selected_subshell_index"
+            ],
+            "j": [
+              "orbital_label_index",
+              "selected_subshell_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/write_hamiltonian_records_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "16fc0bd1196b1e5236b3ee6c7b36f5ec432db1f6a3765462b4c6546c680c7d16",
+      "scopes": {
+        "write_hamiltonian_records_mpi": {
+          "meaning": "Write owned sparse Hamiltonian columns with their diagonal and contribution positions.",
+          "renamed": {},
+          "retained": [
+            "mpi_rank",
+            "mpi_process_count",
+            "block_csf_count",
+            "column_index",
+            "row_index",
+            "first_matrix_element_index",
+            "diagonal_element_index",
+            "matrix_element_index"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/calculate_lagrange_multipliers_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "5a4ad77bd6c52d532b7332d05159dd8dccd82667e391a529dc706b8fcf586ebf",
+      "scopes": {
+        "calculate_lagrange_multipliers_mpi": {
+          "meaning": "Build and decode orbital pairs as in serial, select varied/frozen potential sides, and reduce the rank-local value.",
+          "renamed": {
+            "itwice": "pair_setup_pass",
+            "liraw": "earlier_update_position",
+            "li": "multiplier_index",
+            "naklj": "later_orbital_kappa",
+            "orbital_index": "later_update_position",
+            "lj": "later_update_orbital_index",
+            "ieccli": "packed_orbital_pair_label",
+            "l1": "reported_second_orbital_index",
+            "l2": "reported_first_orbital_index",
+            "jlast": "previous_first_orbital_index",
+            "mlast": "previous_second_orbital_index",
+            "m": "second_constrained_orbital_index",
+            "j": "first_constrained_orbital_index",
+            "i": "radial_grid_index",
+            "ypj": "first_orbital_direct_potential",
+            "ypm": "second_orbital_direct_potential",
+            "xpj": "first_orbital_large_exchange_source",
+            "xpm": "second_orbital_large_exchange_source",
+            "xqj": "first_orbital_small_exchange_source",
+            "xqm": "second_orbital_small_exchange_source",
+            "eps": "full_occupation_tolerance",
+            "orbital_j_occupation": "first_orbital_occupation",
+            "orbital_m_occupation": "second_orbital_occupation",
+            "result": "potential_matrix_element",
+            "first": "first_multiplier_call",
+            "fulli": "earlier_orbital_is_fully_occupied",
+            "fullj": "later_orbital_is_fully_occupied",
+            "vli": "earlier_orbital_is_varied",
+            "vlj": "later_orbital_is_varied",
+            "tmp": "global_multiplier_value",
+            "started": "multiplier_stage_start_time"
+          },
+          "retained": [
+            "extended_optimal_level",
+            "relative_occupation_difference_threshold",
+            "one_electron_radial_integral",
+            "inverse_occupation_sum",
+            "include_frozen_potentials"
+          ],
+          "roles_split": {
+            "li": [
+              "multiplier_index",
+              "earlier_update_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/improve_orbital_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "e50476e6e3c51321fb4e812e7fef7c7710faab9fc93bcda514f4962d055ba6af",
+      "scopes": {
+        "improve_orbital_mpi": {
+          "meaning": "Orbital update controls and gathered direct-coefficient records, tracking rank slots, contributor offsets and matched/coalesced coefficients. The initial logical and unused local i are retained as inactive declarations.",
+          "renamed": {
+            "ipr": "unused_damping_flag",
+            "nwww": "orthogonalization_orbital_count",
+            "i_last": "merged_direct_coefficient_count",
+            "iproc": "gathered_rank_slot",
+            "ndcip": "rank_direct_coefficient_count",
+            "jproc": "rank_coefficient_index",
+            "ifound": "matched_direct_coefficient_index",
+            "ind_buf": "gathered_coefficient_index",
+            "k": "merged_coefficient_index",
+            "da_buffer": "gathered_direct_coefficients",
+            "nda_buffer": "gathered_direct_orbital_indices",
+            "ndcof_buffer": "gathered_rank_coefficient_counts"
+          },
+          "retained": [
+            "orbital_index",
+            "maximum_orbital_damping",
+            "extended_optimal_level",
+            "sort_by_self_consistency",
+            "method_switch_norm_error_threshold",
+            "method_switch_energy_change_threshold",
+            "iteration_reduction_energy_threshold",
+            "potential_grid_point_count",
+            "orbital_sign_reversal_count",
+            "matching_grid_index",
+            "radial_node_count",
+            "i",
+            "total_direct_coefficients",
+            "direct_displacements",
+            "reduction_started",
+            "attempt_started",
+            "previous_relative_energy_change",
+            "origin_exponent",
+            "old_orbital_energy",
+            "radial_norm_squared",
+            "normalization_factor",
+            "relative_energy_change",
+            "normalization_error",
+            "orbital_damping_factor",
+            "solve_failed",
+            "first"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/update_scf_mixing_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "ac1708cd0bc212104485b8a8c24e4623dfd35441e8490d20c336729d7d3218d3",
+      "scopes": {
+        "update_scf_mixing_mpi": {
+          "meaning": "Energy, level weight, orbital occupation and offsets across symmetry-block mixing vectors.",
+          "renamed": {},
+          "retained": [
+            "weighted_average_energy",
+            "weight_index",
+            "orbital_index",
+            "symmetry_block_index",
+            "csf_index",
+            "mixing_coefficient_offset",
+            "selected_level_index",
+            "weight_block_index",
+            "requested_weight",
+            "level_energy",
+            "weight_sum",
+            "occupation_sum",
+            "use_extended_optimal_level"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/load_csf_basis_data_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "a3de9d8857c31bc08d887fef81593100beb294fed57273afb9afe76710356029",
+      "scopes": {
+        "load_csf_basis_data_mpi": {
+          "meaning": "Descriptor path, closed-core subshell count and returned symmetry labels.",
+          "renamed": {
+            "name": "descriptor_path"
+          },
+          "retained": [
+            "core_subshell_count",
+            "block_labels"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/configure_debug_output.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "e22fcc9f1322140401dddb623b90f4774cc705d4604462746233f294524d4787",
+      "scopes": {
+        "configure_debug_output": {
+          "meaning": "Requested and selected debug paths, OPEN form/status, path lengths and I/O result.",
+          "renamed": {},
+          "retained": [
+            "debug_file_path",
+            "debug_file_format",
+            "debug_file_status",
+            "debug_path_length",
+            "specified_path_length",
+            "open_status",
+            "file_path"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/configure_debug_output_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "0d6b40c56731930e91e2c0ac65bc4f602fafe34ba5578aeb14c171263d90bc9e",
+      "scopes": {
+        "configure_debug_output_mpi": {
+          "meaning": "Rank-0 debug output path shared by the MPI setup.",
+          "renamed": {},
+          "retained": [
+            "debug_file_path"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/assemble_hamiltonian_block.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "f17239face6ac0281919cba8d92c339c8797249e97509d5df2e9325944e86f1d",
+      "scopes": {
+        "assemble_hamiltonian_block": {
+          "meaning": "Diagonal radial integrals and occupation factors, plus MCP contributions indexed into sparse Hamiltonian storage.",
+          "renamed": {
+            "itmp": "csf_orbital_occupation",
+            "km": "highest_relevant_multipole_rank",
+            "k": "multipole_rank",
+            "k0": "same_orbital_rank_limit",
+            "ib": "partner_orbital_index",
+            "kmin": "minimum_exchange_rank",
+            "kmax": "maximum_exchange_rank",
+            "i": "contribution_index",
+            "loc": "sparse_matrix_entry_index",
+            "diaa": "diagonal_one_electron_integral",
+            "coef": "angular_coefficient",
+            "f0aa": "same_orbital_monopole_integral",
+            "fkaa": "same_orbital_direct_integral",
+            "f0ab": "distinct_orbital_monopole_integral",
+            "gkab": "exchange_radial_integral",
+            "set": "radial_integral_evaluated",
+            "orbitals": "decoded_integral_orbital_indices",
+            "first": "first_contribution_index",
+            "length": "segment_contribution_count"
+          },
+          "retained": [
+            "symmetry_block_index",
+            "mpi_rank",
+            "mpi_process_count",
+            "column_ends",
+            "diagonal_element_index",
+            "block_csf_offset",
+            "orbital_index",
+            "csf_index",
+            "first_orbital_two_j",
+            "second_orbital_two_j",
+            "mcp_channel",
+            "radial_integral_value",
+            "cursor",
+            "buffer"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/connect_mcp_files.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "7bd9b6c326d3a2c0132014cba9d57fae7135d268e0e0ff366002639d4ee78410",
+      "scopes": {}
+    },
+    "src/apps/mcdhf_mpi/open_mixing_output.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "1e15710c91e50f5b9aa3bc2df26e088c5ab64a60acd00d3af677a3176374f16e",
+      "scopes": {
+        "open_mixing_output": {
+          "meaning": "Output path and open status for the mixing-coefficient stream.",
+          "renamed": {
+            "name": "mixing_output_path"
+          },
+          "retained": [
+            "open_status"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/diagonalize_hamiltonian_block_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "85076db7e2a7902b14b0848e92bc8d1cded3a3cd0736730f6db1bcd9e4c4694a",
+      "scopes": {
+        "diagonalize_hamiltonian_block_mpi": {
+          "meaning": "Davidson dimensions and root offsets as in serial, with an owned-column index and a rank-local diagonal for reduction.",
+          "renamed": {
+            "nvect": "requested_davidson_root_count",
+            "nvex": "effective_davidson_root_count",
+            "nend": "davidson_vector_region_size",
+            "jstate": "solved_root_index",
+            "iofset": "selected_mixing_vector_offset",
+            "ic": "owned_csf_column_index",
+            "atmp": "rank_local_matrix_diagonal"
+          },
+          "retained": [
+            "first_davidson_solve",
+            "symmetry_block_index",
+            "block_csf_offset",
+            "block_eigenvalue_offset",
+            "block_mixing_offset",
+            "total_csf_count",
+            "print_details",
+            "subspace_limit",
+            "real_workspace_size",
+            "initial_vector_count",
+            "iteration_limit",
+            "submatrix_order_limit",
+            "expansion_block_size",
+            "lowest_pair_index",
+            "highest_pair_index",
+            "integer_workspace_size",
+            "iteration_count",
+            "matrix_vector_product_count",
+            "level_index",
+            "csf_index",
+            "integer_workspace",
+            "selected_pair_indices",
+            "eigenvalue_tolerance",
+            "coefficient_tolerance",
+            "residual_tolerance",
+            "real_workspace",
+            "matrix_diagonal",
+            "solve_high_end"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/solve_hamiltonian_blocks_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "0b24751cea7c9c48f50a72fca4dc5e274cdd08f4efdaea42432020f612dda71d",
+      "scopes": {
+        "solve_hamiltonian_blocks_mpi": {
+          "meaning": "Track block and CI root offsets plus global sums, damping and projection for the distributed matrix.",
+          "renamed": {
+            "i": "mixing_component_index",
+            "iofset": "current_mixing_vector_offset",
+            "jother": "previous_level_index",
+            "jofset": "previous_mixing_vector_offset",
+            "cmvl": "mixing_vector_workspace",
+            "cdampj": "mixing_update_coefficient",
+            "omcdaj": "current_mixing_fraction",
+            "ovrlap": "mixing_root_overlap",
+            "stage": "root_orientation_stage",
+            "first": "first_hamiltonian_solve",
+            "tmp": "global_diagonal_sum",
+            "started": "hamiltonian_stage_start_time"
+          },
+          "retained": [
+            "first_davidson_solve",
+            "diagonal_element_index",
+            "symmetry_block_index",
+            "block_csf_offset",
+            "block_eigenvalue_offset",
+            "block_mixing_offset",
+            "csf_index",
+            "level_index",
+            "matrix_entry",
+            "mcp_column_ends"
+          ]
+        },
+        "solve_hamiltonian_blocks_mpi/block": {
+          "meaning": "Selected CI root indices and the mixing vector for each root in this symmetry block.",
+          "renamed": {
+            "roots": "selected_root_indices",
+            "coefficients": "block_mixing_vectors"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/run_scf_iterations_mpi.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "76cb3c3ee258ec6c241e0a9d5e5d268f2a35a94a082dbf995eab064712d10756",
+      "scopes": {
+        "run_scf_iterations_mpi": {
+          "meaning": "Iterate over orbital update order and SCF iterations, tracking per-stage and orbital timing.",
+          "renamed": {},
+          "retained": [
+            "extended_optimal_level",
+            "output_wavefunction_path",
+            "orbital_index",
+            "symmetry_block_index",
+            "scf_iteration",
+            "orbital_update_index",
+            "extra_orbital_update",
+            "least_consistent_orbital",
+            "iteration_started",
+            "orbital_started",
+            "weighted_average_energy",
+            "previous_weighted_average_energy",
+            "maximum_orbital_damping",
+            "scf_converged",
+            "sort_by_self_consistency",
+            "first_davidson_solve"
+          ]
+        }
+      }
+    },
+    "src/apps/mcdhf_mpi/rmcdhf_mpi_main.f90": {
+      "target": "mcdhf_mpi",
+      "source_sha256": "18eaf8b44c9eb2a7bd6db3db488eab43b2d7e5e98044fddc33dd479ffd16a844",
+      "scopes": {
+        "rmcdhf_mpi_main": {
+          "meaning": "State label, directory and data paths, root settings and timer start in ticks.",
+          "renamed": {
+            "files": "calculation_files",
+            "state": "state_name",
+            "yes": "use_default_settings",
+            "lenperm": "serial_io_directory_length"
+          },
+          "retained": [
+            "maximum_input_symmetry_blocks",
+            "core_subshell_count",
+            "start_clock_count",
+            "extended_optimal_level",
+            "block_labels",
+            "startup_directory",
+            "serial_io_directory",
+            "rank_scratch_root",
+            "csf_descriptor_path",
+            "nucleus_file_path",
+            "initial_radial_file_path",
+            "mixing_output_path",
+            "radial_output_path"
+          ]
+        }
+      }
+    }
+  }
+}

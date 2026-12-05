@@ -6,7 +6,7 @@ contains
 !***********************************************************************
 !                                                                      *
       subroutine lodcsh2(nfile, ncore, jb)
-      use, intrinsic :: iso_fortran_env, only: output_unit
+      use, intrinsic :: iso_fortran_env, only: output_unit, int8, error_unit
 !
 ! IMPORTANT:
 ! ==========
@@ -26,7 +26,7 @@ contains
 !   obtained here.
 !
 !   Call(s) to: [LIB92]: CONVRT, IQ, ISPAR, ITJPO, JCUP, JQS,
-!                        PACK, PARSJL, PRSRCN, PRSRSL
+!                        PARSJL, PRSRCN, PRSRSL
 !                                                                      *
 !   Written by Farid A. Parpia            Last revision: 23 Dec 1992   *
 !   Modified by C. F. Fischer for block calculation      22 May 1997   *
@@ -36,22 +36,22 @@ contains
 !   M o d u l e s
 !-----------------------------------------------
       use grasp_parameters,   only: max_orbitals
-      use debug_output_settings, only: cutoff => matrix_element_screening_cutoff, angular_coefficient_debug_flag, ibug2, ibug3, &
-          & ibug4, ibug5, ibug6, ldbpa, &
-          ldbpg, rmcdhf_debug_flags
+      use debug_output_settings, only: cutoff => matrix_element_screening_cutoff, angular_coefficient_debug_flag, &
+          ibug2 => closed_shell_breit_debug_flag, ibug3, &
+          ibug4 => legacy_mct_quantum_number_debug_flag, ibug5 => legacy_jj_term_table_debug_flag, &
+          ibug6 => legacy_mct_recoupling_debug_flag, ldbpa => angular_debug_flags, &
+          ldbpg => general_debug_flags, rmcdhf_debug_flags
       use atomic_calculation_state, only: electron_count
       use orbital_csf_basis, only: csf_count, csf_subshell_occupations, max_orbitals, orbital_count, orbital_l, &
           orbital_principal_n, orbital_symmetry_labels, orbital_two_j
       use csf_text_oracle_coupling_data, only: csf_coupling_quantum_codes, csf_subshell_quantum_codes, left_coupling_codes, &
           left_subshell_quantum_codes
-      use subshell_term_table,         only: state_offsets, state_values
-      use standard_io_units, only: stderr_unit, stdin_unit, stdout_unit
+      use subshell_term_table,         only: state_offsets => term_offsets_by_row, state_values => term_quantum_triples
 !-----------------------------------------------
 !   I n t e r f a c e   B l o c k s
 !-----------------------------------------------
       use prsrcn_i, only: prsrcn
       use parsjl_i, only: parsjl
-      use csf_byte_packing, only: pack_csf_subshell_byte
       use integer_format, only: format_integer
       use csf_quantum_queries, only: csf_occupation
       use csf_text_oracle_coupling_data, only: csf_subshell_quantum_code, csf_intermediate_coupling
@@ -139,7 +139,7 @@ contains
 !
          read (nfile,"(A)",iostat = ios) str
          if (ios /= 0) then
-            write (stderr_unit, *) myname//": Expecting subshell quantum", &
+            write (error_unit, *) myname//": Expecting subshell quantum", &
                " number specification;"
             goto 27
          end if
@@ -151,9 +151,9 @@ contains
 !
          read (nfile,"(A)",iostat = ios) str
          if (ios /= 0) then
-            write (stderr_unit, *) myname//": Expecting intermediate ", &
+            write (error_unit, *) myname//": Expecting intermediate ", &
                "and final angular momentum"
-            write (stderr_unit, *) "quantum number and final parity ", &
+            write (error_unit, *) "quantum number and final parity ", &
                "specification;"
             goto 26
          end if
@@ -177,7 +177,7 @@ contains
          else if (recl == "-") then
             isparc = -1
          else
-            write (stderr_unit, *) myname//": Incorrect parity ", &
+            write (error_unit, *) myname//": Incorrect parity ", &
                             "specification;"
             goto 26
          end if
@@ -190,11 +190,9 @@ contains
 !   in IQ, JQS for the core subshells
 !
          do i = 1, ncore
-            call pack_csf_subshell_byte (orbital_two_j(i) + 1, i, &
-                       csf_subshell_occupations(1:max_orbitals,loaded_csf_count))
-            call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,1,loaded_csf_count))
-            call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,2,loaded_csf_count))
-            call pack_csf_subshell_byte (1, i, csf_subshell_quantum_codes(1:max_orbitals,3,loaded_csf_count))
+            if (abs(orbital_two_j(i) + 1) > huge(0_int8)) error stop "Core occupation exceeds CSF byte range"
+            csf_subshell_occupations(i,loaded_csf_count) = int(orbital_two_j(i) + 1, int8)
+            csf_subshell_quantum_codes(i,:,loaded_csf_count) = [0_int8, 0_int8, 1_int8]
          end do
 !
 !   Check all subshell, intermediate and final angular momentum
@@ -226,7 +224,7 @@ contains
                if (nkji /= 7) then
                   nqsn = nqsn + 1
                   if (nqsn > nqs) then
-                     write (stderr_unit, *) myname//": Too few subshell ", &
+                     write (error_unit, *) myname//": Too few subshell ", &
                         "quantum numbers specified;"
                      goto 26
                   end if
@@ -236,7 +234,7 @@ contains
                   if (iocci /= 4) then
                      nqsn = nqsn + 1
                      if (nqsn > nqs) then
-                        write (stderr_unit, *) myname//": Too few subshell ", &
+                        write (error_unit, *) myname//": Too few subshell ", &
                            "quantum numbers specified;"
                         goto 26
                      end if
@@ -245,7 +243,7 @@ contains
                   else
                      nqsn = nqsn + 1
                      if (nqsn > nqs) then
-                        write (stderr_unit, *) myname//": Too few subshell ", &
+                        write (error_unit, *) myname//": Too few subshell ", &
                            "quantum numbers specified;"
                         goto 26
                      end if
@@ -254,7 +252,7 @@ contains
                         nu = jsub/2
                         nqsn = nqsn + 1
                         if (nqsn > nqs) then
-                           write (stderr_unit, *) myname//": Too few subshell", &
+                           write (error_unit, *) myname//": Too few subshell", &
                               " quantum numbers specified;"
                            goto 26
                         end if
@@ -279,7 +277,7 @@ contains
                   end if
                end do
                call format_integer (orbital_principal_n(i), str, lenth)
-               write (stderr_unit, *) myname//": Subshell quantum numbers ", &
+               write (error_unit, *) myname//": Subshell quantum numbers ", &
                   "specified incorrectly for "//str(1:lenth)//orbital_symmetry_labels(i)//&
                   " subshell."
                goto 26
@@ -294,7 +292,7 @@ contains
                      ilast = ioc
                      njxn = njxn + 1
                      if (njxn > njx) then
-                        write (stderr_unit, *) myname//": Too few intermediate", &
+                        write (error_unit, *) myname//": Too few intermediate", &
                            " and final angular momentum", &
                            " quantum numbers specified;"
                         goto 26
@@ -304,58 +302,58 @@ contains
                         if (jxn == j) goto 11
                      end do
                      call format_integer (orbital_principal_n(i), str, lenth)
-                     write (stderr_unit, *) myname//": coupling of "//str(1:lenth)//&
+                     write (error_unit, *) myname//": coupling of "//str(1:lenth)//&
                         orbital_symmetry_labels(i), " subshell to previous subshells is incorrect."
                      goto 26
                   end if
    11             continue
-                  call pack_csf_subshell_byte (jxn + 1, nopen - 1, csf_coupling_quantum_codes(1:max_orbitals,loaded_csf_count))
+                  if (abs(jxn + 1) > huge(0_int8)) error stop "Intermediate coupling exceeds CSF byte range"
+                  csf_coupling_quantum_codes(nopen - 1,loaded_csf_count) = int(jxn + 1, int8)
                   jlast = jxn
                else
                   jlast = jsub
                end if
             end if
-            call pack_csf_subshell_byte(iocci, i, csf_subshell_occupations(1:max_orbitals,loaded_csf_count))
-            call pack_csf_subshell_byte (nu, i, csf_subshell_quantum_codes(1:max_orbitals,1,loaded_csf_count))
-            call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,2,loaded_csf_count))
-            call pack_csf_subshell_byte (jsub + 1, i, csf_subshell_quantum_codes(1:max_orbitals,3,loaded_csf_count))
+            if (max(abs(iocci),abs(nu),abs(jsub + 1)) > huge(0_int8)) &
+               error stop "Subshell data exceeds CSF byte range"
+            csf_subshell_occupations(i,loaded_csf_count) = int(iocci, int8)
+            csf_subshell_quantum_codes(i,:,loaded_csf_count) = [int(nu, int8), 0_int8, int(jsub + 1, int8)]
          end do
 !
-         do i = max(1,nopen), orbital_count
-            call pack_csf_subshell_byte (0, i, csf_coupling_quantum_codes(1:max_orbitals,loaded_csf_count))
-         end do
+         csf_coupling_quantum_codes(max(1,nopen):orbital_count,loaded_csf_count) = 0_int8
 !
          if (nqsn /= nqs) then
-            write (stderr_unit, *) myname//": Too many subshell", &
+            write (error_unit, *) myname//": Too many subshell", &
                " quantum numbers specified;"
             goto 26
          end if
 !
          if (ilast /= ioc) njxn = njxn + 1
          if (njxn /= njx) then
-            write (stderr_unit, *) myname//": Too many intermediate", &
+            write (error_unit, *) myname//": Too many intermediate", &
                " and final angular momentum", " quantum numbers specified;"
             goto 26
          end if
 !
          if (jx(njxn) /= jlast) then
-            write (stderr_unit, *) myname//": Final angular momentum", &
+            write (error_unit, *) myname//": Final angular momentum", &
                " incorrectly specified;"
             goto 26
          end if
 !
          ipty = (-1)**ipty
          if (ipty /= isparc) then
-            write (stderr_unit, *) myname//": Parity specified incorrectly;"
+            write (error_unit, *) myname//": Parity specified incorrectly;"
             goto 26
          end if
 !
          jpi = (jlast + 1)*ipty
-         call pack_csf_subshell_byte (jpi, max_orbitals, csf_coupling_quantum_codes(1:max_orbitals,loaded_csf_count))
+         if (abs(jpi) > huge(0_int8)) error stop "Total symmetry exceeds CSF byte range"
+         csf_coupling_quantum_codes(max_orbitals,loaded_csf_count) = int(jpi, int8)
 !
          if (loaded_csf_count > 1) then
             if (npeeln /= npeel) then
-               write (stderr_unit, *) myname//": Inconsistency in the number", &
+               write (error_unit, *) myname//": Inconsistency in the number", &
                   " of electrons."
                goto 26
             end if
@@ -378,7 +376,7 @@ contains
                   if (csf_intermediate_coupling(i,j) /= csf_intermediate_coupling(i,loaded_csf_count)) goto 17
                end do
             end do
-            write (stderr_unit, *) myname//": Repeated CSF;"
+            write (error_unit, *) myname//": Repeated CSF;"
             goto 26
          end if
 !
@@ -396,13 +394,12 @@ contains
 !
          if (loaded_csf_count == 1) then
             do i = 1, ncore
-               call pack_csf_subshell_byte (orbital_two_j(i) + 1, i, csf_subshell_occupations(1:max_orbitals,1))
-               call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,1,1))
-               call pack_csf_subshell_byte (0, i, csf_subshell_quantum_codes(1:max_orbitals,2,1))
-               call pack_csf_subshell_byte (1, i, csf_subshell_quantum_codes(1:max_orbitals,3,1))
+               if (abs(orbital_two_j(i) + 1) > huge(0_int8)) error stop "Core occupation exceeds CSF byte range"
+               csf_subshell_occupations(i,1) = int(orbital_two_j(i) + 1, int8)
+               csf_subshell_quantum_codes(i,:,1) = [0_int8, 0_int8, 1_int8]
             end do
-            call pack_csf_subshell_byte (0, 1, csf_coupling_quantum_codes(1:max_orbitals,1))
-            call pack_csf_subshell_byte (1, max_orbitals, csf_coupling_quantum_codes(1:max_orbitals,1))
+            csf_coupling_quantum_codes(1,1) = 0_int8
+            csf_coupling_quantum_codes(max_orbitals,1) = 1_int8
          else
             loaded_csf_count = loaded_csf_count - 1
          end if
@@ -410,7 +407,7 @@ contains
       end if
 
       if (loaded_csf_count /= csf_count) then
-         write (stderr_unit, *) myname//": ncf=", loaded_csf_count, "ncfblock=", csf_count
+         write (error_unit, *) myname//": ncf=", loaded_csf_count, "ncfblock=", csf_count
          stop
       end if
 !
@@ -438,7 +435,7 @@ contains
       ncorel = sum(orbital_two_j(:ncore)+1)
 !      NELEC = NCOREL+NPEEL
       if (ncorel + npeel /= electron_count) then
-         write (stderr_unit, *) myname//": nelec not equal to that in lodcsh"
+         write (error_unit, *) myname//": nelec not equal to that in lodcsh"
          stop
       end if
       write (output_unit,*)"There are ",loaded_csf_count," relativistic CSFs... load complete;"
@@ -450,10 +447,10 @@ contains
       backspace (nfile)
    28 continue
       backspace (nfile)
-      write (stderr_unit, *) " CSF sequence number: ", loaded_csf_count
+      write (error_unit, *) " CSF sequence number: ", loaded_csf_count
       do i = 1, 3
          read  (nfile,"(A)",err = 29,end = 29) str
-         write (stderr_unit, *) str(1:len_trim(str))
+         write (error_unit, *) str(1:len_trim(str))
       end do
    29 continue
       close(nfile)

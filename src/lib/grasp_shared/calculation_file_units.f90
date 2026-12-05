@@ -1,4 +1,4 @@
-! Units for files shared by the setup, computational, and reporting routines.
+! Fortran unit numbers shared by setup, calculation, and reporting routines in one process.
 module calculation_file_units
     implicit none (type, external)
 
@@ -16,14 +16,14 @@ module calculation_file_units
 contains
 
     subroutine ensure_summary_output()
-        ! Some MPI ranks historically create their own summary on the first write.
+        ! Open the fallback summary when the caller has not assigned a named summary file.
         if (summary_output_unit == -1) then
             open(newunit=summary_output_unit, file="fort.24", status="unknown", form="formatted")
         end if
     end subroutine ensure_summary_output
 
     subroutine ensure_calculation_log()
-        ! Standalone callers of the shared trace and input routines have no named log.
+        ! Open the fallback log on demand for callers without a named calculation log.
         if (calculation_log_unit == -1) then
             open(newunit=calculation_log_unit, file="fort.734", status="unknown", form="formatted")
         end if

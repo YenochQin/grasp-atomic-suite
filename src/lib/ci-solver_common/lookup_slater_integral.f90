@@ -6,10 +6,7 @@ module lookup_slater_integral_interface
     public :: lookup_slater_integral
 contains
 
-    !                         k
-    !   This routine returns R (abcd) integrals.
-    !
-    ! Written by Per Jonsson
+    ! Canonicalize the quartet in place and find its Slater integral in the precomputed rank interval.
     subroutine lookup_slater_integral(orbital_a, orbital_b, orbital_c, orbital_d, multipole_rank, tegral)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -28,8 +25,7 @@ contains
             & search_midpoint_index, table_position
 
         packing_radix = orbital_count + 1
-        ! Ensure that the indices are in `canonical' order
-        ! Pack the orbital indices and radial order into the integral label.
+        ! Apply Slater pair symmetries before packing the four orbital indices.
 
         if (orbital_a > orbital_c) then
             orbital_swap_temp = orbital_c

@@ -5,7 +5,7 @@ program indexed_mcp_roundtrip
     use mpi_state, only: mpi_init, mpi_finalize, mpi_rank, mpi_process_count, mpi_comm_rank, mpi_comm_size, mpi_comm_world
     use mpi_indexed_mcp, only: indexed_mcp, mcp_group, mcp_segment_size, open_indexed_mcp_writer, finish_indexed_mcp, &
         open_indexed_mcp_reader, write_indexed_sparse, start_indexed_channel, write_indexed_group, close_indexed_mcp, &
-        read_indexed_sparse, read_indexed_group, read_indexed_contributions, contribution_bytes
+        read_indexed_sparse, read_indexed_directory, validate_indexed_group, read_indexed_contributions, contribution_bytes
     use write_mcp_sparsity_summary_mpi_interface, only: write_mcp_sparsity_summary_mpi
     implicit none (type, external)
     integer, parameter :: label = orbital_index_radix + 1
@@ -18,7 +18,7 @@ program indexed_mcp_roundtrip
     integer(int64) :: position
     character(len=32) :: scenario, prefix
     type(indexed_mcp) :: file
-    type(mcp_group) :: group
+    type(mcp_group) :: group(1)
 
     call mpi_init(status)
     call mpi_comm_rank(mpi_comm_world,mpi_rank,status)
@@ -55,13 +55,14 @@ program indexed_mcp_roundtrip
         if (mpi_rank == 0) then
             if (file%group_counts(1,1) /= 2) error stop "channel group count"
             position = file%sparse_positions(1) + 8
-            call read_indexed_group(file,1_int64,position,int(entries+1,int64),0_int64,group,.true.)
-            if (group%count /= entries) error stop "group count"
-            call read_indexed_contributions(file,group,1_int64,segment_columns,segment_positions,segment_values)
+            call read_indexed_directory(file,1_int64,group)
+            call validate_indexed_group(file,position,int(entries+1,int64),0_int64,group(1),.true.)
+            if (group(1)%count /= entries) error stop "group count"
+            call read_indexed_contributions(file,group(1),1_int64,segment_columns,segment_positions,segment_values)
             if (any(segment_columns /= 1) .or. any(segment_positions /= 1)) error stop "group indices"
             if (any(transfer(segment_values,[0_int64],mcp_segment_size) /= &
                 transfer(weights(:mcp_segment_size),[0_int64],mcp_segment_size))) error stop "group bits"
-            call read_indexed_contributions(file,group,int(entries,int64),unused_columns,values_positions,last_value)
+            call read_indexed_contributions(file,group(1),int(entries,int64),unused_columns,values_positions,last_value)
             if (transfer(last_value(1),0_int64) /= transfer(weights(entries),0_int64)) error stop "trailing segment bits"
         else
             if (file%group_count /= 0 .or. file%row_counts(1) /= 0) error stop "empty rank has data"
@@ -72,8 +73,9 @@ program indexed_mcp_roundtrip
         if (mpi_rank == 0) then
             position = file%sparse_positions(1) + 8 + contribution_bytes*(file%channel_counts(1,1)-1)
             if (position <= huge(0)) error stop "large-offset fixture below limit"
-            call read_indexed_group(file,2_int64,position,1_int64,int(label,int64),group,.true.)
-            call read_indexed_contributions(file,group,1_int64,unused_columns,values_positions,last_value)
+            call read_indexed_directory(file,2_int64,group)
+            call validate_indexed_group(file,position,1_int64,int(label,int64),group(1),.true.)
+            call read_indexed_contributions(file,group(1),1_int64,unused_columns,values_positions,last_value)
             if (transfer(last_value(1),0_int64) /= int(z'3ff0000000000001',int64)) error stop "64-bit offset read"
         end if
         call close_indexed_mcp(file)

@@ -34,10 +34,11 @@ contains
         real(real64) :: fine_structure_constant, principal_n_real, kappa_real, abs_kappa_real, radial_quantum_number_real, &
             & charge_times_alpha, origin_exponent, twice_exponent_plus_one, effective_principal_n, &
             relativistic_energy_ratio, gamma_argument_real, gamma_argument_imaginary, first_gamma_value, &
-            & unused_gamma_imaginary, second_gamma_value, scale_factor, large_component_scale, small_component_scale, &
+            & unused_gamma_imaginary, second_gamma_value, normalization_prefactor, large_component_scale, small_component_scale, &
             & term_factorial, numerator_parameter, first_numerator_product, second_numerator_product&
             , denominator_parameter, denominator_product, inverse_series_denominator, effective_n_minus_kappa, scaled_radius, &
             & radius_power, first_radial_series, second_radial_series, radial_envelope, amplitude_cutoff
+        real(real64) :: series_factorial_index, scaled_radius_multiplier
         if (principal_n <= 0) then
             write (*, '("evaluate_dirac_coulomb_orbital:")')
             write (*, '(" Principal quantum number is ",1i3)') principal_n
@@ -93,12 +94,12 @@ contains
         call complex_gamma_value (gamma_argument_real, gamma_argument_imaginary, first_gamma_value, unused_gamma_imaginary)
         gamma_argument_real = twice_exponent_plus_one
         call complex_gamma_value (gamma_argument_real, gamma_argument_imaginary, second_gamma_value, unused_gamma_imaginary)
-        scale_factor = -sqrt(first_gamma_value)/(second_gamma_value*sqrt(dble(radial_quantum_factorial)))* &
+        normalization_prefactor = -sqrt(first_gamma_value)/(second_gamma_value*sqrt(dble(radial_quantum_factorial)))* &
             & sqrt(effective_nuclear_charge/(2.0_real64*effective_principal_n*effective_principal_n*(&
             effective_principal_n - kappa_real)))
-        if (kappa > 0) scale_factor = -scale_factor
-        large_component_scale = scale_factor*sqrt(1.0_real64 + relativistic_energy_ratio)
-        small_component_scale = scale_factor*sqrt(1.0_real64 - relativistic_energy_ratio)
+        if (kappa > 0) normalization_prefactor = -normalization_prefactor
+        large_component_scale = normalization_prefactor*sqrt(1.0_real64 + relativistic_energy_ratio)
+        small_component_scale = normalization_prefactor*sqrt(1.0_real64 - relativistic_energy_ratio)
         if (radial_quantum_number == 0) then
             first_series_order = 0
             second_series_order = 0
@@ -106,7 +107,7 @@ contains
             first_series_order = radial_quantum_number - 1
             second_series_order = radial_quantum_number
         end if
-        scale_factor = 1.0_real64
+        series_factorial_index = 1.0_real64
         term_factorial = 1.0_real64
         numerator_parameter = -radial_quantum_number_real
         ! Store the two terminating confluent hypergeometric series in workspaces A and B, respectively.
@@ -127,15 +128,15 @@ contains
             second_numerator_product = second_numerator_product*numerator_parameter
             denominator_parameter = denominator_parameter + 1.0_real64
             denominator_product = denominator_product*denominator_parameter
-            scale_factor = scale_factor + 1.0_real64
-            term_factorial = term_factorial*scale_factor
+            series_factorial_index = series_factorial_index + 1.0_real64
+            term_factorial = term_factorial*series_factorial_index
         end do
         large_component(1) = 0.0_real64
         small_component(1) = 0.0_real64
-        scale_factor = (effective_nuclear_charge + effective_nuclear_charge)/effective_principal_n
+        scaled_radius_multiplier = (effective_nuclear_charge + effective_nuclear_charge)/effective_principal_n
         effective_n_minus_kappa = effective_principal_n - kappa_real
         do sample_index = 2, radial_point_count
-            scaled_radius = scale_factor*radial_grid(sample_index)
+            scaled_radius = scaled_radius_multiplier*radial_grid(sample_index)
             radius_power = scaled_radius
             series_index = 0
             first_radial_series = 1.0_real64
@@ -168,7 +169,8 @@ contains
             &," Radial grid of insufficient extent:"/," P(",1i4,") = ",1p,1d10.3,", Exceeds cutoff (",1d10.3,")")') &
             radial_point_count, large_component(radial_point_count), &
             & amplitude_cutoff
-        large_component_origin_coefficient = large_component_scale*scale_factor**origin_exponent*(radial_quantum_number_real &
+        large_component_origin_coefficient = large_component_scale*scaled_radius_multiplier**origin_exponent* &
+            (radial_quantum_number_real &
             & - effective_n_minus_kappa)
         return
         return

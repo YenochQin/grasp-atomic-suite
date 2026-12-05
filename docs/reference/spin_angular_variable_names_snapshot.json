@@ -1,0 +1,1072 @@
+{
+  "schema_version": 1,
+  "source_revision": "14face69e56d4ee6e16e82ed6e2f49cbb63fdcf8 + working tree",
+  "purpose": "Record decisions for the Fortran declarations compiled directly into spin-angular and spin-angular_mpi. Shared declarations stay with their defining libraries.",
+  "out_of_build": [
+    "src/apps/spin-angular/numeric_constants.f90"
+  ],
+  "counts": {
+    "files": 26,
+    "original_entities": 493,
+    "renamed": 200,
+    "retained": 293,
+    "introduced_indices": 6,
+    "scopes": 52,
+    "changed_files": 24
+  },
+  "files": {
+    "src/apps/spin-angular/rangular_reuse.f90": {
+      "target": "spin-angular",
+      "before_sha256": "927ab7740cb98e9076ceea0842dc1f2cc0b29d5f9529db26c8985ccf70ed6d7e",
+      "after_sha256": "f9448628276b752aa735a5757405763e7196edc7783297951a9c93654fe9b11d",
+      "scopes": {
+        "pair_entry": {
+          "meaning": "One cache entry points to its packed key and coefficient terms. Its scalar orbital labels are slots in the occupied-orbital union.",
+          "renamed": {
+            "hash": "key_hash",
+            "key_start": "first_key_word_index",
+            "key_size": "key_word_count",
+            "term_start": "first_term_index",
+            "first": "bra_orbital_slot",
+            "second": "ket_orbital_slot",
+            "scalar": "scalar_coefficient"
+          },
+          "retained": [
+            "term_count"
+          ]
+        },
+        "module": {
+          "meaning": "Serial exact-pair cache ownership, offsets, capacities in bytes, hit/miss statistics and diagnostic gating.",
+          "renamed": {
+            "entries": "cache_entries",
+            "buckets": "bucket_entry_indices",
+            "term_labels": "cached_term_labels",
+            "keys": "cached_key_words",
+            "values": "cached_term_coefficients",
+            "key_count": "stored_key_word_count",
+            "term_count": "stored_term_count",
+            "pairs": "pair_count",
+            "hits": "cache_hit_count",
+            "misses": "cache_miss_count",
+            "bypasses": "cache_bypass_count",
+            "not_stored": "uncached_miss_count",
+            "probes": "occupied_bucket_probe_count",
+            "active": "reuse_cache_active"
+          },
+          "retained": [
+            "entry_count",
+            "report_unit",
+            "byte_limit",
+            "reserved_bytes",
+            "fixed_bytes",
+            "entry_bytes",
+            "report_open",
+            "reuse_requested"
+          ]
+        },
+        "configure_angular_reuse": {
+          "meaning": "Optional statistics path and cache limit in MiB; output opens with the existing NEW policy.",
+          "renamed": {
+            "filename": "statistics_path",
+            "status": "open_status"
+          },
+          "retained": [
+            "memory_mib"
+          ]
+        },
+        "mix_hash_word": {
+          "meaning": "Mix one packed 64-bit word into the running hash without overflow.",
+          "renamed": {
+            "hash": "running_hash",
+            "word": "key_word",
+            "next": "updated_hash"
+          },
+          "retained": []
+        },
+        "begin_reuse_block": {
+          "meaning": "Choose bucket, key word, term and entry capacities within the byte budget.",
+          "renamed": {
+            "table_capacity": "bucket_count",
+            "key_capacity": "key_word_capacity",
+            "term_capacity": "cached_term_capacity",
+            "status": "allocation_status",
+            "remaining": "remaining_cache_bytes",
+            "sample": "entry_size_sample"
+          },
+          "retained": [
+            "entry_capacity"
+          ]
+        },
+        "shell_word": {
+          "meaning": "Pack occupancy, three subshell quantum codes and angular code for one orbital and CSF.",
+          "renamed": {
+            "orbital": "orbital_index",
+            "csf": "csf_index",
+            "word": "packed_shell_word",
+            "i": "quantum_code_index"
+          },
+          "retained": []
+        },
+        "pair_key": {
+          "meaning": "Pack both CSF identities for angular reuse and maintain forward/inverse maps for their occupied-orbital union.",
+          "renamed": {
+            "key": "pair_key_words",
+            "length": "key_word_count",
+            "orbital_map": "orbital_indices_by_slot",
+            "inverse_map": "orbital_slots_by_index",
+            "hash": "key_hash",
+            "slot": "occupied_orbital_slot",
+            "i": "key_word_index"
+          },
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "orbital_index"
+          ]
+        },
+        "original_pair": {
+          "meaning": "Compute the original scalar and Coulomb pair, with the scalar result and source orbital labels returned separately.",
+          "renamed": {},
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_orbital_index",
+            "ket_orbital_index",
+            "scalar_coefficient",
+            "shell_coefficients"
+          ]
+        },
+        "load_reused_pair": {
+          "meaning": "Look up the full key following hash probing, restore the cached terms or execute the original pair, and keep key offsets distinct from coefficient offsets.",
+          "renamed": {
+            "key": "pair_key_words",
+            "length": "key_word_count",
+            "orbital_map": "orbital_indices_by_slot",
+            "inverse_map": "orbital_slots_by_index",
+            "hash": "key_hash",
+            "bucket": "bucket_index",
+            "entry": "cache_entry_index",
+            "start": "first_cached_term_index",
+            "count": "computed_term_count",
+            "i": "coefficient_term_index",
+            "j": "orbital_label_index"
+          },
+          "retained": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_orbital_index",
+            "ket_orbital_index",
+            "scalar_coefficient"
+          ],
+          "roles_split": {
+            "start": [
+              "first_cached_term_index",
+              "first_cached_key_word_index"
+            ]
+          }
+        },
+        "end_reuse_block": {
+          "meaning": "Report block reuse statistics and release the block cache.",
+          "renamed": {
+            "block_index": "symmetry_block_index"
+          },
+          "retained": [
+            "used_bytes"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular/rangular_input.f90": {
+      "target": "spin-angular",
+      "before_sha256": "58d0cea16ffbb181a9d5ba592b9d16c21c52da4201138650400c3f0d37d7dd51",
+      "after_sha256": "c1f63b86dddb419518c7040380ec07baae290843d1eb9acc1f2384e31e5eefba",
+      "scopes": {
+        "angular_input_options": {
+          "meaning": "The descriptor and TOML paths, timing output, LBL reuse and publication options, and the descriptor source handle.",
+          "renamed": {},
+          "retained": [
+            "input_filename",
+            "timings_filename",
+            "header_filename",
+            "lbl_directory",
+            "save_lbl",
+            "descriptors"
+          ]
+        },
+        "reject_output_filename": {
+          "meaning": "Input path basename and last directory separator for collision checks.",
+          "renamed": {},
+          "retained": [
+            "filename",
+            "basename",
+            "separator_position"
+          ]
+        },
+        "read_argument_text": {
+          "meaning": "Command-line argument number, character length, returned text and intrinsic status.",
+          "renamed": {
+            "text_length": "argument_length"
+          },
+          "retained": [
+            "argument_index",
+            "argument_text",
+            "argument_status"
+          ]
+        },
+        "parse_angular_options": {
+          "meaning": "Command-line option token, duplicate-option flags, and the serial reuse cache memory limit in MiB.",
+          "renamed": {
+            "integer_status": "memory_limit_read_status",
+            "option_value": "parsed_memory_limit_mib",
+            "reuse_filename": "reuse_statistics_path"
+          },
+          "retained": [
+            "options",
+            "argument_index",
+            "reuse_memory_mib",
+            "input_selected",
+            "timings_selected",
+            "reuse_selected",
+            "reuse_stats_selected",
+            "option_name"
+          ]
+        },
+        "parse_angular_options/block": {
+          "meaning": "Text passed to the internal read when parsing the cache memory limit.",
+          "renamed": {},
+          "retained": [
+            "argument_value"
+          ]
+        },
+        "load_angular_header": {
+          "meaning": "Install CSF block and orbital metadata from the bound descriptor/header; return the closed-core subshell count.",
+          "renamed": {
+            "core_count": "core_subshell_count",
+            "maximum_blocks": "maximum_symmetry_blocks"
+          },
+          "retained": [
+            "options",
+            "block_labels"
+          ]
+        },
+        "load_angular_block": {
+          "meaning": "Load occupations and quantum codes for one symmetry block from the descriptor source.",
+          "renamed": {
+            "core_count": "core_subshell_count",
+            "block_index": "symmetry_block_index"
+          },
+          "retained": [
+            "options"
+          ]
+        },
+        "close_angular_input": {
+          "meaning": "Release the bound descriptor source handle.",
+          "renamed": {},
+          "retained": [
+            "options"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular/try_allocate_sort_buffers.f90": {
+      "target": "spin-angular",
+      "before_sha256": "cb3cbc8b6ad96f769ceee7c8d5c7d97588dcfa4ae236b763386272b8667a5084",
+      "after_sha256": "cb3cbc8b6ad96f769ceee7c8d5c7d97588dcfa4ae236b763386272b8667a5084",
+      "scopes": {
+        "try_allocate_sort_buffers": {
+          "meaning": "Probe capacity using the existing real and integer allocation sizes. The integer result preserves the 0/1 probe contract.",
+          "renamed": {},
+          "retained": [
+            "coefficient_capacity_to_probe",
+            "allocation_succeeded_flag",
+            "coefficient_buffer_probe",
+            "integer_buffer_probe",
+            "allocation_status"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular/read_calculation_options.f90": {
+      "target": "spin-angular",
+      "before_sha256": "c4613f5adb3b2dac0286b4cfe071baaaaf5ab4090d4812cad89311d4432678a5",
+      "after_sha256": "396ce242c28e5a22f60f83a414ec4f9d87b87a62dd9acc073b9811f08f583bf4",
+      "scopes": {
+        "read_calculation_options": {
+          "meaning": "The serial index enumerates symmetry blocks for interaction cutoffs. MPI obtains zero-order cutoffs and status from the descriptor.",
+          "renamed": {
+            "i": "symmetry_block_index"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/spin-angular/sort_mcp_coefficients.f90": {
+      "target": "spin-angular",
+      "before_sha256": "7a0c77d48c5ddbc0784ca80025958afb26e78122b5c6d2547d8449aed6647457",
+      "after_sha256": "aebf360a37a566301ee851b276603174886b53b711a2c1877f961a1cf55617c2",
+      "scopes": {
+        "sort_mcp_coefficients": {
+          "meaning": "Sort packed integral labels while permuting CSF columns, sparse positions and signed coefficients together, then group by radial integral.",
+          "renamed": {
+            "i": "coefficient_index",
+            "j": "group_coefficient_index",
+            "k": "multipole_rank",
+            "ia": "orbital_a",
+            "ib": "orbital_b",
+            "ic": "orbital_c",
+            "id": "orbital_d",
+            "contribution_count": "group_contribution_count",
+            "file_block_index": "stored_symmetry_block_index",
+            "mcp_channel_label": "mcp_record_signature"
+          },
+          "retained": [
+            "mcp_append_unit",
+            "heap_parent_index",
+            "heap_child_index",
+            "mcp_channel_index",
+            "coefficient_count",
+            "distinct_integral_count",
+            "symmetry_block_index",
+            "print_details",
+            "output_file_prefix",
+            "csf_column_indices",
+            "matrix_element_positions",
+            "packed_orbital_labels",
+            "orbital_swap_counts",
+            "angular_coefficients",
+            "text_length",
+            "channel_number_text_length",
+            "io_status",
+            "heap_root_index",
+            "heap_end_index",
+            "saved_csf_column",
+            "saved_matrix_position",
+            "saved_orbital_label",
+            "saved_swap_count",
+            "group_orbital_label",
+            "first_group_index",
+            "last_group_index",
+            "saved_coefficient",
+            "number_text",
+            "channel_number_text",
+            "file_path"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular/sort_mcp_coefficients_in_memory.f90": {
+      "target": "spin-angular",
+      "before_sha256": "5bd26bfd7adf817e30a041ea86b4d7ae1dedbb3bd2e2eaab45ee5850e8978f02",
+      "after_sha256": "e5a67ca0f0d9216e178a14b284e4fc9fbaff23b73e21a18b759885709dbd23ec",
+      "scopes": {
+        "sort_mcp_coefficients_in_memory": {
+          "meaning": "Sort buffered coefficients by packed label, tracking heap nodes, integral group bounds, and diagnostic orbital labels.",
+          "renamed": {
+            "i": "coefficient_index",
+            "j": "group_coefficient_index",
+            "k": "multipole_rank",
+            "ia": "orbital_a",
+            "ib": "orbital_b",
+            "ic": "orbital_c",
+            "id": "orbital_d",
+            "nswap": "orbital_swap_counts",
+            "lck": "channel_number_text_length",
+            "lab": "saved_orbital_label",
+            "nsw": "saved_swap_count",
+            "last": "group_orbital_label",
+            "ibeg": "first_group_index",
+            "iend": "last_group_index",
+            "ncontr": "group_contribution_count",
+            "ck": "channel_number_text"
+          },
+          "retained": [
+            "mcp_append_unit",
+            "heap_parent_index",
+            "heap_child_index",
+            "mcp_channel_index",
+            "coefficient_count",
+            "distinct_integral_count",
+            "symmetry_block_index",
+            "sort_capacity_per_channel",
+            "print_details",
+            "output_file_prefix",
+            "text_length",
+            "io_status",
+            "heap_root_index",
+            "heap_end_index",
+            "saved_csf_column",
+            "saved_matrix_position",
+            "channel_array_index",
+            "saved_angular_coefficient",
+            "number_text",
+            "file_path"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular/write_mcp_sparsity_summary.f90": {
+      "target": "spin-angular",
+      "before_sha256": "b25c151626b2a07e6df1df924dea62edbb2dcbc227616bec6b41b9881c35509b",
+      "after_sha256": "ec85d36c2bc7ced877129a1f86468a6db4ff8aa4f306b44ca1c54b7fa53f3109",
+      "scopes": {
+        "write_mcp_sparsity_summary": {
+          "meaning": "Report the nonzero count of the lower CSF triangle.",
+          "renamed": {
+            "nnonz_a": "reported_nonzero_count"
+          },
+          "retained": [
+            "nonzero_element_count",
+            "csf_count",
+            "print_details",
+            "routine_name"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular/write_mcp_sparsity.f90": {
+      "target": "spin-angular",
+      "before_sha256": "1a509a6ba0c04edccfbccda7283c379b00e4dac0e75ab10d8f088659c1ea324e",
+      "after_sha256": "67d28e022bfb24982ead48293fecc36caefe546149c1e653d3fd911a3139f56b",
+      "scopes": {
+        "write_mcp_sparsity": {
+          "meaning": "Build sparse row labels and cumulative column endpoints from temporary-channel records, then call the sparsity summary.",
+          "renamed": {
+            "write_coefficient_callback": "write_sparsity_summary",
+            "file_block_index": "stored_symmetry_block_index",
+            "i": "sparse_entry_index",
+            "mcp_channel_label": "mcp_record_signature"
+          },
+          "retained": [
+            "mcp_append_unit",
+            "nonzero_element_count",
+            "symmetry_block_index",
+            "mpi_rank",
+            "mpi_process_count",
+            "print_details",
+            "output_file_prefix",
+            "previous_column_end",
+            "previous_column_index",
+            "column_index",
+            "cumulative_nonzero_count",
+            "io_status",
+            "column_end_positions",
+            "row_indices"
+          ],
+          "roles_split": {
+            "i": [
+              "sparse_entry_index",
+              "csf_column_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/spin-angular/compute_mcp_angular_coefficients.f90": {
+      "target": "spin-angular",
+      "before_sha256": "05bb1c2fd377a33586598f5eee05ca61bbe4d7f37404e634a79b157a44114330",
+      "after_sha256": "0b9e242a06da51f893866e7ac1e5025e7c24e2cf9d47e113f17d86486edb4539",
+      "scopes": {
+        "compute_spin_angular_coefficients": {
+          "meaning": "Traverse bra columns and ket rows, generate scalar and Coulomb coefficients, and associate them with packed integrals and sparse positions. LBL records may also carry structure entries. a,c and b,d are the two density pairs.",
+          "renamed": {
+            "csf_index": "bra_csf_column_index",
+            "csf_row_index": "ket_csf_row_index",
+            "first_csf_column": "first_bra_csf_column_index",
+            "first_csf_row": "first_ket_csf_row_index",
+            "old_column": "retained_column_records",
+            "on_disk": "channel_spilled_to_disk",
+            "i": "angular_coefficient_index"
+          },
+          "retained": [
+            "lbl_prefix",
+            "symmetry_block_index",
+            "mpi_rank",
+            "mpi_process_count",
+            "is_restart",
+            "output_file_prefix",
+            "temporary_file_prefix",
+            "orbital_index_radix_squared",
+            "initial_sort_buffer_capacity",
+            "two_electron_counts_by_rank",
+            "matrix_element_position",
+            "one_electron_coefficient_count",
+            "multipole_rank",
+            "orbital_a",
+            "orbital_b",
+            "packed_orbital_label",
+            "orbital_c",
+            "orbital_d",
+            "orbital_swap_count",
+            "orbital_swap_temporary",
+            "first_orbital_pair_label",
+            "second_orbital_pair_label",
+            "distinct_radial_integral_count",
+            "one_electron_shell_coefficients",
+            "two_electron_angular_coefficient",
+            "is_direct_monopole_integral",
+            "increment_matrix_position",
+            "sort_capacity_per_channel",
+            "stage_start_count"
+          ],
+          "roles_split": {
+            "i": [
+              "angular_coefficient_index",
+              "retained_record_index"
+            ]
+          }
+        },
+        "compute_spin_angular_coefficients/store_contribution": {
+          "meaning": "Store the signed coefficient for its packed integral. Channels 31 and 32+k carry scalar and Coulomb contributions respectively. The serial channel array is indexed from channel 31.",
+          "renamed": {
+            "channel": "mcp_channel_index",
+            "label": "packed_integral_label",
+            "value": "angular_coefficient",
+            "slot": "channel_array_index",
+            "count": "channel_coefficient_count",
+            "previous": "buffered_coefficient_index",
+            "channels": "coefficient_channel_count",
+            "can_grow": "allocation_probe_succeeded",
+            "requested": "requested_total_capacity",
+            "caller": "routine_name"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/spin-angular/configure_debug_output.f90": {
+      "target": "spin-angular",
+      "before_sha256": "9a88c89264b2046623512b2771f3403fbc4abb09dd2f362cc8923c6390020bb7",
+      "after_sha256": "11b33db2e3f9d5dffd5cee5089a6d891b6bcfe96f6efef960f6922c08a6195ea",
+      "scopes": {
+        "configure_debug_output": {
+          "meaning": "Debug flags, default path, selected debug path and Fortran connection parameters.",
+          "renamed": {
+            "i": "debug_flag_index",
+            "debug": "debug_output_enabled",
+            "file_path": "default_debug_path",
+            "output_file_path": "debug_file_path",
+            "form": "file_form",
+            "status": "file_status"
+          },
+          "retained": [
+            "open_status"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular/connect_mcp_files.f90": {
+      "target": "spin-angular",
+      "before_sha256": "b1632dccd8ebece766bd9a326f995b717146dd9e53865660c6ca1f4f4bdfd59f",
+      "after_sha256": "17c378adbe8963ec88e5238a495e6c19d43120e481ef8b2f0a1561aa9629835a",
+      "scopes": {
+        "connect_mcp_files": {
+          "meaning": "Distinguish orbital indices used to find the maximum multipole rank, MCP channel indices, and symmetry-block indices written to the structure channel.",
+          "renamed": {
+            "filehead": "output_file_prefix",
+            "k": "mcp_channel_index",
+            "i": "symmetry_block_index",
+            "lng": "prefix_length"
+          },
+          "retained": [
+            "mpi_rank",
+            "mpi_process_count",
+            "core_subshell_count",
+            "block_labels",
+            "text_length",
+            "open_status",
+            "number_text"
+          ],
+          "roles_split": {
+            "k": [
+              "mcp_channel_index",
+              "orbital_index"
+            ],
+            "i": [
+              "symmetry_block_index",
+              "opened_channel_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/spin-angular/open_mcp_outputs.f90": {
+      "target": "spin-angular",
+      "before_sha256": "17b08766fe4bb5b2b04fcd0387a39de05a6cdf727e8e2924379e063afb491dd5",
+      "after_sha256": "94c69d4adb96b8b0ef64a722d7de35146e18c099fd89d5c599901b5e44ffc7e4",
+      "scopes": {
+        "open_mcp_outputs": {
+          "meaning": "Open sequential MCP channels, write the interaction-selection metadata, then close each channel.",
+          "renamed": {
+            "filehead": "output_file_prefix",
+            "k": "mcp_channel_index"
+          },
+          "retained": [
+            "mpi_rank",
+            "mpi_process_count",
+            "core_subshell_count",
+            "block_labels"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular/open_temporary_mcp_channels.f90": {
+      "target": "spin-angular",
+      "before_sha256": "9acae43f8d0031560d5e64c6433ac21bac99beff401c2f6ec5dad308e304e1a4",
+      "after_sha256": "bc783f95c70c0d1fcd1e3e36c1583becd00167d5cfa947a6941f75a364fdae51",
+      "scopes": {
+        "open_temporary_mcp_channels": {
+          "meaning": "Symmetry-block identity, channel suffix and path prefix for temporary MCP streams. MPI opens the complete range through 32+kmax.",
+          "renamed": {
+            "nb": "symmetry_block_index",
+            "k": "mcp_channel_index",
+            "filehead": "temporary_file_prefix",
+            "lng": "prefix_length",
+            "number_text": "channel_number_text"
+          },
+          "retained": [
+            "text_length",
+            "open_status"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular/rangular_main.f90": {
+      "target": "spin-angular",
+      "before_sha256": "88d85f8c4efa6339800f52907c3a25544b5163f702ac204f6a46010467697df7",
+      "after_sha256": "c9b7b101854f6e06fb1deab83bdadd4af15c03a1649fc9eeae4d673162c6a8f1",
+      "scopes": {
+        "rangular_main": {
+          "meaning": "State paths, descriptor and LBL handles, active symmetry block and its labels, full-interaction response and clock ticks.",
+          "renamed": {
+            "yes": "use_full_interaction",
+            "files": "calculation_files",
+            "state": "state_name",
+            "debug": "debug_output_enabled"
+          },
+          "retained": [
+            "maximum_input_symmetry_blocks",
+            "start_clock_count",
+            "core_subshell_count",
+            "symmetry_block_index",
+            "is_restart",
+            "block_labels",
+            "mpi_rank",
+            "mpi_process_count",
+            "input_options",
+            "lbl_prefix",
+            "program_start_count",
+            "stage_start_count",
+            "input_format_name"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular_mpi/rangular_mpi_input.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "edffc01873789a038346ea2cce7b84a65cf37db98bbfdefed7971cd4011c4855",
+      "after_sha256": "66c7f4fb89bd464573628ae63cb9f87a47a478e222acb32d4c892a1a10eb1de9",
+      "scopes": {
+        "mpi_angular_input_options": {
+          "meaning": "The descriptor and TOML paths, rank-suffixed timing output, LBL options, and root-owned descriptor source handle.",
+          "renamed": {},
+          "retained": [
+            "input_filename",
+            "timings_filename",
+            "header_filename",
+            "lbl_directory",
+            "save_lbl",
+            "descriptors"
+          ]
+        },
+        "read_argument_text": {
+          "meaning": "Command-line argument number, character length, returned text and intrinsic status.",
+          "renamed": {
+            "text_length": "argument_length"
+          },
+          "retained": [
+            "argument_index",
+            "argument_text",
+            "argument_status"
+          ]
+        },
+        "reject_reserved_filename": {
+          "meaning": "Input path basename and last directory separator for collision checks.",
+          "renamed": {},
+          "retained": [
+            "filename",
+            "basename",
+            "separator_position"
+          ]
+        },
+        "parse_mpi_angular_options": {
+          "meaning": "Command-line option token and duplicate-option flags for the MPI input paths.",
+          "renamed": {},
+          "retained": [
+            "options",
+            "argument_index",
+            "input_selected",
+            "timings_selected",
+            "option_name"
+          ]
+        },
+        "open_mpi_angular_profile": {
+          "meaning": "Strip the optional CSV suffix and write a rank-suffixed timing path.",
+          "renamed": {
+            "rank_label": "rank_suffix"
+          },
+          "retained": [
+            "options",
+            "profile_prefix",
+            "prefix_length"
+          ]
+        },
+        "load_mpi_angular_header": {
+          "meaning": "Resolve descriptor paths relative to permanent I/O, read on rank 0, and broadcast dimensions and orbital metadata.",
+          "renamed": {
+            "core_count": "core_subshell_count",
+            "maximum_blocks": "maximum_symmetry_blocks",
+            "serial_directory": "permanent_io_directory"
+          },
+          "retained": [
+            "options",
+            "block_labels",
+            "input_path",
+            "header_path",
+            "mpi_status",
+            "allocation_status",
+            "input_status"
+          ]
+        },
+        "load_mpi_angular_block": {
+          "meaning": "Read the selected descriptor block on rank 0 and broadcast its arrays.",
+          "renamed": {
+            "core_count": "core_subshell_count",
+            "block_index": "symmetry_block_index"
+          },
+          "retained": [
+            "options",
+            "input_status"
+          ]
+        },
+        "close_mpi_angular_input": {
+          "meaning": "Release the rank-0 descriptor source handle.",
+          "renamed": {},
+          "retained": [
+            "options"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular_mpi/read_calculation_options.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "1f20acdbef63d0fa2b5d5815ca2ed1204108d4d23883638f34332082b1f3afcc",
+      "after_sha256": "2a35ce4dda7e422aebd05215fc35e5687a02ded62e132b25a10195b463ee2a04",
+      "scopes": {
+        "read_calculation_options": {
+          "meaning": "The serial index enumerates symmetry blocks for interaction cutoffs. MPI obtains zero-order cutoffs and status from the descriptor.",
+          "renamed": {
+            "source": "descriptors",
+            "status": "interaction_input_status"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/spin-angular_mpi/write_mcp_sparsity_summary_mpi.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "654f0e19ec262c77f2d8bc88db60527d394be4425973f53c1701ddf275c366e2",
+      "after_sha256": "7b8f51ed3a30a128e762f952837e0f6bad3449189baf93df3f3ed44932c2d7c8",
+      "scopes": {
+        "write_mcp_sparsity_summary_mpi": {
+          "meaning": "Reduce 64-bit rank-local nonzero counts and report the global count against the lower CSF triangle.",
+          "renamed": {
+            "nnonz_a": "global_nonzero_count"
+          },
+          "retained": [
+            "nonzero_element_count",
+            "csf_count",
+            "print_details",
+            "routine_name",
+            "rank_nonzero_count",
+            "triangle_count"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular_mpi/configure_debug_output.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "6a7d696d80c35e45df65e4f2284ed9a510723dde4cc57f255b068db46dfabba9",
+      "after_sha256": "8d47d774de3703ff7e59fa76cece6e463cc1d3e79d84d6576fdcd922316c292f",
+      "scopes": {
+        "configure_debug_output": {
+          "meaning": "Debug flags, default path, selected debug path and Fortran connection parameters.",
+          "renamed": {
+            "i": "debug_flag_index",
+            "debug": "debug_output_enabled",
+            "file_path": "default_debug_path",
+            "output_file_path": "debug_file_path",
+            "form": "file_form",
+            "status": "file_status"
+          },
+          "retained": [
+            "open_status"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular_mpi/configure_debug_output_mpi.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "7428f94bd873e13540f76fc5aec4e465ad5d29ceed336a09facb1cc50f0063e3",
+      "after_sha256": "bb9c04f1934cfd470fdf27abc7cfd5cbc117b35f12b3eb2f495b6c97cea3923b",
+      "scopes": {
+        "configure_debug_output_mpi": {
+          "meaning": "Root determines the debug state and broadcasts it; the path is the default debug path.",
+          "renamed": {
+            "debug": "debug_output_enabled",
+            "file_path": "default_debug_path"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/spin-angular_mpi/connect_mcp_files.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "5a0fc5c1c661d5ea979a103461c61ca9e09eabaf8e1ecb6a7786734e8e932d42",
+      "after_sha256": "5a0fc5c1c661d5ea979a103461c61ca9e09eabaf8e1ecb6a7786734e8e932d42",
+      "scopes": {}
+    },
+    "src/apps/spin-angular_mpi/open_mcp_outputs_mpi.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "897160d6bb73f988b74366b57dc2f0150b0e5458d559733af855939c9678919d",
+      "after_sha256": "ba7174563794367d7c783da61682aae220494add1f7b20803ffa4ed4d6c60e1f",
+      "scopes": {
+        "open_mcp_outputs_mpi": {
+          "meaning": "Collective interaction input status and basis fingerprint for the indexed rank-local output.",
+          "renamed": {
+            "filehead": "output_file_prefix",
+            "input_status": "interaction_input_status"
+          },
+          "retained": [
+            "core_subshell_count",
+            "block_labels",
+            "descriptors",
+            "indexed_output",
+            "basis_id"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular_mpi/write_mcp_sparsity.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "9c7cc6eb8683695a0c12beafce0edf00031947c1b8edad2d72bc1a66ce518328",
+      "after_sha256": "282365c2326e0e24bdbe4217e24e5814386437177f8cb1be642463517009a6c8",
+      "scopes": {
+        "write_mcp_sparsity": {
+          "meaning": "Build sparse row labels and cumulative column endpoints from temporary-channel records, then call the sparsity summary.",
+          "renamed": {
+            "write_coefficient_callback": "write_sparsity_summary",
+            "file_block_index": "stored_symmetry_block_index",
+            "i": "sparse_entry_index",
+            "mcp_channel_label": "mcp_record_signature"
+          },
+          "retained": [
+            "indexed_output",
+            "nonzero_element_count",
+            "symmetry_block_index",
+            "mpi_rank",
+            "mpi_process_count",
+            "print_details",
+            "previous_column_end",
+            "previous_column_index",
+            "column_index",
+            "cumulative_nonzero_count",
+            "column_end_positions",
+            "row_indices"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular_mpi/open_temporary_mcp_channels.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "acdc9bf29853b9254a00ed252acff3379d571539ad75ff9ae1ae3766fa891021",
+      "after_sha256": "362593415c09de97c8a465ba08243a8a46f5a240dbde173ae28b855b645c0322",
+      "scopes": {
+        "open_temporary_mcp_channels": {
+          "meaning": "Symmetry-block identity, channel suffix and path prefix for temporary MCP streams. MPI opens the complete range through 32+kmax.",
+          "renamed": {
+            "output_file_prefix": "temporary_file_prefix",
+            "number_text": "channel_number_text"
+          },
+          "retained": [
+            "symmetry_block_index",
+            "max_coulomb_multipole_rank",
+            "mcp_channel_index",
+            "text_length",
+            "open_status",
+            "opened_channel_index",
+            "prefix_length"
+          ]
+        }
+      }
+    },
+    "src/apps/spin-angular_mpi/sort_mcp_coefficients.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "4710cb94e5576b04856c3704b2daf3ffa730d50682d03810ff47091212bf1b2e",
+      "after_sha256": "f4d4a109233dfdf5db43019f95d2002ba73be9346ef6a30219ef07dff1a9b566",
+      "scopes": {
+        "sort_mcp_coefficients": {
+          "meaning": "Sort packed integral labels while permuting CSF columns, sparse positions and signed coefficients together, then group by radial integral.",
+          "renamed": {
+            "i": "coefficient_index",
+            "j": "group_coefficient_index",
+            "k": "multipole_rank",
+            "ia": "orbital_a",
+            "ib": "orbital_b",
+            "ic": "orbital_c",
+            "id": "orbital_d",
+            "contribution_count": "group_contribution_count",
+            "file_block_index": "stored_symmetry_block_index",
+            "mcp_channel_label": "mcp_record_signature"
+          },
+          "retained": [
+            "heap_parent_index",
+            "heap_child_index",
+            "mcp_channel_index",
+            "coefficient_count",
+            "distinct_integral_count",
+            "symmetry_block_index",
+            "print_details",
+            "indexed_output",
+            "csf_column_indices",
+            "matrix_element_positions",
+            "packed_orbital_labels",
+            "angular_coefficients",
+            "text_length",
+            "channel_number_text_length",
+            "heap_root_index",
+            "heap_end_index",
+            "saved_csf_column",
+            "saved_matrix_position",
+            "saved_orbital_label",
+            "group_orbital_label",
+            "first_group_index",
+            "last_group_index",
+            "saved_coefficient",
+            "number_text",
+            "channel_number_text"
+          ]
+        },
+        "sort_mcp_coefficients/write_group": {
+          "meaning": "Inclusive coefficient bounds for one packed-integral group in the indexed MPI stream.",
+          "renamed": {
+            "first": "first_coefficient_index",
+            "last": "last_coefficient_index"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "c22cf89bba899713068d991e94f1bae1aad7fb494f837b8b7edd9cddb86a5b50",
+      "after_sha256": "f668e6b4e11a659df91711aea6c0b7800508388c62ebcfa980664044e155fa5c",
+      "scopes": {
+        "compute_spin_angular_coefficients_mpi": {
+          "meaning": "Traverse rank-owned bra columns and their ket rows. Structure positions and coefficient streams are rank-local. Use a wide integer to check the packed orbital label before narrowing it.",
+          "renamed": {
+            "nb": "symmetry_block_index",
+            "first_bra_csf_index": "first_bra_csf_column_index",
+            "first_ket_csf_index": "first_ket_csf_row_index",
+            "k": "multipole_rank",
+            "csf_index": "bra_csf_column_index",
+            "ket_csf_index": "ket_csf_row_index",
+            "bra_orbital_index": "orbital_a",
+            "ket_orbital_index": "orbital_b",
+            "i": "angular_coefficient_index",
+            "ic": "orbital_c",
+            "id": "orbital_d",
+            "nswap": "orbital_swap_count",
+            "iswap": "orbital_swap_temporary",
+            "shell_coefficients": "one_electron_shell_coefficients",
+            "vcoeff": "two_electron_angular_coefficient",
+            "f0int": "is_direct_monopole_integral",
+            "lincr": "increment_matrix_position",
+            "wide_label": "packed_orbital_label_wide",
+            "old_column": "retained_column_records"
+          },
+          "retained": [
+            "lbl_prefix",
+            "is_restart",
+            "indexed_output",
+            "orbital_index_radix_squared",
+            "two_electron_counts_by_rank",
+            "matrix_element_position",
+            "one_electron_coefficient_count",
+            "packed_orbital_label",
+            "first_orbital_pair_label",
+            "second_orbital_pair_label",
+            "distinct_radial_integral_count",
+            "stage_start_count"
+          ],
+          "roles_split": {
+            "i": [
+              "angular_coefficient_index",
+              "retained_record_index"
+            ]
+          }
+        },
+        "compute_spin_angular_coefficients_mpi/store_contribution": {
+          "meaning": "Store the signed coefficient for its packed integral. Channels 31 and 32+k carry scalar and Coulomb contributions respectively. The serial channel array is indexed from channel 31.",
+          "renamed": {
+            "channel": "mcp_channel_index",
+            "label": "packed_integral_label",
+            "value": "angular_coefficient"
+          },
+          "retained": []
+        },
+        "compute_spin_angular_coefficients_mpi/increment_count": {
+          "meaning": "Check the rank-local default-integer record or coefficient counter before incrementing it.",
+          "renamed": {
+            "channel": "mcp_channel_index",
+            "count": "rank_local_count"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/spin-angular_mpi/rangular_mpi_main.f90": {
+      "target": "spin-angular_mpi",
+      "before_sha256": "a19c3105223932695ead0002ecc1afbcd7707df50ffa60c92a26dc2698a3bee9",
+      "after_sha256": "945d739ca5c322be74879afc42febb05eb7ed2bec2c0a0942105772ab5799cb6",
+      "scopes": {
+        "rangular_mpi_main": {
+          "meaning": "State and rank-local paths, rank suffix, zero-first partition response, descriptor and indexed MCP handles, and timer ticks.",
+          "renamed": {
+            "yes": "use_zero_first_partition",
+            "files": "calculation_files",
+            "state": "state_name",
+            "debug": "debug_output_enabled",
+            "block_label_text": "rank_suffix"
+          },
+          "retained": [
+            "maximum_input_symmetry_blocks",
+            "core_subshell_count",
+            "symmetry_block_index",
+            "start_clock_count",
+            "is_restart",
+            "startup_directory",
+            "permanent_directory",
+            "scratch_directory",
+            "block_labels",
+            "input_options",
+            "lbl_prefix",
+            "indexed_output",
+            "program_start_count",
+            "stage_start_count",
+            "input_format_name"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,27 +1,19 @@
 ! Assemble and diagonalize the relativistic CI Hamiltonian across MPI ranks.
-! Relativistic Configuration-Interaction Program
-!
-! This program is a derivative of GRASP2 (F. A. Parpia, I. P.
-! Grant, and C. F. Fischer, 1990).
-!
-! GRASP92
-! F. A. Parpia, C. F. Fischer, and I. P. Grant
-! Written by Farid A. Parpia. Last revision: 15 Oct 1992
-! Updated by Xinghong He. Last revision: 23 Jun 1998
-! Modified by Gediminas Gaigalas for new spin-angular integration.
 program rci_mpi_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
+    use run_timer, only: write_run_stage
+    use nucleus_data_format, only: nucleus_data_filename
     use calculation_file_units, only: calculation_log_unit
     use calculation_input_defaults, only: nondefault_options_flag
     use rci_prerun_settings, only: prerun_stage
-    use standard_io_units, only: stderr_unit
     use mpi_state, only: mpi_bcast, mpi_comm_world, mpi_error_code, mpi_integer, mpi_process_count, mpi_rank, processor_name, &
         processor_name_length
     use hamiltonian_correction_flags, only: include_transverse_interaction
     use calculation_state_files, only: state_name_length, orbital_input_path, descriptor_input_path
     use mpi_calculation_state, only: read_mpi_state_name
     use yes_no_input, only: read_yes_no
+    use mpi_io_errors, only: terminal_abort => abort_input_mpi
     use mpi_csf_block_input, only: open_csf_blocks_mpi
     use mpi_io_errors, only: abort_input_mpi
     use breit_radial_integral_coefficients, only: set_breit_abort_handler
@@ -55,37 +47,37 @@ program rci_mpi_main
     use tabulate_slater_integrals_mpi_interface, only: tabulate_slater_integrals_mpi
 
     ! Module dependencies
+    use program_banners, only: ci_solver_banner, ci_solver_mpi_startup
     use mpi_utilities, only: initialize_mpi_runtime_with_status
     use mpi_utilities, only: finish_mpi_application
     implicit none (type, external)
     integer, parameter :: maximum_input_symmetry_blocks = 50
     integer, parameter :: nblk=50
     integer(int64) :: matrix_generation
-    character(:), allocatable :: matrix_path
+    character(:), allocatable :: restart_file_path
     integer(int64) :: start_clock_count
     integer :: core_subshell_count, max_orbital_two_j
-    logical :: yes
+    logical :: use_default_settings
     logical :: is_restart
     character(state_name_length+1) :: state_name
     character(len=128) :: startup_directory, scratch_directory, permanent_directory
-    character(:), allocatable :: name, isotope_file_path, orbital_path, descriptor_file_path
+    character(:), allocatable :: state_path_prefix, nucleus_file_path, radial_file_path, descriptor_file_path
     character(len=8) :: block_labels(maximum_input_symmetry_blocks)
     ! Initialize MPI and set up the I/O and scratch directories.
 
     call parse_matrix_reuse_options()
     call initialize_mpi_runtime_with_status (mpi_rank, mpi_process_count, processor_name, processor_name_length, &
         & start_clock_count,       &
-        startup_directory, permanent_directory, scratch_directory, "RCI_MPI")
+        startup_directory, permanent_directory, scratch_directory, "RCI_MPI", banner=ci_solver_banner, &
+            startup=ci_solver_mpi_startup)
     call resolve_matrix_reuse_directory(startup_directory)
     call set_breit_abort_handler(abort_input_mpi)
 
     ! Read the calculation options on rank 0 and broadcast them.
 
     if (mpi_rank == 0) then
-        write (stderr_unit,*)
-        write (stderr_unit, *) "Default settings? "
-        yes = read_yes_no()
-        if (yes) then
+        use_default_settings = read_yes_no("Default settings? (y/n)", abort_handler=terminal_abort)
+        if (use_default_settings) then
             nondefault_options_flag = 0
 
         else
@@ -96,14 +88,13 @@ program rci_mpi_main
     call mpi_bcast (nondefault_options_flag,1,mpi_integer,0,mpi_comm_world,mpi_error_code)
 
     ! Read the state name used to resolve the input and output paths.
-    ! info used only on node-0
 
-    name = ""
-    isotope_file_path = ""
-    orbital_path = ""
+    state_path_prefix = ""
+    nucleus_file_path = ""
+    radial_file_path = ""
     descriptor_file_path = ""
     call read_mpi_state_name(state_name)
-    matrix_path = rci_restart_path(state_name, mpi_rank)
+    restart_file_path = rci_restart_path(state_name, mpi_rank)
     matrix_generation = 0_int64
     if (save_matrix_source) then
         if (mpi_rank == 0) call system_clock(matrix_generation)
@@ -113,10 +104,10 @@ program rci_mpi_main
         open(newunit=calculation_log_unit,file=trim(state_name)//ci_solver_log_suffix,status="unknown")
         write(calculation_log_unit,"(a)") "y            ! Default settings"
         write(calculation_log_unit,"(a)") trim(state_name)
-        isotope_file_path = trim(permanent_directory)//"/isodata"
-        name = trim(permanent_directory)//"/"//trim(state_name)
-        orbital_path = orbital_input_path(name)
-        descriptor_file_path = descriptor_input_path(name)
+        nucleus_file_path = trim(permanent_directory)//"/"//nucleus_data_filename
+        state_path_prefix = trim(permanent_directory)//"/"//trim(state_name)
+        radial_file_path = orbital_input_path(state_path_prefix)
+        descriptor_file_path = descriptor_input_path(state_path_prefix)
     end if
 
     do
@@ -128,13 +119,17 @@ program rci_mpi_main
         call configure_ci_debug_output
         call initialize_machine_constants
         call initialize_physical_constants
-        if (mpi_rank == 0)  call open_summary_file (name)
+        if (mpi_rank == 0)  call open_summary_file (state_path_prefix)
+        if (mpi_rank == 0) call write_run_stage("Input")
+        if (mpi_rank == 0) write (*, "(2x,a)") "Basis descriptor  "//descriptor_file_path
         call open_csf_blocks_mpi (descriptor_file_path, core_subshell_count, block_labels)
-        call connect_ci_restart_file (state_name, isotope_file_path, orbital_path, block_labels, is_restart)
+        call connect_ci_restart_file (state_name, nucleus_file_path, radial_file_path, block_labels, is_restart)
         ! Validate the requested eigenpairs before writing mixing and restart records.
-        call open_mixing_output_mpi (name, block_labels)
+        if (mpi_rank == 0 .and. is_restart) write (*, "(2x,a)") "Restart state     "//restart_file_path
+        call open_mixing_output_mpi (state_path_prefix, block_labels)
         if (.not. is_restart) call write_ci_restart_header()
-        call bind_matrix_run(matrix_path, is_restart)
+        if (mpi_rank == 0) call write_run_stage("Configuration interaction")
+        call bind_matrix_run(restart_file_path, is_restart)
         if (mpi_rank == 0)  call write_input_summary
         call initialize_log_factorial_table
 
@@ -152,7 +147,9 @@ program rci_mpi_main
         write (output_unit, *) "Calling solve_hamiltonian_blocks..."
 
         call solve_hamiltonian_blocks (core_subshell_count, max_orbital_two_j)
-        call seal_matrix_source(matrix_path, trim(name)//ci_mixing_suffix, mpi_rank, mpi_process_count, matrix_generation)
+        if (mpi_rank == 0) call write_run_stage("Output")
+        call seal_matrix_source(restart_file_path, trim(state_path_prefix)//ci_mixing_suffix, mpi_rank, mpi_process_count, &
+            & matrix_generation)
 
         if (prerun_stage /= 1) exit
         prerun_stage = 2

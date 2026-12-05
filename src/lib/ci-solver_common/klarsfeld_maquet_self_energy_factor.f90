@@ -11,8 +11,6 @@ contains
     !   expansion given by  Eqs (1) and (2) and the table of Bethe loga-
     !   rithms in  S Klarsfeld and A Maquet, Physics Letters  43B (1973)
     !   201. The vacuum-polarization contribution in Eq (2) is omitted.
-    !
-    ! Written by Farid A Parpia, at Oxford. Last update: 09 Oct 1992
     subroutine klarsfeld_maquet_self_energy_factor(principal_n, kappa, nuclear_charge, self_energy_factor)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -26,9 +24,10 @@ contains
         real(real64), intent(out) :: self_energy_factor
 
         ! Local declarations
-        integer :: l, bethe_logarithm_index
+        integer :: orbital_angular_momentum, bethe_logarithm_index
         real(real64) :: bethe_logarithms(36)
-        real(real64) :: c401, c402, ovlfac, bethe_logarithm, term, charge_times_fine_structure_constant, factor
+        real(real64) :: c401, c402, ovlfac, bethe_logarithm, self_energy_bracket, charge_times_fine_structure_constant, &
+            log_charge_correction
         logical :: first
 
         ! Initial values
@@ -61,38 +60,40 @@ contains
         end if
         ! Determine the azimuthal quantum number
         if (kappa > 0) then
-            l = kappa
+            orbital_angular_momentum = kappa
         else if (kappa == 0) then
             write (*, '("klarsfeld_maquet_self_energy_factor:")')
             write (*, '(" Kappa is  0 .")')
             stop
         else
-            l = (-kappa) - 1
+            orbital_angular_momentum = (-kappa) - 1
         end if
         ! Ensure that the azimuthal quantum number is in range
-        if (l > principal_n - 1) then
+        if (orbital_angular_momentum > principal_n - 1) then
             write (*, '("klarsfeld_maquet_self_energy_factor:")')
             write (*, '(" Kappa, ",1i3,", is out of range for n, ",1i2,".")') kappa, principal_n
             stop
         end if
         ! Find the appropriate entry in the table
-        bethe_logarithm_index = (principal_n*principal_n - principal_n)/2 + l + 1
+        bethe_logarithm_index = (principal_n*principal_n - principal_n)/2 + orbital_angular_momentum + 1
         bethe_logarithm = bethe_logarithms(bethe_logarithm_index)
         ! Determine the quantity in square brackets in eq. (1) of
         ! Klarsfeld and Maquet
-        term = -bethe_logarithm
+        self_energy_bracket = -bethe_logarithm
         if (kappa > 0) then
-            term = term - c402/dble(l*(l + l + 1))
+            self_energy_bracket = self_energy_bracket - c402/dble(orbital_angular_momentum*(orbital_angular_momentum + &
+                orbital_angular_momentum + 1))
         else
-            term = term + c402/dble((l + 1)*(l + l + 1))
+            self_energy_bracket = self_energy_bracket + c402/dble((orbital_angular_momentum + 1)*(orbital_angular_momentum + &
+                orbital_angular_momentum + 1))
             if (kappa == (-1)) then
                 charge_times_fine_structure_constant = nuclear_charge/speed_of_light_au
-                factor = log(charge_times_fine_structure_constant)
-                factor = -(factor + factor)
-                term = term + factor + c401
+                log_charge_correction = log(charge_times_fine_structure_constant)
+                log_charge_correction = -(log_charge_correction + log_charge_correction)
+                self_energy_bracket = self_energy_bracket + log_charge_correction + c401
             end if
         end if
-        self_energy_factor = ovlfac*term
+        self_energy_factor = ovlfac*self_energy_bracket
         return
         return
     end subroutine klarsfeld_maquet_self_energy_factor

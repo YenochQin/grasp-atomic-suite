@@ -1,4 +1,4 @@
-! Report input errors with an MPI abort callback for an active MPI session.
+! Route fatal input errors through the common diagnostic code and the active MPI communicator.
 module mpi_io_errors
     ! Module dependencies
     use mpi_f08, only: mpi_comm_world, mpi_initialized, mpi_finalized, mpi_abort
@@ -18,6 +18,7 @@ contains
         call fail_input_io(io_status, io_unit, context, abort_input_mpi)
     end subroutine fail_input_io_mpi
 
+    ! Abort an initialized MPI session before finalization.
     subroutine abort_input_mpi()
         ! Local declarations
         integer :: mpi_return_code

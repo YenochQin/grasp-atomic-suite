@@ -7,8 +7,6 @@ module load_initial_transition_basis_interface
     public :: load_initial_transition_basis
 contains
 
-    ! Translated by Charlotte Froese Fischer
-    !                        Gediminas Gaigalas  10/05/17
     subroutine load_initial_transition_basis (initial_core_subshell_count,state_name)
         ! Module dependencies
         use csf_descriptor_reader, only: loaded_csf_basis_id
@@ -26,16 +24,16 @@ contains
         use csf_full_basis_reader, only: load_csf_basis
         use transition_basis_blocks, only: transition_block_count, cumulative_csf_counts, initial_transition_block_count, &
             initial_cumulative_csf_counts
-        use file_open, only: open_calculation_file
         implicit none (type, external)
 
         ! Arguments
+        integer :: orbital_index
         integer :: initial_core_subshell_count
         character(*), intent(in) :: state_name
 
         ! Local declarations
-        integer :: i, j, io_status, core_subshell_count
-        ! Check the first record of the file; if not as expected, try again
+        integer :: initial_csf_index, subshell_index, io_status, core_subshell_count
+        ! Request the angular records required for merging and evaluating the two bases.
         call load_csf_basis(trim(state_name),core_subshell_count,io_status,spin_angular=.true.)
         if (io_status /= 0) error stop "Transition descriptor load failed"
         if (transition_block_count > size(initial_cumulative_csf_counts)) error stop "Transition block capacity exceeded"
@@ -44,7 +42,7 @@ contains
         initial_cumulative_csf_counts(:transition_block_count)=cumulative_csf_counts(:transition_block_count)
         ! Keep the closed-core count from the descriptor basis.
         initial_core_subshell_count = core_subshell_count
-        ! Copy data to reference arrays
+        ! Save the initial CSFs in the left-basis arrays before loading the final descriptors.
         left_electron_count = electron_count
         initial_electron_count = electron_count
         left_csf_count = csf_count
@@ -52,28 +50,31 @@ contains
         allocate(left_occupations(max_orbitals, csf_count))
         allocate(left_subshell_quantum_codes(max_orbitals,3,csf_count))
         allocate(left_angular_codes(csf_angular_code_count, csf_count))
-        do i = 1,csf_count
-            do j = 1,max_orbitals
-                left_occupations(j,i) = csf_subshell_occupations(j,i)
-                left_subshell_quantum_codes(j,1,i) = csf_subshell_quantum_codes(j,1,i)
-                left_subshell_quantum_codes(j,2,i) = csf_subshell_quantum_codes(j,2,i)
-                left_subshell_quantum_codes(j,3,i) = csf_subshell_quantum_codes(j,3,i)
+        do initial_csf_index = 1,csf_count
+            do subshell_index = 1,max_orbitals
+                left_occupations(subshell_index,initial_csf_index) = csf_subshell_occupations(subshell_index,initial_csf_index)
+                left_subshell_quantum_codes(subshell_index,1,initial_csf_index) = csf_subshell_quantum_codes(subshell_index,1, &
+                    initial_csf_index)
+                left_subshell_quantum_codes(subshell_index,2,initial_csf_index) = csf_subshell_quantum_codes(subshell_index,2, &
+                    initial_csf_index)
+                left_subshell_quantum_codes(subshell_index,3,initial_csf_index) = csf_subshell_quantum_codes(subshell_index,3, &
+                    initial_csf_index)
             end do
         end do
         left_angular_codes(:,:) = csf_angular_codes
         initial_orbital_count=orbital_count
         initial_csf_count=csf_count
-        do i = 1,orbital_count
-            initial_orbital_symmetry_labels(i) = orbital_symmetry_labels(i)
-            initial_orbital_principal_n(i) = orbital_principal_n(i)
-            initial_orbital_kappa(i) = orbital_kappa(i)
-            initial_orbital_l(i) = orbital_l(i)
-            initial_orbital_two_j(i) = orbital_two_j(i)
-            left_principal_n(i) = orbital_principal_n(i)
-            left_kappa(i) = orbital_kappa(i)
-            left_orbital_labels(i) = orbital_symmetry_labels(i)
+        do orbital_index = 1,orbital_count
+            initial_orbital_symmetry_labels(orbital_index) = orbital_symmetry_labels(orbital_index)
+            initial_orbital_principal_n(orbital_index) = orbital_principal_n(orbital_index)
+            initial_orbital_kappa(orbital_index) = orbital_kappa(orbital_index)
+            initial_orbital_l(orbital_index) = orbital_l(orbital_index)
+            initial_orbital_two_j(orbital_index) = orbital_two_j(orbital_index)
+            left_principal_n(orbital_index) = orbital_principal_n(orbital_index)
+            left_kappa(orbital_index) = orbital_kappa(orbital_index)
+            left_orbital_labels(orbital_index) = orbital_symmetry_labels(orbital_index)
         end do
-        ! Deallocate storage so that LODCSL can restart correctly
+        ! Release the active CSF arrays for the next descriptor load.
         deallocate(csf_subshell_occupations)
         deallocate(csf_subshell_quantum_codes)
         deallocate(csf_angular_codes)

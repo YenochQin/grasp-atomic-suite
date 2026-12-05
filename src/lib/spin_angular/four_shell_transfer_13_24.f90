@@ -163,11 +163,11 @@ contains
             +bra_shell_codes_3(5)*bra_shell_codes_3(4)-ket_shell_codes_3(5)*ket_shell_codes_3(4)+bra_shell_codes_4(5)* &
             bra_shell_codes_4(4)-ket_shell_codes_4(5)*ket_shell_codes_4(4)
 
-        ! Apply the orbital-order phase from the occupations and orbital l on each side.
+        ! The orbital-order sign flips when sum(l*(N_bra-N_ket)) is not a multiple of four.
         if((phase_sum/4)*4 /= phase_sum)subshell_order_sign=-subshell_order_sign
         intervening_electron_count=0
         phase_end_before_b=shell_position_b-1
-        ! The fermionic phase uses the occupation sums over [a,b) and [c,d) in peel order.
+        ! For each peel interval [a,b) and [c,d), an even bra occupation sum flips the fermionic sign.
         permutation_sign=1
         do work_index=shell_position_a,phase_end_before_b
             phase_orbital=peel_orbital_indices(work_index)
@@ -475,7 +475,7 @@ contains
     contains
         subroutine report_rank_limit()
             call ensure_debug_output()
-            write(angular_debug_unit,'(5x,"ERRO IN accumulate_four_shell_transfer_13_24  PMGG RAGG")')
+            write(angular_debug_unit,'(5x,"Error in accumulate_four_shell_transfer_13_24")')
             stop
         end subroutine report_rank_limit
     end subroutine accumulate_four_shell_transfer_13_24

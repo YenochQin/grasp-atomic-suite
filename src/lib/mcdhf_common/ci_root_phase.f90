@@ -15,35 +15,36 @@ contains
         character(*), intent(in) :: stage
         logical, intent(in) :: normalize
         procedure(abort_input), optional :: abort_handler
-        integer :: i, dominant
-        real(real64) :: magnitude, largest, squares, factor
+        integer :: coefficient_index, dominant_coefficient_index
+        real(real64) :: coefficient_magnitude, largest_magnitude, squared_norm, signed_normalization
 
-        dominant = 0
-        largest = 0.0_real64
-        do i = 1, size(coefficients)
-            magnitude = abs(coefficients(i))
-            if (.not. ieee_is_finite(magnitude)) &
+        dominant_coefficient_index = 0
+        largest_magnitude = 0.0_real64
+        do coefficient_index = 1, size(coefficients)
+            coefficient_magnitude = abs(coefficients(coefficient_index))
+            if (.not. ieee_is_finite(coefficient_magnitude)) &
                 call fail_root("Nonfinite CI vector", stage, block_index, root_index, abort_handler)
-            if (magnitude > largest) then
-                largest = magnitude
-                dominant = i
+            if (coefficient_magnitude > largest_magnitude) then
+                largest_magnitude = coefficient_magnitude
+                dominant_coefficient_index = coefficient_index
             end if
         end do
-        if (dominant == 0) call fail_root("Zero-norm CI vector", stage, block_index, root_index, abort_handler)
+        if (dominant_coefficient_index == 0) call fail_root("Zero-norm CI vector", stage, block_index, root_index, abort_handler)
 
         if (normalize) then
             ! Rescale extreme amplitudes before squaring. A nonzero residual
             ! still has a direction even when all its squared components underflow.
-            if (largest < sqrt(tiny(largest)) .or. largest >= sqrt(huge(largest)/size(coefficients))) then
-                coefficients = coefficients / largest
+            if (largest_magnitude < sqrt(tiny(largest_magnitude)) .or. &
+                largest_magnitude >= sqrt(huge(largest_magnitude)/size(coefficients))) then
+                coefficients = coefficients / largest_magnitude
             end if
-            squares = 0.0_real64
-            do i = 1, size(coefficients)
-                squares = squares + coefficients(i)**2
+            squared_norm = 0.0_real64
+            do coefficient_index = 1, size(coefficients)
+                squared_norm = squared_norm + coefficients(coefficient_index)**2
             end do
-            factor = sign(1.0_real64/sqrt(squares), coefficients(dominant))
-            coefficients = factor * coefficients
-        else if (coefficients(dominant) < 0.0_real64) then
+            signed_normalization = sign(1.0_real64/sqrt(squared_norm), coefficients(dominant_coefficient_index))
+            coefficients = signed_normalization * coefficients
+        else if (coefficients(dominant_coefficient_index) < 0.0_real64) then
             coefficients = -coefficients
         end if
 

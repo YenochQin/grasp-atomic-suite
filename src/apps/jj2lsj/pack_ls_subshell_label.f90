@@ -7,17 +7,7 @@ module pack_ls_subshell_label_interface
     public :: pack_ls_subshell_label
 contains
 
-    ! Subroutine written by Bin LIU
-    !
-    !    Rules for encoding
-    !    1. All blanks deleted
-    !    2. If Qi=1, omit Qi
-    !    3. If Qi=1 or Qi>=4l+1, omit ALFAi
-    !    4. If i=1 or (Qi=4l+2 and i<>m), insert '.'; else _BETAi.
-    !
-    ! Modified by G. Gaigalas,. May 2011
-    !
-    ! ...Switches:
+    ! Combine occupied shell labels, their optional occupations and the coupling terms.
     subroutine pack_ls_subshell_label(subshell_count, subshell_labels, subshell_occupations, coupling_labels, packed_label)
         !  Procedure interfaces
         use orbital_letter_to_l_interface, only: orbital_letter_to_l
@@ -30,421 +20,423 @@ contains
         character(len=3), intent(in)   :: subshell_labels(*), coupling_labels(*)
 
         ! Local declarations
-        integer          :: full1, full, const, j, i, k, n, n1, nn, icore
-        integer          :: l, previous_q
-        character(len=1) :: ch1
-        character(len=3) :: ch3
-        ! FULL   :  4l+2
-        ! CONST  :   constant for converting lowercase to uppercase
-        ! CH*    :  temporary variables
-        const = ichar("a") - ichar("A")
+        integer          :: previous_shell_capacity, shell_capacity, case_code_offset, write_position, shell_index, &
+            field_width, shell_occupation, previous_shell_occupation, units_digit, preceding_shell_vacancies
+        integer          :: l, preceding_input_occupation
+        character(len=1) :: orbital_or_term_letter
+        character(len=3) :: term_label
+        case_code_offset = ichar("a") - ichar("A")
         packed_label = " "
-        j = 1
-        icore = 0
-        full = 0; n = 0; full1 = 0; n1 = 0
-        ! -----  begin to encode  -----
-        do i = 1, subshell_count
-            ! Fortran does not guarantee short-circuit evaluation of .AND.;
-            ! never reference Q(0), even when a condition starts with I /= 1.
-            previous_q = 0
-            if (i > 1) previous_q = subshell_occupations(i-1)
-            if (subshell_occupations(i) == 0) cycle
-            if (subshell_labels(i)(1:1) == " ") then
-                packed_label(j:j+1) = subshell_labels(i)(2:3)
-                k = 2
+        write_position = 1
+        preceding_shell_vacancies = 0
+        shell_capacity = 0; shell_occupation = 0; previous_shell_capacity = 0; previous_shell_occupation = 0
+        do shell_index = 1, subshell_count
+            ! Access the previous occupation only when a previous subshell exists.
+            preceding_input_occupation = 0
+            if (shell_index > 1) preceding_input_occupation = subshell_occupations(shell_index-1)
+            if (subshell_occupations(shell_index) == 0) cycle
+            if (subshell_labels(shell_index)(1:1) == " ") then
+                packed_label(write_position:write_position+1) = subshell_labels(shell_index)(2:3)
+                field_width = 2
             else
-                packed_label(j:j+2) = subshell_labels(i)
-                k = 3
-                if (subshell_labels(i)(3:3) == " ") k = 2
+                packed_label(write_position:write_position+2) = subshell_labels(shell_index)
+                field_width = 3
+                if (subshell_labels(shell_index)(3:3) == " ") field_width = 2
             end if
-            ch1 = packed_label(j+1:j+1)
-            if (ch1>="A" .and. ch1<="Z") packed_label(j+1:j+1) = char(ichar(ch1) + const)
-            if(i /= 1) full1 = full
-            if(i /= 1) n1 = n
-            l = orbital_letter_to_l(ch1)
-            full = 4*l + 2
-            ! -----  convert Qi into character  -----
-            j = j + k
-            n = subshell_occupations(i)
-            if (n > 14) stop "Too many electrons"
-            if(i /= 1 .and. full1 /= n1) icore = icore + full1 - n1
-            ! -----  If Qi<>1, add Qi
-            !          If Qi<4l+1, add TERMi for the shell -----
-            if (n /= 1) then
-                packed_label(j:j) = "("
-                j = j + 1
-                nn = n
-                if (n > 9) then
-                    packed_label(j:j) = "1"
-                    j = j + 1
-                    nn = n - 10
+            orbital_or_term_letter = packed_label(write_position+1:write_position+1)
+            if (orbital_or_term_letter>="A" .and. orbital_or_term_letter<="Z") packed_label(write_position+1:write_position+ &
+                1) = char(ichar(orbital_or_term_letter) + case_code_offset)
+            if(shell_index /= 1) previous_shell_capacity = shell_capacity
+            if(shell_index /= 1) previous_shell_occupation = shell_occupation
+            l = orbital_letter_to_l(orbital_or_term_letter)
+            shell_capacity = 4*l + 2
+            write_position = write_position + field_width
+            shell_occupation = subshell_occupations(shell_index)
+            if (shell_occupation > 14) stop "Too many electrons"
+            if(shell_index /= 1 .and. previous_shell_capacity /= previous_shell_occupation) preceding_shell_vacancies = &
+                preceding_shell_vacancies + previous_shell_capacity - previous_shell_occupation
+            ! Omit an occupation of one and add term labels where the occupation requires them.
+            if (shell_occupation /= 1) then
+                packed_label(write_position:write_position) = "("
+                write_position = write_position + 1
+                units_digit = shell_occupation
+                if (shell_occupation > 9) then
+                    packed_label(write_position:write_position) = "1"
+                    write_position = write_position + 1
+                    units_digit = shell_occupation - 10
                 end if
-                packed_label(j:j+1) = char(ichar("0") + nn)//")"
-                j = j + 2
-                if(i/=1 .and. icore<2 .and. previous_q<=1 .and. n==2) then
+                packed_label(write_position:write_position+1) = char(ichar("0") + units_digit)//")"
+                write_position = write_position + 2
+                if(shell_index/=1 .and. preceding_shell_vacancies<2 .and. preceding_input_occupation<=1 .and. &
+                    shell_occupation==2) then
                     continue
-                else if(i/=1 .and. icore==0 .and. previous_q==full1 .and. n<3  &
-                    .and. subshell_count==i) then
+                else if(shell_index/=1 .and. preceding_shell_vacancies==0 .and. &
+                    preceding_input_occupation==previous_shell_capacity .and. shell_occupation<3  &
+                    .and. subshell_count==shell_index) then
                     continue
-                else if(i/=1 .and. icore==0 .and. previous_q==full1 .and. l<2  &
-                    .and. subshell_count==i) then
+                else if(shell_index/=1 .and. preceding_shell_vacancies==0 .and. &
+                    preceding_input_occupation==previous_shell_capacity .and. l<2  &
+                    .and. subshell_count==shell_index) then
                     continue
-                else if(i/=1 .and. icore==0 .and. previous_q==full1 .and. l==2 &
-                    .and. n > 7 .and. subshell_count==i) then
+                else if(shell_index/=1 .and. preceding_shell_vacancies==0 .and. &
+                    preceding_input_occupation==previous_shell_capacity .and. l==2 &
+                    .and. shell_occupation > 7 .and. subshell_count==shell_index) then
                     continue
-                else if(i/=1 .and. icore==0 .and. previous_q==full1 .and. l==3 &
-                    .and. n > 11 .and. subshell_count==i) then
+                else if(shell_index/=1 .and. preceding_shell_vacancies==0 .and. &
+                    preceding_input_occupation==previous_shell_capacity .and. l==3 &
+                    .and. shell_occupation > 11 .and. subshell_count==shell_index) then
                     continue
-                else if (n<(full-1) .and. subshell_count/=1) then
-                    ch3 = coupling_labels(i)
-                    ch1 = ch3(2:2)
-                    if (ch1>="a" .and. ch1<="z") ch3(2:2) = char(ichar(ch1) - const)
-                    if(len_trim(ch3) == 2) then
-                        packed_label(j:j+1) = trim(ch3)
-                        j = j + 2
-                    else if(l == 2 .and. n < 3) then
-                        packed_label(j:j+1) = ch3(1:2)
-                        j = j + 2
-                    else if(l == 2 .and. n > 7) then
-                        packed_label(j:j+1) = ch3(1:2)
-                        j = j + 2
-                    else if(l == 2 .and. n == 3) then
-                        if(ch3(1:1) == "2" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
+                else if (shell_occupation<(shell_capacity-1) .and. subshell_count/=1) then
+                    term_label = coupling_labels(shell_index)
+                    orbital_or_term_letter = term_label(2:2)
+                    if (orbital_or_term_letter>="a" .and. orbital_or_term_letter<="z") term_label(2:2) = &
+                        char(ichar(orbital_or_term_letter) - case_code_offset)
+                    if(len_trim(term_label) == 2) then
+                        packed_label(write_position:write_position+1) = trim(term_label)
+                        write_position = write_position + 2
+                    else if(l == 2 .and. shell_occupation < 3) then
+                        packed_label(write_position:write_position+1) = term_label(1:2)
+                        write_position = write_position + 2
+                    else if(l == 2 .and. shell_occupation > 7) then
+                        packed_label(write_position:write_position+1) = term_label(1:2)
+                        write_position = write_position + 2
+                    else if(l == 2 .and. shell_occupation == 3) then
+                        if(term_label(1:1) == "2" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
                         else
-                            packed_label(j:j+1) = ch3(1:2)
-                            j = j + 2
+                            packed_label(write_position:write_position+1) = term_label(1:2)
+                            write_position = write_position + 2
                         end if
-                    else if(l == 2 .and. n == 7) then
-                        if(ch3(1:1) == "2" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
+                    else if(l == 2 .and. shell_occupation == 7) then
+                        if(term_label(1:1) == "2" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
                         else
-                            packed_label(j:j+1) = ch3(1:2)
-                            j = j + 2
+                            packed_label(write_position:write_position+1) = term_label(1:2)
+                            write_position = write_position + 2
                         end if
-                    else if(l == 2 .and. n == 4) then
-                        if(ch3(1:1) == "3" .and. ch3(2:2) == "F") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "P") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "S") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
+                    else if(l == 2 .and. shell_occupation == 4) then
+                        if(term_label(1:1) == "3" .and. term_label(2:2) == "F") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "P") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "S") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
                         else
-                            packed_label(j:j+1) = ch3(1:2)
-                            j = j + 2
+                            packed_label(write_position:write_position+1) = term_label(1:2)
+                            write_position = write_position + 2
                         end if
-                    else if(l == 2 .and. n == 6) then
-                        if(ch3(1:1) == "3" .and. ch3(2:2) == "F") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "P") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "S") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
+                    else if(l == 2 .and. shell_occupation == 6) then
+                        if(term_label(1:1) == "3" .and. term_label(2:2) == "F") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "P") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "S") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
                         else
-                            packed_label(j:j+1) = ch3(1:2)
-                            j = j + 2
+                            packed_label(write_position:write_position+1) = term_label(1:2)
+                            write_position = write_position + 2
                         end if
-                    else if(l == 2 .and. n == 5) then
-                        if(ch3(1:1) == "2" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "F") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
+                    else if(l == 2 .and. shell_occupation == 5) then
+                        if(term_label(1:1) == "2" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "F") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
                         else
-                            packed_label(j:j+1) = ch3(1:2)
-                            j = j + 2
+                            packed_label(write_position:write_position+1) = term_label(1:2)
+                            write_position = write_position + 2
                         end if
-                    else if(l == 3 .and. n < 3) then
-                        packed_label(j:j+1) = ch3(1:2)
-                        j = j + 2
-                    else if(l == 3 .and. n > 11) then
-                        packed_label(j:j+1) = ch3(1:2)
-                        j = j + 2
-                    else if(l == 3 .and. n == 3) then
-                        if(ch3(1:1) == "2" .and. ch3(2:2) == "H") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "F") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
+                    else if(l == 3 .and. shell_occupation < 3) then
+                        packed_label(write_position:write_position+1) = term_label(1:2)
+                        write_position = write_position + 2
+                    else if(l == 3 .and. shell_occupation > 11) then
+                        packed_label(write_position:write_position+1) = term_label(1:2)
+                        write_position = write_position + 2
+                    else if(l == 3 .and. shell_occupation == 3) then
+                        if(term_label(1:1) == "2" .and. term_label(2:2) == "H") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "F") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
                         else
-                            packed_label(j:j+1) = ch3(1:2)
-                            j = j + 2
+                            packed_label(write_position:write_position+1) = term_label(1:2)
+                            write_position = write_position + 2
                         end if
-                    else if(l == 3 .and. n == 11) then
-                        if(ch3(1:1) == "2" .and. ch3(2:2) == "H") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "F") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
+                    else if(l == 3 .and. shell_occupation == 11) then
+                        if(term_label(1:1) == "2" .and. term_label(2:2) == "H") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "F") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
                         else
-                            packed_label(j:j+1) = ch3(1:2)
-                            j = j + 2
+                            packed_label(write_position:write_position+1) = term_label(1:2)
+                            write_position = write_position + 2
                         end if
-                    else if(l == 3 .and. n == 4) then
-                        if(ch3(1:1) == "3" .and. ch3(2:2) == "K") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "I") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "H") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "F") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "P") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "L") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "I") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "H") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "S") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
+                    else if(l == 3 .and. shell_occupation == 4) then
+                        if(term_label(1:1) == "3" .and. term_label(2:2) == "K") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "I") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "H") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "F") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "P") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "L") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "I") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "H") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "S") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
                         else
-                            packed_label(j:j+1) = ch3(1:2)
-                            j = j + 2
+                            packed_label(write_position:write_position+1) = term_label(1:2)
+                            write_position = write_position + 2
                         end if
-                    else if(l == 3 .and. n == 10) then
-                        if(ch3(1:1) == "3" .and. ch3(2:2) == "K") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "I") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "H") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "F") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "3" .and. ch3(2:2) == "P") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "L") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "I") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "H") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "1" .and. ch3(2:2) == "S") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
+                    else if(l == 3 .and. shell_occupation == 10) then
+                        if(term_label(1:1) == "3" .and. term_label(2:2) == "K") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "I") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "H") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "F") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "3" .and. term_label(2:2) == "P") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "L") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "I") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "H") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "1" .and. term_label(2:2) == "S") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
                         else
-                            packed_label(j:j+1) = ch3(1:2)
-                            j = j + 2
+                            packed_label(write_position:write_position+1) = term_label(1:2)
+                            write_position = write_position + 2
                         end if
-                    else if(l == 3 .and. n == 5) then
-                        if(ch3(1:1) == "4" .and. ch3(2:2) == "K") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "I") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "H") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "F") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "P") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "M") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "L") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "K") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "I") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "H") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "F") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "P") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
+                    else if(l == 3 .and. shell_occupation == 5) then
+                        if(term_label(1:1) == "4" .and. term_label(2:2) == "K") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "I") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "H") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "F") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "P") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "M") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "L") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "K") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "I") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "H") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "F") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "P") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
                         else
-                            packed_label(j:j+1) = ch3(1:2)
-                            j = j + 2
+                            packed_label(write_position:write_position+1) = term_label(1:2)
+                            write_position = write_position + 2
                         end if
-                    else if(l == 3 .and. n == 9) then
-                        if(ch3(1:1) == "4" .and. ch3(2:2) == "K") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "I") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "H") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "F") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "4" .and. ch3(2:2) == "P") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "M") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "L") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "K") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "I") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "H") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "G") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "F") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "D") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
-                        else if(ch3(1:1) == "2" .and. ch3(2:2) == "P") then
-                            packed_label(j:j+2) = ch3
-                            j = j + 3
+                    else if(l == 3 .and. shell_occupation == 9) then
+                        if(term_label(1:1) == "4" .and. term_label(2:2) == "K") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "I") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "H") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "F") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "4" .and. term_label(2:2) == "P") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "M") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "L") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "K") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "I") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "H") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "G") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "F") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "D") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
+                        else if(term_label(1:1) == "2" .and. term_label(2:2) == "P") then
+                            packed_label(write_position:write_position+2) = term_label
+                            write_position = write_position + 3
                         else
-                            packed_label(j:j+1) = ch3(1:2)
-                            j = j + 2
+                            packed_label(write_position:write_position+1) = term_label(1:2)
+                            write_position = write_position + 2
                         end if
                     else
-                        packed_label(j:j+2) = ch3
-                        j = j + 3
+                        packed_label(write_position:write_position+2) = term_label
+                        write_position = write_position + 3
                     end if
                 end if
             end if
-            ! -----  If i=1 or Qi=4l+2 and i<>m,
-            !          insert '.'; else _RESULTANTi.  -----
-            if(i/=1 .and. previous_q==full1 .and. n==1 .and. subshell_count/=i .and.      &
-                icore<2) then
+            ! Append the intermediate resultant or a separator for the next shell.
+            if(shell_index/=1 .and. preceding_input_occupation==previous_shell_capacity .and. shell_occupation==1 .and. &
+                subshell_count/=shell_index .and.      &
+                preceding_shell_vacancies<2) then
                 continue
-            else if(i/=1 .and. previous_q==full1 .and. n==full-1 .and.       &
-                subshell_count/=i .and. icore<2) then
+            else if(shell_index/=1 .and. preceding_input_occupation==previous_shell_capacity .and. &
+                shell_occupation==shell_capacity-1 .and.       &
+                subshell_count/=shell_index .and. preceding_shell_vacancies<2) then
                 continue
-            else if(i/=1 .and. previous_q==full1 .and. icore==0 .and.        &
-                subshell_count/=i) then
+            else if(shell_index/=1 .and. preceding_input_occupation==previous_shell_capacity .and. &
+                preceding_shell_vacancies==0 .and.        &
+                subshell_count/=shell_index) then
                 continue
-            else if (i/=1 .and. n/=full .or. subshell_count==i) then
-                ch3 = coupling_labels(subshell_count+i-1)
-                ch1 = ch3(2:2)
-                if (ch1>="a" .and. ch1<="z") ch3(2:2)=char(ichar(ch1)-const)
-                k = 2
-                if (subshell_count == 1) k = 3
-                packed_label(j:j+k) = "_"//ch3(1:k)
-                j = j + k + 1
+            else if (shell_index/=1 .and. shell_occupation/=shell_capacity .or. subshell_count==shell_index) then
+                term_label = coupling_labels(subshell_count+shell_index-1)
+                orbital_or_term_letter = term_label(2:2)
+                if (orbital_or_term_letter>="a" .and. orbital_or_term_letter<="z") term_label(2:2)= &
+                    char(ichar(orbital_or_term_letter)-case_code_offset)
+                field_width = 2
+                if (subshell_count == 1) field_width = 3
+                packed_label(write_position:write_position+field_width) = "_"//term_label(1:field_width)
+                write_position = write_position + field_width + 1
             end if
-            if (i == subshell_count) cycle
-            packed_label(j:j) = "."
-            j = j + 1
+            if (shell_index == subshell_count) cycle
+            packed_label(write_position:write_position) = "."
+            write_position = write_position + 1
         end do
-        ! >>>>>    Because of a compiler error on the SUN, the following is
-        !          needed to have the string printed correctly.
-        !          STR = STR(1:J)
         return
     end subroutine pack_ls_subshell_label
 end module pack_ls_subshell_label_interface

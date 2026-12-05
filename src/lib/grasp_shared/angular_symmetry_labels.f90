@@ -24,7 +24,7 @@ contains
     pure function format_j_label(two_j_plus_one) result(label)
         integer, intent(in) :: two_j_plus_one
         character(:), allocatable :: label
-        character(len=16) :: number
+        character(len=16) :: formatted_number
         integer :: two_j
 
         if (two_j_plus_one >= 1 .and. two_j_plus_one <= size(right_justified_j_labels)) then
@@ -33,10 +33,10 @@ contains
         end if
         two_j = two_j_plus_one - 1
         if (mod(two_j,2) == 0) then
-            write(number,"(I0)") two_j/2
+            write(formatted_number,"(I0)") two_j/2
         else
-            write(number,"(I0,A)") two_j,"/2"
+            write(formatted_number,"(I0,A)") two_j,"/2"
         end if
-        label = repeat(" ",max(0,4-len_trim(number)))//trim(number)
+        label = repeat(" ",max(0,4-len_trim(formatted_number)))//trim(formatted_number)
     end function format_j_label
 end module angular_symmetry_labels

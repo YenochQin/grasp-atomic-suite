@@ -14,7 +14,7 @@ if(GRASP_BUILD_SERIAL_APPS)
     install(TARGETS gj DESTINATION bin/)
 endif()
 
-if(TARGET grasp_mpi)
+if(TARGET mpi_module)
     add_executable(gj_mpi
 
         compute_gj_only_mpi.f90
@@ -26,6 +26,6 @@ if(TARGET grasp_mpi)
         ../hyperfine/configure_debug_output.f90
         gj_mpi.f90
 )
-    target_link_libraries_Fortran(gj_mpi PUBLIC grasp_mpi spin_angular breit_angular_support core grasp_shared)
+    target_link_libraries_Fortran(gj_mpi PUBLIC mpi_module spin_angular breit_angular_support core grasp_shared)
     install(TARGETS gj_mpi DESTINATION bin/)
 endif()

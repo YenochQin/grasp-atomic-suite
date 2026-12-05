@@ -10,22 +10,18 @@ contains
     ! Channel 30 records the sparse Hamiltonian structure and symmetry-block metadata.
     ! Channel 31 stores one-electron T coefficients. Channels 32 and above store V(k).
     ! Each channel records the generating rank, process count, basis size, and interaction settings.
-    ! Written by Farid A. Parpia. Last revision: 19 Dec 1992
-    ! Modified by Xinghong He. Last revision: 06 Aug 1998
     subroutine connect_mcp_files(core_subshell_count, input_symmetry_block_count, block_labels, file_prefix)
         ! Module dependencies
         use mcp_file_metadata, only: mcp_input_units
-        use array_memory_management, only: alloc
         use input_error_handling, only: fail_input_io
         use serial_mcp_header, only: read_serial_mcp_header
         use first_order_csf_cutoffs, only: first_order_csf_cutoff
         use mcp_file_metadata, only: max_mcp_file_multipole_rank
         use rmcdhf_mcp_options, only: mcp_diagonal_only, mcp_first_order_perturbation
         use serial_mpi_context, only: mpi_process_count, mpi_rank
-        use standard_io_units, only: stderr_unit
+        use, intrinsic :: iso_fortran_env, only: error_unit
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
         use integer_format, only: format_integer
-        use file_open, only: open_calculation_file
         implicit none (type, external)
 
         ! Arguments
@@ -35,10 +31,11 @@ contains
         character  :: block_labels(*)*8
 
         ! Local declarations
+        integer :: storage_status
         integer :: sparse_input_unit
-        integer :: file_prefix_length, io_status, ios, i, k, text_length
-        logical :: found, found1
-        character :: number_text*2
+        integer :: file_prefix_length, io_status, read_status, symmetry_block_index, mcp_channel, text_length
+        logical :: all_channels_exist, channel_file_exists
+        character :: channel_number_text*2
         character(len=len(file_prefix)+3) :: file_path
 
         file_prefix_length = len_trim(file_prefix)
@@ -51,36 +48,38 @@ contains
 
         ! Check each record before using its contents.
 
-        read (sparse_input_unit, iostat=ios) core_subshell_count, symmetry_block_count, max_mcp_file_multipole_rank
-        if (ios /= 0) call fail_input_io(ios, sparse_input_unit, "spin-angular input global header")
+        read (sparse_input_unit, iostat=read_status) core_subshell_count, symmetry_block_count, max_mcp_file_multipole_rank
+        if (read_status /= 0) call fail_input_io(read_status, sparse_input_unit, "spin-angular input global header")
         if (max_mcp_file_multipole_rank < 0 .or. max_mcp_file_multipole_rank > 67) &
             call fail_input_io(0, sparse_input_unit, "spin-angular input invalid multipole rank for two-digit channels")
         if (symmetry_block_count>input_symmetry_block_count .or. symmetry_block_count<1) then
-            write (stderr_unit, *) "connect_mcp_files: nblock = ", symmetry_block_count
+            write (error_unit, *) "connect_mcp_files: symmetry_block_count = ", symmetry_block_count
             call fail_input_io(0, sparse_input_unit, "spin-angular input invalid block count")
         end if
 
-        ! cjb allocate ncfblk(0:*)
-        call alloc (csf_counts_by_block, 0, symmetry_block_count , "csf_counts_by_block", "connect_mcp_files")
+        allocate(csf_counts_by_block(0:symmetry_block_count), stat=storage_status)
+        if (storage_status /= 0) error stop "connect_mcp_files: cannot allocate csf_counts_by_block"
         csf_counts_by_block(0) = 0
 
-        read (sparse_input_unit, iostat=ios) (csf_counts_by_block(i),i=1,symmetry_block_count)
-        if (ios /= 0) call fail_input_io(ios, sparse_input_unit, "spin-angular input block sizes")
-        read (sparse_input_unit, iostat=ios) (block_labels(i),i=1,symmetry_block_count)
-        if (ios /= 0) call fail_input_io(ios, sparse_input_unit, "spin-angular input block labels")
+        read (sparse_input_unit, iostat=read_status) (csf_counts_by_block(symmetry_block_index),symmetry_block_index=1, &
+            & symmetry_block_count)
+        if (read_status /= 0) call fail_input_io(read_status, sparse_input_unit, "spin-angular input block sizes")
+        read (sparse_input_unit, iostat=read_status) (block_labels(symmetry_block_index),symmetry_block_index=1, &
+            & symmetry_block_count)
+        if (read_status /= 0) call fail_input_io(read_status, sparse_input_unit, "spin-angular input block labels")
 
         ! Look for other mcp files
 
-        found = .true.
-        do k = 31, 32 + max_mcp_file_multipole_rank
-            call format_integer (k, number_text, text_length)
-            file_path = file_prefix(1:file_prefix_length)//"."//number_text(1:2)
-            inquire(file=file_path, exist=found1)
-            found = found .and. found1
+        all_channels_exist = .true.
+        do mcp_channel = 31, 32 + max_mcp_file_multipole_rank
+            call format_integer (mcp_channel, channel_number_text, text_length)
+            file_path = file_prefix(1:file_prefix_length)//"."//channel_number_text(1:2)
+            inquire(file=file_path, exist=channel_file_exists)
+            all_channels_exist = all_channels_exist .and. channel_file_exists
         end do
 
-        if (.not.found) then
-            write (stderr_unit, *) "The mcp files do not exist"
+        if (.not.all_channels_exist) then
+            write (error_unit, *) "The mcp files do not exist"
             call fail_input_io(0, sparse_input_unit, "spin-angular input missing channel file")
         end if
 
@@ -90,19 +89,22 @@ contains
         mcp_input_units = -1
         mcp_input_units(30) = sparse_input_unit
 
-        do k = 30, 32 + max_mcp_file_multipole_rank
+        do mcp_channel = 30, 32 + max_mcp_file_multipole_rank
 
-            if (k /= 30) then
-                call format_integer (k, number_text, text_length)
-                file_path = file_prefix(1:file_prefix_length)//"."//number_text(1:2)
-                call open_calculation_file (mcp_input_units(k), file_path, "UNFORMATTED", "OLD", io_status)
-                if (io_status /= 0) call fail_input_io(io_status, mcp_input_units(k), &
+            if (mcp_channel /= 30) then
+                call format_integer (mcp_channel, channel_number_text, text_length)
+                file_path = file_prefix(1:file_prefix_length)//"."//channel_number_text(1:2)
+                open (newunit=mcp_input_units(mcp_channel), file=file_path, form="unformatted", status="old", &
+                    position="rewind", action="read", iostat=io_status)
+                if (io_status /= 0) call fail_input_io(io_status, -1, &
                     "spin-angular input open "//trim(file_path))
             end if
 
-            call read_serial_mcp_header(mcp_input_units(k), k, symmetry_block_count, mpi_rank, mpi_process_count)
-            read (mcp_input_units(k), iostat=ios) mcp_diagonal_only, first_order_csf_cutoff, mcp_first_order_perturbation
-            if (ios /= 0) call fail_input_io(ios, mcp_input_units(k), "spin-angular input channel flags")
+            call read_serial_mcp_header(mcp_input_units(mcp_channel), mcp_channel, symmetry_block_count, mpi_rank, &
+                & mpi_process_count)
+            read (mcp_input_units(mcp_channel), iostat=read_status) mcp_diagonal_only, first_order_csf_cutoff, &
+                & mcp_first_order_perturbation
+            if (read_status /= 0) call fail_input_io(read_status, mcp_input_units(mcp_channel), "spin-angular input channel flags")
 
         end do
 

@@ -66,11 +66,10 @@ def prepare(work: Path, case: str, identity: bool = False, unused_orbitals: bool
                             struct.pack(f"<{len(vectors)}d", *vectors)))
     write_stream(work / f"{state}.mix", electrons, nw, blocks, work / f"{state}_desc.parquet")
     # Point-nucleus metadata for parser tests only.
-    (work / "isodata").write_text(
-        "Atomic number:\n10\nMass number:\n20\n"
-        "Fermi distribution parameter a:\n0\nFermi distribution parameter c:\n0\n"
-        "Mass of nucleus (in amu):\n20\nNuclear spin:\n0\n"
-        "Nuclear dipole moment:\n0\nNuclear quadrupole moment:\n0\n"
+    (work / "nucleus.nml").write_text(
+        "&isodata\n    nuclear_charge = 10\n    nuclear_mass_number = 0\n"
+        "    nuclear_mass_u = 20\n    nuclear_spin = 0\n"
+        "    nuclear_magnetic_dipole_moment = 0\n    nuclear_electric_quadrupole_moment = 0\n/\n"
     )
 
 
@@ -137,7 +136,16 @@ def main() -> None:
         for mode in ("default", "seniority"):
             work = root / f"d10-{mode}"
             prepare(work, "d10", identity=True)
-            run(executable, work, mode, 1)
+            output = run(executable, work, mode, 1)
+            lines = [line.split() for line in output.splitlines()]
+            assert ["electron_count", "=", "10"] in lines, output
+            assert ["total_csf_count", "=", "1"] in lines, output
+            assert ["mix_orbital_count", "=", "2"] in lines, output
+            assert ["block_count", "=", "1"] in lines, output
+            assert re.search(r"(?m)^\s*(nelec|ncftot|nw|nblock)\s*=", output) is None, output
+            block_header = ["block_index", "block_csf_count", "block_level_count", "two_j_plus_one", "parity_sign"]
+            assert block_header in lines, output
+            assert lines[lines.index(block_header) + 1] == ["1", "1", "1", "1", "1"], output
             label_line = (work / "test.mcdhf.lsj.labels").read_text().splitlines()[2]
             assert label_line.split()[-1] == "3d(10)_1S", (mode, label_line)
 

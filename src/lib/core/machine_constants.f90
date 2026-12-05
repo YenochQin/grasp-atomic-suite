@@ -10,7 +10,7 @@ contains
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
-        use debug_output_settings, only: ldbpg
+        use debug_output_settings, only: general_debug_flags
         use atomic_calculation_state, only: maximum_exp_argument, minimum_exp_argument, machine_precision, maximum_decimal_exponent
         use blas_lapack_interfaces, only: dlamch
         implicit none (type, external)
@@ -23,12 +23,13 @@ contains
         machine_limit = dlamch("U")
         minimum_exp_argument = log(machine_limit)
         machine_precision = dlamch("E")
-        if (ldbpg(1)) then
+        if (general_debug_flags(1)) then
             call ensure_debug_output()
-            write (angular_debug_unit, '(/,"From SUBROUTINE SETMC:"/," TENMAX (maximum exponent of 10): ",f5.0,/,&
-                &" EXPMAX (maximum exponent of e): ",1p,1d19.12,/," EXPMIN (minimum exponent of e): ",1d19.12,/,&
-                &" PRECIS (machine precision): ",1d19.12)') &
-                maximum_decimal_exponent, maximum_exp_argument, minimum_exp_argument, machine_precision
+            write (angular_debug_unit, '(/,A)') "Floating-point limits from LAPACK"
+            write (angular_debug_unit, '(A,F8.0)') "maximum_decimal_exponent (machine-base exponent limit) = ", &
+                maximum_decimal_exponent
+            write (angular_debug_unit, '(A,1P,D19.12)') "maximum_exp_argument = ", maximum_exp_argument, &
+                "minimum_exp_argument = ", minimum_exp_argument, "machine_precision = ", machine_precision
         end if
         return
         return

@@ -9,9 +9,11 @@ module debug_output_settings
 
     ! Module state
     integer :: angular_debug_unit = -1
-    integer :: angular_coefficient_debug_flag, ibug2, ibug3, ibug4, ibug5, ibug6
-    logical :: ldbpa(5)
-    logical :: ldbpg(5)
+    integer :: angular_coefficient_debug_flag, closed_shell_breit_debug_flag, ibug3
+    integer :: legacy_mct_quantum_number_debug_flag, legacy_jj_term_table_debug_flag
+    integer :: legacy_mct_recoupling_debug_flag
+    logical :: angular_debug_flags(5)
+    logical :: general_debug_flags(5)
     logical :: rmcdhf_debug_flags(30)
     real(real64) :: matrix_element_screening_cutoff  ! Magnitude cutoff for matrix elements and their contributions.
 contains

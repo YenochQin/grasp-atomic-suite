@@ -15,6 +15,7 @@ module csf_descriptor_reader
     public :: descriptor_source, open_descriptor_source, close_descriptor_source
     public :: read_descriptor_block, install_descriptor_header, descriptor_block_label
     public :: read_descriptor_zero_order_counts
+    public :: descriptor_header_path
 
     ! Derived types
     ! Owns an indexed Rust descriptor reader. Close the source explicitly and avoid copying a live handle.
@@ -82,6 +83,29 @@ contains
         end if
     end subroutine open_descriptor_source
 
+    function descriptor_header_path(filename, header_filename) result(path)
+        character(*), intent(in) :: filename
+        character(*), optional, intent(in) :: header_filename
+        character(:), allocatable :: path
+        integer :: path_length, stem_end
+
+        if (present(header_filename)) then
+            if (len_trim(header_filename) > 0) then
+                path = header_filename
+                return
+            end if
+        end if
+        path = ""
+        path_length = len_trim(filename)
+        if (path_length <= len(".parquet")) return
+        if (filename(path_length-len(".parquet")+1:path_length) /= ".parquet") return
+        stem_end = path_length - len(".parquet")
+        if (stem_end >= len("_desc")) then
+            if (filename(stem_end-len("_desc")+1:stem_end) == "_desc") stem_end = stem_end - len("_desc")
+        end if
+        path = filename(:stem_end)//"_header.toml"
+    end function descriptor_header_path
+
     subroutine open_descriptor_source_impl(source, filename, maximum_blocks, header_filename, status)
         ! Arguments
         type(descriptor_source), intent(inout) :: source
@@ -96,7 +120,7 @@ contains
         integer(c_int64_t) :: header_counts(5)
         integer(c_int64_t), allocatable :: block_lengths(:)
         integer(c_int32_t), allocatable :: orbital_table(:,:), symmetry_table(:,:)
-        integer :: read_status, orbital_index, kappa, orbital_l_value, path_length, allocation_status
+        integer :: read_status, orbital_index, orbital_kappa_value, orbital_l_value, path_length, allocation_status
         reader_message = c_null_char
         call close_descriptor_source(source)
         if (.not. require_descriptor(rust_descriptor_abi_version() == 3, "unsupported Rust ABI", status)) return
@@ -111,15 +135,8 @@ contains
             if (.not. require_descriptor(descriptor_stem(path_length-len("_descriptors")+1:) /= "_descriptors", &
                 "use a *_desc.parquet descriptor filename: "//trim(filename), status)) return
         end if
-        if (path_length >= len("_desc")) then
-            if (descriptor_stem(path_length-len("_desc")+1:) == "_desc") &
-                descriptor_stem = descriptor_stem(:path_length-len("_desc"))
-        end if
         ! Derive the paired header path unless the caller supplied one.
-        header_path = descriptor_stem//"_header.toml"
-        if (present(header_filename)) then
-            if (len_trim(header_filename) > 0) header_path = header_filename
-        end if
+        header_path = descriptor_header_path(filename, header_filename)
         read_status = rust_descriptor_open(trim(filename)//c_null_char, header_path//c_null_char, &
             source%handle, reader_message, 1024_c_size_t)
         if (.not. require_descriptor(read_status == 0, trim(filename)//": "// &
@@ -164,15 +181,16 @@ contains
         source%principal_numbers = int(orbital_table(1,:))
         source%relativistic_kappas = int(orbital_table(2,:))
         do orbital_index = 1, source%orbital_count
-            kappa = source%relativistic_kappas(orbital_index)
-            orbital_l_value = kappa
-            if (kappa < 0) orbital_l_value = -kappa-1
-            if (.not. require_descriptor(kappa /= 0 .and. orbital_l_value >= 0 .and. orbital_l_value < len(csf_orbital_letters), &
+            orbital_kappa_value = source%relativistic_kappas(orbital_index)
+            orbital_l_value = orbital_kappa_value
+            if (orbital_kappa_value < 0) orbital_l_value = -orbital_kappa_value-1
+            if (.not. require_descriptor(orbital_kappa_value /= 0 .and. orbital_l_value >= 0 .and. &
+                orbital_l_value < len(csf_orbital_letters), &
                 & "unsupported orbital", status)) return
             source%orbital_momenta(orbital_index) = orbital_l_value
-            source%single_electron_two_j(orbital_index) = 2*abs(kappa)-1
+            source%single_electron_two_j(orbital_index) = 2*abs(orbital_kappa_value)-1
             source%orbital_labels(orbital_index) = csf_orbital_letters(orbital_l_value+1:orbital_l_value+1)//" "
-            if (kappa > 0) source%orbital_labels(orbital_index)(2:2) = "-"
+            if (orbital_kappa_value > 0) source%orbital_labels(orbital_index)(2:2) = "-"
         end do
         source%header_loaded = .true.
     end subroutine open_descriptor_source_impl
@@ -265,30 +283,34 @@ contains
         end do
     end subroutine install_descriptor_header
 
-    ! Rust has validated each V3 row. Install the core and copy the complete peel codes.
+    ! Reconstruct closed shells from the orbital table. Decode each validated peel tuple as
+    ! occupation, seniority, subshell 2J+1 and cumulative 2K+1. Copy total 2J+1 and parity from the row suffix.
     subroutine install_descriptor_rows(source, rows, occupations, subshell_quantum_numbers, angular_codes)
         type(descriptor_source), intent(in) :: source
         integer(int8), intent(in) :: rows(:,:)
         integer(int8), intent(out) :: occupations(:,:)
         integer(int8), intent(out), optional :: subshell_quantum_numbers(:,:,:), angular_codes(:,:)
-        integer :: csf_index, core_end, orbital_end
+        integer :: csf_index, last_core_orbital_index, last_loaded_orbital_index
 
-        core_end = source%core_count
-        orbital_end = source%orbital_count
+        last_core_orbital_index = source%core_count
+        last_loaded_orbital_index = source%orbital_count
         do csf_index = 1, size(rows,2)
-            occupations(:core_end,csf_index) = int(source%single_electron_two_j(:core_end)+1,int8)
-            occupations(core_end+1:orbital_end,csf_index) = rows(1:source%row_width-2:4,csf_index)
-            occupations(orbital_end+1:,csf_index) = 0_int8
+            occupations(:last_core_orbital_index,csf_index) = int(source%single_electron_two_j(:last_core_orbital_index)+1,int8)
+            occupations(last_core_orbital_index+1:last_loaded_orbital_index,csf_index) = rows(1:source%row_width-2:4,csf_index)
+            occupations(last_loaded_orbital_index+1:,csf_index) = 0_int8
             if (present(subshell_quantum_numbers)) then
                 subshell_quantum_numbers(:,:,csf_index) = 0_int8
-                subshell_quantum_numbers(:core_end,3,csf_index) = 1_int8
-                subshell_quantum_numbers(core_end+1:orbital_end,1,csf_index) = rows(2:source%row_width-2:4,csf_index)
-                subshell_quantum_numbers(core_end+1:orbital_end,3,csf_index) = rows(3:source%row_width-2:4,csf_index)
+                subshell_quantum_numbers(:last_core_orbital_index,3,csf_index) = 1_int8
+                subshell_quantum_numbers(last_core_orbital_index+1:last_loaded_orbital_index,1,csf_index) = &
+                    rows(2:source%row_width-2:4,csf_index)
+                subshell_quantum_numbers(last_core_orbital_index+1:last_loaded_orbital_index,3,csf_index) = &
+                    rows(3:source%row_width-2:4,csf_index)
             end if
             if (present(angular_codes)) then
-                angular_codes(:core_end,csf_index) = 1_int8
-                angular_codes(core_end+1:orbital_end,csf_index) = rows(4:source%row_width-2:4,csf_index)
-                angular_codes(orbital_end+1:max_orbitals,csf_index) = 0_int8
+                angular_codes(:last_core_orbital_index,csf_index) = 1_int8
+                angular_codes(last_core_orbital_index+1:last_loaded_orbital_index,csf_index) = rows(4:source%row_width-2:4, &
+                    csf_index)
+                angular_codes(last_loaded_orbital_index+1:max_orbitals,csf_index) = 0_int8
                 angular_codes(csf_total_j_slot,csf_index) = rows(source%row_width-1,csf_index)
                 angular_codes(csf_parity_slot,csf_index) = rows(source%row_width,csf_index)
             end if
@@ -306,6 +328,7 @@ contains
         ! Local declarations
         integer :: block_status
         call read_descriptor_block_impl(source,block_index,occupations,subshell_quantum_numbers,angular_codes,block_status)
+        ! Discard any partially decoded block and release the reader on failure.
         if (block_status /= 0) then
             occupations=0_int8
             if (present(subshell_quantum_numbers)) subshell_quantum_numbers=0_int8
@@ -329,7 +352,7 @@ contains
         integer(int8), allocatable :: batch_values(:,:)
         integer(int8), pointer :: batch_quantum(:,:,:), batch_angular(:,:)
         character(kind=c_char,len=1024) :: reader_message
-        integer :: batch_capacity, batch_row_count, row_offset, last_row, read_status, allocation_status
+        integer :: batch_capacity, batch_row_count, preceding_batch_row_count, last_batch_row_index, read_status, allocation_status
         reader_message = c_null_char
         if (.not. require_descriptor(source%is_open() .and. source%header_loaded, "descriptor source is not open", status)) return
         if (.not. require_descriptor(block_index >= 1 .and. block_index <= source%block_count, &
@@ -352,21 +375,23 @@ contains
         ! Fortran column j contains all channels of descriptor row j, contiguous across the ABI.
         allocate(batch_values(source%row_width,batch_capacity), stat=allocation_status)
         if (.not. require_descriptor(allocation_status == 0, "cannot allocate descriptor batch", status)) return
-        row_offset = 0
-        do while (row_offset < source%block_lengths(block_index))
-            batch_row_count = min(batch_capacity, source%block_lengths(block_index)-row_offset)
+        preceding_batch_row_count = 0
+        do while (preceding_batch_row_count < source%block_lengths(block_index))
+            batch_row_count = min(batch_capacity, source%block_lengths(block_index)-preceding_batch_row_count)
             read_status = rust_descriptor_read(source%handle, batch_values, &
                 int(source%row_width,c_size_t)*int(batch_row_count,c_size_t), int(batch_row_count,c_size_t), &
                 reader_message, 1024_c_size_t)
             if (.not. require_descriptor(read_status == 0, reader_message(:max(0,index(reader_message,c_null_char)-1)), &
                 & status)) return
-            last_row = row_offset + batch_row_count
+            last_batch_row_index = preceding_batch_row_count + batch_row_count
             nullify(batch_quantum,batch_angular)
-            if (present(subshell_quantum_numbers)) batch_quantum => subshell_quantum_numbers(:,:,row_offset+1:last_row)
-            if (present(angular_codes)) batch_angular => angular_codes(:,row_offset+1:last_row)
-            call install_descriptor_rows(source,batch_values(:,:batch_row_count),occupations(:,row_offset+1:last_row), &
+            if (present(subshell_quantum_numbers)) batch_quantum => subshell_quantum_numbers(:,:, &
+                preceding_batch_row_count+1:last_batch_row_index)
+            if (present(angular_codes)) batch_angular => angular_codes(:,preceding_batch_row_count+1:last_batch_row_index)
+            call install_descriptor_rows(source,batch_values(:,:batch_row_count), &
+                occupations(:,preceding_batch_row_count+1:last_batch_row_index), &
                 batch_quantum,batch_angular)
-            row_offset = last_row
+            preceding_batch_row_count = last_batch_row_index
         end do
     end subroutine read_descriptor_block_impl
 end module csf_descriptor_reader

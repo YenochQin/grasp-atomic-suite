@@ -7,15 +7,7 @@ module prepare_biorthogonal_subshells_interface
     public :: prepare_biorthogonal_subshells
 contains
 
-    !   This subroutine determines the number of kappa quantum numbers
-    !   KAMAX together with the number of orbitals of each kappa.
-    !
-    !   This subroutine also checks if the orbital ordering is normal
-    !   or reversed. If reversed then JA and JB have to be permuted
-    !   In the subroutine ti1tv
-    !
-    ! Written by Per Jonsson
-    subroutine prepare_biorthogonal_subshells(ntestg, ncore1, ncore2)
+    subroutine prepare_biorthogonal_subshells(global_trace_level, initial_core_subshell_count, final_core_subshell_count)
         ! Module dependencies
         use input_error_handling, only: fail_input_io
         use grasp_parameters,   only: max_orbitals
@@ -29,19 +21,23 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer, intent(in) :: ntestg
-        integer, intent(in) :: ncore1
-        integer, intent(in) :: ncore2
+        integer, intent(in) :: global_trace_level
+        integer, intent(in) :: initial_core_subshell_count
+        integer, intent(in) :: final_core_subshell_count
 
         ! Local declarations
-        integer :: isort(2*max_orbitals)
-        integer :: ntestl, ntest, i, j, k, ital, nref
-        logical :: klar
+        integer :: sorted_kappas(2*max_orbitals)
+        integer :: local_trace_level, trace_level, kappa_group_index, orbital_index, combined_orbital_index, &
+            & orbital_kappa_value, previous_principal_n
+        integer :: insertion_index
+        integer :: sorted_kappa_index
+        integer :: orbital_position_in_group
+        logical :: insertion_position_found
 
-        ntestl = 0
-        ntest = max0(ntestl,ntestg)
+        local_trace_level = 0
+        trace_level = max0(local_trace_level,global_trace_level)
 
-        isort(:2*max_orbitals) = 100
+        sorted_kappas(:2*max_orbitals) = 100
 
         kappa_by_group(:max_biorthogonal_kappa_groups) = 0
         initial_orbital_counts_by_group(:max_biorthogonal_kappa_groups) = 0
@@ -58,171 +54,183 @@ contains
         initial_orbital_positions_by_group(:max_biorthogonal_kappa_groups,:max_orbitals) = 0
         final_orbital_positions_by_group(:max_biorthogonal_kappa_groups,:max_orbitals) = 0
         ! Sort the kappa quantum numbers
-        do k = 1, initial_orbital_count + final_orbital_count
-            if (k <= initial_orbital_count) then
-                ital = initial_orbital_kappa(k)
+        do combined_orbital_index = 1, initial_orbital_count + final_orbital_count
+            if (combined_orbital_index <= initial_orbital_count) then
+                orbital_kappa_value = initial_orbital_kappa(combined_orbital_index)
             else
-                ital = final_orbital_kappa(k-initial_orbital_count)
+                orbital_kappa_value = final_orbital_kappa(combined_orbital_index-initial_orbital_count)
             end if
-            i = k - 1
-            klar = .false.
-            do while (i>0 .and. .not.klar)
-                if (ital <= isort(i)) then
-                    isort(i+1) = isort(i)
-                    i = i - 1
+            insertion_index = combined_orbital_index - 1
+            insertion_position_found = .false.
+            do while (insertion_index>0 .and. .not.insertion_position_found)
+                if (orbital_kappa_value <= sorted_kappas(insertion_index)) then
+                    sorted_kappas(insertion_index+1) = sorted_kappas(insertion_index)
+                    insertion_index = insertion_index - 1
                 else
-                    klar = .true.
+                    insertion_position_found = .true.
                 end if
             end do
-            isort(i+1) = ital
+            sorted_kappas(insertion_index+1) = orbital_kappa_value
         end do
-        ! Determine the unique set of kappa IKAPPA
+        ! Build the list of distinct kappa values across both orbital sets.
         kappa_group_count = 1
-        kappa_by_group(1) = isort(1)
-        do k = 1, 2*max_orbitals - 1
-            if (isort(k)==isort(k+1) .or. isort(k+1)>=100) cycle
+        kappa_by_group(1) = sorted_kappas(1)
+        do sorted_kappa_index = 1, 2*max_orbitals - 1
+            if (sorted_kappas(sorted_kappa_index)==sorted_kappas(sorted_kappa_index+1) .or. &
+                & sorted_kappas(sorted_kappa_index+1)>=100) cycle
             kappa_group_count = kappa_group_count + 1
-            kappa_by_group(kappa_group_count) = isort(k+1)
+            kappa_by_group(kappa_group_count) = sorted_kappas(sorted_kappa_index+1)
         end do
-        ! Make a connection between each kappa and a number in the
-        ! range [1,KAMAX] as to know on which file to dump the data
-        ! Determine the number of shells NSHLII for each I in the
-        ! range [1,KAMAX]
-        if (ntest >= 10) then
+        ! Map each state's orbitals to the common kappa groups for angular coefficient storage.
+        if (trace_level >= 10) then
             write (*, *) "******************"
-            write (*, *) " Entering kapdata"
+            write (*, *) " Grouping orbitals by kappa"
             write (*, *) "******************"
             write (*, *)
             write (*, *) "There are", initial_orbital_count, "orbitals in the initial state"
             write (*, *) "with the following n and kappa quantum numbers"
         end if
 
-        do j = 1, initial_orbital_count
-            if (ntest >= 10) write (*, *) "orbital number", j, "n and kappa", initial_orbital_principal_n&
-                (j), initial_orbital_kappa(j)
-            if (j <= ncore1) then
-                do i = 1, kappa_group_count
-                    if (kappa_by_group(i) /= initial_orbital_kappa(j)) cycle
-                    initial_kappa_group_by_orbital(j) = i
-                    initial_core_counts_by_group(i) = initial_core_counts_by_group(i) + 1
-                    initial_orbital_counts_by_group(i) = initial_orbital_counts_by_group(i) + 1
-                    initial_orbitals_by_group(i,initial_orbital_counts_by_group(i)) = j
-                    initial_orbital_positions_by_group(i,j) = initial_orbital_counts_by_group(i)
+        do orbital_index = 1, initial_orbital_count
+            if (trace_level >= 10) write (*, *) "orbital number", orbital_index, "n and kappa", initial_orbital_principal_n&
+                (orbital_index), initial_orbital_kappa(orbital_index)
+            if (orbital_index <= initial_core_subshell_count) then
+                do kappa_group_index = 1, kappa_group_count
+                    if (kappa_by_group(kappa_group_index) /= initial_orbital_kappa(orbital_index)) cycle
+                    initial_kappa_group_by_orbital(orbital_index) = kappa_group_index
+                    initial_core_counts_by_group(kappa_group_index) = initial_core_counts_by_group(kappa_group_index) + 1
+                    initial_orbital_counts_by_group(kappa_group_index) = initial_orbital_counts_by_group(kappa_group_index) + 1
+                    initial_orbitals_by_group(kappa_group_index,initial_orbital_counts_by_group(kappa_group_index)) = orbital_index
+                    initial_orbital_positions_by_group(kappa_group_index,orbital_index) = &
+                        & initial_orbital_counts_by_group(kappa_group_index)
                 end do
             else
-                do i = 1, kappa_group_count
-                    if (kappa_by_group(i) /= initial_orbital_kappa(j)) cycle
-                    initial_kappa_group_by_orbital(j) = i
-                    initial_orbital_counts_by_group(i) = initial_orbital_counts_by_group(i) + 1
-                    initial_orbitals_by_group(i,initial_orbital_counts_by_group(i)) = j
-                    initial_orbital_positions_by_group(i,j) = initial_orbital_counts_by_group(i)
+                do kappa_group_index = 1, kappa_group_count
+                    if (kappa_by_group(kappa_group_index) /= initial_orbital_kappa(orbital_index)) cycle
+                    initial_kappa_group_by_orbital(orbital_index) = kappa_group_index
+                    initial_orbital_counts_by_group(kappa_group_index) = initial_orbital_counts_by_group(kappa_group_index) + 1
+                    initial_orbitals_by_group(kappa_group_index,initial_orbital_counts_by_group(kappa_group_index)) = orbital_index
+                    initial_orbital_positions_by_group(kappa_group_index,orbital_index) = &
+                        & initial_orbital_counts_by_group(kappa_group_index)
                 end do
             end if
         end do
 
-        if (ntest >= 10) then
+        if (trace_level >= 10) then
             write (*, *) "There are", final_orbital_count, "orbitals in the final state"
             write (*, *) "with the following n and kappa quantum numbers"
         end if
-        do j = 1, final_orbital_count
-            if (ntest >= 10) write (*, *) "orbital number", j, "n and kappa=", &
-                final_orbital_principal_n(j), final_orbital_kappa(j)
-            if (j <= ncore2) then
-                do i = 1, kappa_group_count
-                    if (kappa_by_group(i) /= final_orbital_kappa(j)) cycle
-                    final_kappa_group_by_orbital(j) = i
-                    final_core_counts_by_group(i) = final_core_counts_by_group(i) + 1
-                    final_orbital_counts_by_group(i) = final_orbital_counts_by_group(i) + 1
-                    final_orbitals_by_group(i,final_orbital_counts_by_group(i)) = j
-                    final_orbital_positions_by_group(i,j) = final_orbital_counts_by_group(i)
+        do orbital_index = 1, final_orbital_count
+            if (trace_level >= 10) write (*, *) "orbital number", orbital_index, "n and kappa=", &
+                final_orbital_principal_n(orbital_index), final_orbital_kappa(orbital_index)
+            if (orbital_index <= final_core_subshell_count) then
+                do kappa_group_index = 1, kappa_group_count
+                    if (kappa_by_group(kappa_group_index) /= final_orbital_kappa(orbital_index)) cycle
+                    final_kappa_group_by_orbital(orbital_index) = kappa_group_index
+                    final_core_counts_by_group(kappa_group_index) = final_core_counts_by_group(kappa_group_index) + 1
+                    final_orbital_counts_by_group(kappa_group_index) = final_orbital_counts_by_group(kappa_group_index) + 1
+                    final_orbitals_by_group(kappa_group_index,final_orbital_counts_by_group(kappa_group_index)) = orbital_index
+                    final_orbital_positions_by_group(kappa_group_index,orbital_index) = &
+                        & final_orbital_counts_by_group(kappa_group_index)
                 end do
             else
-                do i = 1, kappa_group_count
-                    if (kappa_by_group(i) /= final_orbital_kappa(j)) cycle
-                    final_kappa_group_by_orbital(j) = i
-                    final_orbital_counts_by_group(i) = final_orbital_counts_by_group(i) + 1
-                    final_orbitals_by_group(i,final_orbital_counts_by_group(i)) = j
-                    final_orbital_positions_by_group(i,j) = final_orbital_counts_by_group(i)
+                do kappa_group_index = 1, kappa_group_count
+                    if (kappa_by_group(kappa_group_index) /= final_orbital_kappa(orbital_index)) cycle
+                    final_kappa_group_by_orbital(orbital_index) = kappa_group_index
+                    final_orbital_counts_by_group(kappa_group_index) = final_orbital_counts_by_group(kappa_group_index) + 1
+                    final_orbitals_by_group(kappa_group_index,final_orbital_counts_by_group(kappa_group_index)) = orbital_index
+                    final_orbital_positions_by_group(kappa_group_index,orbital_index) = &
+                        & final_orbital_counts_by_group(kappa_group_index)
                 end do
             end if
         end do
 
-        if (ntest >= 10) then
+        if (trace_level >= 10) then
             write (*, *) "Total number of different kappa", kappa_group_count
-            do i = 1, kappa_group_count
-                write (*, *) "L=", i, "corresponds to kappa=", kappa_by_group(i)
-                write (*, *) "nr of init.  orb. with this kappa=", initial_orbital_counts_by_group(i)
-                write (*, *) "nr of final. orb. with this kappa=", final_orbital_counts_by_group(i)
+            do kappa_group_index = 1, kappa_group_count
+                write (*, *) "kappa_group_index = ", kappa_group_index, " has kappa = ", kappa_by_group(kappa_group_index)
+                write (*, *) "Initial orbitals with this kappa = ", initial_orbital_counts_by_group(kappa_group_index)
+                write (*, *) "Final orbitals with this kappa = ", final_orbital_counts_by_group(kappa_group_index)
             end do
-            do i = 1, kappa_group_count
+            do kappa_group_index = 1, kappa_group_count
                 write (*, *) "Position in initial state list"
-                do j = 1, initial_orbital_counts_by_group(i)
-                    write (*, *) "L=", i, "orb. nr", j, ",position", initial_orbitals_by_group(i,j)
+                do orbital_position_in_group = 1, initial_orbital_counts_by_group(kappa_group_index)
+                    write (*, *) "kappa_group_index = ", kappa_group_index, &
+                        " orbital_position_in_group = ", orbital_position_in_group, ", orbital index = ", &
+                        & initial_orbitals_by_group(kappa_group_index,orbital_position_in_group)
                 end do
                 write (*, *) "Position in final   state list"
-                do j = 1, final_orbital_counts_by_group(i)
-                    write (*, *) "L=", i, "orb. nr", j, ",position", final_orbitals_by_group(i,j)
+                do orbital_position_in_group = 1, final_orbital_counts_by_group(kappa_group_index)
+                    write (*, *) "kappa_group_index = ", kappa_group_index, &
+                        " orbital_position_in_group = ", orbital_position_in_group, ", orbital index = ", &
+                        & final_orbitals_by_group(kappa_group_index,orbital_position_in_group)
                 end do
                 write (*, *) "Relative positions for initial state orbitals"
-                do j = 1, initial_orbital_count
-                    if (initial_orbital_positions_by_group(i,j) == 0) cycle
-                    write (*, *) "Orbital", j, "is nr", initial_orbital_positions_by_group(i,j), "with kappa"&
-                        , kappa_by_group(i)
+                do orbital_index = 1, initial_orbital_count
+                    if (initial_orbital_positions_by_group(kappa_group_index,orbital_index) == 0) cycle
+                    write (*, *) "Orbital", orbital_index, " has position ", initial_orbital_positions_by_group(kappa_group_index, &
+                        & orbital_index), "with kappa"&
+                        , kappa_by_group(kappa_group_index)
                 end do
                 write (*, *) "Relative positions for final state orbitals"
-                do j = 1, final_orbital_count
-                    if (final_orbital_positions_by_group(i,j) == 0) cycle
-                    write (*, *) "Orbital", j, "is nr", final_orbital_positions_by_group(i,j), "with kappa"&
-                        , kappa_by_group(i)
+                do orbital_index = 1, final_orbital_count
+                    if (final_orbital_positions_by_group(kappa_group_index,orbital_index) == 0) cycle
+                    write (*, *) "Orbital", orbital_index, " has position ", final_orbital_positions_by_group(kappa_group_index, &
+                        & orbital_index), "with kappa"&
+                        , kappa_by_group(kappa_group_index)
                 end do
             end do
 
         end if
-        ! Check if the orbital ordering is normal or reversed.
-        !
-        ! For normal ordering
-        !
-        !   NPII(NSHLPII(I,1)) < NPII(NSHLPII(I,2)) < ... < NPII(NSHLPII(I,NSHLII(I))
-        !
-        ! For reversed ordering
-        !
-        !   NPII(NSHLPII(I,1)) > NPII(NSHLPII(I,2)) > ... > NPII(NSHLPII(I,NSHLII(I))
+        ! Check for increasing principal quantum numbers among the active orbitals of each kappa.
         initial_orbital_order_code = 0
-        do i = 1, kappa_group_count
-            nref = 0
-            do j = 1 + initial_core_counts_by_group(i), initial_orbital_counts_by_group(i)
-                if (initial_orbital_principal_n(initial_orbitals_by_group(i,j)) < nref) initial_orbital_order_code = 1
-                nref = initial_orbital_principal_n(initial_orbitals_by_group(i,j))
+        do kappa_group_index = 1, kappa_group_count
+            previous_principal_n = 0
+            do orbital_position_in_group = 1 + initial_core_counts_by_group(kappa_group_index), &
+                & initial_orbital_counts_by_group(kappa_group_index)
+                if (initial_orbital_principal_n(initial_orbitals_by_group(kappa_group_index, &
+                    & orbital_position_in_group)) < previous_principal_n) initial_orbital_order_code = 1
+                previous_principal_n = initial_orbital_principal_n(initial_orbitals_by_group(kappa_group_index, &
+                    & orbital_position_in_group))
             end do
         end do
 
         final_orbital_order_code = 0
-        do i = 1, kappa_group_count
-            nref = 0
-            do j = 1 + final_core_counts_by_group(i), final_orbital_counts_by_group(i)
-                if (final_orbital_principal_n(final_orbitals_by_group(i,j)) < nref) final_orbital_order_code = 1
-                nref = final_orbital_principal_n(final_orbitals_by_group(i,j))
+        do kappa_group_index = 1, kappa_group_count
+            previous_principal_n = 0
+            do orbital_position_in_group = 1 + final_core_counts_by_group(kappa_group_index), &
+                & final_orbital_counts_by_group(kappa_group_index)
+                if (final_orbital_principal_n(final_orbitals_by_group(kappa_group_index, &
+                    & orbital_position_in_group)) < previous_principal_n) final_orbital_order_code = 1
+                previous_principal_n = final_orbital_principal_n(final_orbitals_by_group(kappa_group_index, &
+                    & orbital_position_in_group))
             end do
         end do
 
         if (initial_orbital_order_code /= final_orbital_order_code) then
             call fail_input_io(0, -1, "Initial and final orbital order must match")
         end if
-        ! If not normal order check if reversed order
+        ! For reversed orbital order, check for decreasing principal quantum numbers.
         if (initial_orbital_order_code == 1) then
-            do i = 1, kappa_group_count
-                nref = 0
-                do j = initial_orbital_counts_by_group(i), 1 + initial_core_counts_by_group(i), -1
-                    if (initial_orbital_principal_n(initial_orbitals_by_group(i,j)) < nref) initial_orbital_order_code = 2
-                    nref = initial_orbital_principal_n(initial_orbitals_by_group(i,j))
+            do kappa_group_index = 1, kappa_group_count
+                previous_principal_n = 0
+                do orbital_position_in_group = initial_orbital_counts_by_group(kappa_group_index), &
+                    & 1 + initial_core_counts_by_group(kappa_group_index), -1
+                    if (initial_orbital_principal_n(initial_orbitals_by_group(kappa_group_index, &
+                        & orbital_position_in_group)) < previous_principal_n) initial_orbital_order_code = 2
+                    previous_principal_n = initial_orbital_principal_n(initial_orbitals_by_group(kappa_group_index, &
+                        & orbital_position_in_group))
                 end do
             end do
 
-            do i = 1, kappa_group_count
-                nref = 0
-                do j = final_orbital_counts_by_group(i), 1 + final_core_counts_by_group(i), -1
-                    if (final_orbital_principal_n(final_orbitals_by_group(i,j)) < nref) final_orbital_order_code = 2
-                    nref = final_orbital_principal_n(final_orbitals_by_group(i,j))
+            do kappa_group_index = 1, kappa_group_count
+                previous_principal_n = 0
+                do orbital_position_in_group = final_orbital_counts_by_group(kappa_group_index), &
+                    & 1 + final_core_counts_by_group(kappa_group_index), -1
+                    if (final_orbital_principal_n(final_orbitals_by_group(kappa_group_index, &
+                        & orbital_position_in_group)) < previous_principal_n) final_orbital_order_code = 2
+                    previous_principal_n = final_orbital_principal_n(final_orbitals_by_group(kappa_group_index, &
+                        & orbital_position_in_group))
                 end do
             end do
         end if
@@ -231,10 +239,6 @@ contains
             call fail_input_io(0, -1, "Orbital order is neither normal nor reversed")
         end if
 
-        ! w      write(*,*) 'Give nordii'
-        ! w      read(*,*) nordii
-        ! w      nordff = nordii
-
         if (initial_orbital_order_code == 0) then
             write (*, *) " Normal orbital ordering"
         else
@@ -242,7 +246,7 @@ contains
         end if
 
         write (*, *) "*****************"
-        write (*, *) " Leaving kapdata"
+        write (*, *) " Finished grouping orbitals by kappa"
         write (*, *) "*****************"
         write (*, *)
 

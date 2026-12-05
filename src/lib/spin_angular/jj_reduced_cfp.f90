@@ -101,7 +101,7 @@ contains
                 if(bra_term_index > ket_term_index) then
                     if(mod(two_bra_q+two_bra_term_j-two_ket_q-two_ket_term_j+two_orbital_j-1,4) /= 0) reduced_cfp=-reduced_cfp
                 end if
-                write(error_unit,"(A)") " KLAIDA RMEAJJ SUB. "
+                write(error_unit,"(A)") " Unsupported term in evaluate_jj_reduced_cfp"
                 stop
             end if
         else

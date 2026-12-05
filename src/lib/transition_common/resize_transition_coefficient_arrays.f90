@@ -6,56 +6,71 @@ module resize_transition_coefficient_arrays_interface
     public :: resize_transition_coefficient_arrays
 contains
 
-    ! This  subprogram allocates (IMODE = 1), reallocates (IMODE = 2),
-    ! and deallocates (IMODE = 3) storage for  certain arrays that are
-    ! local to SUBROUTINE TRSORT.
-    !
-    ! Written by Farid A. Parpia. Last revision: 28 Dec 1992
+    ! Resize the sort links, paired CSF indices and coefficients for the angular sorter.
+    ! resize_mode 1 allocates, 2 doubles capacity while preserving values, and 3 deallocates.
     subroutine resize_transition_coefficient_arrays(coefficient_sort_links, initial_csf_index_workspace, final_csf_indices, &
         & sorted_angular_coefficients, coefficient_capacity, resize_mode)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
-        use array_memory_management, only: alloc, dalloc, ralloc
         use, intrinsic :: iso_fortran_env, only: real64
         implicit none (type, external)
 
         ! Arguments
         integer, intent(inout) :: coefficient_capacity
         integer , intent(in) :: resize_mode
-        integer, pointer :: coefficient_sort_links(:), initial_csf_index_workspace(:), final_csf_indices(:)
-        real(real64), pointer :: sorted_angular_coefficients(:)
+        integer, allocatable :: coefficient_sort_links(:), initial_csf_index_workspace(:), final_csf_indices(:)
+        real(real64), allocatable :: sorted_angular_coefficients(:)
 
         ! Local declarations
+        integer :: storage_status
         integer :: new_capacity
+        integer, allocatable :: resized_coefficient_sort_links(:)
 
         select case (resize_mode)
         case (1)
-            ! Initial array dimension
             coefficient_capacity = 64
-            ! Allocate storage for arrays
-            call alloc (coefficient_sort_links, coefficient_capacity, "coefficient_sort_links", &
-                "resize_transition_coefficient_arrays")
-            call alloc (initial_csf_index_workspace, coefficient_capacity, "initial_csf_index_workspace", &
-                "resize_transition_coefficient_arrays")
-            call alloc (final_csf_indices, coefficient_capacity, "final_csf_indices", "resize_transition_coefficient_arrays")
-            call alloc (sorted_angular_coefficients, coefficient_capacity, "sorted_angular_coefficients", &
-                "resize_transition_coefficient_arrays")
+            allocate(coefficient_sort_links(coefficient_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_coefficient_arrays: cannot allocate coefficient_sort_links"
+            allocate(initial_csf_index_workspace(coefficient_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_coefficient_arrays: cannot allocate initial_csf_index_workspace"
+            allocate(final_csf_indices(coefficient_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_coefficient_arrays: cannot allocate final_csf_indices"
+            allocate(sorted_angular_coefficients(coefficient_capacity), stat=storage_status)
+            if (storage_status /= 0) error stop "resize_transition_coefficient_arrays: cannot allocate sorted_angular_coefficients"
         case (2)
-            ! Double the allocation of storage for the arrays
             new_capacity = 2*coefficient_capacity
-            call ralloc (coefficient_sort_links, new_capacity, "coefficient_sort_links", "resize_transition_coefficient_arrays")
-            call ralloc (initial_csf_index_workspace, new_capacity, "initial_csf_index_workspace", &
-                "resize_transition_coefficient_arrays")
-            call ralloc (final_csf_indices, new_capacity, "final_csf_indices", "resize_transition_coefficient_arrays")
-            call ralloc (sorted_angular_coefficients, new_capacity, "sorted_angular_coefficients", &
-                "resize_transition_coefficient_arrays")
+            allocate(resized_coefficient_sort_links(new_capacity))
+            resized_coefficient_sort_links(:coefficient_capacity) = coefficient_sort_links(:coefficient_capacity)
+            call move_alloc(resized_coefficient_sort_links, coefficient_sort_links)
+            ! These work arrays are filled after storage for the incoming block is ready.
+            deallocate(initial_csf_index_workspace)
+            allocate(initial_csf_index_workspace(new_capacity))
+            deallocate(final_csf_indices)
+            allocate(final_csf_indices(new_capacity))
+            deallocate(sorted_angular_coefficients)
+            allocate(sorted_angular_coefficients(new_capacity))
             coefficient_capacity = new_capacity
         case (3)
-            ! Deallocate the storage for the arrays
-            call dalloc (coefficient_sort_links,  "coefficient_sort_links", "resize_transition_coefficient_arrays")
-            call dalloc (initial_csf_index_workspace, "initial_csf_index_workspace", "resize_transition_coefficient_arrays")
-            call dalloc (final_csf_indices, "final_csf_indices", "resize_transition_coefficient_arrays")
-            call dalloc (sorted_angular_coefficients,  "sorted_angular_coefficients", "resize_transition_coefficient_arrays")
+            if (allocated(coefficient_sort_links)) then
+                deallocate(coefficient_sort_links)
+            else
+                write(*,'(a)') "resize_transition_coefficient_arrays: coefficient_sort_links is not allocated"
+            end if
+            if (allocated(initial_csf_index_workspace)) then
+                deallocate(initial_csf_index_workspace)
+            else
+                write(*,'(a)') "resize_transition_coefficient_arrays: initial_csf_index_workspace is not allocated"
+            end if
+            if (allocated(final_csf_indices)) then
+                deallocate(final_csf_indices)
+            else
+                write(*,'(a)') "resize_transition_coefficient_arrays: final_csf_indices is not allocated"
+            end if
+            if (allocated(sorted_angular_coefficients)) then
+                deallocate(sorted_angular_coefficients)
+            else
+                write(*,'(a)') "resize_transition_coefficient_arrays: sorted_angular_coefficients is not allocated"
+            end if
         case default
             write (output_unit, *) "resize_transition_coefficient_arrays: Invalid resize_mode = ", resize_mode
             stop

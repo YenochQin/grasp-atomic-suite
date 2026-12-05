@@ -6,11 +6,8 @@ module transition_csf_contraction
     public :: contract_transition_amplitudes
 contains
 
-    !   This routine calculates  the CSF Coulomb, Babuskin, and magnetic
-    !   matrix elements for  a transition  between  levels  separated by
-    !   energy OMEGA.
-    !
-    !   Modified for different initial and final state orbitals
+    ! Contract one level pair's angular records and radial elements with both CI expansion vectors.
+    ! Return signed Coulomb and Babushkin amplitudes for electric transitions or the primary magnetic amplitude.
     subroutine contract_transition_amplitudes &
         & (coulomb_or_magnetic_amplitude,babushkin_amplitude,initial_level_index,final_level_index)
         ! Module dependencies
@@ -40,89 +37,95 @@ contains
         real(real64), parameter :: eps = 1.0e-10_real64
 
         ! Local declarations
-        integer :: ja, jb, m, nclr, ncup, ipar, jpar, &
-            ia, ib, j
+        integer :: initial_orbital_index, final_orbital_index, integral_index, first_coefficient_index, &
+            last_coefficient_index, initial_parity_label_index, final_parity_label_index, &
+            initial_csf_index, final_csf_index, coefficient_index
         real(real64) :: coulomb_single_particle_element, babushkin_single_particle_element, magnetic_single_particle_element, &
-            & mixing_coefficient_product, coeff, contr
-        character(:), allocatable :: jlabi, jlabj
-        character(len=4) :: jpari, jparj
+            & mixing_coefficient_product, angular_coefficient, magnetic_contribution
+        character(:), allocatable :: initial_j_label, final_j_label
+        character(len=4) :: initial_parity_label, final_parity_label
 
         coulomb_or_magnetic_amplitude = 0.0_real64
         babushkin_amplitude = 0.0_real64
-        ! start
-        !
-        !    J/pi labels for levels
-        jlabi = format_j_label(initial_level_two_j_plus_one(initial_level_index))
-        jlabj = format_j_label(final_level_two_j_plus_one(final_level_index))
-        ipar = (initial_level_parity_signs(initial_level_index)+3)/2
-        jpar = (final_level_parity_signs(final_level_index)+3)/2
-        jpari = parity_labels(ipar)
-        jparj = parity_labels(jpar)
+        ! Prepare level labels for the optional contribution trace.
+        initial_j_label = format_j_label(initial_level_two_j_plus_one(initial_level_index))
+        final_j_label = format_j_label(final_level_two_j_plus_one(final_level_index))
+        initial_parity_label_index = (initial_level_parity_signs(initial_level_index)+3)/2
+        final_parity_label_index = (final_level_parity_signs(final_level_index)+3)/2
+        initial_parity_label = parity_labels(initial_parity_label_index)
+        final_parity_label = parity_labels(final_parity_label_index)
 
         if (rmcdhf_debug_flags(18)) then
             write (*,'("Upper level ",i3,2a,10x," Lower level",i3,2a)') &
-                final_level_indices(final_level_index), jlabj, jparj, initial_level_indices(initial_level_index),    &
-                jlabi, jpari
+                final_level_indices(final_level_index), final_j_label, final_parity_label, &
+                    initial_level_indices(initial_level_index), &
+                initial_j_label, initial_parity_label
             write (*,'(4x,"i",3x,"Coeff.(i)",5x,"f",2x,"Coeff.(f)",2x,"Orb(i)",1x,"Orb(f)",2x,"MCT coeff.",4x,&
                 &"Radial Factor",5x,"Contribution")')
         end if
-        ! end
-        do m = 1,transition_integral_count
-            ja = packed_transition_integral_labels(m)
-            jb = mod (ja,orbital_index_radix)
-            ja = ja/orbital_index_radix
-            nclr = transition_integral_coefficient_offsets(m)+1
-            ncup = transition_integral_coefficient_offsets(m+1)
-            if (nclr > ncup) cycle
-            if (mod(orbital_l(ja)+orbital_l(jb)+transition_multipole_type+transition_multipole_rank,2) /= 0) cycle
+        do integral_index = 1,transition_integral_count
+            initial_orbital_index = packed_transition_integral_labels(integral_index)
+            final_orbital_index = mod (initial_orbital_index,orbital_index_radix)
+            initial_orbital_index = initial_orbital_index/orbital_index_radix
+            ! Convert the counts of preceding coefficients to inclusive Fortran array slices.
+            first_coefficient_index = transition_integral_coefficient_offsets(integral_index)+1
+            last_coefficient_index = transition_integral_coefficient_offsets(integral_index+1)
+            if (first_coefficient_index > last_coefficient_index) cycle
+            if (mod(orbital_l(initial_orbital_index)+orbital_l(final_orbital_index)+transition_multipole_type+ &
+                transition_multipole_rank,2) /= 0) cycle
             call single_particle_transition_element &
-                & (ja,jb,coulomb_single_particle_element,babushkin_single_particle_element,magnetic_single_particle_element)
-            do j = nclr,ncup
-                ia = transition_bra_csf_indices(j)
-                ib = transition_ket_csf_indices(j)
-                ! Check on consistency
-                if (ia > initial_csf_count .or. ib > final_csf_count) cycle
+                & (initial_orbital_index,final_orbital_index,coulomb_single_particle_element, &
+                    babushkin_single_particle_element,magnetic_single_particle_element)
+            do coefficient_index = first_coefficient_index,last_coefficient_index
+                initial_csf_index = transition_bra_csf_indices(coefficient_index)
+                final_csf_index = transition_ket_csf_indices(coefficient_index)
+                if (initial_csf_index > initial_csf_count .or. final_csf_index > final_csf_count) cycle
                 ! Angular records store bra and ket indices relative to their own blocks.
                 mixing_coefficient_product &
-                    & =initial_csf_mixing_coefficients(ia+(initial_level_index-1)*initial_csf_count)*                          &
-                    final_csf_mixing_coefficients(ib+(final_level_index-1)*final_csf_count)
-                coeff = transition_angular_coefficients(j)
+                    & =initial_csf_mixing_coefficients(initial_csf_index+(initial_level_index-1)*initial_csf_count)* &
+                    final_csf_mixing_coefficients(final_csf_index+(final_level_index-1)*final_csf_count)
+                angular_coefficient = transition_angular_coefficients(coefficient_index)
                 if (abs(mixing_coefficient_product) > eps) then
                     if (transition_multipole_type == 0) then
                         coulomb_or_magnetic_amplitude = &
-                            & coulomb_or_magnetic_amplitude+coulomb_single_particle_element*coeff*mixing_coefficient_product
-                        babushkin_amplitude = babushkin_amplitude+babushkin_single_particle_element*coeff*mixing_coefficient_product
-                        ! start
+                            & coulomb_or_magnetic_amplitude+coulomb_single_particle_element*angular_coefficient* &
+                                mixing_coefficient_product
+                        babushkin_amplitude = babushkin_amplitude+babushkin_single_particle_element*angular_coefficient* &
+                            mixing_coefficient_product
                         if (rmcdhf_debug_flags(18) .and. &
-                            & (dabs(coulomb_single_particle_element*coeff*mixing_coefficient_product)          &
+                            & (dabs(coulomb_single_particle_element*angular_coefficient*mixing_coefficient_product)          &
                             .gt. matrix_element_screening_cutoff)) then
                             write (*,'(i5,2x,d12.5,i5,2x,d12.5,2(1x,1i2,1a2),1p,d15.6,1x,d15.6,1x,1a,1x,d15.6)') &
-                                ia, initial_csf_mixing_coefficients(ia+(initial_level_index-1)*initial_csf_count),       &
-                                ib, final_csf_mixing_coefficients(ib+ &
+                                initial_csf_index, initial_csf_mixing_coefficients(initial_csf_index+(initial_level_index-1)* &
+                                    initial_csf_count), &
+                                final_csf_index, final_csf_mixing_coefficients(final_csf_index+ &
                                     (final_level_index-1)*final_csf_count),     &
-                                orbital_principal_n(ja),orbital_symmetry_labels(ja),orbital_principal_n(jb), &
-                                & orbital_symmetry_labels(jb),coeff,coulomb_single_particle_element,"C",  &
-                                coulomb_single_particle_element*coeff*mixing_coefficient_product
+                                orbital_principal_n(initial_orbital_index),orbital_symmetry_labels(initial_orbital_index), &
+                                    orbital_principal_n(final_orbital_index), &
+                                & orbital_symmetry_labels(final_orbital_index),angular_coefficient, &
+                                    coulomb_single_particle_element,"C", &
+                                coulomb_single_particle_element*angular_coefficient*mixing_coefficient_product
                             write(*,'(62x,1p,d15.6,1x,1a,1x,d15.6)') &
                                 & babushkin_single_particle_element,"B", &
-                                babushkin_single_particle_element*coeff*mixing_coefficient_product
+                                babushkin_single_particle_element*angular_coefficient*mixing_coefficient_product
                         end if
-                    ! end
                     else
-                        contr=magnetic_single_particle_element*coeff*mixing_coefficient_product
+                        magnetic_contribution=magnetic_single_particle_element*angular_coefficient*mixing_coefficient_product
                         coulomb_or_magnetic_amplitude = &
-                            & coulomb_or_magnetic_amplitude+magnetic_single_particle_element*coeff*mixing_coefficient_product
-                        ! start
-                        if (rmcdhf_debug_flags(18) .and. (abs(contr) > matrix_element_screening_cutoff)) then
+                            & coulomb_or_magnetic_amplitude+magnetic_single_particle_element*angular_coefficient* &
+                                mixing_coefficient_product
+                        if (rmcdhf_debug_flags(18) .and. (abs(magnetic_contribution) > matrix_element_screening_cutoff)) then
                             write (*,'(i5,2x,d12.5,i5,2x,d12.5,2(1x,1i2,1a2),1p,d15.6,1x,d15.6,1x,1a,1x,d15.6)') &
-                                ia, initial_csf_mixing_coefficients(ia+(initial_level_index-1)*initial_csf_count),       &
-                                ib, final_csf_mixing_coefficients(ib+ &
+                                initial_csf_index, initial_csf_mixing_coefficients(initial_csf_index+(initial_level_index-1)* &
+                                    initial_csf_count), &
+                                final_csf_index, final_csf_mixing_coefficients(final_csf_index+ &
                                     (final_level_index-1)*final_csf_count),     &
-                                orbital_principal_n(ja),orbital_symmetry_labels(ja),orbital_principal_n(jb), &
-                                & orbital_symmetry_labels(jb),coeff,magnetic_single_particle_element," ",   &
-                                contr
+                                orbital_principal_n(initial_orbital_index),orbital_symmetry_labels(initial_orbital_index), &
+                                    orbital_principal_n(final_orbital_index), &
+                                & orbital_symmetry_labels(final_orbital_index),angular_coefficient, &
+                                    magnetic_single_particle_element," ", &
+                                magnetic_contribution
                         end if
-                        ! end
                     end if
                 end if
             end do

@@ -28,7 +28,7 @@ contains
         else if(two_orbital_j == 7) then
             call evaluate_reduced_w_j_seven_halves(bra_term_index,ket_term_index,quasispin_rank,angular_rank,reduced_w_element)
         else
-            write(error_unit,"(A,I5)") " KLAIDA SUB. RWJJ J=",two_orbital_j
+            write(error_unit,"(A,I5)") " Unsupported two_orbital_j in evaluate_jj_reduced_w: ",two_orbital_j
             stop
         end if
         return

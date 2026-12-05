@@ -7,26 +7,9 @@ module csf_density_matrix_element_interface
     public :: csf_density_matrix_element
 contains
 
-    !   The coefficients d   for  I = r, J = s  are calculated here.
-    !
-    !                         NCMIN
-    !                          Sum     w     c          c
-    !                         t = 1     t     r Gamma    s Gamma
-    !                                                t          t
-    !    EOL:          d   = -------------------------------------
-    ! NCMIN
-    !                                   Sum     w
-    !                                  t = 1     t
-    !
-    !                                           /  NCF
-    !    EAL:             d   =  delta     w   /   Sum   w
-    ! rs    r /   t = 1   t
-    !
-    ! Written by Farid A Parpia. Last update: 18 Dec 1992
-    !
-    !   This routine assumes (and does not check) that I and J belong
-    !   the same block and the job is done within the block specified
-    !   by parameter jblock
+    ! Use block-local CSF indices for both sides of the matrix element.
+    ! EOL gives sum_t w_t * c(r,t) * c(s,t) for CSFs r and s using the supplied level weights.
+    ! The AL density is diagonal with the normalized CSF weights.
     real(real64) function csf_density_matrix_element (extended_optimal_level, bra_csf_index, ket_csf_index, symmetry_block_index)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
@@ -43,18 +26,21 @@ contains
         logical , intent(in) :: extended_optimal_level
 
         ! Local declarations
-        integer :: level_index, kcmin, ik, jk
+        integer :: level_index, first_level_index, bra_coefficient_index, ket_coefficient_index
 
         if (extended_optimal_level) then
             csf_density_matrix_element = 0.0_real64
             do level_index = 1, eigenvector_counts_by_block(symmetry_block_index)
-                kcmin = level_index + eigenvalue_offsets_by_block(symmetry_block_index)
-                ik = bra_csf_index + mixing_offsets_by_block(symmetry_block_index) + (level_index - 1)*csf_counts_by_block( &
+                first_level_index = level_index + eigenvalue_offsets_by_block(symmetry_block_index)
+                bra_coefficient_index = bra_csf_index + mixing_offsets_by_block(symmetry_block_index) + (level_index - 1)* &
+                    csf_counts_by_block( &
                     & symmetry_block_index)
-                jk = ket_csf_index + mixing_offsets_by_block(symmetry_block_index) + (level_index - 1)*csf_counts_by_block( &
+                ket_coefficient_index = ket_csf_index + mixing_offsets_by_block(symmetry_block_index) + (level_index - 1)* &
+                    csf_counts_by_block( &
                     & symmetry_block_index)
-                csf_density_matrix_element = csf_density_matrix_element + csf_mixing_coefficients(ik)*csf_mixing_coefficients(jk)* &
-                    & level_average_weights(kcmin)
+                csf_density_matrix_element = csf_density_matrix_element + csf_mixing_coefficients(bra_coefficient_index)* &
+                    csf_mixing_coefficients(ket_coefficient_index)* &
+                    & level_average_weights(first_level_index)
             end do
         else if (bra_csf_index == ket_csf_index) then
             csf_density_matrix_element = level_average_weights(bra_csf_index)

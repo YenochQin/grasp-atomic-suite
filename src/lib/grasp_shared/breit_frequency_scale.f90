@@ -6,6 +6,6 @@ module breit_frequency_scale
     ! Module interface
     private :: real64
 
-    ! Module state
+    ! Dimensionless multiplier of the orbital-energy difference divided by c in the transverse Breit kernel.
     real(real64) :: transverse_photon_frequency_scale
 end module breit_frequency_scale

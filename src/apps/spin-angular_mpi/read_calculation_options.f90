@@ -8,7 +8,7 @@ module read_calculation_options_interface
 contains
 
     ! Read the requested interaction partition from the bound descriptor header.
-    subroutine read_calculation_options(source, status)
+    subroutine read_calculation_options(descriptors, interaction_input_status)
         ! Module dependencies
         use csf_descriptor_reader, only: descriptor_source, read_descriptor_zero_order_counts
         use calculation_input_defaults, only: nondefault_options_flag
@@ -18,15 +18,15 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        type(descriptor_source), intent(in) :: source
-        integer, intent(out) :: status
+        type(descriptor_source), intent(in) :: descriptors
+        integer, intent(out) :: interaction_input_status
 
-        status = 0
+        interaction_input_status = 0
         diagonal_only = .false.
         use_first_order_restriction = nondefault_options_flag /= 0
         active_csf_cutoffs = 0
         if (use_first_order_restriction) then
-            call read_descriptor_zero_order_counts(source, active_csf_cutoffs(:symmetry_block_count), status)
+            call read_descriptor_zero_order_counts(descriptors, active_csf_cutoffs(:symmetry_block_count), interaction_input_status)
         end if
     end subroutine read_calculation_options
 end module read_calculation_options_interface

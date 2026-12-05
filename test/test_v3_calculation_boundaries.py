@@ -14,7 +14,7 @@ from rdensity.regression import records
 from native_fixture import descriptors
 from test_csf_descriptors import Record, Shell, text_record
 
-ISODATA = Path(__file__).resolve().parents[1] / "data" / "isodata"
+ISODATA = Path(__file__).resolve().parents[1] / "data" / "nucleus.nml"
 
 
 def basis(directory: Path, peel: list[str], csfs: list[Record]) -> None:
@@ -28,7 +28,7 @@ def basis(directory: Path, peel: list[str], csfs: list[Record]) -> None:
     )
     descriptors(text)
     text.unlink()
-    shutil.copyfile(ISODATA, directory / "isodata")
+    shutil.copyfile(ISODATA, directory / "nucleus.nml")
 
 
 def verify(binaries: Path, root: Path, mpiexec: str | None) -> None:
@@ -37,7 +37,7 @@ def verify(binaries: Path, root: Path, mpiexec: str | None) -> None:
     ) -> str:
         binary = binaries / program
         command = [str(binary)]
-        if mpiexec and program != "wfn-estimate":
+        if mpiexec and program != "wfn-estimator":
             command = [mpiexec, "-n", "2", str(binary.with_name(program + "_mpi"))]
         result = subprocess.run(
             command,
@@ -68,7 +68,7 @@ def verify(binaries: Path, root: Path, mpiexec: str | None) -> None:
         shell = Shell(orbital, q, two_j, 1, printed_seniority=1 if q == 3 else None)
         basis(work, [orbital], [Record((shell,), two_j, parity)])
         # Header-only consumers can use the same physical descriptor basis.
-        run("wfn-estimate", work, "case\ny\n2\n*\n")
+        run("wfn-estimator", work, "case\ny\n2\n*\n")
         shutil.copyfile(work / "case.initial.wfn", work / "case.wfn")
         error = f"open j={two_j}/2 shell with occupation {q} exceeds the spin-angular term table"
         for program, answers in [
@@ -129,7 +129,7 @@ def verify(binaries: Path, root: Path, mpiexec: str | None) -> None:
         j_text = f"{two_j}/2" if two_j % 2 else str(two_j // 2)
         sign = "+" if parity == 1 else "-"
         check_mcp(work, f"{j_text:>4}{sign}")
-        run("wfn-estimate", work, "case\ny\n2\n*\n")
+        run("wfn-estimator", work, "case\ny\n2\n*\n")
         shutil.copyfile(work / "case.initial.wfn", work / "case.wfn")
         transverse = "y\ny\n1e-6\n" if name == "n-pair" else "n\nn\n"
         out = run(

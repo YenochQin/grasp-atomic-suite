@@ -1,0 +1,1368 @@
+{
+  "schema_version": 1,
+  "current_scope_index": "plan_0009_compiled_scopes.tsv",
+  "batch_record": "Counts, scopes and retained/renamed lists below describe the batch revision. The compiled index and plan_0009_reconciliation.json record the final decisions.",
+  "source_revision": "00661c0b1b83a1e31064b41192629abccc8229a5",
+  "purpose": "Record the variable naming decisions for the Fortran sources compiled directly into biorthtransform and biorthtransform_mpi.",
+  "out_of_build": [
+    "src/apps/biorthtransform/one_electron_occupation_allowed.f90"
+  ],
+  "counts": {
+    "scopes": 32,
+    "original_entities": 503,
+    "renamed": 196,
+    "retained": 307,
+    "introduced_variables": 25,
+    "changed_files": 30,
+    "files": 32
+  },
+  "files": {
+    "src/apps/biorthtransform/open_biorthogonal_angular_cache.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "38cdb2a633a03e710a2625d03d20bbe7465d28ef632ff48a5186e20341a20b41",
+      "after_sha256": "d32b92f8c5af4a949869b5f5adb4633777ab83a45f4dc14a9330e860078ceae3",
+      "scopes": {
+        "open_biorthogonal_angular_cache": {
+          "meaning": "Resolve the state-specific angular cache. Side 1 denotes the initial state and side 2 denotes the final state. The cache identity includes the rank layout.",
+          "arguments": [
+            "state_name",
+            "state_side",
+            "cache_key",
+            "cache_available"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/write_biorthogonal_mcp.f90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "side": "state_side",
+            "key": "cache_key",
+            "available": "cache_available"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/biorthtransform/calculate_orbital_overlap_matrix.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "5f3ea1b3d5f240fc7f9f2a70f238e90c5a86dd5ac74c5b5f24f5726176d64020",
+      "after_sha256": "6cd38aaeb6cfade3e4546e8952af16dffa112a869826bb2a0abb57972e789929",
+      "scopes": {
+        "calculate_orbital_overlap_matrix": {
+          "meaning": "Report the dimensionless radial overlap of each initial and final orbital pair with matching relativistic kappa.",
+          "arguments": [],
+          "callers": [
+            "src/apps/biorthtransform/biorthtransform_main.f90"
+          ],
+          "renamed": {
+            "i": "initial_orbital_index",
+            "j": "final_orbital_index",
+            "result": "radial_overlap"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/biorthtransform/select_biorthogonal_symmetries.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "3635d2197544bd61723716fca317e6312a4406261290cb498bdffd9f981df819",
+      "after_sha256": "491307598a800434a673f629da87e8d2b8b1bec8b9b0ad4fa83ab12efb4147db",
+      "scopes": {
+        "select_biorthogonal_symmetries": {
+          "meaning": "Read the requested J symmetries as 2J and store them as 2J+1 for matching CSFs.",
+          "arguments": [],
+          "callers": [
+            "src/apps/biorthtransform/biorthtransform_main.f90"
+          ],
+          "renamed": {
+            "i": "selected_symmetry_index",
+            "yes": "transform_all_symmetries"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/biorthtransform/read_state_mixing_coefficients.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "d73e37420d8b782be7f0def4e820aec48d7760abfd6e243637651401b6a42ed8",
+      "after_sha256": "224005cdf15805538e218277070f16a92eb1f27564e475988c742171528a4c50",
+      "scopes": {
+        "read_state_mixing_coefficients": {
+          "meaning": "Read the next block of the mixing stream and verify dimensions against the loaded descriptor. Mixing source kind is 0 for CI and 1 for MCDHF. The header stores 2J+1 and parity sign.",
+          "arguments": [
+            "mixing_file_kind",
+            "expected_block_index",
+            "state_path_prefix",
+            "input_file"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/read_biorthogonal_mcp.f90"
+          ],
+          "renamed": {
+            "name": "state_path_prefix",
+            "inpci": "mixing_file_kind",
+            "iblk": "expected_block_index",
+            "nb": "stored_block_index",
+            "iatjp": "block_two_j_plus_one",
+            "iaspa": "block_parity_sign"
+          },
+          "retained": [
+            "input_file"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform/calculate_subshell_overlap.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "2e7b2125165049875ac8a8798b11b9d814205d2c30bc4c88185bbe50e847e510",
+      "after_sha256": "2e7b2125165049875ac8a8798b11b9d814205d2c30bc4c88185bbe50e847e510",
+      "scopes": {
+        "calculate_subshell_overlap": {
+          "meaning": "Integrate the radial large and small components of each allowed initial and final orbital pair. The resulting overlap matrix is dimensionless.",
+          "arguments": [
+            "initial_orbital_count",
+            "final_orbital_count",
+            "overlap_matrix"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/transform_orbital_sets.f90",
+            "src/apps/biorthtransform/biorthtransform_main.f90"
+          ],
+          "renamed": {},
+          "retained": [
+            "final_orbital_count",
+            "final_orbital_index",
+            "initial_orbital_count",
+            "initial_orbital_index",
+            "overlap_matrix",
+            "radial_index",
+            "radial_overlap"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform/prepare_biorthogonal_subshells.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "76cb3ed24aa4955cb72d3d06d5366f10b4d4850d7ca8bbd3a57b5aecd9cd8be4",
+      "after_sha256": "db87892a74e357e7c876c989e396bc9879a0b0ffb180149081efb03ad88d0f3a",
+      "scopes": {
+        "prepare_biorthogonal_subshells": {
+          "meaning": "Sort relativistic kappa values, map orbitals to the common groups, and check monotonic principal quantum numbers for the active orbitals. An orbital index addresses a full state list and a group position addresses a particular kappa.",
+          "arguments": [
+            "global_trace_level",
+            "initial_core_subshell_count",
+            "final_core_subshell_count"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/biorthtransform_main.f90"
+          ],
+          "renamed": {
+            "ntestg": "global_trace_level",
+            "ncore1": "initial_core_subshell_count",
+            "ncore2": "final_core_subshell_count",
+            "isort": "sorted_kappas",
+            "ntestl": "local_trace_level",
+            "ntest": "trace_level",
+            "i": "kappa_group_index",
+            "j": "orbital_index",
+            "k": "combined_orbital_index",
+            "ital": "orbital_kappa_value",
+            "nref": "previous_principal_n",
+            "klar": "insertion_position_found"
+          },
+          "retained": [],
+          "split_uses": {
+            "i": [
+              "insertion_index"
+            ],
+            "k": [
+              "sorted_kappa_index"
+            ],
+            "j": [
+              "orbital_position_in_group"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/biorthtransform/read_biorthogonal_mcp.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "4955eacdf28adf6090044de4b7352619fa61ea82b7b90f64aa4387176de3b33f",
+      "after_sha256": "5348b06287bca289f96d0e935f3cd1fca071a20dbbac6eb82decd636e335aa9b",
+      "scopes": {
+        "read_biorthogonal_mcp": {
+          "meaning": "Read packed angular records for each CSF block and kappa group, apply the counter-rotation, and write mixing vectors with their original basis digest. The rotation offset is an index into the flattened group matrices.",
+          "arguments": [
+            "state_name",
+            "output_path",
+            "state_side",
+            "global_trace_level",
+            "mixing_file_kind"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/prepare_biorthogonal_mcp.f90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "ik": "state_side",
+            "i": "kappa_group_index",
+            "j": "orbital_position_in_group",
+            "symmetry_index": "rotation_group_index",
+            "cached_symmetry_count": "cached_kappa_group_count",
+            "shell_counts": "orbital_counts_by_group",
+            "inactive_shell_counts": "inactive_counts_by_group"
+          },
+          "retained": [
+            "biorthogonal_mixing_output_unit",
+            "cached_csf_count",
+            "cached_orbital_count",
+            "ci_rotation_matrices",
+            "ci_rotation_offset",
+            "cutoff",
+            "global_trace_level",
+            "input_file",
+            "io_status",
+            "kappa_group_by_orbital",
+            "local_trace_level",
+            "mixing_file_kind",
+            "nvmax",
+            "orbital_label_radix_squared",
+            "output_path",
+            "symmetry_block_index",
+            "trace_level",
+            "transfer_power_workspace",
+            "transformed_ci_workspace"
+          ],
+          "retained_rationale": {
+            "cutoff": "Legacy cutoff declaration in the angular reader. Screening occurs in the angular writer.",
+            "nvmax": "Legacy parameter declared without references.",
+            "orbital_label_radix_squared": "Legacy parameter declared without references. The current orbital pair encoding uses the radix directly."
+          },
+          "split_uses": {
+            "i": [
+              "coefficient_record_index",
+              "copied_orbital_index",
+              "integral_record_index",
+              "rotation_element_index"
+            ],
+            "j": [
+              "mapped_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/biorthtransform/write_biorthogonal_mcp.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "b4edb60353ceec10b2385097f4388d8cff1394b8a6f1dc58a9e1c4c303802142",
+      "after_sha256": "9467392f61650be3740a2f77bbebc360673f02a581634e0cfcf4e0d56d72c377",
+      "scopes": {
+        "write_biorthogonal_mcp": {
+          "meaning": "Generate or reuse scalar even-parity one-particle angular coefficients. The orbital label encodes an ordered pair using orbital_index_radix. The two recorded CSF positions are block-relative and may be swapped in reversed orbital order.",
+          "arguments": [
+            "state_side",
+            "global_trace_level",
+            "unused_mixing_file_kind",
+            "state_name"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/prepare_biorthogonal_mcp.f90"
+          ],
+          "renamed": {
+            "ik": "state_side",
+            "ntestg": "global_trace_level",
+            "inpci": "unused_mixing_file_kind",
+            "name": "state_name",
+            "cutoff": "coefficient_magnitude_cutoff",
+            "llistt": "coefficient_counts_by_group",
+            "nakinv": "kappa_group_by_orbital",
+            "i": "reported_block_index",
+            "ntestl": "local_trace_level",
+            "ntest": "trace_level",
+            "ka": "operator_rank",
+            "iopar": "operator_parity_sign",
+            "ncf0": "first_block_csf_index",
+            "iblk": "symmetry_block_index",
+            "k": "scratch_group_index",
+            "ibb": "selected_symmetry_index",
+            "orbital_index": "bra_orbital_index",
+            "lab": "packed_orbital_pair",
+            "jan": "first_record_csf_index",
+            "jbn": "second_record_csf_index",
+            "l": "coefficient_group_index",
+            "comp": "include_csf_pair",
+            "avail": "cache_available"
+          },
+          "retained": [
+            "bra_csf_index",
+            "cache_key",
+            "coefficient_filename",
+            "ket_csf_index",
+            "ket_orbital_index",
+            "nvmax",
+            "orbital_label_radix_squared",
+            "shell_coefficients"
+          ],
+          "retained_rationale": {
+            "nvmax": "Legacy parameter declared without references.",
+            "orbital_label_radix_squared": "Legacy parameter declared without references. The current orbital pair encoding uses the radix directly."
+          },
+          "split_uses": {
+            "orbital_index": [
+              "diagonal_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/biorthtransform/configure_radial_grid.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "90dcf96b9e412e5b5abc2b6ef6fc01bc6f784edbce403ecb18c76ddb20702b24",
+      "after_sha256": "8165149b1a17b14b1630987c4b050d0ccc6c8096d0092e8a0b5c3855a490c414",
+      "scopes": {
+        "configure_radial_grid": {
+          "meaning": "Configure the point or finite-nucleus radial grid and any user overrides. The speed of light is in atomic units.",
+          "arguments": [],
+          "callers": [
+            "src/apps/biorthtransform/biorthtransform_main.f90"
+          ],
+          "renamed": {
+            "yes": "revise_speed_of_light"
+          },
+          "retained": [],
+          "split_uses": {
+            "yes": [
+              "revise_radial_grid"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/biorthtransform/load_merged_csf_basis.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "9aea040229538b4aec8fb7a91a3dbeb8f3a66ca2d36c017e739085d2cef597df",
+      "after_sha256": "fc263a9ba356f8a61094a70e77d01e7f33f45730326069faf1189fc5971109c3",
+      "scopes": {
+        "load_merged_csf_basis": {
+          "meaning": "Load the state descriptor and its core subshell count. Stage 1 initializes the arrays, stage 2 loads the final state, and stage 3 reloads a state for counter-rotation on the serial path.",
+          "arguments": [
+            "state_path_prefix",
+            "core_subshell_count",
+            "basis_load_stage"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/prepare_biorthogonal_mcp.f90",
+            "src/apps/biorthtransform/biorthtransform_main.f90"
+          ],
+          "renamed": {
+            "name": "state_path_prefix",
+            "igg": "basis_load_stage",
+            "status": "descriptor_load_status"
+          },
+          "retained": [
+            "core_subshell_count"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform/apply_subshell_transfer.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "c4b18ec6ee5b6fda38fbf1f968d9446daa4c268329ca44b363589080dbcd4f49",
+      "after_sha256": "0ce2f7a4b164c65314ea96cb59e94cc8c2613563743d47a5d90339c895e15c98",
+      "scopes": {
+        "apply_subshell_transfer": {
+          "meaning": "Apply angular coefficients and a transformation column to transfer occupation between subshell positions of the current kappa group.",
+          "arguments": [
+            "csf_count",
+            "level_count",
+            "subshell_count",
+            "subshell_index",
+            "kappa_group_index",
+            "global_trace_level",
+            "input_mixing_coefficients",
+            "transformation_column",
+            "transformed_mixing_coefficients"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/transform_ci_coefficients.f90"
+          ],
+          "renamed": {
+            "symmetry_index": "kappa_group_index",
+            "first_coefficient": "first_coefficient_index",
+            "source_subshell": "source_subshell_position"
+          },
+          "retained": [
+            "angular_coefficient",
+            "bra_csf_index",
+            "coefficient_count",
+            "coefficient_index",
+            "csf_count",
+            "first_orbital_index",
+            "first_subshell_position",
+            "global_trace_level",
+            "input_mixing_coefficients",
+            "ket_csf_index",
+            "level_count",
+            "level_index",
+            "local_trace_level",
+            "packed_pair_index",
+            "second_orbital_index",
+            "second_subshell_position",
+            "subshell_count",
+            "subshell_index",
+            "target_subshell_position",
+            "trace_level",
+            "transfer_weight",
+            "transformation_column",
+            "transformed_mixing_coefficients"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform/apply_occupation_factor.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "516e8b96b26e01323035ba0875fe63307044417cc72f18baf7caeada9ac8b19a",
+      "after_sha256": "e58bee188e09ff3d36b64cb471505df8936cc6aa14b62cb00e1125223968453d",
+      "scopes": {
+        "apply_occupation_factor": {
+          "meaning": "Apply the diagonal orbital transformation factor to the mixing coefficients, weighted by each CSF occupation. MPI reduces the rank-local coefficient array.",
+          "arguments": [
+            "csf_count",
+            "level_count",
+            "subshell_index",
+            "kappa_group_index",
+            "global_trace_level",
+            "diagonal_factor",
+            "input_mixing_coefficients",
+            "transformed_mixing_coefficients"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/transform_ci_coefficients.f90"
+          ],
+          "renamed": {
+            "symmetry_index": "kappa_group_index",
+            "first_coefficient": "first_coefficient_index"
+          },
+          "retained": [
+            "bra_csf_index",
+            "coefficient_count",
+            "coefficient_index",
+            "csf_count",
+            "diagonal_factor",
+            "first_orbital_index",
+            "global_trace_level",
+            "input_mixing_coefficients",
+            "level_count",
+            "local_trace_level",
+            "occupation_factor",
+            "occupation_number",
+            "packed_pair_index",
+            "second_orbital_index",
+            "subshell_index",
+            "trace_level",
+            "transformed_mixing_coefficients"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform/prepare_biorthogonal_mcp.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "613921bb475e18c65dfeefad9c8414e87d9fe0107944daca3d3fded454e125d9",
+      "after_sha256": "033154d14d6a8da99aa814fae1506c42a32389a86c5a14933d0dafe275f97099",
+      "scopes": {
+        "prepare_biorthogonal_mcp": {
+          "meaning": "Load a state descriptor, build or reuse its angular coefficients, and write its counter-rotated mixing stream.",
+          "arguments": [
+            "state_side",
+            "global_trace_level",
+            "mixing_file_kind",
+            "state_name",
+            "output_path"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/biorthtransform_main.f90"
+          ],
+          "renamed": {
+            "ic": "state_side",
+            "inpci": "mixing_file_kind",
+            "name": "state_name"
+          },
+          "retained": [
+            "global_trace_level",
+            "output_path",
+            "unused_core_subshell_count"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform/transform_ci_coefficients.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "276e88b6a90c638b6461913aee7ec8eb5464cb64c3d2f946fabe4835f4ae5ee4",
+      "after_sha256": "f40a6a5e10d5cca3eff6cf337034658e021ea8e00327c6dfb34b9e70de610ae7",
+      "scopes": {
+        "transform_ci_coefficients": {
+          "meaning": "Apply the CI counter-rotation in a kappa group using diagonal occupation factors and successive powers of the subshell transfer operator.",
+          "arguments": [
+            "csf_count",
+            "level_count",
+            "kappa_group_index",
+            "subshell_count",
+            "inactive_subshell_count",
+            "global_trace_level",
+            "input_mixing_coefficients",
+            "transformation_matrix",
+            "transformed_mixing_coefficients",
+            "transfer_power_coefficients"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/read_biorthogonal_mcp.f90"
+          ],
+          "renamed": {
+            "symmetry_index": "kappa_group_index",
+            "inactive_subshell": "inactive_subshell_index"
+          },
+          "retained": [
+            "csf_count",
+            "diagonal_element",
+            "global_trace_level",
+            "inactive_shell_factor",
+            "inactive_subshell_count",
+            "input_mixing_coefficients",
+            "inverse_factorial",
+            "level_count",
+            "local_trace_level",
+            "subshell_capacity",
+            "subshell_count",
+            "subshell_index",
+            "trace_level",
+            "transfer_order",
+            "transfer_power_coefficients",
+            "transformation_matrix",
+            "transformed_mixing_coefficients"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform/transform_orbital_sets.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "60617a27e6dd5b7a773c434036bc91751503ff260af7434f8cdc5c96c3f02a5f",
+      "after_sha256": "f6a8e5b20ca39567be2cb1696d38401b58057930e4529e3cb697c1f6156e75f6",
+      "scopes": {
+        "transform_orbital_sets": {
+          "meaning": "Build dimensionless overlap and rotation matrices by kappa group. The large and small radial components are transformed in place. Workspace starts and offsets count real elements.",
+          "arguments": [
+            "radial_point_count",
+            "kappa_group_count",
+            "workspace_size",
+            "global_trace_level",
+            "initial_orbital_counts_by_group",
+            "final_orbital_counts_by_group",
+            "unused_initial_inactive_counts",
+            "unused_final_inactive_counts",
+            "initial_large_components",
+            "initial_small_components",
+            "final_large_components",
+            "final_small_components",
+            "initial_orbital_rotations",
+            "final_orbital_rotations",
+            "initial_ci_rotations",
+            "final_ci_rotations",
+            "workspace"
+          ],
+          "callers": [
+            "src/apps/biorthtransform/biorthtransform_main.f90"
+          ],
+          "renamed": {
+            "symmetry_count": "kappa_group_count",
+            "symmetry_index": "kappa_group_index",
+            "initial_orbitals_by_symmetry": "initial_orbital_counts_by_group",
+            "final_orbitals_by_symmetry": "final_orbital_counts_by_group",
+            "initial_inactive_by_symmetry": "unused_initial_inactive_counts",
+            "final_inactive_by_symmetry": "unused_final_inactive_counts",
+            "max_initial_symmetry_size": "max_initial_group_size",
+            "max_final_symmetry_size": "max_final_group_size",
+            "max_symmetry_size": "max_kappa_group_size",
+            "initial_orbital": "initial_orbital_position",
+            "final_orbital": "final_orbital_position",
+            "rotation_column": "rotation_column_index"
+          },
+          "retained": [
+            "auxiliary_workspace_start",
+            "diagonal_element",
+            "final_ci_rotation_start",
+            "final_ci_rotations",
+            "final_components_start",
+            "final_large_components",
+            "final_orbital_count",
+            "final_orbital_rotations",
+            "final_rotation_offset",
+            "final_rotation_start",
+            "final_small_components",
+            "first_final_orbital",
+            "first_initial_orbital",
+            "full_overlap_start",
+            "global_trace_level",
+            "initial_ci_rotation_start",
+            "initial_ci_rotations",
+            "initial_components_start",
+            "initial_large_components",
+            "initial_orbital_count",
+            "initial_orbital_rotations",
+            "initial_rotation_offset",
+            "initial_rotation_start",
+            "initial_small_components",
+            "inverse_diagonal_element",
+            "inverse_overlap_start",
+            "larger_components_start",
+            "larger_orbital_count",
+            "larger_rotation_start",
+            "local_trace_level",
+            "next_workspace_index",
+            "orbital_index",
+            "overlap_block_start",
+            "paired_orbital_count",
+            "radial_point_count",
+            "rotated_components_start",
+            "smaller_components_start",
+            "smaller_orbital_count",
+            "smaller_rotation_start",
+            "total_final_orbitals",
+            "total_initial_orbitals",
+            "trace_level",
+            "unpaired_orbital_count",
+            "workspace",
+            "workspace_size"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform/biorthtransform_main.f90": {
+      "target": "biorthtransform",
+      "before_sha256": "e6527420018ee5e3c8a77c9fb9e6528fce067e797e736cecae2261a18a4f8ab5",
+      "after_sha256": "b15e617fc69af33ffbe566420bd81750c815628f7268b9de78f923bee9e14721",
+      "scopes": {
+        "biorthtransform_main": {
+          "meaning": "Read the initial and final states, construct their biorthogonal radial orbitals and counter-rotate their mixing coefficients. The basis IDs are descriptor digests and the clock count is in system_clock ticks.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "ninshli": "unused_initial_inactive_counts",
+            "ninshlf": "unused_final_inactive_counts",
+            "cishl": "initial_orbital_rotation_matrices",
+            "cfshl": "final_orbital_rotation_matrices",
+            "s": "radial_overlap_matrix",
+            "yes": "use_default_settings",
+            "name": "state_names",
+            "pair": "state_pair",
+            "basis_ids": "csf_basis_ids"
+          },
+          "retained": [
+            "final_core_subshell_count",
+            "global_trace_level",
+            "initial_core_subshell_count",
+            "local_trace_level",
+            "mixing_file_kind",
+            "mxl",
+            "nucleus_file_path",
+            "orbital_transformation_workspace",
+            "orbital_transformation_workspace_size",
+            "start_clock_count",
+            "trace_level"
+          ],
+          "retained_rationale": {
+            "mxl": "Legacy local assigned the kappa-group count. The transform receives the module count directly."
+          },
+          "split_uses": {
+            "yes": [
+              "dump_angular_data",
+              "read_ci_mixing"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/open_biorthogonal_angular_cache.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "846f1a4b60769ab9e34d064f1e56de27516a7887b6849991c515986509f8bc12",
+      "after_sha256": "4f399feeced9f3894520add3b1a3fb0a2d6c27670a6da9c9477f012d4de7eaec",
+      "scopes": {
+        "open_biorthogonal_angular_cache": {
+          "meaning": "Resolve the state-specific angular cache. Side 1 denotes the initial state and side 2 denotes the final state. The cache identity includes the rank layout.",
+          "arguments": [
+            "state_name",
+            "state_side",
+            "cache_key",
+            "cache_available"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/write_biorthogonal_mcp.f90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "side": "state_side",
+            "key": "cache_key",
+            "available": "cache_available"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/calculate_orbital_overlap_matrix.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "d283780f910b32586858224971cbc1abf1930096a664c738f47ec2cc206b805a",
+      "after_sha256": "3979dad573faf8514fe9b43931a2d0d507d0a8e319916841ff43b27d5173fb6d",
+      "scopes": {
+        "calculate_orbital_overlap_matrix": {
+          "meaning": "Report the dimensionless radial overlap of each initial and final orbital pair with matching relativistic kappa.",
+          "arguments": [],
+          "callers": [
+            "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90"
+          ],
+          "renamed": {
+            "i": "initial_orbital_index",
+            "j": "final_orbital_index",
+            "result": "radial_overlap"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/select_biorthogonal_symmetries.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "df503004fb50e355eb7741b0c9a57d60cd2b29a0710872fa62d1ad9409ca1585",
+      "after_sha256": "cc49975cd3ce5034c3691b846de53ff2dfd4425a30b3cca0e1d280f09158d9f1",
+      "scopes": {
+        "select_biorthogonal_symmetries": {
+          "meaning": "Read the requested J symmetries as 2J and store them as 2J+1 for matching CSFs.",
+          "arguments": [],
+          "callers": [
+            "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90"
+          ],
+          "renamed": {
+            "i": "selected_symmetry_index",
+            "yes": "transform_all_symmetries"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/read_state_mixing_coefficients.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "3a9d88d9cbd324b0f8cf6dd15bae30c08b4cedcc87f010e5489b3e310c97e74f",
+      "after_sha256": "d9afeca7dd09dbf5e8407acfaaf13851b9a84da319c7956d956c37519e43ae8c",
+      "scopes": {
+        "read_state_mixing_coefficients": {
+          "meaning": "Read the next block of the mixing stream and verify dimensions against the loaded descriptor. Mixing source kind is 0 for CI and 1 for MCDHF. The header stores 2J+1 and parity sign.",
+          "arguments": [
+            "mixing_file_kind",
+            "expected_block_index",
+            "state_path_prefix",
+            "input_file"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/read_biorthogonal_mcp.f90"
+          ],
+          "renamed": {
+            "name": "state_path_prefix",
+            "inpci": "mixing_file_kind",
+            "iblk": "expected_block_index",
+            "nb": "stored_block_index",
+            "iatjp": "block_two_j_plus_one",
+            "iaspa": "block_parity_sign"
+          },
+          "retained": [
+            "input_file"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/calculate_subshell_overlap.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "92e938327780244dcd05b5bbc9a4058b32f52929c45aabcdacc4dfd1695fbfb2",
+      "after_sha256": "92e938327780244dcd05b5bbc9a4058b32f52929c45aabcdacc4dfd1695fbfb2",
+      "scopes": {
+        "calculate_subshell_overlap": {
+          "meaning": "Integrate the radial large and small components of each allowed initial and final orbital pair. The resulting overlap matrix is dimensionless.",
+          "arguments": [
+            "initial_orbital_count",
+            "final_orbital_count",
+            "overlap_matrix"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/transform_orbital_sets.f90",
+            "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90"
+          ],
+          "renamed": {},
+          "retained": [
+            "final_orbital_count",
+            "final_orbital_index",
+            "initial_orbital_count",
+            "initial_orbital_index",
+            "overlap_matrix",
+            "radial_index",
+            "radial_overlap"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/prepare_biorthogonal_subshells.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "f481e178cc4d3fdfc16afa9067d8f7a5fdbbe37811da670aebf0df14025b647a",
+      "after_sha256": "be6a6f933e81994b2805686e796d29ab6f2581fb013c93840da55e4cf62b060b",
+      "scopes": {
+        "prepare_biorthogonal_subshells": {
+          "meaning": "Sort relativistic kappa values, map orbitals to the common groups, and check monotonic principal quantum numbers for the active orbitals. An orbital index addresses a full state list and a group position addresses a particular kappa.",
+          "arguments": [
+            "global_trace_level",
+            "initial_core_subshell_count",
+            "final_core_subshell_count"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90"
+          ],
+          "renamed": {
+            "ntestg": "global_trace_level",
+            "ncore1": "initial_core_subshell_count",
+            "ncore2": "final_core_subshell_count",
+            "isort": "sorted_kappas",
+            "ntestl": "local_trace_level",
+            "ntest": "trace_level",
+            "i": "kappa_group_index",
+            "j": "orbital_index",
+            "k": "combined_orbital_index",
+            "ital": "orbital_kappa_value",
+            "nref": "previous_principal_n",
+            "klar": "insertion_position_found"
+          },
+          "retained": [],
+          "split_uses": {
+            "i": [
+              "insertion_index"
+            ],
+            "k": [
+              "sorted_kappa_index"
+            ],
+            "j": [
+              "orbital_position_in_group"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/read_biorthogonal_mcp.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "f3c0f3dc7cf64c610d5f674dcbf661371bde5c6ebcf2476b094f5a3eed7a1597",
+      "after_sha256": "790026dbb5148fe16923073ab7d91c5bd36e5973616fb4d963dcf7a26d47f2da",
+      "scopes": {
+        "read_biorthogonal_mcp": {
+          "meaning": "Read packed angular records for each CSF block and kappa group, apply the counter-rotation, and write mixing vectors with their original basis digest. The rotation offset is an index into the flattened group matrices.",
+          "arguments": [
+            "state_name",
+            "startup_directory",
+            "output_path",
+            "state_side",
+            "global_trace_level",
+            "mixing_file_kind"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "ik": "state_side",
+            "i": "kappa_group_index",
+            "j": "orbital_position_in_group",
+            "symmetry_index": "rotation_group_index",
+            "cached_symmetry_count": "cached_kappa_group_count",
+            "shell_counts": "orbital_counts_by_group",
+            "inactive_shell_counts": "inactive_counts_by_group"
+          },
+          "retained": [
+            "biorthogonal_mixing_output_unit",
+            "cached_csf_count",
+            "cached_orbital_count",
+            "ci_rotation_matrices",
+            "ci_rotation_offset",
+            "cutoff",
+            "global_trace_level",
+            "input_file",
+            "io_status",
+            "kappa_group_by_orbital",
+            "local_trace_level",
+            "mixing_file_kind",
+            "nvmax",
+            "orbital_label_radix_squared",
+            "output_path",
+            "startup_directory",
+            "symmetry_block_index",
+            "trace_level",
+            "transfer_power_workspace",
+            "transformed_ci_workspace"
+          ],
+          "retained_rationale": {
+            "cutoff": "Legacy cutoff declaration in the angular reader. Screening occurs in the angular writer.",
+            "nvmax": "Legacy parameter declared without references.",
+            "orbital_label_radix_squared": "Legacy parameter declared without references. The current orbital pair encoding uses the radix directly."
+          },
+          "split_uses": {
+            "i": [
+              "coefficient_record_index",
+              "copied_orbital_index",
+              "integral_record_index",
+              "rotation_element_index"
+            ],
+            "j": [
+              "mapped_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/write_biorthogonal_mcp.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "87ab9569295aa03bf891f0497b0030b167a484241ab17f393e1242082459a82b",
+      "after_sha256": "a0359066fc880b7fbecd98ebffb478d9dfee31520d6f93b7923e510421b34d4c",
+      "scopes": {
+        "write_biorthogonal_mcp": {
+          "meaning": "Generate or reuse scalar even-parity one-particle angular coefficients. The orbital label encodes an ordered pair using orbital_index_radix. The two recorded CSF positions are block-relative and may be swapped in reversed orbital order.",
+          "arguments": [
+            "state_side",
+            "global_trace_level",
+            "unused_mixing_file_kind",
+            "state_name",
+            "startup_directory"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90"
+          ],
+          "renamed": {
+            "ik": "state_side",
+            "ntestg": "global_trace_level",
+            "inpci": "unused_mixing_file_kind",
+            "name": "state_name",
+            "cutoff": "coefficient_magnitude_cutoff",
+            "llistt": "coefficient_counts_by_group",
+            "nakinv": "kappa_group_by_orbital",
+            "i": "reported_block_index",
+            "ntestl": "local_trace_level",
+            "ntest": "trace_level",
+            "ka": "operator_rank",
+            "iopar": "operator_parity_sign",
+            "ncf0": "first_block_csf_index",
+            "iblk": "symmetry_block_index",
+            "k": "scratch_group_index",
+            "ibb": "selected_symmetry_index",
+            "orbital_index": "bra_orbital_index",
+            "lab": "packed_orbital_pair",
+            "jan": "first_record_csf_index",
+            "jbn": "second_record_csf_index",
+            "l": "coefficient_group_index",
+            "comp": "include_csf_pair",
+            "avail": "cache_available"
+          },
+          "retained": [
+            "bra_csf_index",
+            "cache_key",
+            "coefficient_filename",
+            "ket_csf_index",
+            "ket_orbital_index",
+            "nvmax",
+            "orbital_label_radix_squared",
+            "shell_coefficients",
+            "startup_directory"
+          ],
+          "retained_rationale": {
+            "nvmax": "Legacy parameter declared without references.",
+            "orbital_label_radix_squared": "Legacy parameter declared without references. The current orbital pair encoding uses the radix directly."
+          },
+          "split_uses": {
+            "orbital_index": [
+              "diagonal_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/configure_radial_grid.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "4beb4d7902c917b6e0b5345079f02753d1b9e719c187ef73d2e5ec9812cf2cf4",
+      "after_sha256": "1bba261d53cacbd4cffd4de62962a83adeff982dca2f14a817f6c26134cf7895",
+      "scopes": {
+        "configure_radial_grid": {
+          "meaning": "Configure the point or finite-nucleus radial grid and any user overrides. The speed of light is in atomic units.",
+          "arguments": [],
+          "callers": [
+            "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90"
+          ],
+          "renamed": {
+            "yes": "revise_speed_of_light"
+          },
+          "retained": [],
+          "split_uses": {
+            "yes": [
+              "revise_radial_grid"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/load_biorthogonal_csf_basis_mpi.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "8095ae025aad8d8280805713d21dae4121bf7159cefc5cafe2d285184c3a7198",
+      "after_sha256": "ebe112552010958f68d91d09d7e5a0a7a01a710747f38951a15670ec71926073",
+      "scopes": {
+        "load_biorthogonal_csf_basis_mpi": {
+          "meaning": "Distribute the descriptor basis by MPI before counter-rotation. A stage other than 1 clears any previously loaded occupation and angular arrays.",
+          "arguments": [
+            "state_name",
+            "core_subshell_count",
+            "basis_load_stage"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "igg": "basis_load_stage",
+            "status": "descriptor_load_status"
+          },
+          "retained": [
+            "core_subshell_count"
+          ]
+        }
+      },
+      "production_status_at_closeout": "removed in 3a6db536"
+    },
+    "src/apps/biorthtransform_mpi/load_merged_csf_basis.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "308374f93d9f8f0dcab2d345bb931336a8a9e2e7dceb1b8b87d9643c35dd1e92",
+      "after_sha256": "fbaab9ac9c7e4398be9a29e6e56ee13aa68a3aaa67789e8c2994533bc2c56732",
+      "scopes": {
+        "load_merged_csf_basis": {
+          "meaning": "Load the state descriptor and its core subshell count. Stage 1 initializes the arrays, stage 2 loads the final state, and stage 3 reloads a state for counter-rotation on the serial path.",
+          "arguments": [
+            "state_path_prefix",
+            "core_subshell_count",
+            "basis_load_stage"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90"
+          ],
+          "renamed": {
+            "name": "state_path_prefix",
+            "igg": "basis_load_stage",
+            "status": "descriptor_load_status"
+          },
+          "retained": [
+            "core_subshell_count"
+          ]
+        }
+      },
+      "production_status_at_closeout": "removed in 3a6db536"
+    },
+    "src/apps/biorthtransform_mpi/apply_subshell_transfer.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "e7dd6b5b9aed515a82e1632c2959c78ed5e8381f4cb336014adc3888bdbd1c7a",
+      "after_sha256": "8e12636e8624207e1cb5a4233028d851b0d16b31600fafb71c002aef9265a56a",
+      "scopes": {
+        "apply_subshell_transfer": {
+          "meaning": "Apply angular coefficients and a transformation column to transfer occupation between subshell positions of the current kappa group.",
+          "arguments": [
+            "csf_count",
+            "level_count",
+            "subshell_count",
+            "subshell_index",
+            "kappa_group_index",
+            "global_trace_level",
+            "input_mixing_coefficients",
+            "transformation_column",
+            "transformed_mixing_coefficients"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/transform_ci_coefficients.f90"
+          ],
+          "renamed": {
+            "symmetry_index": "kappa_group_index",
+            "first_coefficient": "first_coefficient_index",
+            "source_subshell": "source_subshell_position"
+          },
+          "retained": [
+            "angular_coefficient",
+            "bra_csf_index",
+            "coefficient_count",
+            "coefficient_index",
+            "csf_count",
+            "first_orbital_index",
+            "first_subshell_position",
+            "global_trace_level",
+            "input_mixing_coefficients",
+            "ket_csf_index",
+            "level_count",
+            "level_index",
+            "local_trace_level",
+            "packed_pair_index",
+            "second_orbital_index",
+            "second_subshell_position",
+            "subshell_count",
+            "subshell_index",
+            "target_subshell_position",
+            "trace_level",
+            "transfer_weight",
+            "transformation_column",
+            "transformed_mixing_coefficients"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/apply_occupation_factor.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "704c0962917308a9a987fba314479b00476b7ca35ea687cf76f3a4f7df52d5d1",
+      "after_sha256": "3e6865b8fa0950d9273699abfaa1114256a0c0313109c5f144f167001ce461b1",
+      "scopes": {
+        "apply_occupation_factor": {
+          "meaning": "Apply the diagonal orbital transformation factor to the mixing coefficients, weighted by each CSF occupation. MPI reduces the rank-local coefficient array.",
+          "arguments": [
+            "csf_count",
+            "level_count",
+            "subshell_index",
+            "kappa_group_index",
+            "global_trace_level",
+            "diagonal_factor",
+            "input_mixing_coefficients",
+            "transformed_mixing_coefficients"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/transform_ci_coefficients.f90"
+          ],
+          "renamed": {
+            "symmetry_index": "kappa_group_index",
+            "first_coefficient": "first_coefficient_index",
+            "ciouttmp": "local_mixing_coefficients"
+          },
+          "retained": [
+            "bra_csf_index",
+            "coefficient_count",
+            "coefficient_index",
+            "coefficient_payload_count",
+            "csf_count",
+            "diagonal_factor",
+            "first_orbital_index",
+            "global_trace_level",
+            "input_mixing_coefficients",
+            "level_count",
+            "local_trace_level",
+            "occupation_factor",
+            "occupation_number",
+            "packed_pair_index",
+            "second_orbital_index",
+            "subshell_index",
+            "trace_level",
+            "transformed_mixing_coefficients"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/transform_ci_coefficients.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "59bb6478b6bc91aac8506cc11ebaa42d8edf903e53b034d2231e8876367db853",
+      "after_sha256": "f4d3a78b6b74c2c813eefd909e44bbe1958cc3bd6ec4c18cccaf487147949760",
+      "scopes": {
+        "transform_ci_coefficients": {
+          "meaning": "Apply the CI counter-rotation in a kappa group using diagonal occupation factors and successive powers of the subshell transfer operator.",
+          "arguments": [
+            "csf_count",
+            "level_count",
+            "kappa_group_index",
+            "subshell_count",
+            "inactive_subshell_count",
+            "global_trace_level",
+            "input_mixing_coefficients",
+            "transformation_matrix",
+            "transformed_mixing_coefficients",
+            "transfer_power_coefficients"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/read_biorthogonal_mcp.f90"
+          ],
+          "renamed": {
+            "symmetry_index": "kappa_group_index",
+            "inactive_subshell": "inactive_subshell_index",
+            "scrtmp": "local_transfer_power_coefficients"
+          },
+          "retained": [
+            "coefficient_payload_count",
+            "csf_count",
+            "diagonal_element",
+            "global_trace_level",
+            "inactive_shell_factor",
+            "inactive_subshell_count",
+            "input_mixing_coefficients",
+            "inverse_factorial",
+            "level_count",
+            "local_trace_level",
+            "subshell_capacity",
+            "subshell_count",
+            "subshell_index",
+            "trace_level",
+            "transfer_order",
+            "transfer_power_coefficients",
+            "transformation_matrix",
+            "transformed_mixing_coefficients"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/transform_orbital_sets.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "aac18bb9b14c7303927e26643fadec20c3ba9158b39477f9883aa346e9c9cd90",
+      "after_sha256": "4868464f57f769eb185f9beab3aa2267648302060281a41a2d6366b6ad75e8d5",
+      "scopes": {
+        "transform_orbital_sets": {
+          "meaning": "Build dimensionless overlap and rotation matrices by kappa group. The large and small radial components are transformed in place. Workspace starts and offsets count real elements.",
+          "arguments": [
+            "radial_point_count",
+            "kappa_group_count",
+            "workspace_size",
+            "global_trace_level",
+            "initial_orbital_counts_by_group",
+            "final_orbital_counts_by_group",
+            "unused_initial_inactive_counts",
+            "unused_final_inactive_counts",
+            "initial_large_components",
+            "initial_small_components",
+            "final_large_components",
+            "final_small_components",
+            "initial_orbital_rotations",
+            "final_orbital_rotations",
+            "initial_ci_rotations",
+            "final_ci_rotations",
+            "workspace"
+          ],
+          "callers": [
+            "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90"
+          ],
+          "renamed": {
+            "symmetry_count": "kappa_group_count",
+            "symmetry_index": "kappa_group_index",
+            "initial_orbitals_by_symmetry": "initial_orbital_counts_by_group",
+            "final_orbitals_by_symmetry": "final_orbital_counts_by_group",
+            "initial_inactive_by_symmetry": "unused_initial_inactive_counts",
+            "final_inactive_by_symmetry": "unused_final_inactive_counts",
+            "max_initial_symmetry_size": "max_initial_group_size",
+            "max_final_symmetry_size": "max_final_group_size",
+            "max_symmetry_size": "max_kappa_group_size",
+            "initial_orbital": "initial_orbital_position",
+            "final_orbital": "final_orbital_position",
+            "rotation_column": "rotation_column_index"
+          },
+          "retained": [
+            "auxiliary_workspace_start",
+            "diagonal_element",
+            "final_ci_rotation_start",
+            "final_ci_rotations",
+            "final_components_start",
+            "final_large_components",
+            "final_orbital_count",
+            "final_orbital_rotations",
+            "final_rotation_offset",
+            "final_rotation_start",
+            "final_small_components",
+            "first_final_orbital",
+            "first_initial_orbital",
+            "full_overlap_start",
+            "global_trace_level",
+            "initial_ci_rotation_start",
+            "initial_ci_rotations",
+            "initial_components_start",
+            "initial_large_components",
+            "initial_orbital_count",
+            "initial_orbital_rotations",
+            "initial_rotation_offset",
+            "initial_rotation_start",
+            "initial_small_components",
+            "inverse_diagonal_element",
+            "inverse_overlap_start",
+            "larger_components_start",
+            "larger_orbital_count",
+            "larger_rotation_start",
+            "local_trace_level",
+            "next_workspace_index",
+            "orbital_index",
+            "overlap_block_start",
+            "paired_orbital_count",
+            "radial_point_count",
+            "rotated_components_start",
+            "smaller_components_start",
+            "smaller_orbital_count",
+            "smaller_rotation_start",
+            "total_final_orbitals",
+            "total_initial_orbitals",
+            "trace_level",
+            "unpaired_orbital_count",
+            "workspace",
+            "workspace_size"
+          ]
+        }
+      }
+    },
+    "src/apps/biorthtransform_mpi/biorthtransform_mpi_main.f90": {
+      "target": "biorthtransform_mpi",
+      "before_sha256": "3bfe0a33442971af215686e078872b77d4a00d9ea4c8397aa7a4a346f5213ce2",
+      "after_sha256": "df955ab1eeb6517bab337633285e1786e309f852537ce28e7e53101cb0f0953f",
+      "scopes": {
+        "biorthtransform_mpi_main": {
+          "meaning": "Coordinate the initial and final states across ranks, transform their orbitals and counter-rotate mixing coefficients. State path prefixes include the starting directory and the rank directory name carries the three-digit MPI rank.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "ninshli": "unused_initial_inactive_counts",
+            "ninshlf": "unused_final_inactive_counts",
+            "cishl": "initial_orbital_rotation_matrices",
+            "cfshl": "final_orbital_rotation_matrices",
+            "s": "radial_overlap_matrix",
+            "yes": "use_default_settings",
+            "name": "state_names",
+            "pair": "state_pair",
+            "basis_ids": "csf_basis_ids",
+            "ntestg": "global_trace_level",
+            "ntestl": "local_trace_level",
+            "ntest": "trace_level",
+            "iii": "startup_directory_length",
+            "block_label_text": "rank_directory_name",
+            "permdir": "permanent_directory",
+            "tmpdir": "rank_scratch_root",
+            "fullname": "state_path_prefixes"
+          },
+          "retained": [
+            "final_core_subshell_count",
+            "initial_core_subshell_count",
+            "mixing_file_kind",
+            "mxl",
+            "nucleus_file_path",
+            "orbital_transformation_workspace",
+            "orbital_transformation_workspace_size",
+            "permanent_directory_length",
+            "scratch_directory_length",
+            "start_clock_count",
+            "startup_directory",
+            "unused_core_subshell_count"
+          ],
+          "retained_rationale": {
+            "mxl": "Legacy local assigned the kappa-group count. The transform receives the module count directly.",
+            "permanent_directory_length": "Legacy path length assigned during setup without subsequent references.",
+            "scratch_directory_length": "Legacy path length assigned during setup without subsequent references."
+          },
+          "split_uses": {
+            "yes": [
+              "dump_angular_data",
+              "read_ci_mixing"
+            ],
+            "iii": [
+              "rank_scratch_root_length"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

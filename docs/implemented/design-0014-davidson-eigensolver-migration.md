@@ -21,7 +21,7 @@
 | `dvdrvr.f90` | `dvdrvr_i` | [`davidson_iteration`](../../src/lib/davidson_eigensolver/davidson_iteration.f90) | Davidson 主迭代和重启控制 |
 | `dvdson.f90` | `dvdson_i` | [`davidson_solver_control`](../../src/lib/davidson_eigensolver/davidson_solver_control.f90) | 目标选择、工作区和反向通信调度 |
 | `gdvd.f90` | `gdvd_i` | [`davidson_eigensolver`](../../src/lib/davidson_eigensolver/davidson_eigensolver.f90) | 求解入口、矩阵–向量回调和对角预条件 |
-| `iniest.f90` | `iniest_i` | [`davidson_sparse_initial_estimates`](../../src/lib/davidson_eigensolver/davidson_sparse_initial_estimates.f90) | 从稀疏对称性块生成初猜 |
+| `iniest.f90` | `iniest_i` | `davidson_sparse_initial_estimates`（已从应用库移除） | 从稀疏对称性块生成初猜 |
 | `initdvd.f90` | `initdvd_i` | [`davidson_initial_subspace`](../../src/lib/davidson_eigensolver/davidson_initial_subspace.f90) | 构造初始子空间 |
 | `mgs_nrm.f90` | `mgs_nrm_i` | [`davidson_orthonormalization`](../../src/lib/davidson_eigensolver/davidson_orthonormalization.f90) | 改进 Gram–Schmidt 正交化与归一化 |
 | `multbc.f90` | `multbc_i` | [`davidson_basis_transform`](../../src/lib/davidson_eigensolver/davidson_basis_transform.f90) | 原地变换基向量 |
@@ -41,6 +41,11 @@
   两组夹具的数值结果和迭代计数与改名前逐位一致。
 
 ## 变量和形参
+
+2026-12-04 的 [Plan 0009 批次](../archive/plan-0009-fortran-variable-naming.md#davidson_eigensolver-批次)
+继续按现行源码核定变量。`solve_davidson_eigenpairs` 和矩阵–向量回调沿用原有关键字。
+直接以关键字调用库辅助过程时，以[现行逐作用域清单](../reference/davidson_eigensolver_variable_names_snapshot.json)核对形参。
+以下表格保留 2026-11-20 迁移时的命名。
 
 变量迁移以 2026-11-20 的 `2d4c721` 为基准，当时源码目录为 `src/lib/libdvd90`。下表按过程作用域列出
 形参、局部变量及函数结果，每行对应一个作用域实体。表中的「原名」按 Fortran 不区分大小写的规则记录。
@@ -238,7 +243,7 @@ Davidson 迭代、收敛与重启。
 | `rnorm` | `residual_norm` | 当前待处理本征对的残差范数，目前仅赋值，未参与公式。 |
 | `epsil` | `preconditioner_shift` | 从残差范数表起点加 subspace_limit 读到的同一位移，目前仅赋值。 |
 
-### [`davidson_sparse_initial_estimates.f90`](../../src/lib/davidson_eigensolver/davidson_sparse_initial_estimates.f90)
+### `davidson_sparse_initial_estimates.f90`（已从应用库移除）
 
 由对称性块生成初猜及分配失败诊断。
 

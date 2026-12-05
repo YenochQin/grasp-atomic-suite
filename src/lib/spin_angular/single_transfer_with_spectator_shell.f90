@@ -353,7 +353,7 @@ contains
     contains
         subroutine report_rank_limit()
             call ensure_debug_output()
-            write(angular_debug_unit,'(5x,"ERRO IN accumulate_single_transfer_with_spectator_shell  PMGG RAGG")')
+            write(angular_debug_unit,'(5x,"Error in accumulate_single_transfer_with_spectator_shell")')
             stop
         end subroutine report_rank_limit
     end subroutine accumulate_single_transfer_with_spectator_shell

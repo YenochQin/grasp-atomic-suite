@@ -1,5 +1,6 @@
 ! Manage sequential CSF descriptor blocks for RCI matrix construction.
 module rci_csf_block_reader
+    use iso_fortran_env, only: int8
     ! Module dependencies
     use csf_descriptor_reader, only: descriptor_source, open_descriptor_source, close_descriptor_source, &
         install_descriptor_header, read_descriptor_block, read_descriptor_zero_order_counts
@@ -17,7 +18,7 @@ module rci_csf_block_reader
     type(descriptor_source), save :: block_reader
 
     ! Module interface
-    public :: open_csf_blocks, load_csf_block
+    public :: open_csf_blocks, load_csf_block, read_csf_block
     public :: read_csf_zero_order_counts
 contains
     subroutine open_csf_blocks(state_name,core_subshell_count,block_labels,status)
@@ -50,8 +51,15 @@ contains
         ! Arguments
         integer, intent(in) :: block_index
         integer, intent(out) :: status
-        call read_descriptor_block(block_reader,block_index,csf_subshell_occupations, &
-            csf_subshell_quantum_codes,csf_angular_codes,status)
-        if (status /= 0 .or. block_index == block_reader%block_count) call close_descriptor_source(block_reader)
+        call read_csf_block(block_index, csf_subshell_occupations, csf_subshell_quantum_codes, csf_angular_codes, status)
     end subroutine load_csf_block
+
+    subroutine read_csf_block(block_index, occupations, subshell_codes, angular_codes, status)
+        integer, intent(in) :: block_index
+        integer(int8), intent(out) :: occupations(:,:), subshell_codes(:,:,:), angular_codes(:,:)
+        integer, intent(out) :: status
+
+        call read_descriptor_block(block_reader,block_index,occupations,subshell_codes,angular_codes,status)
+        if (status /= 0 .or. block_index == block_reader%block_count) call close_descriptor_source(block_reader)
+    end subroutine read_csf_block
 end module rci_csf_block_reader

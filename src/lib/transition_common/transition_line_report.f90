@@ -29,14 +29,14 @@ contains
         close(csv_output_unit)
     end subroutine close_transition_csv
 
-    subroutine write_transition_line(line, i, j, same_state, signed_elements)
+    subroutine write_transition_line(line, initial_level_index, final_level_index, same_state, signed_elements)
         use angular_symmetry_labels, only: format_j_label, parity_labels
         use level_symmetry_metadata, only: initial_level_two_j_plus_one, final_level_two_j_plus_one, &
             initial_level_parity_signs, final_level_parity_signs
         use selected_level_indices, only: initial_level_indices, final_level_indices
         use transition_matrix_workspace, only: transition_multipole_rank
         type(radiative_line), intent(in) :: line
-        integer, intent(in) :: i, j
+        integer, intent(in) :: initial_level_index, final_level_index
         logical, intent(in) :: same_state, signed_elements
         integer :: upper, lower, level(2), weight(2), parity(2)
         character(2) :: file_label(2)
@@ -46,11 +46,12 @@ contains
         character(50) :: phase_csv
 
         if (.not. line%passes_cutoff) return
-        level = [initial_level_indices(i), final_level_indices(j)]
-        weight = [initial_level_two_j_plus_one(i), final_level_two_j_plus_one(j)]
-        parity = ([initial_level_parity_signs(i), final_level_parity_signs(j)] + 3)/2
+        level = [initial_level_indices(initial_level_index), final_level_indices(final_level_index)]
+        weight = [initial_level_two_j_plus_one(initial_level_index), final_level_two_j_plus_one(final_level_index)]
+        parity = ([initial_level_parity_signs(initial_level_index), final_level_parity_signs(final_level_index)] + 3)/2
         file_label = ['f1', 'f2']
         if (same_state) file_label = 'f '
+        ! Put levels in emission order while retaining their original state-file labels.
         upper = merge(1, 2, line%initial_upper)
         lower = 3 - upper
         upper_j = format_j_label(weight(upper))
@@ -78,6 +79,7 @@ contains
     pure real(real64) function signed_element(gauge) result(element)
         type(gauge_strengths), intent(in) :: gauge
 
+        ! Restore the sign lost when the amplitude was squared.
         element = sqrt(gauge%strength)
         if (gauge%amplitude < 0.0_real64) element = -element
     end function signed_element

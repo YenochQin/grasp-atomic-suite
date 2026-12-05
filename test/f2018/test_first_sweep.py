@@ -13,7 +13,7 @@ from hashlib import sha256
 from pathlib import Path
 import struct
 name=Path(__file__).name
-name={'wfn-estimate': 'rwfnestimate', 'spin-angular': 'rangular', 'mcdhf': 'rmcdhf'}.get(name, name)
+name={'wfn-estimator': 'rwfnestimate', 'spin-angular': 'rangular', 'mcdhf': 'rmcdhf'}.get(name, name)
 mode=Path(__file__).parent.name
 def record(data): return struct.pack('<i',len(data))+data+struct.pack('<i',len(data))
 def wave():
@@ -26,8 +26,12 @@ elif name=='rangular':
     for n in (30,31,32,33):
         if mode=='missing' and n==33: continue
         sizes=[12,4,8,15,80,12,11,4,8] if n==30 else [15,80,12,15,8]
-        if mode=='missing_record': sizes=sizes[:-1]
-        Path(f'{prefix}.{n}').write_bytes(b''.join(record(b'x'*size) for size in sizes))
+        payloads=[b'x'*size for size in sizes]
+        digest=sha256(Path('sweep_desc.parquet').read_bytes()).hexdigest().encode()
+        if mode=='mcp_digest': digest=b'0'*64
+        payloads[4 if n==30 else 1]=struct.pack('<4i64s',2,1,1,n,digest)
+        if mode=='missing_record': payloads.pop()
+        Path(f'{prefix}.{n}').write_bytes(b''.join(record(payload) for payload in payloads))
     Path('sweep.rangular.log').write_text('angle 1.0\n')
 else:
     Path('sweep.wfn').write_bytes(wave())
@@ -48,7 +52,7 @@ else:
 print('Wall time:')
 print('123 seconds' if mode=='time' else '0 seconds')
 print('  Time (Hr/Min/Sec): '+('23/59/59.999' if mode=='time' else '00/00/00.000'))
-if mode!='unfinished': print(('RMCDHF' if name.startswith('rmcdhf') else name.upper())+': Execution complete.')
+if mode!='unfinished': print(('wfn-estimator' if name=='rwfnestimate' else name.upper())+': Execution complete.')
 '''
 
 CONVERTER = r'''
@@ -69,7 +73,7 @@ class FirstSweepTests(unittest.TestCase):
             converter.chmod(0o700)
             dirs = [root / 'reference' / (mode if both else 'good'), root / 'candidate' / mode]
             for directory in dirs:
-                names = ('wfn-estimate', 'spin-angular', 'mcdhf')
+                names = ('wfn-estimator', 'spin-angular', 'mcdhf')
                 if mode == 'retired_programs':
                     names = ('rwfnestimate', 'rangular', 'rmcdhf')
                 directory.mkdir(parents=True)
@@ -104,7 +108,7 @@ class FirstSweepTests(unittest.TestCase):
                 self.assertNotEqual(self.compare(mode).returncode, 0)
 
     def test_matching_invalid_or_incomplete_outputs_fail(self) -> None:
-        for mode in ('named_mcp', 'retired_programs', 'nan', 'missing', 'empty', 'extra', 'truncated', 'unfinished', 'missing_record', 'digest', 'signature'):
+        for mode in ('named_mcp', 'retired_programs', 'nan', 'missing', 'empty', 'extra', 'truncated', 'unfinished', 'missing_record', 'digest', 'mcp_digest', 'signature'):
             with self.subTest(mode=mode):
                 self.assertNotEqual(self.compare(mode, both=True, optimized=True).returncode, 0)
 

@@ -7,30 +7,10 @@ module orthogonalize_same_kappa_orbitals_interface
     public :: orthogonalize_same_kappa_orbitals
 contains
 
-    ! nw     - input, total number of orbitals
-    ! jp     - input, orbital jp, usually updated from  solve. It is
-    !          the one after IORDER
-    ! lsort  - input, logical, .t. then sort according in decreasing
-    !          self-consistency order.
-    !
-    ! The following quantities are not used outside this routine
-    !
-    ! kfixed - output, the number of fixed orbitals of the same kappa
-    !          (specified by nak(jp)) as the orbital jp.
-    ! ktotal - output, the number of all orbitals of the same kappa as the
-    !          orbital jp.
-    ! kindx  - output, an index array containing positions of the orbitals
-    !          in the decreasing self-consistency order. It has the size of
-    !          ktotal.
-    !
-    ! Orbitals are grouped as fixed, unfixed (non-correlation, correlation).
-    ! .For i=1 to kfixed, kindx(i) has the same order as array iorder (though
-    ! this can be modified by requiring the smallest principal quantum number
-    !  come first).
-    ! .For i=kfixed+1 to knon, kindx(i) is ordered as SCN/E**2.
-    ! .For i=knon+1 to ktotal, kindx(i) is ordered as SCN.
-    ! .When there is degeneracy (same SCN/E**2 or same SCN), iorder is used.
-    subroutine orthogonalize_same_kappa_orbitals(nw, jp, lsort)
+    ! Gather the selected kappa from the first nw entries of orbital_update_order, with fixed orbitals first.
+    ! When lsort is set, order varied non-correlation orbitals by increasing error/E**2 and correlation orbitals by error.
+    ! Project each varied spinor against the earlier orbitals in the resulting order.
+    subroutine orthogonalize_same_kappa_orbitals(update_order_count, target_orbital_index, sort_by_consistency)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,    only: max_orbitals
@@ -41,168 +21,170 @@ contains
         use fixed_orbital_flags, only: is_orbital_fixed
         use orbital_inversion_flags, only: suppress_radial_inversion
         use scf_iteration_state, only: orbital_self_consistency_errors
-        use radial_wavefunctions, only: max_orbitals, orbital_last_grid_index, orbital_origin_parameters, &
-            radial_large_components, radial_small_components
+        use radial_wavefunctions, only: max_orbitals, orbitals => current_radial_orbitals
         use weighted_radial_overlap, only: integrate_weighted_radial_overlap
         implicit none (type, external)
 
         ! Arguments
-        integer , intent(in) :: nw
-        integer , intent(in) :: jp
-        logical , intent(in) :: lsort
+        integer :: comparison_order_position
+        integer , intent(in) :: update_order_count
+        integer , intent(in) :: target_orbital_index
+        logical , intent(in) :: sort_by_consistency
 
         ! Local declarations
         integer  :: kindx(max_orbitals)
-        integer :: kfixed, nakj, ktotal, i, ki, j, knon, kj, lraw, l, nakl, mtp0, kraw, k, mtp
-        real(real64) :: eps, ovrlap, dnorm, factor
+        integer :: fixed_orbital_count, target_kappa, same_kappa_count, working_order_position, candidate_orbital_index, &
+            insertion_position, noncorrelation_orbital_count, comparison_orbital_index, orthogonalized_order_position, &
+            orthogonalized_orbital_index, orthogonalized_kappa, combined_last_grid_index, reference_order_position, &
+            reference_orbital_index, overlap_last_grid_index
+        real(real64) :: eps, projection_overlap, orbital_norm_squared, signed_normalization
         logical :: check
-        ! For inverse - taken from orthor.f which was not used anywhere
-        ! Not used currently
-        check = .not.suppress_radial_inversion(jp)
+        check = .not.suppress_radial_inversion(target_orbital_index)
 
         eps = 0.01_real64*working_tolerance
-        kfixed = 0
-        nakj = orbital_kappa(jp)
+        fixed_orbital_count = 0
+        target_kappa = orbital_kappa(target_orbital_index)
 
         ! Find orbitals of the same kappa as orbital jp.
-        ktotal = 0
-        do i = 1, nw
-            ! Orbital jp is supposed to be an ordered one, so should be k
-            ki = orbital_update_order(i)
-            if (orbital_kappa(ki) /= nakj) cycle
-            ktotal = ktotal + 1
-            kindx(ktotal) = ki
+        same_kappa_count = 0
+        do working_order_position = 1, update_order_count
+            candidate_orbital_index = orbital_update_order(working_order_position)
+            if (orbital_kappa(candidate_orbital_index) /= target_kappa) cycle
+            same_kappa_count = same_kappa_count + 1
+            kindx(same_kappa_count) = candidate_orbital_index
         end do
 
         ! Find fixed orbitals and separate them from the rest.
 
-        ! Place the fixed orbitals at the begining of the array, no
-        ! sorting is done here. And find the number of non-correlation
-        ! orbitals.
 
-        j = 0
-        knon = 0
-        do i = 1, ktotal
-            ki = kindx(i)
-            if (is_orbital_fixed(ki)) then
+        insertion_position = 0
+        noncorrelation_orbital_count = 0
+        do working_order_position = 1, same_kappa_count
+            candidate_orbital_index = kindx(working_order_position)
+            if (is_orbital_fixed(candidate_orbital_index)) then
 
-                j = j + 1
+                insertion_position = insertion_position + 1
 
                 ! Shift array elements rather than exchanging
-                kindx(i:1+j:(-1)) = kindx(i-1:j:(-1))
-                ! kindx(i) = kindx(j)
+                kindx(working_order_position:1+insertion_position:(-1)) = kindx(working_order_position-1:insertion_position:(-1))
 
-                kindx(j) = ki
+                kindx(insertion_position) = candidate_orbital_index
 
-            else if (.not.is_correlation_orbital(ki)) then
-                knon = knon + 1
+            else if (.not.is_correlation_orbital(candidate_orbital_index)) then
+                noncorrelation_orbital_count = noncorrelation_orbital_count + 1
             end if
         end do
-        kfixed = j
+        fixed_orbital_count = insertion_position
 
-        if (lsort) then
+        if (sort_by_consistency) then
 
             ! Separate correlation from non-correlation orbitals
 
-            j = kfixed
-            do i = kfixed + 1, ktotal
-                ki = kindx(i)
-                if (is_correlation_orbital(ki)) cycle
+            insertion_position = fixed_orbital_count
+            do working_order_position = fixed_orbital_count + 1, same_kappa_count
+                candidate_orbital_index = kindx(working_order_position)
+                if (is_correlation_orbital(candidate_orbital_index)) cycle
 
-                j = j + 1
+                insertion_position = insertion_position + 1
 
                 ! Shift array elements rather than exchanging
-                kindx(i:1+j:(-1)) = kindx(i-1:j:(-1))
-                ! kindx(i) = kindx(j)
+                kindx(working_order_position:1+insertion_position:(-1)) = kindx(working_order_position-1:insertion_position:(-1))
 
-                kindx(j) = ki
+                kindx(insertion_position) = candidate_orbital_index
             end do
 
-            ! Sort non-correlation and correlation orbitals separately
-            ! This can be done indepently since knon is known
+            ! Sort varied non-correlation orbitals using the energy-scaled error.
 
-            ! non-correlation, using criteria scnsty/E^2
+            do working_order_position = fixed_orbital_count + 1, fixed_orbital_count + noncorrelation_orbital_count
+                candidate_orbital_index = kindx(working_order_position)
+                do comparison_order_position = working_order_position + 1, fixed_orbital_count + noncorrelation_orbital_count
+                    comparison_orbital_index = kindx(comparison_order_position)
+                    if (orbital_self_consistency_errors(comparison_orbital_index)/orbital_energy_parameters &
+                        (comparison_orbital_index)**2 >= &
+                        orbital_self_consistency_errors(candidate_orbital_index)/orbital_energy_parameters &
+                            (candidate_orbital_index)**2) cycle
 
-            do i = kfixed + 1, kfixed + knon
-                ki = kindx(i)
-                do j = i + 1, kfixed + knon
-                    kj = kindx(j)
-                    if (orbital_self_consistency_errors(kj)/orbital_energy_parameters(kj)**2 >= &
-                        orbital_self_consistency_errors(ki)/orbital_energy_parameters(ki)**2) cycle
-
-                    ! No need to do shifting, exchanging is fine
-                    kindx(j) = ki
-                    ki = kj
+                    kindx(comparison_order_position) = candidate_orbital_index
+                    candidate_orbital_index = comparison_orbital_index
                 end do
-                kindx(i) = ki
+                kindx(working_order_position) = candidate_orbital_index
             end do
 
-            ! correlation orbitals, using criteria scnsty
+            ! Sort correlation orbitals by unscaled error.
 
-            do i = kfixed + knon + 1, ktotal
-                ki = kindx(i)
-                do j = i + 1, ktotal
-                    kj = kindx(j)
-                    if (orbital_self_consistency_errors(kj) >= orbital_self_consistency_errors(ki)) cycle
+            do working_order_position = fixed_orbital_count + noncorrelation_orbital_count + 1, same_kappa_count
+                candidate_orbital_index = kindx(working_order_position)
+                do comparison_order_position = working_order_position + 1, same_kappa_count
+                    comparison_orbital_index = kindx(comparison_order_position)
+                    if (orbital_self_consistency_errors(comparison_orbital_index) >= orbital_self_consistency_errors &
+                        (candidate_orbital_index)) cycle
 
-                    ! No need to do shifting, exchanging is fine
-                    kindx(j) = ki
-                    ki = kj
+                    kindx(comparison_order_position) = candidate_orbital_index
+                    candidate_orbital_index = comparison_orbital_index
                 end do
-                kindx(i) = ki
+                kindx(working_order_position) = candidate_orbital_index
             end do
 
         end if
 
-        ! Finished sorting.
         ! Schmidt orthogonalize all orbitals of the same kappa
         ! The fixed orbitals are not changed
 
-        do lraw = kfixed + 1, ktotal
-            l = kindx(lraw)
+        do orthogonalized_order_position = fixed_orbital_count + 1, same_kappa_count
+            orthogonalized_orbital_index = kindx(orthogonalized_order_position)
 
-            nakl = orbital_kappa(l)
+            orthogonalized_kappa = orbital_kappa(orthogonalized_orbital_index)
 
-            mtp0 = orbital_last_grid_index(l)
+            combined_last_grid_index = orbitals%last_grid_index(orthogonalized_orbital_index)
 
-            do kraw = 1, lraw - 1
-                k = kindx(kraw)
-                ovrlap = integrate_weighted_radial_overlap(l,k,0)
+            do reference_order_position = 1, orthogonalized_order_position - 1
+                reference_orbital_index = kindx(reference_order_position)
+                projection_overlap = integrate_weighted_radial_overlap(orthogonalized_orbital_index,reference_orbital_index,0)
 
                 ! Schmidt orthogonalise
 
-                orbital_origin_parameters(l) = orbital_origin_parameters(l) - ovrlap*orbital_origin_parameters(k)
-                mtp = max(orbital_last_grid_index(l),orbital_last_grid_index(k))
-                mtp0 = max(mtp0,orbital_last_grid_index(k))
+                orbitals%origin_parameters(orthogonalized_orbital_index) = &
+                    orbitals%origin_parameters(orthogonalized_orbital_index) - projection_overlap*orbitals%origin_parameters &
+                    (reference_orbital_index)
+                overlap_last_grid_index = max(orbitals%last_grid_index(orthogonalized_orbital_index), &
+                    orbitals%last_grid_index(reference_orbital_index))
+                combined_last_grid_index = max(combined_last_grid_index,orbitals%last_grid_index(reference_orbital_index))
 
-                radial_large_components(:mtp,l) = radial_large_components(:mtp,l) - ovrlap*radial_large_components(:mtp,k)
-                radial_small_components(:mtp,l) = radial_small_components(:mtp,l) - ovrlap*radial_small_components(:mtp,k)
+                orbitals%large_components(:overlap_last_grid_index,orthogonalized_orbital_index) = &
+                    orbitals%large_components(:overlap_last_grid_index,orthogonalized_orbital_index) - projection_overlap* &
+                    orbitals%large_components(:overlap_last_grid_index,reference_orbital_index)
+                orbitals%small_components(:overlap_last_grid_index,orthogonalized_orbital_index) = &
+                    orbitals%small_components(:overlap_last_grid_index,orthogonalized_orbital_index) - projection_overlap* &
+                    orbitals%small_components(:overlap_last_grid_index,reference_orbital_index)
             end do
 
             ! Normalise
 
-            mtp = mtp0
+            overlap_last_grid_index = combined_last_grid_index
 
-            orbital_last_grid_index(l) = mtp
-            dnorm = integrate_weighted_radial_overlap(l,l,0)
-            factor = 1.0_real64/sqrt(dnorm)
+            orbitals%last_grid_index(orthogonalized_orbital_index) = overlap_last_grid_index
+            orbital_norm_squared = integrate_weighted_radial_overlap(orthogonalized_orbital_index,orthogonalized_orbital_index,0)
+            signed_normalization = 1.0_real64/sqrt(orbital_norm_squared)
 
-            if (orbital_origin_parameters(l) < 0.0_real64) factor = -factor
+            if (orbitals%origin_parameters(orthogonalized_orbital_index) < 0.0_real64) signed_normalization = -signed_normalization
 
-            orbital_origin_parameters(l) = factor*orbital_origin_parameters(l)
-            radial_large_components(2:mtp,l) = factor*radial_large_components(2:mtp,l)
-            radial_small_components(2:mtp,l) = factor*radial_small_components(2:mtp,l)
+            orbitals%origin_parameters(orthogonalized_orbital_index) = signed_normalization*orbitals%origin_parameters &
+                (orthogonalized_orbital_index)
+            orbitals%large_components(2:overlap_last_grid_index,orthogonalized_orbital_index) = &
+                signed_normalization*orbitals%large_components(2:overlap_last_grid_index,orthogonalized_orbital_index)
+            orbitals%small_components(2:overlap_last_grid_index,orthogonalized_orbital_index) = &
+                signed_normalization*orbitals%small_components(2:overlap_last_grid_index,orthogonalized_orbital_index)
 
-            ! Find new MF(L)
+            ! Trim both components using the large-component threshold.
 
-            mtp = mtp + 1
+            overlap_last_grid_index = overlap_last_grid_index + 1
             do
-                mtp = mtp - 1
-                if (abs(radial_large_components(mtp,l)) < eps) then
-                    radial_large_components(mtp,l) = 0.0_real64
-                    radial_small_components(mtp,l) = 0.0_real64
+                overlap_last_grid_index = overlap_last_grid_index - 1
+                if (abs(orbitals%large_components(overlap_last_grid_index,orthogonalized_orbital_index)) < eps) then
+                    orbitals%large_components(overlap_last_grid_index,orthogonalized_orbital_index) = 0.0_real64
+                    orbitals%small_components(overlap_last_grid_index,orthogonalized_orbital_index) = 0.0_real64
                 else
-                    orbital_last_grid_index(l) = mtp
+                    orbitals%last_grid_index(orthogonalized_orbital_index) = overlap_last_grid_index
                     exit
                 end if
             end do

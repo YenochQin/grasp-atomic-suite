@@ -1,15 +1,15 @@
 program descriptor_rmcdhf
    use closed_core_subshells, only: closed_core_subshell_count
-   use, intrinsic :: iso_fortran_env, only: output_unit
    use orbital_csf_basis, only: csf_count, orbital_count, csf_subshell_occupations
    use csf_coupling_data, only: csf_subshell_quantum_codes, csf_angular_codes
    use hamiltonian_symmetry_blocks, only: csf_counts_by_block, symmetry_block_count
    use level_symmetry_metadata, only: packed_block_symmetries, max_symmetry_blocks
-   use standard_io_units, only: stderr_unit
    use connect_mcp_files_interface, only: connect_mcp_files
 #ifdef DESCRIPTOR_MPI
    use mpi_state, only: mpi_init, mpi_comm_rank, mpi_comm_size, mpi_comm_world, mpi_rank, mpi_process_count, mpi_finalize
    use load_csf_basis_data_mpi_interface, only: load_csf_basis_data_mpi
+   use mpi_shared_csf_descriptors, only: release_shared_csf
+   use csf_quantum_queries, only: shared_csf_occupations, shared_csf_subshell_codes, shared_csf_angular_codes
 #else
    use serial_mpi_context, only: mpi_rank, mpi_process_count
    use load_csf_basis_data_interface, only: load_csf_basis_data
@@ -19,7 +19,6 @@ program descriptor_rmcdhf
    character(len=8) :: labels(max_symmetry_blocks)
    character(len=3) :: rank_text
    character(len=64) :: mcp_prefix, output_path
-   stderr_unit=output_unit
 #ifdef DESCRIPTOR_MPI
    call mpi_init(status)
    call mpi_comm_rank(mpi_comm_world,mpi_rank,status)
@@ -46,10 +45,16 @@ program descriptor_rmcdhf
       error stop "full coupling allocation in RMCDHF"
    output_path="occupations."//rank_text//".bin"
    open(newunit=occupations_unit,file=trim(output_path),access="stream",form="unformatted",status="replace")
+#ifdef DESCRIPTOR_MPI
+   if (allocated(csf_subshell_occupations) .or. associated(shared_csf_subshell_codes) .or. associated(shared_csf_angular_codes)) &
+      error stop "unexpected MPI descriptor allocation in RMCDHF"
+   write(occupations_unit) shared_csf_occupations(:orbital_count,:)
+   close(occupations_unit)
+   call release_shared_csf()
+   call mpi_finalize(status)
+#else
    write(occupations_unit) csf_subshell_occupations(:orbital_count,:)
    close(occupations_unit)
-#ifdef DESCRIPTOR_MPI
-   call mpi_finalize(status)
 #endif
    print *, "PASS RMCDHF descriptor contract"
 end program descriptor_rmcdhf

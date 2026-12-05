@@ -9,7 +9,7 @@ contains
     subroutine read_radial_wavefunction_file(radial_file_path)
         ! Module dependencies
         use radial_wavefunction_format, only: open_wavefunction_input
-        use standard_io_units, only: stderr_unit
+        use, intrinsic :: iso_fortran_env, only: error_unit
         use radial_wavefunction_records, only: read_radial_wavefunction_records
         implicit none (type, external)
 
@@ -23,7 +23,7 @@ contains
         call read_radial_wavefunction_records (wavefunction_input_unit, load_status)
 
         if (load_status /= 0) then
-            write (stderr_unit, *) "Radial wavefunctions defined in CSL file", &
+            write (error_unit, *) "Radial wavefunctions defined in CSL file", &
                 " not found in Radial WaveFunction File"
             close(wavefunction_input_unit)
             stop

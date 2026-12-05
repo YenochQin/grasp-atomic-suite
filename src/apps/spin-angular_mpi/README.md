@@ -4,10 +4,10 @@
 程序读取 `name_desc.parquet` 和配套的 `name_header.toml`。启用零阶优先分区时，
 从头文件的 `[block_info].zero_order_counts` 取得各块的零阶 CSF 数。
 
-各 rank 直接在配置的临时根目录写入 `mpi_RRR.spin-angular-index` 分片，rank 0 在启动目录写入 `name.rangular.log`。
-后续 MPI MCDHF 需要使用相同的基组、进程数和临时目录布局。
+各 rank 在配置的临时根目录生成 `mpi_RRR.spin-angular-index` 分片，rank 0 在启动目录写入 `name.rangular.log`。
+相对临时根路径从启动目录解析。后续 MPI MCDHF 按相同的基组、进程数和临时目录布局读取分片。
 
-[自旋角系数通道说明](../spin-angular/README.md) · [rmcdhf_mpi](../mcdhf_mpi/README.md)
+[自旋角系数通道说明](../spin-angular/README.md) · [MPI MCDHF](../mcdhf_mpi/README.md)
 
 [原生 CSF 输入及零阶优先分区](../../../docs/implemented/design-0001-native-csf-descriptors.md)
 
@@ -16,19 +16,23 @@
 ## 计算流程
 
 1. rank 0 打开原生描述符并验证头文件，向所有 rank 广播块信息。选择零阶优先分区时使用头文件的每块零阶 CSF 数作截止，再逐块广播占据和耦合。[MPI 输入](../spin-angular_mpi/rangular_mpi_input.f90) · [分区与通道设置](../spin-angular_mpi/open_mcp_outputs_mpi.f90)
-2. 对一块的下三角矩阵，各 rank 按进程数为步长遍历自己负责的 CSF 列，计算 T 和 $V^{(k)}$，确定本地矩阵元位置后按积分标签排序。[分布式角系数](../spin-angular_mpi/compute_mcp_angular_coefficients_mpi.f90) · [排序](../spin-angular_mpi/sort_mcp_coefficients.f90)
-3. 各 rank 写本地带目录的 `mpi_RRR.spin-angular-index`，其中包含结构、积分组和进程布局。后续 MPI MCDHF 使用同一 rank 布局读取。[通道头与布局](../spin-angular_mpi/connect_mcp_files.f90) · [稀疏记录](../spin-angular_mpi/write_mcp_sparsity.f90)
+2. 每块的 bra 列从 1 编号。rank `r` 从列 `r+1` 开始，以进程数为步长遍历，逐列计算从 1 到该列号的 ket 行。对角元总是保留，非对角元有有效贡献时才取得本 rank 的稀疏位置。T 和 $V^{(k)}$ 的筛选和标签规则与串行相同。[分布式角系数](compute_mcp_angular_coefficients_mpi.f90) · [串行角系数规则](../spin-angular/README.md#计算流程)
+3. 各 rank 分块写入本地稀疏结构和按标签排序的 T/V 积分组，最后补写积分组目录和头部偏移。无列的 rank 也写出有效分片。各 rank 集体完成后，将暂存分片改名为正式路径。 [本地稀疏记录](write_mcp_sparsity.f90) · [分片写出](../../lib/mpi/mpi_indexed_mcp.f90)
+
+## MPI MCP 分片格式
+
+分片使用无格式流，起始标识为 `GMCPIDX1`，完成尾标为 `MCPDONE1`。头包含基组 SHA-256、rank 与进程数以及同一生成批次号。块目录保存各块大小和截止位置、紧凑列界及行号数据的位置。通道目录给出积分组范围，每组目录项记录负载的字节位置、长度、积分标签和贡献数。
+
+每条贡献按 CSF 列、rank 本地稀疏位置和系数的顺序写入，字段分别为 32 位整数、32 位整数和 64 位实数。列号是块内全局编号，稀疏位置只在该 rank、该块内有效。生成时用通道编号 30、31 和 `32+k` 区分临时记录，正式分片把各通道写入同一文件。 [带目录格式详述](../../../docs/implemented/design-0020-rmcdhf-mcp-io.md#带目录格式第-1-版)
 
 ## 逐文件计算与数据流程
-
-以 Suite `72eaa7b0` 为基线，按当前工作树中的应用源码和 CMake 清单核对。
 
 ### 流程与输入
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`configure_debug_output.f90`](../spin-angular_mpi/configure_debug_output.f90) | 清零角系数诊断标志。启用非默认输入时读取调试选项并按需打开调试输出单元。 |
-| [`configure_debug_output_mpi.f90`](../spin-angular_mpi/configure_debug_output_mpi.f90) | 由 rank 0 读取调试设置并广播角向诊断标志，各 rank 随后使用一致的设置。 |
+| [`configure_debug_output.f90`](../spin-angular_mpi/configure_debug_output.f90) | 清零角系数诊断标志，随后直接返回。 |
+| [`configure_debug_output_mpi.f90`](../spin-angular_mpi/configure_debug_output_mpi.f90) | 由 rank 0 初始化诊断标志，再广播到所有 rank。 |
 | [`rangular_mpi_input.f90`](../spin-angular_mpi/rangular_mpi_input.f90) | 解析描述符路径及计时前缀，在 rank 0 打开并核查头文件。先同步输入状态，再广播块标签、计数及各块完整的 CSF 数组。各 rank 分别记录计时。 |
 | [`rangular_mpi_main.f90`](../spin-angular_mpi/rangular_mpi_main.f90) | 建立 MPI 和各 rank 工作目录，集体读取基组头和分区设置。每块分配并广播 CSF 数组，再生成各 rank 的自旋角系数文件，rank 0 记录启动目录中的日志。 |
 | [`read_calculation_options.f90`](../spin-angular_mpi/read_calculation_options.f90) | 设置全相互作用或一阶限制。启用限制时从描述符 `[block_info].zero_order_counts` 取得各块截止位置并返回验证状态。 |
@@ -44,10 +48,8 @@
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`connect_mcp_files.f90`](../spin-angular_mpi/connect_mcp_files.f90) | 从轨道的最大 `2j` 确定 V 通道数并分配临时通道单元。 |
-| [`locate_mcp_restart_position.f90`](../../lib/spin-angular_support/locate_mcp_restart_position.f90) | 扫描自旋角系数记录以定位已完成的 CSF 对，根据已保留记录恢复矩阵位置和各积分通道计数。正常的 `rangular` 和 `spin-angular_mpi` 主程序把续算标志初始化为假。 |
 | [`open_mcp_outputs_mpi.f90`](../spin-angular_mpi/open_mcp_outputs_mpi.f90) | rank 0 读入零阶分区并集体确认成功，向所有 rank 广播限制标志及各块截止位置，再初始化本 rank 的目录分片。 |
-| [`rangular_summary_file.f90`](../../lib/spin-angular_support/rangular_summary_file.f90) | 把路径关联到摘要输出单元，检查打开状态。摘要内容由输入汇总例程写入。 |
-| [`open_temporary_mcp_channels.f90`](../spin-angular_mpi/open_temporary_mcp_channels.f90) | 按块号和通道编号拼接临时文件路径，在计算前连接存放稀疏结构及未排序系数的单元。 |
+| [`open_temporary_mcp_channels.f90`](../spin-angular_mpi/open_temporary_mcp_channels.f90) | 用含 rank 的前缀和通道号生成临时路径。每块打开全部临时通道，在首条记录写入块号。 |
 | [`sort_mcp_coefficients.f90`](../spin-angular_mpi/sort_mcp_coefficients.f90) | 从临时文件读取轨道标签、系数、CSF 列和矩阵位置，对标签执行堆排序且同步移动关联字段。将相同积分标签归组后写出贡献数与记录。 |
 | [`rangular_input_summary.f90`](../../lib/spin-angular_support/rangular_input_summary.f90) | 用日期时间和块、CSF、轨道计数生成摘要，记录角积分的相互作用限制与相关设置。 |
 | [`write_mcp_sparsity.f90`](../spin-angular_mpi/write_mcp_sparsity.f90) | 从本块列号及稀疏位置重建每列的结束偏移，将紧凑列界和行索引写入分片，并调用稀疏统计。 |

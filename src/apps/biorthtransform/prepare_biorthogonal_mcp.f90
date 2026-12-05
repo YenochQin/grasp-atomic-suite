@@ -7,10 +7,7 @@ module prepare_biorthogonal_mcp_interface
     public :: prepare_biorthogonal_mcp
 contains
 
-    !   one-particle coupling coefficients.
-    !
-    ! Written by Per Jonsson                                 June 1996
-    subroutine prepare_biorthogonal_mcp(name, ic, global_trace_level, inpci, output_path)
+    subroutine prepare_biorthogonal_mcp(state_name, state_side, global_trace_level, mixing_file_kind, output_path)
         ! Module dependencies
         use, intrinsic :: iso_fortran_env, only: output_unit
 
@@ -26,25 +23,24 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        integer  :: ic
+        integer  :: state_side
         integer  :: global_trace_level
-        integer  :: inpci
-        character(*), intent(in) :: name
+        integer  :: mixing_file_kind
+        character(*), intent(in) :: state_name
         character(*), intent(in) :: output_path
 
         ! Local declarations
         integer :: unused_core_subshell_count
 
         write (output_unit, *)
-        write (output_unit, *) "prepare_biorthogonal_mcp: Execution begins for ", name
-        ! Open, check, load data from, and close the  csl  file
-        call load_merged_csf_basis (name, unused_core_subshell_count,3)
+        write (output_unit, *) "prepare_biorthogonal_mcp: Execution begins for ", state_name
+        ! Load the state's descriptor basis before processing its angular coefficients.
+        call load_merged_csf_basis (state_name, unused_core_subshell_count,3)
         ! Set up the table of logarithms of factorials for use by
         ! angular modules
         call initialize_log_factorial_table
-        ! Proceed with the generation of MCP coefficients
-        call write_biorthogonal_mcp (name, ic, global_trace_level, inpci)
-        call read_biorthogonal_mcp (name, ic, global_trace_level, inpci, output_path)
+        call write_biorthogonal_mcp (state_name, state_side, global_trace_level, mixing_file_kind)
+        call read_biorthogonal_mcp (state_name, state_side, global_trace_level, mixing_file_kind, output_path)
 
         write (output_unit, *)
         return

@@ -34,8 +34,8 @@ contains
         else if(quasispin_rank == 0 .and. angular_rank == 1) then
             reduced_w_element=-dsqrt(dble(w_numerators_0_1(bra_term_index)))
         else
-            write(error_unit,"(A,4I5)") " J1 J2 = ",bra_term_index,ket_term_index
-            write(error_unit,"(A)") " ERROR IN SUB. RMEW1JJ "
+            write(error_unit,"(2(A,I0))") "bra_term_index = ", bra_term_index, ", ket_term_index = ", ket_term_index
+            write(error_unit,"(A)") "Unsupported term or rank in evaluate_reduced_w_j_one_half"
             stop
         end if
         return

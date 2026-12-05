@@ -1,0 +1,1681 @@
+{
+  "schema_version": 1,
+  "current_scope_index": "plan_0009_compiled_scopes.tsv",
+  "batch_record": "Counts, scopes and retained/renamed lists below describe the batch revision. The compiled index and plan_0009_reconciliation.json record the final decisions.",
+  "source_revision": "00661c0b1b83a1e31064b41192629abccc8229a5",
+  "purpose": "Record the variable naming decisions for the Fortran sources compiled directly into ci-solver and ci-solver_mpi.",
+  "out_of_build": [],
+  "counts": {
+    "scopes": 46,
+    "original_entities": 605,
+    "renamed": 285,
+    "retained": 320,
+    "introduced_variables": 18,
+    "changed_files": 40,
+    "files": 41
+  },
+  "files": {
+    "src/apps/ci-solver/multiply_sparse_hamiltonian.f90": {
+      "target": "ci-solver",
+      "before_sha256": "c872ecc53bd7566cfdadd1176b7d6f13dbd64ed0e9586b1f182f93df822123de",
+      "after_sha256": "bdeae40942effa3d089b39883868deccb15797d3a5f1c9ec250cbdfb30868a43",
+      "scopes": {
+        "multiply_sparse_hamiltonian": {
+          "meaning": "Apply the packed triangle to the Davidson trial vectors. The diagonal and off-diagonal contributions use the rank-owned rows and the packed element interval.",
+          "arguments": [
+            "matrix_order",
+            "vector_count",
+            "input_vectors",
+            "output_vectors"
+          ],
+          "callers": [
+            "src/apps/ci-solver/diagonalize_hamiltonian_block.f90"
+          ],
+          "renamed": {
+            "n": "matrix_order",
+            "m": "vector_count",
+            "b": "input_vectors",
+            "c": "output_vectors",
+            "icol": "matrix_row_index",
+            "iv": "vector_index",
+            "ibeg": "first_packed_index",
+            "iend": "last_packed_index",
+            "diag": "output_with_diagonal",
+            "dl": "off_diagonal_dot_product"
+          },
+          "retained": [
+            "mpi_process_count",
+            "mpi_rank"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/read_ci_options.f90": {
+      "target": "ci-solver",
+      "before_sha256": "4417cf826323eb9d7f4655acf241a09d0655e239350c5429aaf00264982e5173",
+      "after_sha256": "adb09eaab7854a4fdf418720cc357d5d379ae60024e8f95653e32eba652e2927",
+      "scopes": {
+        "read_ci_options": {
+          "meaning": "Read the CI calculation settings, including the optional speed of light in atomic units and the dimensionless photon-frequency scale. The first-order CSF cutoff is a per-block index.",
+          "arguments": [
+            "nucleus_file_path",
+            "radial_file_path",
+            "block_labels"
+          ],
+          "callers": [
+            "src/apps/ci-solver/connect_ci_restart_file.f90"
+          ],
+          "renamed": {
+            "yes": "scale_transverse_frequencies",
+            "jblock": "cutoff_block_index",
+            "ntmp": "requested_csf_cutoff"
+          },
+          "retained": [
+            "block_labels",
+            "input_status",
+            "nucleus_file_path",
+            "radial_file_path",
+            "symmetry_block_index"
+          ],
+          "split_uses": {
+            "yes": [
+              "revise_speed_of_light"
+            ]
+          }
+        },
+        "write_ci_restart_header": {
+          "meaning": "Write the CI restart header and orbital records. The stored radial grid has ten padding points. The MPI run identity consists of two 64-bit words shared by all shards.",
+          "arguments": [],
+          "callers": [
+            "src/apps/ci-solver/rci_main.f90"
+          ],
+          "renamed": {
+            "np10": "stored_grid_point_count",
+            "symmetry_block_index": "record_item_index"
+          },
+          "retained": [
+            "orbital_index"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/initialize_dense_eigenvectors.f90": {
+      "target": "ci-solver",
+      "before_sha256": "d3d5407434519a61be02a37ed52187298887ca7368cd20a1a24827280f4f08b7",
+      "after_sha256": "7cc92df2e3b7d0f63c14bd81c7e03a5ae12d047b9d9be4ab4c802625ddd0295f",
+      "scopes": {
+        "initialize_dense_eigenvectors": {
+          "meaning": "Embed LAPACK eigenpairs of the leading packed submatrix in the full Davidson basis. Trial eigenvalues are stored after the vector coefficients.",
+          "arguments": [
+            "initial_submatrix_limit",
+            "csf_count",
+            "initial_vector_count",
+            "trial_basis",
+            "packed_hamiltonian"
+          ],
+          "callers": [
+            "src/apps/ci-solver/diagonalize_hamiltonian_block.f90"
+          ],
+          "renamed": {
+            "nmax": "initial_submatrix_limit",
+            "basis": "trial_basis",
+            "hmx": "packed_hamiltonian",
+            "info": "lapack_status",
+            "ierr": "initialization_status",
+            "ns": "initial_submatrix_order",
+            "i": "packed_entry_index",
+            "nfound": "computed_eigenvector_count",
+            "j": "trial_vector_index",
+            "ap": "packed_submatrix",
+            "eigval": "trial_eigenvalues",
+            "vec": "submatrix_eigenvectors",
+            "ifail": "failed_eigenvector_indices"
+          },
+          "retained": [
+            "csf_count",
+            "initial_vector_count",
+            "integer_workspace",
+            "mpi_process_count",
+            "mpi_rank",
+            "real_workspace"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/initialize_sparse_eigenvectors.f90": {
+      "target": "ci-solver",
+      "before_sha256": "7400f00daa998ac1c488d9d2ac7f92ad18f10fa3d332315fc138c84ca45be890",
+      "after_sha256": "3c217179e84045df9f3726480c1be4107151cf010cf2d6029195ddc29cbfaf5b",
+      "scopes": {
+        "initialize_sparse_eigenvectors": {
+          "meaning": "Extract the leading submatrix from restart rows and embed its lowest LAPACK eigenpairs in the Davidson basis. The closed-shell Breit value is consumed from each row record.",
+          "arguments": [
+            "initial_submatrix_limit",
+            "csf_count",
+            "mpi_rank",
+            "mpi_process_count",
+            "initial_vector_count",
+            "restart_matrix_unit",
+            "hamiltonian_energy_shift",
+            "trial_basis"
+          ],
+          "callers": [
+            "src/apps/ci-solver/diagonalize_hamiltonian_block.f90"
+          ],
+          "renamed": {
+            "nmax": "initial_submatrix_limit",
+            "basis": "trial_basis",
+            "ap": "packed_submatrix",
+            "eigval": "trial_eigenvalues",
+            "vec": "submatrix_eigenvectors",
+            "hmx": "stored_row_values",
+            "ifail": "failed_eigenvector_indices",
+            "irow": "stored_partner_indices",
+            "ns": "initial_submatrix_order",
+            "iccutdum": "file_first_order_cutoff",
+            "info": "lapack_status",
+            "ierr": "initialization_status",
+            "j": "matrix_row_index",
+            "joff": "packed_row_offset",
+            "nelc": "stored_entry_count",
+            "ir": "stored_entry_index",
+            "nfound": "computed_eigenvector_count",
+            "elsto": "stored_closed_shell_breit_shift"
+          },
+          "retained": [
+            "csf_count",
+            "file_csf_count",
+            "file_mpi_process_count",
+            "file_mpi_rank",
+            "hamiltonian_energy_shift",
+            "in",
+            "initial_vector_count",
+            "integer_workspace",
+            "mpi_process_count",
+            "mpi_rank",
+            "real_workspace",
+            "restart_matrix_unit"
+          ],
+          "retained_rationale": {
+            "in": "Legacy declaration with no reads or assignments in the initializer."
+          },
+          "split_uses": {
+            "j": [
+              "trial_vector_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/ci-solver/read_ci_mixing_coefficients.f90": {
+      "target": "ci-solver",
+      "before_sha256": "197e24cf45c0ccbb4736976d94b1a59fafba9f23e00f9c4eaeb9877570b79ba6",
+      "after_sha256": "0e02389cd55da6a322e76ce0fe4a886244f319677d3b28425c62471b68bd321c",
+      "scopes": {
+        "read_ci_mixing_coefficients": {
+          "meaning": "Read the selected eigenvectors and assign symmetry-block indices to the concatenated levels.",
+          "arguments": [
+            "block_labels"
+          ],
+          "callers": [
+            "src/apps/ci-solver/open_mixing_output.f90"
+          ],
+          "renamed": {
+            "noffset": "completed_level_count"
+          },
+          "retained": [
+            "block_labels",
+            "level_index",
+            "symmetry_block_index"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/read_ci_restart.f90": {
+      "target": "ci-solver",
+      "before_sha256": "d02b5b4dd45d3f346798c06925c8b8698ad151d91114a63de780659cbbd9f0c4",
+      "after_sha256": "b57ae92add5e2a993bfe65c9febbceb1ced13ba5f8fe6d1b60f2bc9bb1360ac0",
+      "scopes": {
+        "read_ci_restart": {
+          "meaning": "Restore the saved CI settings before assembling or solving. The MPI branch checks the run identity and self-energy cutoff across shards.",
+          "arguments": [],
+          "callers": [
+            "src/apps/ci-solver/connect_ci_restart_file.f90"
+          ],
+          "renamed": {
+            "requested_self_energy": "requested_self_energy_setting"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/ci-solver/multiply_restart_hamiltonian.f90": {
+      "target": "ci-solver",
+      "before_sha256": "dc0a91e3708a3e4b4ea46a9af2e6b0099d3461fcea97eebe1b3dc8162dd167c9",
+      "after_sha256": "d0def15372a69e53e74aaa9d82f6282f8368a335922f1a750945186384b2379b",
+      "scopes": {
+        "multiply_restart_hamiltonian": {
+          "meaning": "Apply restart-backed rows to the Davidson trial vectors. CSF labels and entry counts use the file encoding, including the first-order cutoff and rank layout.",
+          "arguments": [
+            "matrix_order",
+            "vector_count",
+            "input_vectors",
+            "output_vectors"
+          ],
+          "callers": [
+            "src/apps/ci-solver/diagonalize_hamiltonian_block.f90"
+          ],
+          "renamed": {
+            "n": "matrix_order",
+            "m": "vector_count",
+            "b": "input_vectors",
+            "c": "output_vectors"
+          },
+          "retained": [
+            "csf_count",
+            "file_csf_count",
+            "file_first_order_cutoff",
+            "file_mpi_process_count",
+            "file_mpi_rank",
+            "mpi_process_count",
+            "mpi_rank",
+            "off_diagonal_dot_product",
+            "output_with_diagonal",
+            "rhs_vector_index",
+            "stored_column_energy",
+            "stored_column_index",
+            "stored_column_values",
+            "stored_entry_count",
+            "stored_entry_index",
+            "stored_row_indices"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/diagonalize_hamiltonian_block.f90": {
+      "target": "ci-solver",
+      "before_sha256": "dcfe530fce9494f305930b80b51105e2970ffd05e1dbff972ad486e70a9e8c18",
+      "after_sha256": "7f6c1a8de291b783d96971bd9d584012286448a8d8fdae6aea243e85542272dd",
+      "scopes": {
+        "diagonalize_hamiltonian_block": {
+          "meaning": "Choose dense LAPACK or Davidson with restart, sparse or packed storage. Energy values are in hartree and shifted by the block diagonal mean. Symmetry is encoded as 2J+1 and parity as a sign.",
+          "arguments": [
+            "block_two_j_plus_one",
+            "block_parity_sign",
+            "dense_initial_csf_limit",
+            "in_memory_matrix_element_limit"
+          ],
+          "callers": [
+            "src/apps/ci-solver/solve_hamiltonian_blocks.f90",
+            "test/f2018/rci_storage.F90"
+          ],
+          "renamed": {
+            "iatjpo": "block_two_j_plus_one",
+            "iaspar": "block_parity_sign",
+            "ndense_l": "local_packed_element_count",
+            "nstore": "estimated_sparse_storage_words",
+            "row_count": "local_row_count",
+            "i": "matrix_row_index",
+            "ndense": "packed_element_count",
+            "iccutdum": "file_first_order_cutoff",
+            "iofset": "selected_position",
+            "nelc": "stored_entry_count",
+            "ir": "stored_entry_index",
+            "nvecmn": "first_requested_root_index",
+            "nvex": "computed_root_count",
+            "m": "lapack_eigenvalue_count",
+            "info": "lapack_status",
+            "loc": "source_position",
+            "imv": "matrix_storage_mode",
+            "nend": "eigenvalue_offset",
+            "ierr": "davidson_status",
+            "j": "level_index",
+            "ia": "dominant_csf_index",
+            "elsto": "stored_closed_shell_breit_shift",
+            "dummy": "unused_real_value",
+            "diatmp": "stored_diagonal_value",
+            "dmungo": "initial_eigenvalue_placeholder",
+            "amax": "dominant_amplitude_magnitude",
+            "wa": "amplitude_magnitude",
+            "abstol": "absolute_eigenvalue_tolerance",
+            "ldisc": "use_restart_storage",
+            "sparse": "use_sparse_storage",
+            "w": "dense_eigenvalues",
+            "z": "dense_eigenvectors",
+            "ifail": "failed_eigenvector_indices"
+          },
+          "retained": [
+            "coefficient_tolerance",
+            "dense_initial_csf_limit",
+            "eigenvalue_tolerance",
+            "expansion_block_size",
+            "file_csf_count",
+            "file_mpi_process_count",
+            "file_mpi_rank",
+            "highest_pair_index",
+            "in_memory_matrix_element_limit",
+            "initial_vector_count",
+            "integer_workspace",
+            "integer_workspace_size",
+            "iteration_count",
+            "iteration_limit",
+            "lowest_pair_index",
+            "matrix_diagonal",
+            "matrix_offset",
+            "matrix_vector_product_count",
+            "mpi_process_count",
+            "mpi_rank",
+            "real_workspace",
+            "real_workspace_size",
+            "residual_tolerance",
+            "selected_pair_indices",
+            "solve_high_end",
+            "subspace_limit"
+          ],
+          "split_uses": {
+            "i": [
+              "component_csf_index",
+              "restart_record_index",
+              "selected_level_index"
+            ]
+          }
+        }
+      },
+      "closeout_renames": {
+        "in_memory_matrix_element_limit": "in_memory_storage_word_limit"
+      }
+    },
+    "src/apps/ci-solver/tabulate_self_energy_integrals.f90": {
+      "target": "ci-solver",
+      "before_sha256": "2ec5f92fcd994abb7324048c0e69d0df1df949ae3c3150117dcef99cc66e2d7e",
+      "after_sha256": "1be49bb870c8b57b25330982a56316d2d82c937912976e8863056f2a01de60a4",
+      "scopes": {
+        "tabulate_self_energy_integrals": {
+          "meaning": "Return one-electron self-energy integrals in hartree, indexed by orbital and limited by the configured principal quantum number.",
+          "arguments": [
+            "orbital_self_energy_integrals"
+          ],
+          "callers": [
+            "src/apps/ci-solver/solve_hamiltonian_blocks.f90"
+          ],
+          "renamed": {
+            "slfint": "orbital_self_energy_integrals"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/ci-solver/load_csf_basis_data.f90": {
+      "target": "ci-solver",
+      "before_sha256": "1d63257aa69f7c085af540ca1877eacc12afcafa86b4a4e3296b79926f87b2bd",
+      "after_sha256": "076d55a9a3a0c30d7e554d783c5082db185bea9f20296babdc646014c190d04a",
+      "scopes": {
+        "load_csf_basis_data": {
+          "meaning": "Read the descriptor at the supplied path. The core shell count, symmetry block count and labels are inputs to the CI basis setup.",
+          "arguments": [
+            "descriptor_file_path",
+            "core_subshell_count",
+            "input_symmetry_block_count",
+            "block_labels"
+          ],
+          "callers": [
+            "src/apps/ci-solver/rci_main.f90"
+          ],
+          "renamed": {
+            "name": "descriptor_file_path",
+            "status": "descriptor_read_status"
+          },
+          "retained": [
+            "block_labels",
+            "core_subshell_count",
+            "input_symmetry_block_count"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/open_mixing_output.f90": {
+      "target": "ci-solver",
+      "before_sha256": "811204796de64dce3c04f80ceb8496d62681c9051efe390a770b2714e5f7adb1",
+      "after_sha256": "82c9078c599d91d6d50f0992067d7904cebafb7e8cbec105460fcc2319be2ba3",
+      "scopes": {
+        "open_mixing_output": {
+          "meaning": "Open the state-specific mixing output and write its block metadata.",
+          "arguments": [
+            "state_name",
+            "block_labels"
+          ],
+          "callers": [
+            "src/apps/ci-solver/rci_main.f90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "status": "output_io_status"
+          },
+          "retained": [
+            "block_labels"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/connect_ci_restart_file.f90": {
+      "target": "ci-solver",
+      "before_sha256": "a11c6eefcc9d9be6a21c15af506e1a8fc573a7a878d39809755d8e52914a40ba",
+      "after_sha256": "5027c304169e78c140f47a9bf12e5c6141e01f756eda87add6ad36e35f29ce67",
+      "scopes": {
+        "connect_ci_restart_file": {
+          "meaning": "Resolve the restart stream from the state name, then read the nucleus and radial input or restore the restart metadata.",
+          "arguments": [
+            "state_name",
+            "nucleus_file_path",
+            "radial_file_path",
+            "block_labels",
+            "is_restart"
+          ],
+          "callers": [
+            "src/apps/ci-solver/rci_main.f90"
+          ],
+          "renamed": {
+            "state": "state_name"
+          },
+          "retained": [
+            "block_labels",
+            "is_restart",
+            "nucleus_file_path",
+            "radial_file_path"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/open_summary_file.f90": {
+      "target": "ci-solver",
+      "before_sha256": "7e89b7557370e8c32736516bb50b8b28d47b6685975713385b39f157e4b83ba0",
+      "after_sha256": "0a53f160f95102e6afe27b91e0d6a9000eea2af463d45de5e2c97a625fa44c3b",
+      "scopes": {
+        "open_summary_file": {
+          "meaning": "Open the state-specific formatted calculation summary.",
+          "arguments": [
+            "state_name"
+          ],
+          "callers": [
+            "src/apps/ci-solver/rci_main.f90"
+          ],
+          "renamed": {
+            "name": "state_name",
+            "k": "first_blank_index"
+          },
+          "retained": [
+            "open_status"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/electron_screening_factor.f90": {
+      "target": "ci-solver",
+      "before_sha256": "dfdd5cc36de7240fc058c7813312d36a443ee2b0c7122d6dba3aff6e4927cf1e",
+      "after_sha256": "2478645125e633b2a9656c688b2f8870b3aae40298c66351ded859060a6aeb6b",
+      "scopes": {
+        "electron_screening_factor": {
+          "meaning": "Infer the screening charge from the relativistic hydrogenic energy. The quadratic solves for the dimensionless alpha times effective charge. The function result is a difference of charges.",
+          "arguments": [
+            "orbital_index"
+          ],
+          "callers": [],
+          "renamed": {
+            "j": "orbital_index",
+            "a": "energy_factor",
+            "aa": "quadratic_coefficient",
+            "bb": "half_linear_term_magnitude",
+            "cc": "constant_term",
+            "t": "quarter_discriminant",
+            "beta": "scaled_effective_charge"
+          },
+          "retained": [
+            "electron_screening_factor"
+          ],
+          "retained_rationale": {
+            "electron_screening_factor": "Implicit function result uses the procedure name."
+          }
+        }
+      }
+    },
+    "src/apps/ci-solver/write_input_summary.f90": {
+      "target": "ci-solver",
+      "before_sha256": "3f3477fcd99c7034259833df5d281d38b675e0495baec19628ede5bd0e27c741",
+      "after_sha256": "65292d93730c9010e88e3ba5e583124053335849745a069cf41c9ddf72ead5ba",
+      "scopes": {
+        "write_input_summary": {
+          "meaning": "Format counts, grid and orbital parameters, and the level selection for the CI summary. Each line position is a character index.",
+          "arguments": [],
+          "callers": [
+            "src/apps/ci-solver/rci_main.f90"
+          ],
+          "renamed": {
+            "lenth": "formatted_length",
+            "iccut": "first_order_csf_cutoff",
+            "i": "orbital_index",
+            "iend": "last_written_column",
+            "ibeg": "next_output_column",
+            "record": "summary_line",
+            "clevel": "formatted_level_index"
+          },
+          "retained": [
+            "symmetry_block_index"
+          ],
+          "split_uses": {
+            "i": [
+              "selected_level_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/ci-solver/assemble_hamiltonian_block.f90": {
+      "target": "ci-solver",
+      "before_sha256": "9e9705ccb013b7ef0cc593c82d5f63eeb754461f4c469402103e5964981b3821",
+      "after_sha256": "9c112e7e47771f125033dc8e7533215e5cea1cbad961ccc80298209e9762dbdc",
+      "scopes": {
+        "assemble_hamiltonian_block": {
+          "meaning": "For each bra/ket CSF pair accumulate Coulomb, mass shift, vacuum polarization and Breit terms in hartree. Store the rank-owned lower-triangle rows. The prerun weight product is dimensionless.",
+          "arguments": [
+            "initial_stored_element_count",
+            "symmetry_block_index",
+            "first_local_csf_column",
+            "mpi_rank",
+            "mpi_process_count",
+            "closed_shell_breit_shift",
+            "inverse_nuclear_mass",
+            "csf_self_energies"
+          ],
+          "callers": [
+            "src/apps/ci-solver/assemble_ci_matrix.f90"
+          ],
+          "renamed": {
+            "slf_en": "csf_self_energies",
+            "ipi": "prerun_level_index",
+            "inc1": "include_coulomb_terms",
+            "inc2": "include_breit_terms",
+            "i": "angular_coefficient_index",
+            "j": "occupation_csf_index",
+            "nmcbp": "breit_coefficient_count",
+            "ic": "bra_csf_index",
+            "nelc": "stored_row_element_count",
+            "irstart": "first_ket_csf_index",
+            "orbital_index": "bra_orbital_index",
+            "itype": "breit_integral_type",
+            "iia": "diagonal_integral_orbital_index",
+            "elemnt": "matrix_element",
+            "precoeff": "prerun_weight_product",
+            "tcoeff": "one_body_angular_coefficient",
+            "vcoeff": "coulomb_angular_coefficient",
+            "contr": "breit_contribution"
+          },
+          "retained": [
+            "cache",
+            "closed_shell_breit_shift",
+            "closed_shell_contribution_count",
+            "coulomb_one_body_coefficient_count",
+            "coulomb_two_body_coefficient_count",
+            "csf_index",
+            "first_local_csf_column",
+            "first_vinti_radial_integral",
+            "include_closed_shell_terms",
+            "initial_stored_element_count",
+            "inverse_nuclear_mass",
+            "ipt",
+            "ket_csf_index",
+            "ket_orbital_index",
+            "kt",
+            "mpi_process_count",
+            "mpi_rank",
+            "radial_integral_value",
+            "reuse_row",
+            "second_vinti_radial_integral",
+            "shell_coefficients",
+            "symmetry_block_index"
+          ],
+          "retained_rationale": {
+            "ipt": "Legacy integer initialized to one with no subsequent references.",
+            "kt": "Legacy integer initialized to zero with no subsequent references."
+          },
+          "split_uses": {
+            "i": [
+              "core_orbital_index"
+            ],
+            "ket_csf_index": [
+              "stored_entry_index"
+            ]
+          }
+        },
+        "closed_shell_breit_callback": {
+          "meaning": "Adapt the closed-shell Breit callback to the angular-coefficient interface. The bra and ket shell positions index the active subshell lists.",
+          "arguments": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_shell_position",
+            "orbital_list_selector",
+            "ket_shell_position"
+          ],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "bra_csf_index",
+            "bra_shell_position",
+            "ket_csf_index",
+            "ket_shell_position",
+            "orbital_list_selector"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/assemble_ci_matrix.f90": {
+      "target": "ci-solver",
+      "before_sha256": "7b800bcba3b9b95919478c572574ad5ffc66718ab8a9375280829eb1066c9573",
+      "after_sha256": "eb81e1583526d2673605262f1901aa852647f30271e6a401f2e1c70cbbd7770d",
+      "scopes": {
+        "assemble_ci_matrix": {
+          "meaning": "Position the restart stream, account for existing rows and assemble the missing rows of the current symmetry block.",
+          "arguments": [
+            "symmetry_block_index",
+            "mpi_rank",
+            "mpi_process_count",
+            "restart_header_status",
+            "inverse_nuclear_mass",
+            "closed_shell_breit_shift",
+            "csf_self_energies"
+          ],
+          "callers": [
+            "src/apps/ci-solver/solve_hamiltonian_blocks.f90"
+          ],
+          "renamed": {
+            "slf_en": "csf_self_energies",
+            "ipos": "restart_record_count",
+            "row_count": "local_row_count",
+            "i": "previous_block_index",
+            "j": "previous_block_row_count"
+          },
+          "retained": [
+            "closed_shell_breit_shift",
+            "first_unrestored_csf_index",
+            "inverse_nuclear_mass",
+            "io_status",
+            "mpi_process_count",
+            "mpi_rank",
+            "restart_header_status",
+            "restart_rows_read",
+            "symmetry_block_index"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/assemble_ci_matrix_from_restart.f90": {
+      "target": "ci-solver",
+      "before_sha256": "22b29c70184644500ec3a225f97223c2d0d95a18ed29de58e6553ef774602477",
+      "after_sha256": "6c2ce4e6adb170f4c6a99f9660be21e78389f7c7c845d8232d4640f5c06aaf50",
+      "scopes": {
+        "assemble_ci_matrix_from_restart": {
+          "meaning": "Report the per-block integral and coefficient counts and set the diagonal shift in hartree. MPI reduces the counters and the sum of the diagonal over ranks.",
+          "arguments": [
+            "restart_header_status",
+            "max_rank_stored_element_count",
+            "closed_shell_breit_shift"
+          ],
+          "callers": [
+            "src/apps/ci-solver/solve_hamiltonian_blocks.f90"
+          ],
+          "renamed": {
+            "nelmnt_a": "max_rank_stored_element_count",
+            "densty": "matrix_density"
+          },
+          "retained": [
+            "closed_shell_breit_shift",
+            "restart_header_status"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/solve_hamiltonian_blocks.f90": {
+      "target": "ci-solver",
+      "before_sha256": "d714fc05420466cb0133965093f818543dcbe9f9467479dd6437381186505ae5",
+      "after_sha256": "0af94830acb54146aafb1642b5b6b65aba69b8e04b225a525a04c203eef97d20",
+      "scopes": {
+        "solve_hamiltonian_blocks": {
+          "meaning": "Assemble or restore each block, solve for selected eigenpairs, and report energies in hartree, inverse centimeters and electronvolts. CSF and orbital indices select self-energy contributions.",
+          "arguments": [
+            "unused_core_subshell_count",
+            "max_orbital_two_j"
+          ],
+          "callers": [
+            "src/apps/ci-solver/rci_main.f90"
+          ],
+          "renamed": {
+            "nelmnt_a": "max_rank_stored_element_count"
+          },
+          "retained": [
+            "block_parity_sign",
+            "block_two_j_plus_one",
+            "closed_shell_breit_shift",
+            "coefficient_csf_index",
+            "corrected_level_energies",
+            "csf_index",
+            "csf_self_energies",
+            "energy_difference_mode",
+            "energy_ev",
+            "energy_hartree",
+            "energy_wavenumber",
+            "inverse_nuclear_mass",
+            "level_index",
+            "local_csf_record_count",
+            "max_orbital_two_j",
+            "mpi_process_count",
+            "mpi_rank",
+            "orbital_index",
+            "orbital_occupation_weights",
+            "orbital_self_energy_integrals",
+            "parity_label_index",
+            "previous_block_index",
+            "restart_header_status",
+            "selected_level_offset",
+            "self_energy_shift",
+            "symmetry_block_index",
+            "unused_core_subshell_count"
+          ]
+        },
+        "solve_hamiltonian_blocks/block": {
+          "meaning": "Keep the descriptor block read status local to its input check.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "input_status"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver/rci_main.f90": {
+      "target": "ci-solver",
+      "before_sha256": "5d72e8a373eef6db8175d63084567cea679c670adc9c37e55daa59b7bf58644c",
+      "after_sha256": "5c63a077b63013f1dfce5944ef6a62ac512ebdf39fa6a089b32aa157a523719b",
+      "scopes": {
+        "rci_main": {
+          "meaning": "Resolve state-specific CI paths, prepare radial integral tables and run the serial block solver. The clock count is in system_clock ticks.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "name": "state_name",
+            "yes": "use_default_settings",
+            "matrix_path": "restart_file_path"
+          },
+          "retained": [
+            "block_labels",
+            "core_subshell_count",
+            "integral_count",
+            "is_restart",
+            "matrix_generation",
+            "max_orbital_two_j",
+            "maximum_input_symmetry_blocks",
+            "mpi_process_count",
+            "mpi_rank",
+            "nblk",
+            "nucleus_file_path",
+            "start_clock_count"
+          ],
+          "retained_rationale": {
+            "integral_count": "Same positional output slot reused for the three serial integral tabulations. The caller does not consume the value.",
+            "nblk": "Unused legacy constant. The current input symmetry-block capacity is defined separately."
+          }
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/multiply_sparse_hamiltonian.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "d390b9385f64457de963553d5c683716aa55ccd91b8b00b67d9cebe90305922b",
+      "after_sha256": "a86578fbbb340a1cbdef317afb89d844c52c69f966971b2b023a637bda7b14b6",
+      "scopes": {
+        "multiply_sparse_hamiltonian": {
+          "meaning": "Apply the packed triangle to the Davidson trial vectors. The diagonal and off-diagonal contributions use the rank-owned rows and the packed element interval.",
+          "arguments": [
+            "matrix_order",
+            "vector_count",
+            "input_vectors",
+            "output_vectors"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90"
+          ],
+          "renamed": {
+            "n": "matrix_order",
+            "m": "vector_count",
+            "b": "input_vectors",
+            "c": "output_vectors",
+            "icol": "matrix_row_index",
+            "iv": "vector_index",
+            "ibeg": "first_packed_index",
+            "iend": "last_packed_index",
+            "diag": "output_with_diagonal",
+            "dl": "off_diagonal_dot_product"
+          },
+          "retained": [
+            "value_count"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/tabulate_breit_integrals_1_mpi.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "94eeb300a20958da79e07d2040dbeefa6eff17bed9d1fa9d3aa3952ed0f98cb2",
+      "after_sha256": "726ff5033e6a92c302b5f40f1a02285b5e5f87a348fd1160573bf9287cc69085",
+      "scopes": {
+        "tabulate_breit_integrals_1_mpi": {
+          "meaning": "Compute and reduce the first group of Breit radial integrals. The count determines the number of table entries reduced across ranks.",
+          "arguments": [
+            "mpi_rank",
+            "mpi_process_count",
+            "max_orbital_two_j"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/rci_mpi_main.f90"
+          ],
+          "renamed": {
+            "n": "breit_integral_count"
+          },
+          "retained": [
+            "max_orbital_two_j",
+            "mpi_process_count",
+            "mpi_rank"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/tabulate_breit_integrals_2_mpi.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "cbfeacdddeac065b45f2f93247e9ee8853599aac694ad5b30c3ad24b6aa1def1",
+      "after_sha256": "eef757dcb0c12b29225f3929ce9de75f65e3e7b75e76bfd9c0204ef4717b2ceb",
+      "scopes": {
+        "tabulate_breit_integrals_2_mpi": {
+          "meaning": "Compute and reduce the second group of Breit radial integrals. The count determines the number of table entries reduced across ranks.",
+          "arguments": [
+            "mpi_rank",
+            "mpi_process_count",
+            "max_orbital_two_j"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/rci_mpi_main.f90"
+          ],
+          "renamed": {
+            "n": "breit_integral_count"
+          },
+          "retained": [
+            "max_orbital_two_j",
+            "mpi_process_count",
+            "mpi_rank"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/tabulate_slater_integrals_mpi.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "6a80f6ddab487949c240c0de6915d77fb9beafa1defb9b726c437f6a19094115",
+      "after_sha256": "6a80f6ddab487949c240c0de6915d77fb9beafa1defb9b726c437f6a19094115",
+      "scopes": {
+        "tabulate_slater_integrals_mpi": {
+          "meaning": "Prepare the distributed Slater integral table using the maximum one-electron 2j value and the local rank layout.",
+          "arguments": [
+            "mpi_rank",
+            "mpi_process_count",
+            "max_orbital_two_j"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/rci_mpi_main.f90"
+          ],
+          "renamed": {},
+          "retained": [
+            "max_orbital_two_j",
+            "mpi_process_count",
+            "mpi_rank",
+            "slater_integral_count"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/read_ci_options.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "45ad313437a02f48894d418a4741ab1ed26654d3c7beb7a0276db8583967ee6d",
+      "after_sha256": "3f1ca3b4d97d2dd8d9a2898c29651b106142c3f3a1029e472f8d6b8bec1e9d56",
+      "scopes": {
+        "read_ci_options": {
+          "meaning": "Read the CI calculation settings, including the optional speed of light in atomic units and the dimensionless photon-frequency scale. The first-order CSF cutoff is a per-block index.",
+          "arguments": [
+            "nucleus_file_path",
+            "radial_file_path",
+            "block_labels"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/connect_ci_restart_file.f90"
+          ],
+          "renamed": {
+            "yes": "scale_transverse_frequencies"
+          },
+          "retained": [
+            "block_labels",
+            "i",
+            "input_status",
+            "nucleus_file_path",
+            "radial_file_path"
+          ],
+          "retained_rationale": {
+            "i": "Unused legacy declaration in the MPI options reader. The block cutoffs are filled by the shared prompt routine."
+          },
+          "split_uses": {
+            "yes": [
+              "revise_speed_of_light"
+            ]
+          }
+        },
+        "write_ci_restart_header": {
+          "meaning": "Write the CI restart header and orbital records. The stored radial grid has ten padding points. The MPI run identity consists of two 64-bit words shared by all shards.",
+          "arguments": [],
+          "callers": [
+            "src/apps/ci-solver_mpi/rci_mpi_main.f90"
+          ],
+          "renamed": {
+            "np10": "stored_grid_point_count",
+            "i": "record_item_index",
+            "random_unit": "random_source_unit",
+            "status": "random_source_io_status",
+            "run_id": "restart_run_id"
+          },
+          "retained": [
+            "orbital_index"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/initialize_dense_eigenvectors.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "2dbb2917439159ad71467643f9d816904da18550c8e37cd27eb86790dc10091d",
+      "after_sha256": "4c42cd019e73527896e2ac0ef2fd298b8ae07e79a1d92760239e2d58f638b177",
+      "scopes": {
+        "initialize_dense_eigenvectors": {
+          "meaning": "Embed LAPACK eigenpairs of the leading packed submatrix in the full Davidson basis. Trial eigenvalues are stored after the vector coefficients.",
+          "arguments": [
+            "initial_submatrix_limit",
+            "csf_count",
+            "initial_vector_count",
+            "trial_basis",
+            "packed_hamiltonian"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90"
+          ],
+          "renamed": {
+            "nmax": "initial_submatrix_limit",
+            "basis": "trial_basis",
+            "hmx": "packed_hamiltonian",
+            "info": "lapack_status",
+            "ns": "initial_submatrix_order",
+            "i": "matrix_row_index",
+            "nfound": "computed_eigenvector_count",
+            "j": "trial_vector_index",
+            "ap": "packed_submatrix",
+            "eigval": "trial_eigenvalues",
+            "vec": "submatrix_eigenvectors",
+            "ifail": "failed_eigenvector_indices",
+            "ihmx": "local_packed_offset",
+            "iap": "global_packed_offset",
+            "abstol": "absolute_eigenvalue_tolerance"
+          },
+          "retained": [
+            "csf_count",
+            "initial_vector_count",
+            "integer_workspace",
+            "real_workspace"
+          ],
+          "split_uses": {
+            "j": [
+              "packed_column_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/initialize_sparse_eigenvectors.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "bae1f386d992f454bb6fe6fa4de208aff12b38b5e83b4de04c1aec74392c3761",
+      "after_sha256": "72880827e23b8b748147a5c531ac654443cab15e8fc08a0cd78338b64936c847",
+      "scopes": {
+        "initialize_sparse_eigenvectors": {
+          "meaning": "Extract the leading submatrix from restart rows and embed its lowest LAPACK eigenpairs in the Davidson basis. The closed-shell Breit value is consumed from each row record.",
+          "arguments": [
+            "initial_submatrix_limit",
+            "csf_count",
+            "mpi_rank",
+            "mpi_process_count",
+            "initial_vector_count",
+            "restart_matrix_unit",
+            "hamiltonian_energy_shift",
+            "trial_basis"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90"
+          ],
+          "renamed": {
+            "nmax": "initial_submatrix_limit",
+            "basis": "trial_basis",
+            "ap": "packed_submatrix",
+            "eigval": "trial_eigenvalues",
+            "vec": "submatrix_eigenvectors",
+            "hmx": "stored_row_values",
+            "ifail": "failed_eigenvector_indices",
+            "irow": "stored_partner_indices",
+            "ns": "initial_submatrix_order",
+            "iccutdum": "file_first_order_cutoff",
+            "info": "lapack_status",
+            "ierr": "initialization_status",
+            "j": "matrix_row_index",
+            "joff": "packed_row_offset",
+            "nelc": "stored_entry_count",
+            "ir": "stored_entry_index",
+            "nfound": "computed_eigenvector_count",
+            "elsto": "stored_closed_shell_breit_shift",
+            "abstol": "absolute_eigenvalue_tolerance"
+          },
+          "retained": [
+            "csf_count",
+            "file_csf_count",
+            "file_mpi_process_count",
+            "file_mpi_rank",
+            "hamiltonian_energy_shift",
+            "in",
+            "initial_vector_count",
+            "integer_workspace",
+            "mpi_process_count",
+            "mpi_rank",
+            "real_workspace",
+            "restart_matrix_unit"
+          ],
+          "retained_rationale": {
+            "in": "Legacy declaration with no reads or assignments in the initializer."
+          },
+          "split_uses": {
+            "j": [
+              "trial_vector_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/read_ci_mixing_coefficients_mpi.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "a89a2aece3a9cb76c1b91f7217c15bbfe84eb16ed18bfe59c5007d33dc3c78c3",
+      "after_sha256": "bcba30039484142168128021655c7269957ab1f6bdf81d3c13a08ca23f5a6f5e",
+      "scopes": {
+        "read_ci_mixing_coefficients_mpi": {
+          "meaning": "Read and distribute the selected eigenvectors, then assign symmetry-block indices to the concatenated levels.",
+          "arguments": [
+            "block_labels"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/open_mixing_output_mpi.f90"
+          ],
+          "renamed": {
+            "noffset": "completed_level_count"
+          },
+          "retained": [
+            "block_labels",
+            "level_index",
+            "symmetry_block_index"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/read_ci_restart.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "8920bce17c40de3f626dd5c136d36a8c62287839e6ceff45fd5912264974a628",
+      "after_sha256": "a262d41802da373abec2613b823241857aeb60317dfa73029ffd309f9606acf7",
+      "scopes": {
+        "read_ci_restart": {
+          "meaning": "Restore the saved CI settings before assembling or solving. The MPI branch checks the run identity and self-energy cutoff across shards.",
+          "arguments": [],
+          "callers": [
+            "src/apps/ci-solver_mpi/connect_ci_restart_file.f90"
+          ],
+          "renamed": {
+            "requested_self_energy": "requested_self_energy_setting",
+            "run_id": "restart_run_id",
+            "root_id": "root_restart_run_id",
+            "root_cutoff": "root_self_energy_cutoff",
+            "mismatch": "shard_mismatch"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/multiply_restart_hamiltonian.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "ffc9f6b07a36837b152f2f72a4124476534240de07f928f4ff653f20a67e9d99",
+      "after_sha256": "0749288231ffb86c8ace754fd3c4ffa5174536e8ca01a485cf2fc89780853954",
+      "scopes": {
+        "multiply_restart_hamiltonian": {
+          "meaning": "Apply restart-backed rows to the Davidson trial vectors. CSF labels and entry counts use the file encoding, including the first-order cutoff and rank layout.",
+          "arguments": [
+            "matrix_order",
+            "vector_count",
+            "input_vectors",
+            "output_vectors"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90"
+          ],
+          "renamed": {
+            "n": "matrix_order",
+            "m": "vector_count",
+            "b": "input_vectors",
+            "c": "output_vectors"
+          },
+          "retained": [
+            "csf_count",
+            "file_csf_count",
+            "file_first_order_cutoff",
+            "file_mpi_process_count",
+            "file_mpi_rank",
+            "off_diagonal_dot_product",
+            "output_with_diagonal",
+            "rhs_vector_index",
+            "stored_column_energy",
+            "stored_column_index",
+            "stored_column_values",
+            "stored_entry_count",
+            "stored_entry_index",
+            "stored_row_indices",
+            "value_count"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/diagonalize_hamiltonian_block.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "91b1dc86b72d1d3548d1bc1fb30ffe6b8200cb9fc393c812b1f6c0e1042ffbb1",
+      "after_sha256": "23cc0316db26346e4746989861a9cdbf149418d64010800a45dc0e816dbd6d27",
+      "scopes": {
+        "diagonalize_hamiltonian_block": {
+          "meaning": "Choose dense LAPACK or Davidson with restart, sparse or packed storage. Energy values are in hartree and shifted by the block diagonal mean. Symmetry is encoded as 2J+1 and parity as a sign.",
+          "arguments": [
+            "block_two_j_plus_one",
+            "block_parity_sign",
+            "max_rank_stored_element_count",
+            "dense_initial_csf_limit",
+            "in_memory_matrix_element_limit"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/solve_hamiltonian_blocks.f90",
+            "test/f2018/rci_storage.F90"
+          ],
+          "renamed": {
+            "iatjpo": "block_two_j_plus_one",
+            "iaspar": "block_parity_sign",
+            "nelmnt_a": "max_rank_stored_element_count",
+            "ndense_l": "local_packed_element_count",
+            "nstore_s": "sparse_element_count",
+            "nstore_d": "estimated_dense_elements_per_rank",
+            "row_count": "local_row_count",
+            "i": "matrix_row_index",
+            "ndense": "packed_element_count",
+            "iccutdum": "file_first_order_cutoff",
+            "iofset": "selected_position",
+            "nelc": "stored_entry_count",
+            "ir": "stored_entry_index",
+            "nvecmn": "first_requested_root_index",
+            "nvex": "computed_root_count",
+            "m": "lapack_eigenvalue_count",
+            "info": "lapack_status",
+            "loc": "source_position",
+            "imv": "matrix_storage_mode",
+            "nend": "eigenvalue_offset",
+            "j": "level_index",
+            "ia": "dominant_csf_index",
+            "elsto": "stored_closed_shell_breit_shift",
+            "dummy": "unused_real_value",
+            "idummy": "unused_partner_index",
+            "diatmp": "stored_diagonal_value",
+            "dmungo": "initial_eigenvalue_placeholder",
+            "amax": "dominant_amplitude_magnitude",
+            "wa": "amplitude_magnitude",
+            "abstol": "absolute_eigenvalue_tolerance",
+            "ldisc": "use_restart_storage",
+            "sparse": "use_sparse_storage",
+            "w": "dense_eigenvalues",
+            "z": "dense_eigenvectors",
+            "ifail": "failed_eigenvector_indices"
+          },
+          "retained": [
+            "coefficient_tolerance",
+            "dense_initial_csf_limit",
+            "eigenvalue_tolerance",
+            "expansion_block_size",
+            "file_csf_count",
+            "file_mpi_process_count",
+            "file_mpi_rank",
+            "highest_pair_index",
+            "in_memory_matrix_element_limit",
+            "initial_vector_count",
+            "integer_workspace",
+            "integer_workspace_size",
+            "iteration_count",
+            "iteration_limit",
+            "lowest_pair_index",
+            "matrix_diagonal",
+            "matrix_offset",
+            "matrix_vector_product_count",
+            "real_workspace",
+            "real_workspace_size",
+            "residual_tolerance",
+            "selected_pair_indices",
+            "solve_high_end",
+            "subspace_limit"
+          ],
+          "split_uses": {
+            "i": [
+              "component_csf_index",
+              "restart_record_index",
+              "selected_level_index"
+            ]
+          }
+        }
+      },
+      "closeout_renames": {
+        "in_memory_matrix_element_limit": "per_rank_matrix_element_limit"
+      }
+    },
+    "src/apps/ci-solver_mpi/tabulate_self_energy_integrals.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "2ec5f92fcd994abb7324048c0e69d0df1df949ae3c3150117dcef99cc66e2d7e",
+      "after_sha256": "1be49bb870c8b57b25330982a56316d2d82c937912976e8863056f2a01de60a4",
+      "scopes": {
+        "tabulate_self_energy_integrals": {
+          "meaning": "Return one-electron self-energy integrals in hartree, indexed by orbital and limited by the configured principal quantum number.",
+          "arguments": [
+            "orbital_self_energy_integrals"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/solve_hamiltonian_blocks.f90"
+          ],
+          "renamed": {
+            "slfint": "orbital_self_energy_integrals"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/open_mixing_output_mpi.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "840894df0e7797b572de8168d25e86be579cf3239e069082c68f7db8421748c1",
+      "after_sha256": "cc7f3d723a0a64d2defa29c705e2372d459db3027b3214ff2da6ea3234ee720e",
+      "scopes": {
+        "open_mixing_output_mpi": {
+          "meaning": "Open the state-specific mixing output from the permanent-directory prefix and write its block metadata on the root rank.",
+          "arguments": [
+            "state_path_prefix",
+            "block_labels"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/rci_mpi_main.f90"
+          ],
+          "renamed": {
+            "name": "state_path_prefix",
+            "status": "output_io_status"
+          },
+          "retained": [
+            "block_labels"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/connect_ci_restart_file.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "34f287f0f3e2932022f9df693e2aa74346ce0c09828819f189ade586e05fa06f",
+      "after_sha256": "7529f8fc7b4de711f0ffe3dd1807ee5ad093b85a6416e99e4913d109f00472c2",
+      "scopes": {
+        "connect_ci_restart_file": {
+          "meaning": "Resolve the restart stream from the state name, then read the nucleus and radial input or restore the restart metadata.",
+          "arguments": [
+            "state_name",
+            "nucleus_file_path",
+            "radial_file_path",
+            "block_labels",
+            "is_restart"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/rci_mpi_main.f90"
+          ],
+          "renamed": {
+            "state": "state_name"
+          },
+          "retained": [
+            "block_labels",
+            "is_restart",
+            "nucleus_file_path",
+            "radial_file_path"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/open_summary_file.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "3b96ddbd4f1ce579615595d5709b19b0985b2f2e0c03c2c79000c9b74c3bf643",
+      "after_sha256": "3ad4f0caa579a58a6a807fee8ab21b3b8fd3cbc00eb86aeaa5c0a3127033cfa0",
+      "scopes": {
+        "open_summary_file": {
+          "meaning": "Open the state-specific formatted calculation summary.",
+          "arguments": [
+            "state_path_prefix"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/rci_mpi_main.f90"
+          ],
+          "renamed": {
+            "name": "state_path_prefix"
+          },
+          "retained": [
+            "open_status"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/write_input_summary.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "96ce3a52593138f52014c677f10b008c604d9dd34e623c4abbc4683730c94ebd",
+      "after_sha256": "f3d06475a92f41407ef5db522f3ff279be1343209f72a46255e44b01ccde34cc",
+      "scopes": {
+        "write_input_summary": {
+          "meaning": "Format counts, grid and orbital parameters, and the level selection for the CI summary. Each line position is a character index.",
+          "arguments": [],
+          "callers": [
+            "src/apps/ci-solver_mpi/rci_mpi_main.f90"
+          ],
+          "renamed": {
+            "lenth": "formatted_length",
+            "iccut": "first_order_csf_cutoff",
+            "i": "orbital_index",
+            "record": "summary_line",
+            "ntmp": "requested_level_count"
+          },
+          "retained": [
+            "symmetry_block_index"
+          ],
+          "split_uses": {
+            "i": [
+              "reported_block_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/assemble_hamiltonian_block.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "a1320d34dd71588b0d31f09e8a7e2b0926e06fff201bb57054f12c575a0409bd",
+      "after_sha256": "c6a5bdeb79728d5851e9de197d159145c901949f4cede9ecffde826d25caa175",
+      "scopes": {
+        "assemble_hamiltonian_block": {
+          "meaning": "For each bra/ket CSF pair accumulate Coulomb, mass shift, vacuum polarization and Breit terms in hartree. Store the rank-owned lower-triangle rows. The prerun weight product is dimensionless.",
+          "arguments": [
+            "initial_stored_element_count",
+            "symmetry_block_index",
+            "first_local_csf_column",
+            "mpi_rank",
+            "mpi_process_count",
+            "closed_shell_breit_shift",
+            "inverse_nuclear_mass",
+            "csf_self_energies",
+            "cache"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/assemble_ci_matrix.f90"
+          ],
+          "renamed": {
+            "slf_en": "csf_self_energies",
+            "ipi": "prerun_level_index",
+            "inc1": "include_coulomb_terms",
+            "inc2": "include_breit_terms",
+            "i": "angular_coefficient_index",
+            "nmcbp": "breit_coefficient_count",
+            "ic": "bra_csf_index",
+            "nelc": "stored_row_element_count",
+            "irstart": "first_ket_csf_index",
+            "orbital_index": "bra_orbital_index",
+            "itype": "breit_integral_type",
+            "iia": "diagonal_integral_orbital_index",
+            "elemnt": "matrix_element",
+            "precoeff": "prerun_weight_product",
+            "tcoeff": "one_body_angular_coefficient",
+            "vcoeff": "coulomb_angular_coefficient",
+            "contr": "breit_contribution"
+          },
+          "retained": [
+            "cache",
+            "closed_shell_breit_shift",
+            "closed_shell_contribution_count",
+            "coulomb_one_body_coefficient_count",
+            "coulomb_two_body_coefficient_count",
+            "csf_index",
+            "first_local_csf_column",
+            "first_vinti_radial_integral",
+            "include_closed_shell_terms",
+            "initial_stored_element_count",
+            "inverse_nuclear_mass",
+            "ipt",
+            "ket_csf_index",
+            "ket_orbital_index",
+            "kt",
+            "mpi_process_count",
+            "mpi_rank",
+            "radial_integral_value",
+            "reuse_row",
+            "second_vinti_radial_integral",
+            "shell_coefficients",
+            "symmetry_block_index"
+          ],
+          "retained_rationale": {
+            "ipt": "Legacy integer initialized to one with no subsequent references.",
+            "kt": "Legacy integer initialized to zero with no subsequent references."
+          },
+          "split_uses": {
+            "ket_csf_index": [
+              "stored_entry_index"
+            ]
+          }
+        },
+        "closed_shell_breit_callback": {
+          "meaning": "Adapt the closed-shell Breit callback to the angular-coefficient interface. The bra and ket shell positions index the active subshell lists.",
+          "arguments": [
+            "bra_csf_index",
+            "ket_csf_index",
+            "bra_shell_position",
+            "orbital_list_selector",
+            "ket_shell_position"
+          ],
+          "callers": [],
+          "renamed": {},
+          "retained": [
+            "bra_csf_index",
+            "bra_shell_position",
+            "ket_csf_index",
+            "ket_shell_position",
+            "orbital_list_selector"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/assemble_ci_matrix.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "9fd8ac695cb58533ad0d1d792a9311e54c93ca40d9cb476266f088df0dab9618",
+      "after_sha256": "2907e323bfe9b658024c7a72a6afc6f5df997f288079157920738417fabc5118",
+      "scopes": {
+        "assemble_ci_matrix": {
+          "meaning": "Position the restart stream, account for existing rows and assemble the missing rows of the current symmetry block.",
+          "arguments": [
+            "symmetry_block_index",
+            "mpi_rank",
+            "mpi_process_count",
+            "restart_header_status",
+            "inverse_nuclear_mass",
+            "closed_shell_breit_shift",
+            "csf_self_energies"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/solve_hamiltonian_blocks.f90"
+          ],
+          "renamed": {
+            "slf_en": "csf_self_energies",
+            "ipos": "restart_record_count",
+            "row_count": "local_row_count",
+            "i": "previous_block_index",
+            "j": "previous_block_row_count",
+            "mpi_status": "mpi_return_code",
+            "local_saved_header": "rank_has_saved_header",
+            "any_saved_header": "any_rank_has_saved_header"
+          },
+          "retained": [
+            "cache",
+            "closed_shell_breit_shift",
+            "first_unrestored_csf_index",
+            "inverse_nuclear_mass",
+            "io_status",
+            "mpi_process_count",
+            "mpi_rank",
+            "restart_header_status",
+            "restart_rows_read",
+            "symmetry_block_index"
+          ],
+          "split_uses": {
+            "i": [
+              "core_orbital_index"
+            ],
+            "j": [
+              "occupation_csf_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/assemble_ci_matrix_from_restart.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "aa131156b0310eb8feade23a2c8dbaafeed83a3d17df6099437acc29cfc38d5c",
+      "after_sha256": "6819a5531513acf759f862b6715813403a32e3ed90789227298d8278e2a2df56",
+      "scopes": {
+        "assemble_ci_matrix_from_restart": {
+          "meaning": "Report the per-block integral and coefficient counts and set the diagonal shift in hartree. MPI reduces the counters and the sum of the diagonal over ranks.",
+          "arguments": [
+            "restart_header_status",
+            "max_rank_stored_element_count",
+            "closed_shell_breit_shift"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/solve_hamiltonian_blocks.f90"
+          ],
+          "renamed": {
+            "nelmnt_a": "max_rank_stored_element_count",
+            "ntpi_a": "total_breit_integral_counts",
+            "ncoei_a": "total_coulomb_one_body_integral_count",
+            "nctei_a": "total_slater_integral_count",
+            "nctec_a": "total_coulomb_two_body_coefficient_count",
+            "nmcbp_a": "total_breit_coefficient_count",
+            "ncore_a": "total_breit_core_coefficient_count",
+            "nvpi_a": "total_vacuum_polarization_integral_count",
+            "nkei_a": "total_kinetic_integral_count",
+            "nvinti_a": "total_vinti_integral_count",
+            "ncoec_a": "total_coulomb_one_body_coefficient_count",
+            "eav_a": "global_diagonal_sum"
+          },
+          "retained": [
+            "closed_shell_breit_shift",
+            "restart_header_status"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/solve_hamiltonian_blocks.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "adba550ec9a4598999a2d6563d3491a9e3ad78d711cd34afcfd72167b280db85",
+      "after_sha256": "562519128c0ed0a7ac5928cfaf3f6d81a7c72d94f4b77bd19e14f34b19c3003a",
+      "scopes": {
+        "solve_hamiltonian_blocks": {
+          "meaning": "Assemble or restore each block, solve for selected eigenpairs, and report energies in hartree, inverse centimeters and electronvolts. CSF and orbital indices select self-energy contributions.",
+          "arguments": [
+            "unused_core_subshell_count",
+            "max_orbital_two_j"
+          ],
+          "callers": [
+            "src/apps/ci-solver_mpi/rci_mpi_main.f90"
+          ],
+          "renamed": {
+            "nelmnt_a": "max_rank_stored_element_count"
+          },
+          "retained": [
+            "block_parity_sign",
+            "block_two_j_plus_one",
+            "closed_shell_breit_shift",
+            "coefficient_csf_index",
+            "corrected_level_energies",
+            "csf_index",
+            "csf_self_energies",
+            "energy_difference_mode",
+            "energy_ev",
+            "energy_hartree",
+            "energy_wavenumber",
+            "inverse_nuclear_mass",
+            "level_index",
+            "local_csf_record_count",
+            "max_orbital_two_j",
+            "orbital_index",
+            "orbital_occupation_weights",
+            "orbital_self_energy_integrals",
+            "parity_label_index",
+            "previous_block_index",
+            "restart_header_status",
+            "selected_level_offset",
+            "self_energy_shift",
+            "symmetry_block_index",
+            "unused_core_subshell_count"
+          ]
+        }
+      }
+    },
+    "src/apps/ci-solver_mpi/rci_mpi_main.f90": {
+      "target": "ci-solver_mpi",
+      "before_sha256": "e46d5e54f0483cc25e24f97b645162f1889f43a217a65b3baadecd0ead190210",
+      "after_sha256": "7033f61fa74e17f85fec217cf2279f773b4826d48b0c37e6d5924bb607ce3c49",
+      "scopes": {
+        "rci_mpi_main": {
+          "meaning": "Set up MPI and the permanent and scratch paths, prepare integral tables and run the distributed block solver. The state path prefix includes the permanent directory.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "name": "state_path_prefix",
+            "yes": "use_default_settings",
+            "matrix_path": "restart_file_path",
+            "orbital_path": "radial_file_path"
+          },
+          "retained": [
+            "block_labels",
+            "core_subshell_count",
+            "descriptor_file_path",
+            "is_restart",
+            "matrix_generation",
+            "max_orbital_two_j",
+            "maximum_input_symmetry_blocks",
+            "nblk",
+            "nucleus_file_path",
+            "permanent_directory",
+            "scratch_directory",
+            "start_clock_count",
+            "startup_directory",
+            "state_name"
+          ],
+          "retained_rationale": {
+            "nblk": "Unused legacy constant. The current input symmetry-block capacity is defined separately."
+          }
+        }
+      }
+    }
+  }
+}

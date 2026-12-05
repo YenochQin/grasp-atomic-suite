@@ -51,6 +51,8 @@ class MatrixWarningTests(unittest.TestCase):
                 budget = baseline["cases"][case_id]
                 self.assertEqual(budget["profile"], case["profile"])
                 self.assertEqual(budget["features"], case["features"])
+                self.assertIn("test/f2018/radial_orbital_interpolation_contracts.f90", budget["files"])
+                self.assertEqual(budget["target_compilation_counts"]["test.radial_orbital_interpolation"], 1)
 
     def test_parser_never_silently_discards_output(self) -> None:
         self.assertEqual(parse_diagnostics("[]\n[]\n"), [])

@@ -7,13 +7,7 @@ module solve_hamiltonian_blocks_mpi_interface
     public :: solve_hamiltonian_blocks_mpi
 contains
 
-    !   Calls routines to form the Hamiltonian matrix and to diagonalise
-    !   it. The total angular momenta and parity of each  ASF  is found;
-    !   the eigenvectors are normalised so  that the sign of the largest
-    !   element is positive.
-    !
-    ! Last revision: 24 Dec 1992
-    ! Block version by Xinghong He. 07 Aug 1998
+    ! Use the dominant CSF to assign ASF symmetry and fix the sign of each eigenvector.
     subroutine solve_hamiltonian_blocks_mpi(first_davidson_solve)
         ! Module dependencies
         use mpi_mcp_calculation_input, only: indexed_input
@@ -22,13 +16,12 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         use calculation_file_units, only: mixing_output_unit
         use, intrinsic :: iso_fortran_env, only: real64, int64
-        use array_memory_management, only: alloc, dalloc
         use scf_damping_factors, only: mixing_damping_factors
         use ci_root_phase, only: orient_ci_root
         use atomic_calculation_state, only: requested_level_indices
         use mixing_file_format, only: write_mixing_block
         use mpi_io_errors, only: abort_input_mpi
-        use debug_output_settings, only: ldbpg
+        use debug_output_settings, only: general_debug_flags
         use eigenstate_expansions, only: hamiltonian_energy_shift, shifted_eigenvalues, csf_mixing_coefficients
         use hamiltonian_symmetry_blocks, only: csf_counts_by_block, eigenvector_counts_by_block, symmetry_block_count, &
             highest_selected_level_by_block
@@ -51,44 +44,46 @@ contains
         logical, intent(in) ::  first_davidson_solve
 
         ! Local declarations
+        integer :: storage_status
         integer(int64) :: diagonal_element_index
-        integer :: symmetry_block_index, i, &
-            block_csf_offset, block_eigenvalue_offset, block_mixing_offset, csf_index, level_index, iofset, &
-            jother, jofset
+        integer :: symmetry_block_index, mixing_component_index, &
+            block_csf_offset, block_eigenvalue_offset, block_mixing_offset, csf_index, level_index, current_mixing_vector_offset, &
+            previous_level_index, previous_mixing_vector_offset
         integer(int64) :: matrix_entry
         integer, allocatable :: mcp_column_ends(:)
-        real(real64), pointer :: cmvl(:)
-        real(real64) :: cdampj, tmp, omcdaj, ovrlap, started
-        character(len=len("Schmidt projection")) :: stage
-        logical :: first
+        real(real64), pointer :: mixing_vector_workspace(:)
+        real(real64) :: mixing_update_coefficient, global_diagonal_sum, current_mixing_fraction, mixing_root_overlap, &
+            & hamiltonian_stage_start_time
+        character(len=len("Schmidt projection")) :: root_orientation_stage
+        logical :: first_hamiltonian_solve
 
-        save first
+        save first_hamiltonian_solve
 
         ! Initial values
-        data first/ .true./
+        data first_hamiltonian_solve/ .true./
 
         if (mpi_rank == 0) write (output_unit, *)
 
-        ! Allocate memory for CMVL once (the maximum size)
+        ! Keep one workspace for the previous eigenvector estimates.
         ! Save previous estimate of eigenvectors
 
-        if (.not.first) then
-            call alloc (cmvl, mixing_coefficient_storage_size, "CMVL", "solve_hamiltonian_blocks_mpi")
-            call dcopy (mixing_coefficient_storage_size, csf_mixing_coefficients, 1, cmvl, 1)
+        if (.not.first_hamiltonian_solve) then
+            allocate(mixing_vector_workspace(mixing_coefficient_storage_size), stat=storage_status)
+            if (storage_status /= 0) error stop "solve_hamiltonian_blocks_mpi: cannot allocate mixing_vector_workspace"
+            call dcopy (mixing_coefficient_storage_size, csf_mixing_coefficients, 1, mixing_vector_workspace, 1)
         end if
 
-        ! Position the files - MCP files (unit NFILE) for reading
-        ! and mixing coefficients file (unit 25) for writing
+        ! Rewind the MCP channels before starting the block solve.
 
         ! Do the job block by block
 
-        do symmetry_block_index = 1, symmetry_block_count                      ! block do-loop
+        do symmetry_block_index = 1, symmetry_block_count
 
-            started = mcp_now()
+            hamiltonian_stage_start_time = mcp_now()
             csf_count = csf_counts_by_block(symmetry_block_index)
             if (eigenvector_counts_by_block(symmetry_block_index) == 0) then
                 call profile_indexed_matrix_skip(symmetry_block_index)
-                call profile_stage("matrix_skipped",0,symmetry_block_index,started)
+                call profile_stage("matrix_skipped",0,symmetry_block_index,hamiltonian_stage_start_time)
                 cycle
             end if
 
@@ -116,97 +111,103 @@ contains
                     call log_bits("H",0,symmetry_block_index,0,matrix_entry,hamiltonian_values(matrix_entry))
                 end do
             end if
-            call profile_stage("matrix_assembly",0,symmetry_block_index,started)
+            call profile_stage("matrix_assembly",0,symmetry_block_index,hamiltonian_stage_start_time)
             ! Determine average energy
             hamiltonian_energy_shift = 0.0_real64
             do csf_index = mpi_rank + 1, csf_count, mpi_process_count
                 hamiltonian_energy_shift = hamiltonian_energy_shift + hamiltonian_values(stored_segment_end_offsets(csf_index))
             end do
-            started = mcp_now()
+            hamiltonian_stage_start_time = mcp_now()
             call mpi_barrier(mpi_comm_world,mpi_error_code)
-            call profile_stage("matrix_barrier",0,symmetry_block_index,started)
-            started = mcp_now()
-            call mpi_allreduce (hamiltonian_energy_shift,tmp,1,mpi_double_precision,mpi_sum,  &
+            call profile_stage("matrix_barrier",0,symmetry_block_index,hamiltonian_stage_start_time)
+            hamiltonian_stage_start_time = mcp_now()
+            call mpi_allreduce (hamiltonian_energy_shift,global_diagonal_sum,1,mpi_double_precision,mpi_sum,  &
                 mpi_comm_world,mpi_error_code)
-            call profile_stage("matrix_reduction",0,symmetry_block_index,started)
-            hamiltonian_energy_shift = tmp / csf_count
-            ! EAV = EAV/NCF
+            call profile_stage("matrix_reduction",0,symmetry_block_index,hamiltonian_stage_start_time)
+            hamiltonian_energy_shift = global_diagonal_sum / csf_count
             mean_energy_by_block(symmetry_block_index) = hamiltonian_energy_shift
 
             !  Print Hamiltonian matrix and average energy
-            !  hmout is not general
 
             if (mpi_rank == 0) write (*, '(" Average energy = ",1p,d18.10," Hartrees")') hamiltonian_energy_shift
 
             ! Subtract the average energy from the diagonal elements
             ! to reduce the condition number of the matrix
-            !            EMT(IENDC(NPROCS*(I-1)+MYID+1)) = EMT(IENDC(NPROCS*(I-1)+MYID+1))&
-            !                - EAV
-            do i = mpi_rank + 1, csf_count, mpi_process_count
-                diagonal_element_index = stored_segment_end_offsets(i)     ! new mode: each row ends in diagonal
+            do mixing_component_index = mpi_rank + 1, csf_count, mpi_process_count
+                diagonal_element_index = stored_segment_end_offsets(mixing_component_index)
                 hamiltonian_values(diagonal_element_index) = hamiltonian_values(diagonal_element_index) - hamiltonian_energy_shift
             end do
 
             ! Compute and store eigenpairs
-            call diagonalize_hamiltonian_block_mpi (first_davidson_solve, ldbpg(3),                      &
+            call diagonalize_hamiltonian_block_mpi (first_davidson_solve, general_debug_flags(3),                      &
                 symmetry_block_index, block_csf_offset, block_eigenvalue_offset, block_mixing_offset, total_csf_count)
 
             ! Damp and Schmidt orthogonalise eigenvectors for OL calculations
 
-            if (.not.first) then
+            if (.not.first_hamiltonian_solve) then
 
                 do level_index = 1, eigenvector_counts_by_block(symmetry_block_index)
 
-                    iofset = (level_index - 1)*csf_count + block_mixing_offset
-                    jother = level_index
+                    current_mixing_vector_offset = (level_index - 1)*csf_count + block_mixing_offset
+                    previous_level_index = level_index
 
-                    ! cdamp has the original non-block feature
-                    cdampj = mixing_damping_factors(level_index + block_eigenvalue_offset)
-                    if (cdampj == 0.0_real64) cycle         ! So SURE ???
+                    mixing_update_coefficient = mixing_damping_factors(level_index + block_eigenvalue_offset)
+                    if (mixing_update_coefficient == 0.0_real64) cycle
 
-                    omcdaj = 1.0_real64 - cdampj
+                    current_mixing_fraction = 1.0_real64 - mixing_update_coefficient
 
-                    stage = "damping"
+                    root_orientation_stage = "damping"
                     ! ...Damp eigenvector and determine the new dominant component
                     do
-                        do i = 1, csf_count
-                            csf_mixing_coefficients(i+iofset) = omcdaj*csf_mixing_coefficients(i+iofset) + cdampj*cmvl(i+iofset)
+                        do mixing_component_index = 1, csf_count
+                            csf_mixing_coefficients(mixing_component_index+current_mixing_vector_offset) = &
+                                & current_mixing_fraction*csf_mixing_coefficients(mixing_component_index+ &
+                                & current_mixing_vector_offset) + &
+                                & mixing_update_coefficient*mixing_vector_workspace(mixing_component_index+ &
+                                & current_mixing_vector_offset)
                         end do
-                        call orient_ci_root(csf_mixing_coefficients(iofset+1:iofset+csf_count), symmetry_block_index, &
-                            requested_level_indices(level_index+block_eigenvalue_offset), stage, normalize=.true., &
+                        call orient_ci_root(csf_mixing_coefficients(current_mixing_vector_offset+ &
+                            & 1:current_mixing_vector_offset+csf_count), symmetry_block_index, &
+                            requested_level_indices(level_index+block_eigenvalue_offset), root_orientation_stage, &
+                                & normalize=.true., &
                             abort_handler=abort_input_mpi)
 
                         ! ...Schmidt orthogonalise
                         do
-                            jother = jother - 1
-                            if (jother < 1) exit
-                            jofset = (jother - 1)*csf_count + block_mixing_offset
-                            ovrlap = ddot(csf_count,csf_mixing_coefficients(iofset+1:iofset+(csf_count)),1, &
-                                & csf_mixing_coefficients(jofset+1:jofset+(csf_count)),1)
-                            if (ovrlap /= 0.0_real64) then          ! So SURE ???
-                                omcdaj = 1.0_real64
-                                cdampj = -ovrlap
-                                stage = "Schmidt projection"
-                                call dcopy (csf_count, csf_mixing_coefficients(jofset+1:jofset+(csf_count)), 1, cmvl(iofset + &
-                                    & 1:iofset+(csf_count)), 1)
+                            previous_level_index = previous_level_index - 1
+                            if (previous_level_index < 1) exit
+                            previous_mixing_vector_offset = (previous_level_index - 1)*csf_count + block_mixing_offset
+                            mixing_root_overlap = ddot(csf_count,csf_mixing_coefficients(current_mixing_vector_offset+ &
+                                & 1:current_mixing_vector_offset+(csf_count)),1, &
+                                & csf_mixing_coefficients(previous_mixing_vector_offset+ &
+                                    & 1:previous_mixing_vector_offset+(csf_count)),1)
+                            if (mixing_root_overlap /= 0.0_real64) then
+                                current_mixing_fraction = 1.0_real64
+                                mixing_update_coefficient = -mixing_root_overlap
+                                root_orientation_stage = "Schmidt projection"
+                                call dcopy (csf_count, csf_mixing_coefficients(previous_mixing_vector_offset+ &
+                                    & 1:previous_mixing_vector_offset+(csf_count)), 1, &
+                                    & mixing_vector_workspace(current_mixing_vector_offset + &
+                                    & 1:current_mixing_vector_offset+(csf_count)), 1)
                                 exit
                             end if
                         end do
-                        if (jother < 1) exit
+                        if (previous_level_index < 1) exit
                     end do
                 end do
             end if
 
             if (mpi_rank == 0) then
                 block
-                    integer :: roots
-                    integer(int64) :: coefficients
-                    roots = eigenvector_counts_by_block(symmetry_block_index)
-                    coefficients = int(csf_count,int64)*roots
+                    integer :: selected_root_indices
+                    integer(int64) :: block_mixing_vectors
+                    selected_root_indices = eigenvector_counts_by_block(symmetry_block_index)
+                    block_mixing_vectors = int(csf_count,int64)*selected_root_indices
                     call write_mixing_block(mixing_output_unit, symmetry_block_index, &
-                        requested_level_indices(block_eigenvalue_offset+1:block_eigenvalue_offset+roots), &
-                        hamiltonian_energy_shift + shifted_eigenvalues(block_eigenvalue_offset+1:block_eigenvalue_offset+roots), &
-                        csf_mixing_coefficients(block_mixing_offset+1:block_mixing_offset+coefficients), abort_input_mpi)
+                        requested_level_indices(block_eigenvalue_offset+1:block_eigenvalue_offset+selected_root_indices), &
+                        hamiltonian_energy_shift + shifted_eigenvalues(block_eigenvalue_offset+ &
+                            & 1:block_eigenvalue_offset+selected_root_indices), &
+                        csf_mixing_coefficients(block_mixing_offset+1:block_mixing_offset+block_mixing_vectors), abort_input_mpi)
                 end block
             end if
 
@@ -214,10 +215,14 @@ contains
 
         end do
         ! Deallocate the temporary storage
-        if (.not.first) then
-            call dalloc (cmvl, "CMVL", "solve_hamiltonian_blocks_mpi")
+        if (.not.first_hamiltonian_solve) then
+            if (associated(mixing_vector_workspace)) then
+                deallocate(mixing_vector_workspace)
+            else
+                write(*,'(a)') "solve_hamiltonian_blocks_mpi: mixing_vector_workspace is not allocated"
+            end if
         else
-            first = .false.
+            first_hamiltonian_solve = .false.
         end if
 
         return

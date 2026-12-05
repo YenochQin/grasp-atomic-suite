@@ -3,7 +3,7 @@
 更新：2026-11-20，移除旧 kind 接口。文档整理核对基准为 `80f6e76`。本页汇总已实施约束；
 逐批审查、编译探查和修改报告由 Git 历史保存。当前构建以
 [构建策略](design-0002-fortran-build-profiles.md)及 [Rust 原生输入构建说明](design-0001-native-csf-descriptors.md)为准。
-未完成的数值、状态与平台验收见 [F2018 后续计划](../plans/plan-0004-f2018-follow-up-validation.md)。
+数值、状态与平台验收记录见 [Plan 0004 归档](../archive/plan-0004-f2018-follow-up-validation.md)。
 
 ## 标准、存储与平台接口
 
@@ -14,10 +14,7 @@
   套件已移除 `vast_kind_param` 和其他共享模块重导出的旧 kind 名。
   外部 Fortran 调用方需改用标准名，再重新编译。`grasp_parameters` 导出六个语义容量常量。
 - 默认整数保持原有宽度。先以默认整数相乘再转换为 `int64` 仍可能溢出，大计数需单独核查。
-- [posix_services](../../src/lib/core/posix_services.f90) 使用 C 互操作连接 POSIX 服务，
-  保留目录操作、访问检查及退出状态契约；这是已验证平台范围内的实现，不代表所有系统兼容。
-- [array_storage_size](../../src/lib/grasp_shared/array_storage_size.f90) 通过 assumed-rank、
-  `STORAGE_SIZE` 和 `SIZE` 计算有效对象的 payload 字节数。
+- `posix_services` 使用 C 互操作执行 shell 命令、查询和切换当前目录，并创建工作目录。[POSIX 服务](../../src/lib/core/posix_services.f90)
 - orbopt 和 strict/diag 变体已退役；历史修复或验收记录不授权恢复这些目标。
   现行范围见[退役说明](adr-0002-retire-strict-and-diagnostic-rmcdhf.md)。
 
@@ -30,11 +27,9 @@
 - 实现默认 private，显式公开原 `*_i` 模块 API；已删除的共享库 `*_I.f90` 不再维护副本。
   使用关键字的调用方按当前过程声明传参。原接口中 `itjj::kg1`、`cpath` 路径参数的 INTENT
   已按实际写入行为改为 OUT。
-- [count_radial_nodes](../../src/lib/core/radial_node_count.f90) 和
-  [pack_csf_subshell_byte](../../src/lib/core/csf_byte_packing.f90) 是各自模块的具体过程。
-  接口回归覆盖过程指针、过程实参和关键字调用。
+- `count_radial_nodes` 支持过程指针、过程实参和关键字调用。[径向节点计数](../../src/lib/core/radial_node_count.f90)
 - [mpi_runtime](../../src/lib/mpi/mpi_runtime.f90) 提供无套件状态依赖的
-  `initialize_mpi_runtime`、`create_contiguous_mpi_byte_datatype`、`finalize_mpi_runtime`；`mpi_utilities` 保留重导出，避免模块依赖环。
+  `initialize_mpi_runtime` 和 `finalize_mpi_runtime`。`mpi_utilities` 重导出这两个过程。
 - `davidson_eigensolver::davidson_matrix_vector_operator` 和 `calculate_two_electron_angular_coefficients` 的回调接口仍是契约的一部分；
   测试替身使用相同模块 API，不能通过另一个外部符号替换模块过程。
 - Davidson 求解库的现行模块和关键字形参见[命名对照](design-0014-davidson-eigensolver-migration.md)。
@@ -44,13 +39,51 @@
 `0cb432b`、`5806884` 已完成分批显式导入。`mpi_state` 现转发 `mpi_f08` 的类型化接口。
 外部 MPI 消费者应使用对应的 `MPI_Comm`、`MPI_Datatype` 与 `MPI_Status` 声明，并重新编译。
 后续调整 ONLY 列表仍须检查重命名、重导出、泛型、回调和条件编译分支。
-[MPI 状态模块](../../src/lib/mpi/mpi_state.f90) · [MPI 绑定验收](../plans/plan-0004-f2018-follow-up-validation.md#p1-mpi-绑定计数及分块)
+[MPI 状态模块](../../src/lib/mpi/mpi_state.f90) · [MPI 绑定验收](../archive/plan-0004-f2018-follow-up-validation.md#p1-mpi-绑定计数及分块)
 
 现行过程名见[共享库过程对照](design-0007-shared-library-procedure-names.md)。
 
 两个 Biotransform 实现通过 `invert_banded_matrix` 接收 `matrix`、`inverse_workspace`、
 `matrix_order`、`determinant`、`singularity_tolerance`、`inversion_status` 和 `leading_dimension`。
 矩阵与工作区的显式形状均为 `(leading_dimension, leading_dimension)`。
+
+### 径向插值接口
+
+`interpolate_radial_orbital`、`interpolate_initial_orbital` 和 `interpolate_final_orbital`
+前五个形参为 `(source_large_component, source_small_component, source_radial_grid, orbital_index, original_norm_squared)`。
+前三个形参为一维假定形状数组。传入三个等长的有效切片，至少包含两个源网格点。插值过程从
+`size(source_radial_grid)` 获取源长度，并返回插值后、归一化前的范数平方。
+
+第六个形参 `abort_handler` 是可选的无参数错误回调。原有五实参调用可直接重新编译。原先使用
+`*_orbital_checked` 的调用方改用对应的 `*_orbital` 名称，并继续传入回调。
+三个入口可赋给 `procedure(interpolate_radial_orbital), pointer`。自行声明过程指针或过程形参的调用方，
+需要在显式接口中加入 `procedure(abort_input), optional :: abort_handler`，其中 `abort_input` 来自 `input_error_handling`。
+
+使用已安装模块的外部调用方需删除原 `source_grid_size` 实参，使用新版 `.mod` 和库重新编译链接。
+三个数组现在通过 Fortran 数组描述符传递。文件记录长度和 MPI 广播计数仍从文件元数据取得。
+[普通径向插值](../../src/lib/core/radial_orbital_interpolation.f90) · [Plan 0013](../archive/plan-0013-fortran-modernization-follow-up.md)
+
+### 径向波函数存储
+
+`radial_wavefunctions` 使用三个独立的 `radial_orbital_set` 实例。各实例分量以网格点为第一维、
+轨道为第二维。第一维为 `max_radial_points`，第二维和两个元数据数组的长度均为该实例的实际轨道数。
+`last_grid_index` 记录每条轨道的有效末端，`origin_parameters` 保存原点系数。
+双正交读入时，原点系数与径向分量使用同一归一化因子。同一 `kappa` 组内旋转时，原点系数取与分量相同的线性组合，
+有效末端取所有非零贡献轨道的最远点。普通、初态和末态插值均要求源数据有限、源网格严格递增、
+至少覆盖三个目标点，且积分所得范数平方有限且为正。
+
+| 原字段所属轨道集 | 新实例 |
+| --- | --- |
+| 当前态，无状态前缀 | `current_radial_orbitals` |
+| 初态，原 `initial_` 前缀 | `initial_radial_orbitals` |
+| 末态，原 `final_` 前缀 | `final_radial_orbitals` |
+
+原来的 `radial_large_components`、`radial_small_components`、`orbital_origin_parameters` 和
+`orbital_last_grid_index` 分别改为对应实例的 `large_components`、`small_components`、
+`origin_parameters`、`last_grid_index`。直接访问旧字段的外部调用方须更新导入和字段访问，
+使用新版 `.mod` 和库重新编译链接。手动分配波函数的调用方使用
+`allocate_radial_orbital_set(orbitals, orbital_count, status)`，检查 `status`，并在使用结束时释放实例。
+[存储实现](../../src/lib/grasp_shared/radial_wavefunctions.f90)
 
 ## 已实施的输入、数值及接口修复
 
@@ -93,7 +126,7 @@ Ni/Zn 初始轨道有浮点末位变化，不能据此宣称所有输出逐字�
 其中 `numerical-comparison.json` 汇总结果；这些本地产物不是仓库可移植依赖。
 
 历史告警预算覆盖缺口仍单列，不能以 CTest 通过代替告警门禁或物理验收。
-后续事项见[静态诊断清单](../plans/plan-0004-f2018-follow-up-validation.md)。
+逐项复核结果见[归档的静态诊断记录](../archive/plan-0004-f2018-follow-up-validation.md)。
 [警告基线](../reference/f2018/evidence-0019-gnu16-warning-baseline.md)登记风险，不将已有诊断视为安全豁免。
 
 ## 来源校验

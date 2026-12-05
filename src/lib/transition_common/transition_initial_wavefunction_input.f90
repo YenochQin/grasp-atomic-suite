@@ -6,10 +6,7 @@ module transition_initial_wavefunction_input
     public :: read_initial_radial_wavefunctions
 contains
 
-    ! This subroutine loads  radial wavefunctions from the  .rwf  file
-    ! and performs some related setup.
-    !
-    ! Written by Per Jonsson                              June 1996
+    ! Load initial-state RAD--WFN records by (n, kappa). Copy the P and Q samples in file order.
     subroutine read_initial_radial_wavefunctions(orbital_path, report_progress)
         ! Module dependencies
         use radial_wavefunction_format, only: wavefunction_layout, read_wavefunction_header, read_orbital_metadata, &
@@ -17,51 +14,48 @@ contains
         use, intrinsic :: iso_fortran_env, only: output_unit
         use, intrinsic :: iso_fortran_env, only: real64
         use grasp_parameters,   only: max_radial_points
-        use array_memory_management, only: alloc, dalloc
-        use atomic_calculation_state, only: max_radial_points, nuclear_charge, speed_of_light_au
+        use atomic_calculation_state, only: nuclear_charge, speed_of_light_au
         use nuclear_model_parameters_state, only: nuclear_model_parameter_count
         use biorthogonal_orbital_sets, only: initial_orbital_symmetry_labels, initial_orbital_energy_parameters, &
             initial_orbital_origin_exponents, initial_orbital_count, initial_orbital_principal_n, initial_orbital_kappa
-        use radial_wavefunctions, only: initial_orbital_last_grid_index, initial_orbital_origin_parameters, &
-            initial_radial_large_components, initial_radial_small_components
+        use radial_wavefunctions, only: allocate_radial_orbital_set, initial_radial_orbitals
         implicit none (type, external)
+        integer :: storage_status
 
         ! Arguments and local declarations
         integer :: wavefunction_input_unit
         character(*), intent(in) :: orbital_path
         logical, intent(in) :: report_progress
-        integer :: j, k, nwin, io_status, npyii, nakyii, myii, jj
-        real(real64) :: con, fkk, eyii, pzy
-        real(real64), pointer :: pa(:), qa(:), ra(:)
+        integer :: orbital_index, absolute_kappa, io_status, stored_principal_n, stored_kappa, &
+            stored_radial_point_count
+        real(real64) :: squared_nuclear_coupling, squared_kappa, stored_orbital_energy, stored_origin_parameter
+        real(real64), allocatable :: stored_large_component(:), stored_small_component(:), stored_radial_grid(:)
         type(wavefunction_layout) :: layout
-        ! Common relevant for the initial state
-        if (report_progress) write (output_unit, *) "Loading Radial WaveFunction File for initial state..."
-        ! Open the radial wave function file
+        if (report_progress) write (output_unit, *) "Reading radial wavefunctions for the initial state"
         call open_wavefunction_input(wavefunction_input_unit, orbital_path, io_status)
         if (io_status /= 0) error stop "Cannot open radial wavefunction: "//trim(orbital_path)
-        ! Allocate storage to orbital arrays
-        call alloc (initial_radial_large_components, max_radial_points, initial_orbital_count, "initial_radial_large_components", &
-            "read_initial_radial_wavefunctions")
-        call alloc (initial_radial_small_components, max_radial_points, initial_orbital_count, "initial_radial_small_components", &
-            "read_initial_radial_wavefunctions")
-        con = nuclear_charge/speed_of_light_au
-        con = con*con
-        write (*, *) "NWII", initial_orbital_count
-        do j = 1, initial_orbital_count
-            write (*, *) initial_orbital_kappa(j), initial_orbital_principal_n(j), initial_orbital_symmetry_labels(j)
-            initial_radial_large_components(:max_radial_points,j) = 0.0_real64
-            initial_radial_small_components(:max_radial_points,j) = 0.0_real64
-            initial_orbital_energy_parameters(j) = -1.0_real64
-            k = abs(initial_orbital_kappa(j))
+        call allocate_radial_orbital_set(initial_radial_orbitals, initial_orbital_count, storage_status)
+        if (storage_status /= 0) error stop "read_initial_radial_wavefunctions: cannot allocate radial orbital set"
+        ! Use |kappa| for the finite-nucleus origin exponent and sqrt(kappa**2 - (Z/c)**2) for a point nucleus.
+        squared_nuclear_coupling = nuclear_charge/speed_of_light_au
+        squared_nuclear_coupling = squared_nuclear_coupling*squared_nuclear_coupling
+        if (report_progress) write (output_unit, *) "initial_orbital_count = ", initial_orbital_count
+        do orbital_index = 1, initial_orbital_count
+            if (report_progress) write (output_unit, *) &
+                initial_orbital_kappa(orbital_index), initial_orbital_principal_n(orbital_index), &
+                    initial_orbital_symmetry_labels(orbital_index)
+            initial_orbital_energy_parameters(orbital_index) = -1.0_real64
+            absolute_kappa = abs(initial_orbital_kappa(orbital_index))
             if (nuclear_model_parameter_count > 0) then
-                initial_orbital_origin_exponents(j) = dble(k)
+                initial_orbital_origin_exponents(orbital_index) = dble(absolute_kappa)
             else if (nuclear_model_parameter_count == 0) then
-                fkk = dble(k*k)
-                if (fkk >= con) then
-                    initial_orbital_origin_exponents(j) = sqrt(fkk - con)
+                squared_kappa = dble(absolute_kappa*absolute_kappa)
+                if (squared_kappa >= squared_nuclear_coupling) then
+                    initial_orbital_origin_exponents(orbital_index) = sqrt(squared_kappa - squared_nuclear_coupling)
                 else
                     write (output_unit, *) "read_initial_radial_wavefunctions: Imaginary gamma parameter"
-                    write (output_unit, *) " for ", initial_orbital_principal_n(j), initial_orbital_symmetry_labels(j), &
+                    write (output_unit, *) " for ", initial_orbital_principal_n(orbital_index), &
+                        initial_orbital_symmetry_labels(orbital_index), &
                         " orbital; the"
                     write (output_unit, *) " point model for the nucleus"
                     write (output_unit, *) " is inappropriate for Z > ", speed_of_light_au, "."
@@ -69,45 +63,44 @@ contains
                 end if
             end if
         end do
-        ! Read orbital information from Read Orbitals File;
-        nwin = 0
         call read_wavefunction_header(wavefunction_input_unit, layout, io_status)
         if (io_status /= 0) error stop "Invalid radial wavefunction header"
 
         do
-            call read_orbital_metadata(layout, npyii, nakyii, eyii, myii, io_status)
+            call read_orbital_metadata(layout, stored_principal_n, stored_kappa, stored_orbital_energy, &
+                stored_radial_point_count, io_status)
             if (is_iostat_end(io_status)) exit
             if (io_status /= 0) error stop "Invalid orbital metadata"
-            call alloc (pa, myii, "PA", "read_initial_radial_wavefunctions")
-            call alloc (qa, myii, "QA", "read_initial_radial_wavefunctions")
-            call alloc (ra, myii, "RA", "read_initial_radial_wavefunctions")
-            call read_orbital_payload(layout, pzy, pa, qa, ra)
+            allocate(stored_large_component(stored_radial_point_count), &
+                stored_small_component(stored_radial_point_count), &
+                stored_radial_grid(stored_radial_point_count), stat=storage_status)
+            if (storage_status /= 0) error stop "read_initial_radial_wavefunctions: cannot allocate orbital samples"
+            ! Read the full payload. Copy P and Q at their existing indices for integration on the common grid.
+            call read_orbital_payload(layout, stored_origin_parameter, stored_large_component, stored_small_component, &
+                stored_radial_grid)
 
-            do j = 1, initial_orbital_count
-                if (.not.(initial_orbital_energy_parameters(j)<0.0_real64 .and. npyii==initial_orbital_principal_n(j) .and. &
-                    nakyii==initial_orbital_kappa(j)&
-                    )) cycle
-                initial_orbital_origin_parameters(j) = pzy
-                initial_orbital_energy_parameters(j) = eyii
-                initial_orbital_last_grid_index(j) = myii
-                do jj = 1, initial_orbital_last_grid_index(j)
-                    initial_radial_large_components(jj,j) = pa(jj)
-                    initial_radial_small_components(jj,j) = qa(jj)
-                end do
-                nwin = nwin + 1
+            do orbital_index = 1, initial_orbital_count
+                if (stored_principal_n /= initial_orbital_principal_n(orbital_index) .or. &
+                    stored_kappa /= initial_orbital_kappa(orbital_index)) cycle
+                if (initial_orbital_energy_parameters(orbital_index) >= 0.0_real64) cycle
+                if (stored_radial_point_count > max_radial_points) &
+                    error stop "read_initial_radial_wavefunctions: orbital exceeds radial capacity"
+                initial_radial_orbitals%origin_parameters(orbital_index) = stored_origin_parameter
+                initial_orbital_energy_parameters(orbital_index) = stored_orbital_energy
+                initial_radial_orbitals%last_grid_index(orbital_index) = stored_radial_point_count
+                initial_radial_orbitals%large_components(:stored_radial_point_count,orbital_index) = &
+                    stored_large_component
+                initial_radial_orbitals%small_components(:stored_radial_point_count,orbital_index) = &
+                    stored_small_component
             end do
-            call dalloc (pa, "PA", "read_initial_radial_wavefunctions")
-            call dalloc (qa, "QA", "read_initial_radial_wavefunctions")
-            call dalloc (ra, "RA", "read_initial_radial_wavefunctions")
+            deallocate(stored_large_component, stored_small_component, stored_radial_grid)
         end do
-        ! Stop with an error message if all orbitals are not known
-        if (nwin < initial_orbital_count) then
-            write (output_unit, *) "read_initial_radial_wavefunctions: All required orbitals not"
-            write (output_unit, *) " found."
-            stop
-        end if
-        if (report_progress) write (output_unit, *) " ... load complete;"
         close(wavefunction_input_unit)
+        if (any(initial_radial_orbitals%last_grid_index == 0)) then
+            deallocate(initial_radial_orbitals)
+            error stop "read_initial_radial_wavefunctions: missing required initial-state orbitals"
+        end if
+        if (report_progress) write (output_unit, *) "Finished reading radial wavefunctions for the initial state."
 
         return
     end subroutine read_initial_radial_wavefunctions

@@ -1,4 +1,4 @@
-"""RIS4 electronic factors and FICAL line shifts from native one-electron and Ni I data."""
+"""Isotope electronic factors and spectral line shifts from native one-electron and Ni I data."""
 
 from __future__ import annotations
 
@@ -159,7 +159,7 @@ def two_s_input(work: Path, order: tuple[int, int]) -> None:
         + "".join(f"  {n}s ( 1)\n      1/2\n       1/2+\n" for n in order)
     )
     descriptors(text)
-    (work / "isodata").write_text(ISOTOPE)
+    (work / "nucleus.nml").write_text(ISOTOPE)
     write_radial_stream(work / "test.wfn", GRID, [radial(n, -1) for n in (1, 2)])
     write_stream(
         work / "test.mix",
@@ -170,7 +170,7 @@ def two_s_input(work: Path, order: tuple[int, int]) -> None:
     )
 
 
-def one_electron(work: Path, ris: Path, fical: Path, mpi: list[str]) -> None:
+def one_electron(work: Path, ris: Path, line_shift: Path, mpi: list[str]) -> None:
     ls_input(work)
     run(work, ris, mpi, "y\ntest\nn\nn\nn\n", "ls")
     levels = factors(work / "test.mcdhf.isotope-shift")
@@ -208,7 +208,7 @@ def one_electron(work: Path, ris: Path, fical: Path, mpi: list[str]) -> None:
     ]:
         run(
             work,
-            fical,
+            line_shift,
             [],
             f"n\n{upper}\n{lower}\nn\nn\nboth\nMHz\nn\nn\n{masses}\n",
             "contact-" + upper,
@@ -224,14 +224,15 @@ def one_electron(work: Path, ris: Path, fical: Path, mpi: list[str]) -> None:
 
 def check_density_fit_grid(work: Path, ris: Path, mpi: list[str]) -> None:
     nickel_input(work)
-    path = work / "isodata"
+    path = work / "nucleus.nml"
     original = path.read_text().splitlines()
     for case, message in (("point", "requires a Fermi nucleus"), ("short", "Too few active radial points")):
         lines = original.copy()
         if case == "point":
-            lines[3] = "0"
+            lines[2] = "    nuclear_mass_number = 0"
         else:
-            lines[5], lines[7] = "0.0001", "0.002"
+            lines[3] = "    fermi_diffuseness_fm = 0.0001"
+            lines[4] = "    fermi_half_density_radius_fm = 0.002"
         path.write_text("\n".join(lines) + "\n")
         run(work, ris, mpi, "y\ntest\nn\ny\nn\n", case, error=message)
         run(work, ris, mpi, "y\ntest\nn\nn\nn\n", case + "-contact")
@@ -254,7 +255,7 @@ def reject_wrong_mixing_symmetry(work: Path, ris: Path, mpi: list[str]) -> None:
     assert not (work / "test.mcdhf.isotope-shift").exists()
 
 
-def reject_damaged_reports(work: Path, fical: Path) -> None:
+def reject_damaged_reports(work: Path, line_shift: Path) -> None:
     lines = (work / "test.mcdhf.isotope-shift").read_text().rstrip().splitlines()
     last = lines[-1]
     cases = [
@@ -278,7 +279,7 @@ def reject_damaged_reports(work: Path, fical: Path) -> None:
         (work / "bad.mcdhf.isotope-shift").write_text("\n".join(damaged) + "\n")
         run(
             work,
-            fical,
+            line_shift,
             [],
             "n\ntest\nbad\nn\ny\npara\nGHz\ny\n",
             f"bad-report-{index}",
@@ -290,7 +291,7 @@ def reject_damaged_reports(work: Path, fical: Path) -> None:
 def nickel_input(work: Path) -> None:
     work.mkdir()
     for name in (
-        "isodata",
+        "nucleus.nml",
         "test.wfn",
         "test.mix",
         "test_desc.parquet",
@@ -299,7 +300,7 @@ def nickel_input(work: Path) -> None:
         shutil.copyfile(DATA / name, work / name)
 
 
-def nickel(work: Path, ris: Path, rci: Path, fical: Path, mpi: list[str]) -> None:
+def nickel(work: Path, ris: Path, rci: Path, line_shift: Path, mpi: list[str]) -> None:
     nickel_input(work)
     for ci in (False, True):
         if ci:
@@ -339,7 +340,7 @@ def nickel(work: Path, ris: Path, rci: Path, fical: Path, mpi: list[str]) -> Non
         ):
             close(actual, reference, rel=5e-8)
         if not ci:
-            reject_damaged_reports(work, fical)
+            reject_damaged_reports(work, line_shift)
             # Save contact-mode coefficients and read them back in Seltzer mode.
             run(work, ris, mpi, "y\ntest\nn\nn\ny\n", "cache-contact")
             run(work, ris, mpi, "y\ntest\nn\ny\n", "cache-seltzer")
@@ -373,12 +374,12 @@ def nickel(work: Path, ris: Path, rci: Path, fical: Path, mpi: list[str]) -> Non
                 isotope = "\n".join(reversed(nuclei) if reverse else nuclei)
             run(
                 work,
-                fical,
+                line_shift,
                 [],
                 f"n\ntest\ntest\n{mode}\ny\nboth\n{unit}\ny\n"
                 + ("y" if soph else "n")
                 + f"\n{isotope}\n",
-                "fical-" + mode + str((reverse, soph)),
+                "line-shift-" + mode + str((reverse, soph)),
             )
             output = work / ("test.test.cifi" if ci else "test.test.fi")
             moments = tuple(
@@ -396,20 +397,20 @@ def nickel(work: Path, ris: Path, rci: Path, fical: Path, mpi: list[str]) -> Non
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    for name in ("ris", "rci", "fical"):
+    for name in ("ris", "rci", "line-shift"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--mpiexec")
     args = parser.parse_args()
     mpi = [args.mpiexec, "-n", "2"] if args.mpiexec else []
     with tempfile.TemporaryDirectory(prefix="ris-") as tmp:
-        one_electron(Path(tmp) / "ls", args.ris.resolve(), args.fical.resolve(), mpi)
+        one_electron(Path(tmp) / "ls", args.ris.resolve(), args.line_shift.resolve(), mpi)
         check_density_fit_grid(Path(tmp) / "fit-grid", args.ris.resolve(), mpi)
         reject_wrong_mixing_symmetry(Path(tmp) / "wrong-j", args.ris.resolve(), mpi)
         nickel(
             Path(tmp) / "ni",
             args.ris.resolve(),
             args.rci.resolve(),
-            args.fical.resolve(),
+            args.line_shift.resolve(),
             mpi,
         )
 

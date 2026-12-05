@@ -8,17 +8,30 @@ function(retire_fortran_modules former_targets)
     endforeach()
 endfunction()
 
-function(retire_transition_text_modules)
+function(retire_transition_modules)
     retire_fortran_modules("rtransition;rtransition_phase;transition_serial;rtransition_mpi"
         load_final_lsj_labels_interface load_initial_lsj_labels_interface write_lsj_transition_probability_interface
     )
     retire_fortran_modules("transition_common"
         write_lsj_transition_probability_interface load_final_lsj_labels_interface load_initial_lsj_labels_interface
         transition_input_summary transition_lsj_label_reader transition_lsj_labels transition_lsj_probability
-        transition_spectral_format
+        transition_spectral_format check_transition_mixing_coefficients_interface
+        right_csf_intermediate_coupling_interface right_csf_parity_interface right_csf_subshell_occupation_interface
+        right_csf_subshell_quantum_number_interface right_csf_two_j_plus_one_interface
     )
-    retire_fortran_modules("transition_serial" write_transition_level_energies_interface)
+    retire_fortran_modules("transition_serial" write_transition_level_energies_interface
+        open_transition_angular_cache_interface read_transition_angular_coefficients_interface
+        write_transition_angular_coefficients_interface write_transition_csf_weights_interface
+    )
 endfunction()
+
+# Application-local modules can have the same names as live modules in other targets.
+retire_fortran_modules("ci-solver" electron_screening_factor_interface)
+retire_fortran_modules("hyperfine;hyperfine_mpi" write_hyperfine_energies_interface)
+retire_fortran_modules("isotope" write_input_summary_interface)
+retire_fortran_modules("isotope;isotope_mpi" write_level_energies_interface)
+retire_fortran_modules("mcdhf" read_al_average_options_interface write_hamiltonian_records_interface)
+retire_fortran_modules("mcdhf_mpi" read_al_average_options_mpi_interface write_hamiltonian_records_mpi_interface)
 
 # Plan 0007, step 3.
 retire_fortran_modules("biorthtransform;biorthtransform_mpi"

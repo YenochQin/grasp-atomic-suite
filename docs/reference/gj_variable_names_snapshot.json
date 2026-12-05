@@ -1,0 +1,451 @@
+{
+  "schema_version": 1,
+  "source_revision": "00661c0b1b83a1e31064b41192629abccc8229a5",
+  "purpose": "Record the variable naming decisions for the Fortran sources compiled directly into gj and gj_mpi, including sources shared with the hyperfine targets.",
+  "out_of_build": [],
+  "counts": {
+    "scopes": 10,
+    "original_entities": 136,
+    "renamed": 68,
+    "retained": 68,
+    "introduced_variables": 8,
+    "changed_files": 9,
+    "files": 10
+  },
+  "files": {
+    "src/apps/gj/compute_gj_only.f90": {
+      "targets": [
+        "gj"
+      ],
+      "before_sha256": "7669e12d87e57dd70a3f8b03120280ca2b38e2abb0afabefdd8f8a5b19f6230e",
+      "after_sha256": "46497adb7d826bd87a199f4188deab9c59623136c6b467239d503037f07b2526",
+      "scopes": {
+        "compute_gj_only": {
+          "meaning": "Contract the rank-one, even-parity magnetic and anomalous-moment operators with the mixing coefficients of each selected atomic level. Orbital-pair tables and same-J CSF matrix elements remain separate from the diagonal values in the level basis. The returned values are reduced matrix elements before conversion to dimensionless g_J and delta g_J.",
+          "arguments": [
+            "diagonal_magnetic_elements",
+            "diagonal_anomalous_elements"
+          ],
+          "callers": [
+            "src/apps/gj/gj.f90"
+          ],
+          "renamed": {
+            "lande_g_factors": "diagonal_magnetic_elements",
+            "lande_g_factor_corrections": "diagonal_anomalous_elements",
+            "first_orbital_index": "table_bra_orbital_index",
+            "second_orbital_index": "table_ket_orbital_index",
+            "column_csf_j_code": "column_two_j_plus_one",
+            "row_csf_j_code": "row_two_j_plus_one",
+            "csf_j_code_difference": "csf_two_j_difference",
+            "mixing_offset": "level_coefficient_offset",
+            "number_text": "column_number_text",
+            "text_length": "column_number_length",
+            "lande_g_radial_integrals": "magnetic_radial_integrals",
+            "lande_g_angular_factors": "magnetic_angular_factors",
+            "lande_g_correction_angular_factors": "anomalous_angular_factors",
+            "lande_g_angular_factor": "magnetic_angular_factor",
+            "lande_g_correction_angular_factor": "anomalous_angular_factor",
+            "lande_g_csf_matrix_element": "csf_magnetic_element",
+            "lande_g_correction_csf_matrix_element": "csf_anomalous_element",
+            "lande_g_contribution": "level_magnetic_contribution",
+            "lande_g_correction_contribution": "level_anomalous_contribution"
+          },
+          "retained": [
+            "bra_orbital_index",
+            "column_csf_index",
+            "contribution_magnitude_cutoff",
+            "ket_orbital_index",
+            "level_index",
+            "operator_parity",
+            "radial_overlap_integrals",
+            "row_csf_index",
+            "shell_coefficients",
+            "unused_hyperfine_angular_factor"
+          ],
+          "split_uses": {
+            "first_orbital_index": [
+              "diagonal_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/gj/write_lande_g_factors.f90": {
+      "targets": [
+        "gj",
+        "gj_mpi"
+      ],
+      "before_sha256": "9b6e408380e581c6935eec90079fd1b5b4cfad823e067cb7e125777d4318d9ef",
+      "after_sha256": "25df868abf39bb40bc3758d846fb20cb30bf00b7d4cc90d74205f92158e43f4c",
+      "scopes": {
+        "write_lande_g_factors": {
+          "meaning": "For J greater than zero, multiply the diagonal reduced elements by the inverse of sqrt(J(J+1)) and their corresponding physical factors. The output g_J, anomaly and total are dimensionless. The report suffix follows the input mixing-file kind.",
+          "arguments": [
+            "state_name",
+            "mixing_file_kind",
+            "diagonal_magnetic_elements",
+            "diagonal_anomalous_elements"
+          ],
+          "callers": [
+            "src/apps/gj/gj.f90",
+            "src/apps/gj/gj_mpi.f90"
+          ],
+          "renamed": {
+            "diagonal_lande_g_elements": "diagonal_magnetic_elements",
+            "diagonal_lande_correction_elements": "diagonal_anomalous_elements",
+            "state_name_end": "state_name_first_blank",
+            "inverse_j_norm": "inverse_angular_momentum_norm",
+            "file_path": "report_path",
+            "file_form": "report_file_form",
+            "file_status": "report_file_status"
+          },
+          "retained": [
+            "electronic_j",
+            "lande_g",
+            "lande_g_correction",
+            "lande_output_unit",
+            "level_index",
+            "mixing_file_kind",
+            "open_status",
+            "state_name",
+            "two_j_plus_one"
+          ]
+        }
+      }
+    },
+    "src/apps/hyperfine/read_hyperfine_options.f90": {
+      "targets": [
+        "gj",
+        "gj_mpi",
+        "hyperfine",
+        "hyperfine_mpi"
+      ],
+      "before_sha256": "58d127651a8772cc79b8ef6a15e98cda101324d5a2e478a0d84e0d88692ec964",
+      "after_sha256": "58d127651a8772cc79b8ef6a15e98cda101324d5a2e478a0d84e0d88692ec964",
+      "scopes": {
+        "read_hyperfine_options": {
+          "meaning": "Use the state name to resolve the radial wavefunction path after initializing the property grid and the nuclear potential multiplied by -r.",
+          "arguments": [
+            "state_name"
+          ],
+          "callers": [
+            "src/apps/gj/gj.f90",
+            "src/apps/gj/gj_mpi.f90",
+            "src/apps/hyperfine/hyperfine_mpi_main.f90",
+            "src/apps/hyperfine/hyperfine_main.f90"
+          ],
+          "renamed": {},
+          "retained": [
+            "state_name"
+          ]
+        }
+      }
+    },
+    "src/apps/hyperfine/read_mixing_blocks.f90": {
+      "targets": [
+        "gj",
+        "gj_mpi",
+        "hyperfine",
+        "hyperfine_mpi"
+      ],
+      "before_sha256": "00bf2bdcdc5db8493398587e557f69c4beaaa44569411ece52f21149331250de",
+      "after_sha256": "3a254c86bea0def42dfb6428c89a52b773422fc69b8d541a4071a8613cd38483",
+      "scopes": {
+        "read_mixing_blocks": {
+          "meaning": "Load and validate the basis-bound mixing stream. Root indices are local to a symmetry block, while the flattened level index spans all selected levels. The energy shift is in hartree and the mixing coefficients are dimensionless.",
+          "arguments": [
+            "state_name",
+            "mixing_file_kind"
+          ],
+          "callers": [
+            "src/apps/gj/gj.f90",
+            "src/apps/gj/gj_mpi.f90",
+            "src/apps/hyperfine/hyperfine_mpi_main.f90",
+            "src/apps/hyperfine/hyperfine_main.f90"
+          ],
+          "renamed": {
+            "ci_input_mode": "mixing_file_kind",
+            "preceding_mixing_size": "preceding_coefficient_count",
+            "file_path": "mixing_file_path",
+            "input_file": "mixing_input",
+            "seen_root": "root_seen",
+            "level": "flattened_level_index",
+            "root": "root_index"
+          },
+          "retained": [
+            "block_count",
+            "block_csf_count",
+            "block_index",
+            "block_level_count",
+            "block_parity_sign",
+            "block_two_j_plus_one",
+            "contributing_csf_count",
+            "preceding_csf_count",
+            "preceding_level_count",
+            "state_name",
+            "stored_block_index",
+            "total_csf_count",
+            "total_level_count",
+            "weighted_energy_shift_sum"
+          ]
+        }
+      }
+    },
+    "src/apps/hyperfine/hyperfine_one_electron_element.f90": {
+      "targets": [
+        "gj",
+        "gj_mpi",
+        "hyperfine",
+        "hyperfine_mpi"
+      ],
+      "before_sha256": "a62f5b91f264ef1de8761985501edd904350fd63d8238df44a44584934d3900c",
+      "after_sha256": "f641139f4faf747f19afee467ce971f46d94d862a0aec493b5c0c8fed6a2b1cd",
+      "scopes": {
+        "hyperfine_one_electron_element": {
+          "meaning": "Apply the tensor-rank parity rule to the ket kappa and compute reduced angular factors. For odd rank the magnetic and anomalous-moment factors use different kappa combinations.",
+          "arguments": [
+            "bra_orbital_index",
+            "tensor_rank",
+            "ket_orbital_index",
+            "hyperfine_angular_factor",
+            "magnetic_angular_factor",
+            "anomalous_angular_factor"
+          ],
+          "callers": [
+            "src/apps/gj/compute_gj_only.f90",
+            "src/apps/gj/compute_gj_only_mpi.f90",
+            "src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90",
+            "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90"
+          ],
+          "renamed": {
+            "lande_g_angular_factor": "magnetic_angular_factor",
+            "lande_g_correction_angular_factor": "anomalous_angular_factor"
+          },
+          "retained": [
+            "angular_phase",
+            "bra_kappa",
+            "bra_orbital_index",
+            "bra_orbital_l",
+            "hyperfine_angular_factor",
+            "ket_orbital_index",
+            "phase_times_sqrt_ket_multiplicity",
+            "tensor_ket_kappa",
+            "tensor_ket_orbital_l",
+            "tensor_rank"
+          ]
+        }
+      }
+    },
+    "src/apps/hyperfine/hyperfine_radial_integral.f90": {
+      "targets": [
+        "gj",
+        "gj_mpi",
+        "hyperfine",
+        "hyperfine_mpi"
+      ],
+      "before_sha256": "f234313d448b2c0d3ba34b786a5ed5f2c6572e12afe72b30904e9fab8c787d7f",
+      "after_sha256": "09c69f24c46d2b560b3c242caa5bb1a770e5b92d13065c6d88ee9e2c16338f12",
+      "scopes": {
+        "hyperfine_radial_integral": {
+          "meaning": "Integrate r to the specified power times the sum of the radial large-small and small-large products. The orbitals share the quadrature grid up to the shorter of the two extents.",
+          "arguments": [
+            "first_orbital_index",
+            "second_orbital_index",
+            "radial_power"
+          ],
+          "callers": [
+            "src/apps/gj/compute_gj_only.f90",
+            "src/apps/gj/compute_gj_only_mpi.f90",
+            "src/apps/hyperfine/calculate_hyperfine_matrix_elements.f90",
+            "src/apps/hyperfine/calculate_hyperfine_matrix_elements_mpi.f90"
+          ],
+          "renamed": {
+            "first_orbital": "first_orbital_index",
+            "second_orbital": "second_orbital_index",
+            "radial_integral": "radial_integral_value"
+          },
+          "retained": [
+            "hyperfine_radial_integral",
+            "radial_index",
+            "radial_power"
+          ],
+          "retained_rationale": {
+            "hyperfine_radial_integral": "Implicit function result uses the function name."
+          }
+        }
+      }
+    },
+    "src/apps/hyperfine/configure_debug_output.f90": {
+      "targets": [
+        "gj",
+        "gj_mpi",
+        "hyperfine",
+        "hyperfine_mpi"
+      ],
+      "before_sha256": "613547207390da8993a1900a83fd2e0a8a10fc773cd18ecd269c33d79a0ef87a",
+      "after_sha256": "591be3a52cdd94e9e5273bceea496937273e71260da3b3dc5d84e55ba5d5a8fe",
+      "scopes": {
+        "configure_debug_output": {
+          "meaning": "Create the formatted debug file and set separate radial and angular diagnostic switches. One-line answers for individual diagnostic flags use a temporary boolean.",
+          "arguments": [
+            "default_debug_path"
+          ],
+          "callers": [
+            "src/apps/gj/gj.f90",
+            "src/apps/gj/gj_mpi.f90",
+            "src/apps/hyperfine/hyperfine_mpi_main.f90",
+            "src/apps/hyperfine/hyperfine_main.f90"
+          ],
+          "renamed": {
+            "default_file_path": "default_debug_path",
+            "file_path": "debug_file_path",
+            "form": "debug_file_form",
+            "status": "debug_file_status"
+          },
+          "retained": [
+            "open_status",
+            "prompt_answer"
+          ],
+          "retained_rationale": {
+            "prompt_answer": "The remaining single-flag prompts use a temporary answer that is consumed immediately."
+          },
+          "split_uses": {
+            "prompt_answer": [
+              "enable_angular_output",
+              "enable_debug_output",
+              "enable_radial_output"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/gj/gj.f90": {
+      "targets": [
+        "gj"
+      ],
+      "before_sha256": "fb07a224939b8f44780156219c75742ebe9f82e61bc1c514cd35e4f3b5414547",
+      "after_sha256": "b865805d2e328343fc223688687c02cf0bcbcb1c792bb40690b49eaf8e665a2c",
+      "scopes": {
+        "gj": {
+          "meaning": "Prepare the state, radial grid and mixing data, then compute the two reduced matrix elements for each selected level and write the Land\u00e9 report. The mixing kind is 0 for CI and 1 for MCDHF. The clock count is in system_clock ticks.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "lande_g_factors": "diagonal_magnetic_elements",
+            "lande_g_factor_corrections": "diagonal_anomalous_elements",
+            "prompt_answer": "use_default_settings"
+          },
+          "retained": [
+            "mixing_file_kind",
+            "start_clock_count",
+            "state_name",
+            "unused_core_subshell_count"
+          ],
+          "retained_rationale": {
+            "unused_core_subshell_count": "Output argument of the CSF loader. Land\u00e9-factor evaluation does not consume the closed-core count."
+          },
+          "split_uses": {
+            "prompt_answer": [
+              "read_ci_mixing"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/gj/compute_gj_only_mpi.f90": {
+      "targets": [
+        "gj_mpi"
+      ],
+      "before_sha256": "128b38de8d08a5f63bde1ef3ce6b705999b4593eeaf8fcf5c041ed3eac752a32",
+      "after_sha256": "516518fc8b1d22fc972ed2fbf1baad8ee4ecbdafd1395083ec64b4f8efcb9b45",
+      "scopes": {
+        "compute_gj_only_mpi": {
+          "meaning": "Assign the lower-triangle CSF columns cyclically to MPI ranks and sum the magnetic and anomalous-moment reduced matrix elements separately. The returned per-level elements precede the J-dependent normalization and physical factors.",
+          "arguments": [
+            "diagonal_magnetic_elements",
+            "diagonal_anomalous_elements"
+          ],
+          "callers": [
+            "src/apps/gj/gj_mpi.f90"
+          ],
+          "renamed": {
+            "lande_g_factors": "diagonal_magnetic_elements",
+            "lande_g_factor_corrections": "diagonal_anomalous_elements",
+            "first_orbital_index": "table_bra_orbital_index",
+            "second_orbital_index": "table_ket_orbital_index",
+            "column_csf_j_code": "column_two_j_plus_one",
+            "row_csf_j_code": "row_two_j_plus_one",
+            "csf_j_code_difference": "csf_two_j_difference",
+            "mixing_offset": "level_coefficient_offset",
+            "number_text": "column_number_text",
+            "text_length": "column_number_length",
+            "lande_g_radial_integrals": "magnetic_radial_integrals",
+            "lande_g_angular_factors": "magnetic_angular_factors",
+            "lande_g_correction_angular_factors": "anomalous_angular_factors",
+            "lande_g_angular_factor": "magnetic_angular_factor",
+            "lande_g_correction_angular_factor": "anomalous_angular_factor",
+            "lande_g_csf_matrix_element": "csf_magnetic_element",
+            "lande_g_correction_csf_matrix_element": "csf_anomalous_element",
+            "lande_g_contribution": "level_magnetic_contribution",
+            "lande_g_correction_contribution": "level_anomalous_contribution"
+          },
+          "retained": [
+            "bra_orbital_index",
+            "column_csf_index",
+            "contribution_magnitude_cutoff",
+            "ket_orbital_index",
+            "level_index",
+            "operator_parity",
+            "radial_overlap_integrals",
+            "row_csf_index",
+            "shell_coefficients",
+            "unused_hyperfine_angular_factor"
+          ],
+          "split_uses": {
+            "first_orbital_index": [
+              "diagonal_orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/gj/gj_mpi.f90": {
+      "targets": [
+        "gj_mpi"
+      ],
+      "before_sha256": "b6844803b450d6390fb8433c6929797a70ebdf9e901ad4cfd6b2ff1504f0814d",
+      "after_sha256": "3a52536d09cd0fccc3d1cfbb5760c794eee5f9b9acc3c01ff3373c3ccf2098fe",
+      "scopes": {
+        "gj_mpi": {
+          "meaning": "Resolve command-line or interactive state and mixing-file options on rank zero and broadcast them. Evaluate the same two reduced matrix elements as the serial program and write the report on rank zero.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "lande_g_factors": "diagonal_magnetic_elements",
+            "lande_g_factor_corrections": "diagonal_anomalous_elements",
+            "prompt_answer": "use_default_settings",
+            "input_status": "command_line_status"
+          },
+          "retained": [
+            "mixing_file_kind",
+            "start_clock_count",
+            "state_name",
+            "unused_core_subshell_count",
+            "use_command_line_arguments"
+          ],
+          "retained_rationale": {
+            "unused_core_subshell_count": "Output argument of the CSF loader. Land\u00e9-factor evaluation does not consume the closed-core count."
+          },
+          "split_uses": {
+            "input_status": [
+              "state_name_read_status"
+            ],
+            "prompt_answer": [
+              "read_ci_mixing"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

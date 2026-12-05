@@ -8,8 +8,7 @@ module build_fourth_order_vacuum_polarization_interface
 contains
 
     ! Use Fullerton and Rinker, Phys. Rev. A 13, 1283–1287 (1976), Eqs. (11) and (12).
-    ! Return the tabulated potential in radial_workspace_a.
-    ! Written by Farid A Parpia, at Oxford. Last update: 15 Oct 1992
+    ! Add the fourth-order term to the second-order potential in radial_workspace_b.
     subroutine build_fourth_order_vacuum_polarization
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
@@ -30,52 +29,60 @@ contains
         implicit none (type, external)
 
         ! Local declarations
-        integer :: i, k, nb2, row_count, ii, ii1, ii2
-        real(real64) :: tc(max_radial_points)
-        real(real64) :: epsi, twocv, factor, ri, x, tci, rk, xk, xi, xm, xp
+        integer :: source_grid_index
+        real(real64) :: finite_nucleus_prefactor, finite_nucleus_potential_value
+        integer :: point_nucleus_grid_index, target_grid_index, half_grid_point_count, row_count, printed_row_index, &
+            first_grid_index, second_grid_index
+        real(real64) :: fourth_order_potential(max_radial_points)
+        real(real64) :: epsi, twocv, point_nucleus_prefactor, point_nucleus_radius, point_kernel_argument, &
+            point_nucleus_potential_value, target_radius, scaled_target_radius, scaled_source_radius, &
+            kernel_radius_difference, kernel_radius_sum
         ! Overall initialization
         epsi = machine_precision*machine_precision
         twocv = vacuum_speed_of_light_au + vacuum_speed_of_light_au
         ! Potential for point nucleus: equation (12)
-        factor = -nuclear_charge/(pi*vacuum_speed_of_light_au)**2
-        tc(1) = 0.0_real64
-        i = 1
+        point_nucleus_prefactor = -nuclear_charge/(pi*vacuum_speed_of_light_au)**2
+        fourth_order_potential(1) = 0.0_real64
+        point_nucleus_grid_index = 1
         do
-            i = i + 1
-            ri = radial_grid(i)
-            x = twocv*ri
-            tci = (factor/ri)*fullerton_rinker_l_function(x,1)
-            if (abs(tci) >= epsi) then
-                tc(i) = tci
-                if (i >= radial_point_count) exit
+            point_nucleus_grid_index = point_nucleus_grid_index + 1
+            point_nucleus_radius = radial_grid(point_nucleus_grid_index)
+            point_kernel_argument = twocv*point_nucleus_radius
+            point_nucleus_potential_value = (point_nucleus_prefactor/point_nucleus_radius)*fullerton_rinker_l_function &
+                (point_kernel_argument,1)
+            if (abs(point_nucleus_potential_value) >= epsi) then
+                fourth_order_potential(point_nucleus_grid_index) = point_nucleus_potential_value
+                if (point_nucleus_grid_index >= radial_point_count) exit
             else
-                tc(i:radial_point_count) = 0.0_real64
+                fourth_order_potential(point_nucleus_grid_index:radial_point_count) = 0.0_real64
                 exit
             end if
         end do
         ! Potential for finite nucleus: equation (11)
         if (nuclear_model_parameter_count == 2) then
-            factor = -1.0_real64/(pi*vacuum_speed_of_light_au**3)
-            tc(1) = 0.0_real64
-            k = 1
+            finite_nucleus_prefactor = -1.0_real64/(pi*vacuum_speed_of_light_au**3)
+            fourth_order_potential(1) = 0.0_real64
+            target_grid_index = 1
             do
-                k = k + 1
-                rk = radial_grid(k)
-                xk = twocv*rk
+                target_grid_index = target_grid_index + 1
+                target_radius = radial_grid(target_grid_index)
+                scaled_target_radius = twocv*target_radius
                 radial_workspace_a(1) = 0.0_real64
-                do i = 2, integration_last_index
-                    xi = twocv*radial_grid(i)
-                    xm = abs(xk - xi)
-                    xp = xk + xi
-                    radial_workspace_a(i) = (fullerton_rinker_l_function(xm,0) - fullerton_rinker_l_function(xp,0))*zdist(i)
+                do source_grid_index = 2, integration_last_index
+                    scaled_source_radius = twocv*radial_grid(source_grid_index)
+                    kernel_radius_difference = abs(scaled_target_radius - scaled_source_radius)
+                    kernel_radius_sum = scaled_target_radius + scaled_source_radius
+                    radial_workspace_a(source_grid_index) = (fullerton_rinker_l_function(kernel_radius_difference, &
+                        0) - fullerton_rinker_l_function(kernel_radius_sum,0))*zdist(source_grid_index)
                 end do
-                call integrate_radial_grid (x)
-                x = x*factor/rk
+                call integrate_radial_grid (finite_nucleus_potential_value)
+                finite_nucleus_potential_value = finite_nucleus_potential_value*finite_nucleus_prefactor/target_radius
                 ! Get out of the loop if the asymptotic region has been reached
-                if (abs(x) >= epsi) then
-                    if (abs((tc(k)-x)/x) > 1.0e-3_real64) then
-                        tc(k) = x
-                        if (k < radial_point_count) cycle
+                if (abs(finite_nucleus_potential_value) >= epsi) then
+                    if (abs((fourth_order_potential(target_grid_index)-finite_nucleus_potential_value)/ &
+                        finite_nucleus_potential_value) > 1.0e-3_real64) then
+                        fourth_order_potential(target_grid_index) = finite_nucleus_potential_value
+                        if (target_grid_index < radial_point_count) cycle
                     end if
                 end if
                 exit
@@ -85,29 +92,32 @@ contains
             call ensure_debug_output()
             write (angular_debug_unit, '(/,/,/," ++++++++++ VAC4 ++++++++++"/,/,2(" -------- r -------- ----- VV2 (r) -----",&
                 &" ----- VV4 (r) -----"))')
-            nb2 = radial_point_count/2
-            if (2*nb2 == radial_point_count) then
-                row_count = nb2
+            half_grid_point_count = radial_point_count/2
+            if (2*half_grid_point_count == radial_point_count) then
+                row_count = half_grid_point_count
             else
-                row_count = nb2 + 1
+                row_count = half_grid_point_count + 1
             end if
-            do ii = 1, row_count
-                ii1 = ii
-                ii2 = ii1 + row_count
-                if (ii2 <= radial_point_count) then
+            do printed_row_index = 1, row_count
+                first_grid_index = printed_row_index
+                second_grid_index = first_grid_index + row_count
+                if (second_grid_index <= radial_point_count) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(1p,6(1x,1d19.12))') radial_grid(ii1), radial_workspace_b(ii1), tc(ii1), &
-                        radial_grid(ii2), radial_workspace_b( &
-                        & ii2), tc(&
-                        ii2)
-                else if (ii1 <= radial_point_count) then
+                    write (angular_debug_unit, '(1p,6(1x,1d19.12))') radial_grid(first_grid_index), &
+                        radial_workspace_b(first_grid_index), fourth_order_potential(first_grid_index), &
+                        radial_grid(second_grid_index), radial_workspace_b( &
+                        & second_grid_index), fourth_order_potential(&
+                        second_grid_index)
+                else if (first_grid_index <= radial_point_count) then
                     call ensure_debug_output()
-                    write (angular_debug_unit, '(1p,6(1x,1d19.12))') radial_grid(ii1), radial_workspace_b(ii1), tc(ii1)
+                    write (angular_debug_unit, '(1p,6(1x,1d19.12))') radial_grid(first_grid_index), &
+                        radial_workspace_b(first_grid_index), fourth_order_potential(first_grid_index)
                 end if
             end do
         end if
         ! Generate total vacuum-polarization potential
-        radial_workspace_b(:radial_point_count) = tc(:radial_point_count) + radial_workspace_b(:radial_point_count)
+        radial_workspace_b(:radial_point_count) = fourth_order_potential(:radial_point_count) + radial_workspace_b &
+            (:radial_point_count)
         return
         return
     end subroutine build_fourth_order_vacuum_polarization

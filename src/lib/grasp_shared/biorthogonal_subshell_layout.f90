@@ -24,16 +24,34 @@ module biorthogonal_subshell_layout
     integer :: biorthogonal_angular_unit
     integer :: kappa_coefficient_units(max_biorthogonal_kappa_groups)
 contains
-    subroutine set_unpaired_rotations(order, orbital, ci)
-        use, intrinsic :: iso_fortran_env, only: real64
-        integer, intent(in) :: order
-        real(real64), intent(out) :: orbital(order, order), ci(order, order)
-        integer :: i
 
-        orbital = 0.0_real64
-        do i = 1, order
-            orbital(i,i) = 1.0_real64
+    ! Origin coefficients transform linearly within a kappa group. Each resulting
+    ! column needs the entire support of every orbital contributing to it.
+    subroutine rotate_orbital_metadata(origins, last_points, rotation)
+        use, intrinsic :: iso_fortran_env, only: real64
+        real(real64), intent(inout) :: origins(:)
+        integer, intent(inout) :: last_points(:)
+        real(real64), intent(in) :: rotation(size(origins),size(origins))
+        integer :: original_last(size(last_points)), column
+
+        origins = matmul(origins, rotation)
+        original_last = last_points
+        do column = 1, size(last_points)
+            last_points(column) = maxval(original_last, mask=abs(rotation(:,column)) > 0.0_real64)
         end do
-        ci = orbital
+    end subroutine rotate_orbital_metadata
+
+    subroutine set_unpaired_rotations(block_orbital_count, orbital_rotation, ci_rotation)
+        use, intrinsic :: iso_fortran_env, only: real64
+        integer, intent(in) :: block_orbital_count
+        real(real64), intent(out) :: orbital_rotation(block_orbital_count, block_orbital_count), &
+            ci_rotation(block_orbital_count, block_orbital_count)
+        integer :: diagonal_index
+
+        orbital_rotation = 0.0_real64
+        do diagonal_index = 1, block_orbital_count
+            orbital_rotation(diagonal_index,diagonal_index) = 1.0_real64
+        end do
+        ci_rotation = orbital_rotation
     end subroutine set_unpaired_rotations
 end module biorthogonal_subshell_layout

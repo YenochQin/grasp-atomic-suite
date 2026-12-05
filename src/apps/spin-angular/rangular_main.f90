@@ -1,21 +1,8 @@
 ! Generate sparse Hamiltonian structure and angular coefficients for serial MCDHF runs.
-
-! Program for generating the energy expression for H(DC). This
-! program is a derivative of GRASP2 (F. A. Parpia, I. P. Grant,
-! and C. F. Fischer, 1990).
-!
-! GRASP92 Version
-! F. A. Parpia, C. F. Fischer, and I. P. Grant
-! Written by Farid A. Parpia. Last revision: 11 Dec 1992
-! MPI version by Xinghong He. Last revision: 29 Jun 1998
-! Updated by Charlotte F. Fischer
-!
-! Modified by Gediminas Gaigalas: Feb 2017
-!                             1) for new spin-angular integration,
-!                             2) for sorting in the memory.
 program rangular_main
     ! Module dependencies
     use, intrinsic :: iso_fortran_env, only: int64, output_unit
+    use csf_descriptor_reader, only: descriptor_header_path
     use calculation_file_units, only: angular_log_unit, summary_output_unit
     use debug_output_settings, only: angular_debug_unit
     use grasp_parameters,   only:  max_orbitals
@@ -29,16 +16,14 @@ program rangular_main
     use csf_coupling_data, only: csf_angular_codes, csf_subshell_quantum_codes, csf_angular_code_count
     use calculation_state_files, only: state_files, state_name_length, files_for_state, read_state_name, read_state_settings
     use calculation_state_files, only: spin_angular_prefix
-    use run_timer, only: begin_run_timer, finish_run_timer
+    use program_banners, only: spin_angular_banner, spin_angular_startup, angular_startup_files
+    use run_timer, only: begin_run_timer, finish_run_timer, write_run_stage
 
     ! Procedure interfaces
     use configure_debug_output_interface, only: configure_debug_output
 
     ! Module dependencies
     use machine_constants, only: initialize_machine_constants
-
-    ! Procedure interfaces
-    use rangular_summary_file, only: open_summary_file
 
     use open_mcp_outputs_interface, only: open_mcp_outputs
     use rangular_input_summary, only: write_input_summary
@@ -52,39 +37,42 @@ program rangular_main
     ! Procedure interfaces
     use compute_mcp_angular_coefficients_interface, only: compute_spin_angular_coefficients
     implicit none (type, external)
-    integer, parameter :: maximum_input_symmetry_blocks = 50   !-----------------------------------------------
+    integer, parameter :: maximum_input_symmetry_blocks = 50
     integer(int64) :: start_clock_count
     integer :: core_subshell_count, symmetry_block_index
-    logical ::  debug, is_restart, yes
+    logical ::  debug_output_enabled, is_restart, use_full_interaction
     character(len=8):: block_labels(maximum_input_symmetry_blocks)
     integer :: mpi_rank,mpi_process_count
     type(angular_input_options) :: input_options
     type(lbl_prefix_block) :: lbl_prefix
-    type(state_files) :: files
-    character(state_name_length+1) :: state
+    type(state_files) :: calculation_files
+    character(state_name_length+1) :: state_name
     integer(int64) :: program_start_count, stage_start_count
     character(len=16) :: input_format_name
 
     call parse_angular_options(input_options)
-    call begin_run_timer (start_clock_count, "RANGULAR")
-    call read_state_name(state)
-    call read_state_settings("Full interaction? (y/n)", yes)
-    files = files_for_state(state)
-    if (input_options%input_filename == "") input_options%input_filename = files%descriptors
+    call begin_run_timer (start_clock_count, "RANGULAR", banner=spin_angular_banner, startup=spin_angular_startup, &
+        input_files=angular_startup_files(input_options%input_filename, &
+            descriptor_header_path(input_options%input_filename, input_options%header_filename), input_options%lbl_directory))
+    call read_state_name(state_name)
+    call read_state_settings("Full interaction? (y/n)", use_full_interaction)
+    calculation_files = files_for_state(state_name)
+    call write_run_stage("Input")
+    if (input_options%input_filename == "") input_options%input_filename = calculation_files%descriptors
+    write (*, "(2x,a)") "Basis descriptor  "//input_options%input_filename, &
+        "Basis header      "//descriptor_header_path(input_options%input_filename, input_options%header_filename)
     input_format_name = "descriptors"
     program_start_count = stage_clock()
-    write(*,*) "This program performs angular integration "
-    write(*,*) "Input file: ", input_options%input_filename
     write(*,*) "Output files: ", spin_angular_prefix, ".30, ", spin_angular_prefix, ".31, ..."
-    write(*,*) files%angular_log
+    write(*,*) calculation_files%angular_log
     write(*,*)
-    open(newunit=angular_log_unit,file=files%angular_log,status="UNKNOWN")
-    write(angular_log_unit,"(A)") trim(state)
+    open(newunit=angular_log_unit,file=calculation_files%angular_log,status="UNKNOWN")
+    write(angular_log_unit,"(A)") trim(state_name)
     mpi_rank = 0
     mpi_process_count = 1
     ! Record the choice of full or restricted CSF interactions.
     if (mpi_rank == 0) then
-        if (yes) then
+        if (use_full_interaction) then
             nondefault_options_flag = 0
             write(angular_log_unit,"(A)") "y            ! Full interaction"
         else
@@ -93,26 +81,26 @@ program rangular_main
         end if
     end if
     ! Read the descriptor header and initialize the output channels for the angular coefficients.
-    ! delete chkplt
-    call configure_debug_output (debug, files%angular_debug)
+    call configure_debug_output (debug_output_enabled, calculation_files%angular_debug)
     call initialize_machine_constants
     stage_start_count = stage_clock()
     call load_angular_header(input_options, core_subshell_count, maximum_input_symmetry_blocks, block_labels)
     call record_stage("input_header", 0, stage_start_count, int(csf_count,int64), storage=input_format_name)
+    ! Start a new generation. LBL input can supply verified columns within each block.
     is_restart = .false.
     stage_start_count = stage_clock()
+    call write_run_stage("Spin-angular coefficients")
     call open_mcp_outputs (mpi_rank, mpi_process_count, core_subshell_count, block_labels, spin_angular_prefix)
     if (nondefault_options_flag/=0 .and. mpi_rank==0) call write_input_summary
     call initialize_log_factorial_table
     call record_stage("setup_including_interaction_input", 0, stage_start_count)
     ! Generate and sort the angular contributions one symmetry block at a time.
     do symmetry_block_index = 1, symmetry_block_count
-        csf_count = csf_counts_by_block(symmetry_block_index)                        ! This ncf goes to common
+        csf_count = csf_counts_by_block(symmetry_block_index)
         if (mpi_rank == 0) then
             write (output_unit, *)
-            write (output_unit, *) "Block ", symmetry_block_index, ",  ncf = ", csf_count
+            write (output_unit, *) "Block ", symmetry_block_index, ", csf_count = ", csf_count
         end if
-        ! Load the current descriptor block before computing its angular coefficients.
         stage_start_count = stage_clock()
         allocate(csf_subshell_occupations(max_orbitals, csf_count))
         allocate(csf_subshell_quantum_codes(max_orbitals,3,csf_count))
@@ -121,24 +109,22 @@ program rangular_main
         stage_start_count = stage_clock()
         call load_angular_block(input_options, core_subshell_count, symmetry_block_index)
         call record_stage("csf_load", symmetry_block_index, stage_start_count, int(csf_count,int64), storage=input_format_name)
-        ! Open the temporary spin-angular channels for this symmetry block.
-        call open_temporary_mcp_channels (symmetry_block_index, 30, files%temporary)
-        ! Generate this symmetry block’s spin-angular data.
+        ! Open the structure scratch channel. Coefficient channels open only when buffers spill.
+        call open_temporary_mcp_channels (symmetry_block_index, 30, calculation_files%temporary)
         call open_lbl_block(input_options%lbl_directory, input_options%descriptors%basis_id, symmetry_block_index, &
             csf_count, lbl_prefix)
         call compute_spin_angular_coefficients (symmetry_block_index, is_restart, mpi_rank, mpi_process_count, &
             spin_angular_prefix, &
-            & files%temporary, lbl_prefix)
+            & calculation_files%temporary, lbl_prefix)
         if (len(input_options%lbl_directory) > 0) call finish_lbl_block(lbl_prefix, symmetry_block_index, mpi_rank)
     end do
     if (input_options%save_lbl) call save_lbl_source(spin_angular_prefix, input_options%descriptors%basis_id, .false.)
     call close_angular_input(input_options)
     call record_stage("program_total_including_interaction_input", 0, program_start_count)
     call close_stage_profile()
-    if (summary_output_unit /= -1) close(summary_output_unit)                                  ! Summary file
-    close(angular_log_unit)                                  ! rangular.log
-    if (debug .and. angular_debug_unit /= -1) close(angular_debug_unit)                       ! Debug file
-    ! Report elapsed time.
+    if (summary_output_unit /= -1) close(summary_output_unit)
+    close(angular_log_unit)
+    if (debug_output_enabled .and. angular_debug_unit /= -1) close(angular_debug_unit)
     call finish_run_timer (start_clock_count, "RANGULAR")
     stop
 end program rangular_main

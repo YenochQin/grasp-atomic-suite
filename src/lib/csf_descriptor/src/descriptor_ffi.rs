@@ -1,13 +1,14 @@
-//! C ABI v3. Callers must provide valid, aligned buffers for the stated sizes.
-//! Output buffers are caller-owned, exclusively writable during the call, and
-//! disjoint from handle-owned storage.
-//! An error buffer must be writable for its capacity when non-null and capacity > 0.
-//! Calls using the same live handle must be serialized; separate handles are independent.
-//! The unmangled `rcsfs_descriptor_*` symbols are reserved for this ABI and must
-//! have a single definition in the linked program.
+//! C ABI v3 for indexed V3 descriptors and header-only radial input.
 //!
-//! Raw pointers are necessary for the Fortran C ABI. The descriptor reader
-//! itself takes Rust references and returns ordinary Rust values and errors.
+//! Callers retain their buffers and must provide valid, aligned storage for the
+//! stated sizes. Inputs stay readable for the call. Outputs are exclusively
+//! writable and disjoint from other arguments and handle-owned storage.
+//! Serialize calls on a live handle, including close. Each handle owns its
+//! reader, cursor, and batch storage. Close returns that ownership to Rust.
+//!
+//! Status calls return 0 on success or 1 on error, including a caught unwind.
+//! A non-null error buffer with positive capacity receives a NUL-terminated
+//! diagnostic on failure or an empty string on success.
 use crate::descriptor_reader::{DescriptorReader, RadialHeader};
 use anyhow::{Result, ensure};
 use std::ffi::{CStr, c_char, c_void};
@@ -23,10 +24,9 @@ struct Handle {
 
 /// # Safety
 /// When non-null and `capacity > 0`, `error` must remain writable for `capacity`
-/// bytes after `action` finishes.
+/// bytes throughout the call and be disjoint from buffers used by `action`.
 unsafe fn invoke(error: *mut c_char, capacity: usize, action: impl FnOnce() -> Result<()>) -> i32 {
-    // Recoverable input and I/O failures use Result. This boundary also
-    // reports an unexpected unwind before it can reach the Fortran caller.
+    // Report Result errors and translate unexpected unwinds into the same ABI status.
     let result = panic::catch_unwind(AssertUnwindSafe(action));
     let message = match result {
         Ok(Ok(())) => String::new(),
@@ -61,9 +61,10 @@ pub extern "C" fn rcsfs_descriptor_format_version() -> i32 {
     i32::from(crate::descriptor_schema::DESCRIPTOR_VERSION)
 }
 
-/// Copy the verified Parquet SHA-256 as 64 ASCII bytes. Its metadata binds the ordered header.
+/// Copy the verified Parquet SHA-256 as exactly 64 lowercase ASCII bytes, with no NUL terminator.
+///
 /// # Safety
-/// The handle must be live and the output must be writable for 64 bytes.
+/// The handle must be live and used serially. The output must be writable for 64 bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rcsfs_descriptor_basis_id(handle: *const c_void, output: *mut c_char) {
     // SAFETY: The caller provides a live handle and disjoint writable storage.
@@ -77,7 +78,7 @@ pub unsafe extern "C" fn rcsfs_descriptor_basis_id(handle: *const c_void, output
     }
 }
 
-/// Read radial input metadata from TOML. No descriptor file or handle is used.
+/// Read orbital pairs in core-then-peel order and the orbital, core and electron counts from TOML alone.
 ///
 /// # Safety
 /// The path must be readable through its NUL terminator and stay unchanged while
@@ -127,6 +128,8 @@ pub unsafe extern "C" fn rcsfs_descriptor_read_radial_header(
     unsafe { invoke(error, capacity, action) }
 }
 
+/// Open the bound file pair and transfer one live handle to the caller on success.
+///
 /// # Safety
 /// Both paths must be readable through their NUL terminators and stay unchanged
 /// while borrowed. Output must point to an initialized, writable handle slot
@@ -188,6 +191,8 @@ pub unsafe extern "C" fn rcsfs_descriptor_check_spin_angular(
     unsafe { invoke(error, capacity, action) }
 }
 
+/// Read core, peel, block, row, and electron counts, in that order.
+///
 /// # Safety
 /// Handle must be live and used serially; info has five writable i64 entries.
 /// The optional error buffer follows the module's capacity contract.
@@ -218,11 +223,13 @@ pub unsafe extern "C" fn rcsfs_descriptor_info(
     unsafe { invoke(error, capacity, action) }
 }
 
+/// Copy the orbital table and the indexed block lengths and symmetries.
+///
 /// # Safety
 /// Handle must be live and used serially. The caller provides writable arrays
-/// for the stated capacities. Orbital and symmetry arrays are interleaved pairs,
-/// and lengths has one entry per block. The optional error buffer follows the
-/// module's capacity contract.
+/// for `2 * orbital_capacity` i32 orbital entries, `block_capacity` i64 lengths,
+/// and `2 * block_capacity` i32 symmetry entries. The optional error buffer
+/// follows the module's capacity contract.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rcsfs_descriptor_tables(
     handle: *mut c_void,
@@ -334,10 +341,13 @@ pub unsafe extern "C" fn rcsfs_descriptor_select_block(
     unsafe { invoke(error, capacity, action) }
 }
 
+/// Read exactly `rows` contiguous V3 rows. Each row uses four signed bytes per
+/// peel subshell, followed by total `2J + 1` and parity. A failed read can advance
+/// the cursor and partially fill `output`, so discard the result on error.
+///
 /// # Safety
 /// Handle must be live and exclusively borrowed. Output has `size` writable
 /// bytes. The optional error buffer follows the module's capacity contract.
-/// Reads exactly rows; a failure invalidates the output buffer.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rcsfs_descriptor_read(
     handle: *mut c_void,
@@ -380,6 +390,8 @@ pub unsafe extern "C" fn rcsfs_descriptor_read(
     unsafe { invoke(error, capacity, action) }
 }
 
+/// Drop a live handle and clear its slot. A null slot pointer or an empty slot is harmless.
+///
 /// # Safety
 /// A non-null pointer must address an initialized, writable slot containing
 /// NULL or a live handle returned by open. The caller must have exclusive

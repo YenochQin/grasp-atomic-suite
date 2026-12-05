@@ -1,5 +1,5 @@
 EXE=biorthtransform_mpi
-LIBRARIES="biorthogonal_common spin_angular breit_angular_support grasp_mpi core grasp_shared"
+LIBRARIES="biorthogonal_common spin_angular breit_angular_support mpi_module core grasp_shared"
 LAPACK=true
 ISMPI=true
 FILES="
@@ -12,8 +12,6 @@ prepare_biorthogonal_subshells.f90
 read_biorthogonal_mcp.f90
 write_biorthogonal_mcp.f90
 configure_radial_grid.f90
-load_biorthogonal_csf_basis_mpi.f90
-load_merged_csf_basis.f90
 apply_subshell_transfer.f90
 apply_occupation_factor.f90
 transform_ci_coefficients.f90

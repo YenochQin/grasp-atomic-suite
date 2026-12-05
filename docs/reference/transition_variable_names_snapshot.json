@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "source_revision": "00661c0b1b83a1e31064b41192629abccc8229a5 + application comments in the working tree",
+  "purpose": "Record the variable naming decisions for the Fortran sources compiled directly into transition, transition_phase and transition_mpi.",
+  "out_of_build": [],
+  "counts": {
+    "program_scopes_without_declarations": 2,
+    "scopes": 9,
+    "original_entities": 48,
+    "renamed": 36,
+    "retained": 12,
+    "introduced_variables": 8,
+    "changed_files": 8,
+    "files": 10
+  },
+  "files": {
+    "src/apps/transition/rtransition_main.f90": {
+      "target": "transition",
+      "before_sha256": "1cd55e7655c08bb006ac50c1ed60e7475eb11d6e8c2aae3556923ecec96de32b",
+      "after_sha256": "1cd55e7655c08bb006ac50c1ed60e7475eb11d6e8c2aae3556923ecec96de32b",
+      "scopes": {
+        "rtransition_main": {
+          "meaning": "The executable entry point delegates to the shared serial driver with ordinary CSV output. This program declares no variables.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": []
+        }
+      }
+    },
+    "src/apps/transition_phase/rtransition_phase_main.f90": {
+      "target": "transition_phase",
+      "before_sha256": "62e0688accbb5a5680b4ce32d0cf8c6fd142194d6c4d19e7d496a1a18d1dbbb3",
+      "after_sha256": "62e0688accbb5a5680b4ce32d0cf8c6fd142194d6c4d19e7d496a1a18d1dbbb3",
+      "scopes": {
+        "rtransition_phase_main": {
+          "meaning": "The executable entry point delegates to the shared serial driver with signed matrix elements in the CSV. This program declares no variables.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {},
+          "retained": []
+        }
+      }
+    },
+    "src/apps/transition_mpi/calculate_biorthogonal_overlap.f90": {
+      "target": "transition_mpi",
+      "before_sha256": "b10e8ce6a8711168f23ebb0b59c7b8d3535091eaead784a538bdf3bd983aac50",
+      "after_sha256": "76a5f356eff0bcae62917e6f04f2ed5212b7fc6f929f76fa086bca4a34a26517",
+      "scopes": {
+        "calculate_biorthogonal_overlap": {
+          "meaning": "Calculate dimensionless radial overlaps for equal-kappa initial and final orbitals by integrating over their common radial extent.",
+          "arguments": [],
+          "callers": [
+            "src/apps/transition_mpi/read_transition_options.f90"
+          ],
+          "renamed": {
+            "i": "initial_orbital_index",
+            "j": "final_orbital_index",
+            "result": "radial_overlap"
+          },
+          "retained": []
+        }
+      }
+    },
+    "src/apps/transition_mpi/read_multipole_options.f90": {
+      "target": "transition_mpi",
+      "before_sha256": "53c098e7d2de1a6b0f966e16e4cd3a731f2ab9e9d8221e8c2de318401b8000aa",
+      "after_sha256": "95f352c26eaf15c899bebc89a716e1df6899fa9e9aba79b7d9c9a9c7247d464a",
+      "scopes": {
+        "read_multipole_options": {
+          "meaning": "Parse electric and magnetic multipoles on rank zero. A signed code combines the rank (magnitude) with the operator parity (sign). The input columns are one-based, with zero marking an unstarted token. Broadcast the codes and the unequal-J restrictions for M1 and E2.",
+          "arguments": [],
+          "callers": [
+            "src/apps/transition_mpi/read_transition_options.f90"
+          ],
+          "renamed": {
+            "ndkp": "multipole_code_capacity",
+            "istart": "token_start_column",
+            "i": "input_column",
+            "iend": "token_end_column",
+            "lenth": "rank_digit_count",
+            "io_status": "rank_read_status",
+            "mult": "multipole_rank",
+            "lelec": "is_electric",
+            "lmagn": "is_magnetic",
+            "yes": "restrict_m1_to_different_j",
+            "record": "multipole_line",
+            "reci": "scanned_character"
+          },
+          "retained": [],
+          "split_uses": {
+            "i": [
+              "multipole_index"
+            ],
+            "reci": [
+              "multipole_rank_digit",
+              "multipole_type_character"
+            ],
+            "yes": [
+              "restrict_e2_to_different_j"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/transition_mpi/read_transition_options.f90": {
+      "target": "transition_mpi",
+      "before_sha256": "3ca528695cd3d495e82278c0c1069067ab47a0a1ccc6ff7f5d176881d0b9629e",
+      "after_sha256": "6df1af289e05cde76e0bfa5a1eb9f145165651d5764cee19ae3a4d73e65c0e63",
+      "scopes": {
+        "read_transition_options": {
+          "meaning": "Read optional overrides on rank zero, broadcast the speed of light and radial grid, then load both radial wavefunctions. The speed of light is in atomic units and the radial coordinates are in bohr.",
+          "arguments": [
+            "state_paths"
+          ],
+          "callers": [
+            "src/apps/transition_mpi/rtransition_mpi_main.f90"
+          ],
+          "renamed": {
+            "paths": "state_paths",
+            "yes": "revise_speed_of_light"
+          },
+          "retained": [],
+          "split_uses": {
+            "yes": [
+              "revise_radial_grid"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/transition_mpi/load_initial_transition_basis.f90": {
+      "target": "transition_mpi",
+      "before_sha256": "59da8377e4d1c7f9e9f2e761dc1d563acfbcddaec81d48daef0b40c76b724ba8",
+      "after_sha256": "207523ae9a3d55faf7bc3021fea8265c0bd1ae995c79d53a432bd248135a2732",
+      "scopes": {
+        "load_initial_transition_basis": {
+          "meaning": "Load the initial V3 descriptor and preserve the CSF occupations, quantum codes and orbital metadata before the final basis replaces the working arrays. The collective allocation status uses zero for success.",
+          "arguments": [
+            "initial_core_subshell_count",
+            "state_path_prefix"
+          ],
+          "callers": [
+            "src/apps/transition_mpi/merge_transition_csf_bases.f90"
+          ],
+          "renamed": {
+            "state_name": "state_path_prefix",
+            "i": "csf_index",
+            "j": "subshell_slot",
+            "io_status": "allocation_status",
+            "core_subshell_count": "descriptor_core_subshell_count"
+          },
+          "retained": [
+            "initial_core_subshell_count"
+          ],
+          "split_uses": {
+            "i": [
+              "orbital_index"
+            ]
+          }
+        }
+      }
+    },
+    "src/apps/transition_mpi/load_final_transition_basis.f90": {
+      "target": "transition_mpi",
+      "before_sha256": "85635e6da649613d099612d910d66847f4b820924e3fe1a05cfb2c5487bc874d",
+      "after_sha256": "048a089b257dd3d24ed5263bb9b4a1153126bcb5d729857d892aaf501a7f01bb",
+      "scopes": {
+        "load_final_transition_basis": {
+          "meaning": "Load the final V3 descriptor and save the closed-core count, orbital quantum numbers and cumulative CSF block boundaries.",
+          "arguments": [
+            "final_core_subshell_count",
+            "state_path_prefix"
+          ],
+          "callers": [
+            "src/apps/transition_mpi/merge_transition_csf_bases.f90"
+          ],
+          "renamed": {
+            "state_name": "state_path_prefix",
+            "ncorer": "descriptor_core_subshell_count"
+          },
+          "retained": [
+            "final_core_subshell_count",
+            "io_status"
+          ],
+          "retained_rationale": {
+            "io_status": "Legacy descriptor-read guard is assigned zero. The MPI loader handles descriptor errors collectively."
+          }
+        }
+      }
+    },
+    "src/apps/transition_mpi/merge_transition_basis_records.f90": {
+      "target": "transition_mpi",
+      "before_sha256": "bd2cfe2807127558217606e80fdff515eefe08485761b79d60b1d6a64e583682",
+      "after_sha256": "fae1b44980171514af2fca4d333df241f5b8d416d44f86379b4c0a412613898b",
+      "scopes": {
+        "merge_transition_basis_records": {
+          "meaning": "Merge the two descriptor bases using their core subshell counts and report any failure with the associated state path prefixes.",
+          "arguments": [
+            "state_path_prefixes",
+            "initial_core_subshell_count",
+            "final_core_subshell_count"
+          ],
+          "callers": [
+            "src/apps/transition_mpi/merge_transition_csf_bases.f90"
+          ],
+          "renamed": {
+            "state_name": "state_path_prefixes",
+            "status": "merge_status",
+            "message": "merge_message"
+          },
+          "retained": [
+            "final_core_subshell_count",
+            "initial_core_subshell_count"
+          ]
+        }
+      }
+    },
+    "src/apps/transition_mpi/merge_transition_csf_bases.f90": {
+      "target": "transition_mpi",
+      "before_sha256": "7be1f6dfa9c13aba6a12c0ad918efda878d616ce0dec869fa60ed3cfbbbff44c",
+      "after_sha256": "c68ffd4c429aba0afff406125eff21a5bbfa36b85df78d1053915408327f290b",
+      "scopes": {
+        "merge_transition_csf_bases": {
+          "meaning": "Load the initial and final descriptor bases and merge their orbital orders and CSF records.",
+          "arguments": [
+            "state_path_prefixes"
+          ],
+          "callers": [
+            "src/apps/transition_mpi/rtransition_mpi_main.f90",
+            "test/descriptor_merge.F90"
+          ],
+          "renamed": {
+            "state_name": "state_path_prefixes"
+          },
+          "retained": [
+            "final_core_subshell_count",
+            "initial_core_subshell_count"
+          ]
+        }
+      }
+    },
+    "src/apps/transition_mpi/rtransition_mpi_main.f90": {
+      "target": "transition_mpi",
+      "before_sha256": "c67d935ee3f3ac930db0f63c293aebaa9bfa4a3973b6cd80e7d10744e20f9a35",
+      "after_sha256": "07fd73de10082ae5f37fbeaaa26a95e3c813f0689f7dc25666caa37b79e53a83",
+      "scopes": {
+        "rtransition_mpi_main": {
+          "meaning": "Resolve state names and biorthogonal file paths, broadcast input choices and run the distributed transition calculation. The clock count is in system_clock ticks.",
+          "arguments": [],
+          "callers": [],
+          "renamed": {
+            "yes": "use_default_settings",
+            "name": "state_names",
+            "fullname": "state_path_prefixes",
+            "pair": "state_pair"
+          },
+          "retained": [
+            "ntest",
+            "permanent_directory",
+            "scratch_directory",
+            "start_clock_count",
+            "startup_directory"
+          ],
+          "retained_rationale": {
+            "ntest": "Legacy diagnostic variable assigned a fixed value without subsequent use."
+          },
+          "split_uses": {
+            "yes": [
+              "dump_angular_data",
+              "read_ci_mixing"
+            ]
+          }
+        },
+        "sum_transition_amplitudes": {
+          "meaning": "Sum signed rank-local amplitudes before computing a line strength. The primary amplitude is the Coulomb-gauge component for an electric multipole or the magnetic component. The Babushkin amplitude is the second electric gauge component.",
+          "arguments": [
+            "primary_amplitude",
+            "babushkin_amplitude"
+          ],
+          "callers": [
+            "src/apps/transition_mpi/rtransition_mpi_main.f90",
+            "src/lib/transition_common/transition_level_pairs.f90"
+          ],
+          "renamed": {
+            "primary": "primary_amplitude",
+            "babushkin": "babushkin_amplitude",
+            "local_primary": "local_primary_amplitude",
+            "local_babushkin": "local_babushkin_amplitude"
+          },
+          "retained": []
+        }
+      }
+    }
+  }
+}

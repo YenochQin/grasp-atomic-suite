@@ -22,15 +22,17 @@ contains
         character(len=*), parameter :: routine_name ="write_mcp_sparsity_summary_mpi"
 
         ! Local declarations
-        integer(int64) :: nnonz_a, rank_nonzero_count, triangle_count
+        integer(int64) :: global_nonzero_count, rank_nonzero_count, triangle_count
 
         rank_nonzero_count = int(nonzero_element_count,int64)
         triangle_count = int(csf_count,int64)*(int(csf_count,int64)+1)/2
-        call mpi_reduce (rank_nonzero_count, nnonz_a, 1, mpi_integer8, mpi_sum, 0,  &
+        call mpi_reduce (rank_nonzero_count, global_nonzero_count, 1, mpi_integer8, mpi_sum, 0,  &
             mpi_comm_world, mpi_error_code)
-        if (mpi_rank == 0) &
+        if (mpi_rank == 0) then
             write(output_unit, *)" ... complete; density of non-zero elements of H(DC):", &
-            nnonz_a, "/", triangle_count
+            global_nonzero_count, "/", triangle_count
+            flush (output_unit)
+        end if
 
         if (print_details) then
             if (mpi_rank == 0) then
@@ -39,7 +41,7 @@ contains
                 call ensure_debug_output()
                 write (angular_debug_unit, *) "From ", routine_name, " :"
                 call ensure_debug_output()
-                write (angular_debug_unit, '(" Number of nonzero elements in H(DC): ",i0)') nnonz_a
+                write (angular_debug_unit, '(" Number of nonzero elements in H(DC): ",i0)') global_nonzero_count
                 write (output_unit, *) "This part not finished. See ", routine_name
                 call ensure_debug_output()
                 write (angular_debug_unit, *) "This part not finished. See ", routine_name

@@ -7,13 +7,9 @@ module build_transition_bessel_functions_interface
     public :: build_transition_bessel_functions
 contains
 
-    ! This routine evaluates Bessel fuctions J K ( W*R/C ) at the grid
-    ! points for K=L-1,L,L+1 and stores  them in the  arrays BJ(..,1),
-    ! BJ(..,2),BJ(..,3) respectively. It uses a power series expansion
-    ! for  small  r and switches to sin/cos expansion when more than 4
-    ! terms in power series are required.
-    ! Last revision: 28 Dec 1992
-    subroutine build_transition_bessel_functions(w)
+    ! Tabulate spherical Bessel functions at w*r, using the signed frequency divided by the working speed of light for w.
+    ! Electric multipoles use orders L-1, L and L+1 in columns 1, 2 and 3. Magnetic multipoles use column 2.
+    subroutine build_transition_bessel_functions(radial_wave_number)
         ! Module dependencies
         use debug_output_settings, only: angular_debug_unit, ensure_debug_output
         use, intrinsic :: iso_fortran_env, only: real64
@@ -25,115 +21,118 @@ contains
         implicit none (type, external)
 
         ! Arguments
-        real(real64), intent(in) :: w
+        integer :: series_term_index, asymptotic_term_index
+        real(real64) :: asymptotic_argument
+        real(real64), intent(in) :: radial_wave_number
 
         ! Local declarations
-        integer :: i1, iw, nn, iend, iprod, i, jchan, radial_index, iswap, modnn4, &
-            jj, jjj, ii
-        real(real64) :: epsi, dfn, wr, wa, xbess1, s1, ssn, scn, sn, cn, b, skeep
+        integer :: first_asymptotic_term, bessel_column, bessel_order, double_factorial_limit, odd_factor_product, &
+            factor_index, asymptotic_start_index, radial_index, swap_sine_and_cosine, modnn4, &
+            bessel_output_column, bessel_output_order, trace_radial_index
+        real(real64) :: epsi, odd_double_factorial, radial_argument, series_factor, series_term, bessel_sum, ssn, scn, &
+            sine_phase_term, cosine_phase_term, asymptotic_coefficient, previous_sine_term
 
         epsi = 1.0e-5_real64
-        iw = 1
-        nn = transition_multipole_rank - 1
+        bessel_column = 1
+        bessel_order = transition_multipole_rank - 1
         if (transition_multipole_type /= 0) then
-            iw = 2
-            nn = transition_multipole_rank
+            bessel_column = 2
+            bessel_order = transition_multipole_rank
         end if
         do
-            iend = 2*nn + 1
-            iprod = 1
-            do i = 1, iend, 2
-                iprod = iprod*i
+            double_factorial_limit = 2*bessel_order + 1
+            odd_factor_product = 1
+            do factor_index = 1, double_factorial_limit, 2
+                odd_factor_product = odd_factor_product*factor_index
             end do
-            dfn = iprod
-            jchan = radial_point_count
-            transition_spherical_bessel_values(1,iw) = 1.0_real64
+            odd_double_factorial = odd_factor_product
+            asymptotic_start_index = radial_point_count
+            transition_spherical_bessel_values(1,bessel_column) = 1.0_real64
             do radial_index = 2, radial_point_count
-                wr = w*radial_grid(radial_index)
-                wa = -wr*wr*0.5_real64
-                xbess1 = 1.0_real64
-                s1 = 1.0_real64
-                do i = 1, 4
-                    xbess1 = xbess1*wa/dble(i*(2*(nn + i) + 1))
-                    s1 = s1 + xbess1
-                    if (abs(xbess1) < abs(s1)*epsi) exit
+                radial_argument = radial_wave_number*radial_grid(radial_index)
+                series_factor = -radial_argument*radial_argument*0.5_real64
+                series_term = 1.0_real64
+                bessel_sum = 1.0_real64
+                do series_term_index = 1, 4
+                    series_term = series_term*series_factor/dble(series_term_index*(2*(bessel_order + series_term_index) + 1))
+                    bessel_sum = bessel_sum + series_term
+                    if (abs(series_term) < abs(bessel_sum)*epsi) exit
                 end do
-                if (i > 4) then
-                    jchan = radial_index
+                if (series_term_index > 4) then
+                    asymptotic_start_index = radial_index
                     exit
                 end if
-                transition_spherical_bessel_values(radial_index,iw) = s1*wr**nn/dfn
+                transition_spherical_bessel_values(radial_index,bessel_column) = bessel_sum*radial_argument**bessel_order/ &
+                    odd_double_factorial
             end do
-            ! Use sin/cos expansion when power series takes longer
-            ! than 4 terms to converge
-            if (jchan < radial_point_count) then
-                iswap = 0
-                modnn4 = mod(nn - 1,4) + 1
+            ! Use the sine/cosine expansion beyond the power-series region.
+            if (asymptotic_start_index < radial_point_count) then
+                swap_sine_and_cosine = 0
+                ! Choose the leading sine/cosine phase for each order modulo four.
+                modnn4 = mod(bessel_order - 1,4) + 1
                 select case (modnn4)
-                ! NN = 1, 5, 9, ...
                 case default
                     ssn = -1.0_real64
                     scn = 1.0_real64
-                    iswap = 1
-                ! N = 2, 6, 10,....
+                    swap_sine_and_cosine = 1
                 case (2)
                     ssn = -1.0_real64
                     scn = -1.0_real64
-                ! NN = 3, 7, 11,...
                 case (3)
                     ssn = 1.0_real64
                     scn = -1.0_real64
-                    iswap = 1
-                ! NN = 0, 4, 8,...
+                    swap_sine_and_cosine = 1
                 case (4)
                     ssn = 1.0_real64
                     scn = 1.0_real64
                 end select
-                do radial_index = jchan, radial_point_count
-                    wa = w*radial_grid(radial_index)
-                    if (iswap <= 0) then
-                        sn = ssn*sin(wa)
-                        cn = scn*cos(wa)
+                do radial_index = asymptotic_start_index, radial_point_count
+                    asymptotic_argument = radial_wave_number*radial_grid(radial_index)
+                    if (swap_sine_and_cosine <= 0) then
+                        sine_phase_term = ssn*sin(asymptotic_argument)
+                        cosine_phase_term = scn*cos(asymptotic_argument)
                     else
-                        sn = ssn*cos(wa)
-                        cn = scn*sin(wa)
+                        sine_phase_term = ssn*cos(asymptotic_argument)
+                        cosine_phase_term = scn*sin(asymptotic_argument)
                     end if
-                    i = -1
-                    s1 = 0.0_real64
-                    i = i + 1
-                    i1 = i
-                    do i = i1, nn
-                        if (i == 0) then
-                            b = 1.0_real64/wa
+                    asymptotic_term_index = -1
+                    bessel_sum = 0.0_real64
+                    asymptotic_term_index = asymptotic_term_index + 1
+                    first_asymptotic_term = asymptotic_term_index
+                    do asymptotic_term_index = first_asymptotic_term, bessel_order
+                        if (asymptotic_term_index == 0) then
+                            asymptotic_coefficient = 1.0_real64/asymptotic_argument
                         else
-                            b = b*dble((nn + i)*(nn - i + 1))/dble(2*i)/wa
+                            asymptotic_coefficient = asymptotic_coefficient*dble((bessel_order + asymptotic_term_index)* &
+                                (bessel_order - asymptotic_term_index + 1))/dble(2*asymptotic_term_index)/asymptotic_argument
                         end if
-                        s1 = s1 + b*sn
-                        skeep = sn
-                        sn = cn
-                        cn = -skeep
+                        bessel_sum = bessel_sum + asymptotic_coefficient*sine_phase_term
+                        previous_sine_term = sine_phase_term
+                        sine_phase_term = cosine_phase_term
+                        cosine_phase_term = -previous_sine_term
                     end do
-                    transition_spherical_bessel_values(radial_index,iw) = s1
+                    transition_spherical_bessel_values(radial_index,bessel_column) = bessel_sum
                 end do
             end if
-            if (nn >= transition_multipole_rank + 1 .or. transition_multipole_type == 1) exit
-            nn = nn + 1
-            iw = iw + 1
+            if (bessel_order >= transition_multipole_rank + 1 .or. transition_multipole_type == 1) exit
+            bessel_order = bessel_order + 1
+            bessel_column = bessel_column + 1
         end do
-        ! Print out Bessel functions if (debug) option set
         if (rmcdhf_debug_flags(16)) then
-            do jj = 1, 3
-                jjj = transition_multipole_rank - 2 + jj
+            do bessel_output_column = 1, 3
+                bessel_output_order = transition_multipole_rank - 2 + bessel_output_column
                 call ensure_debug_output()
                 write (angular_debug_unit, '(/," Bessel function of order ",i3,/(1p,7d18.10))') &
-                    jjj, (transition_spherical_bessel_values(ii,jj),ii=1,radial_point_count)
+                    bessel_output_order, (transition_spherical_bessel_values(trace_radial_index,bessel_output_column), &
+                        trace_radial_index=1,radial_point_count)
             end do
         end if
-        !   All done
-        do jj = 1, 3
-            jjj = transition_multipole_rank - 2 + jj
-            transition_spherical_bessel_values(:radial_point_count,jj) = &
-                transition_spherical_bessel_values(:radial_point_count,jj)*(speed_of_light_au/vacuum_speed_of_light_au)**jjj
+        ! Apply the working-to-vacuum speed-of-light ratio raised to each order.
+        do bessel_output_column = 1, 3
+            bessel_output_order = transition_multipole_rank - 2 + bessel_output_column
+            transition_spherical_bessel_values(:radial_point_count,bessel_output_column) = &
+                transition_spherical_bessel_values(:radial_point_count,bessel_output_column)* &
+                    (speed_of_light_au/vacuum_speed_of_light_au)**bessel_output_order
         end do
 
         return

@@ -1,4 +1,4 @@
-! Decode the quasispin, seniority and J of a tabulated subshell term.
+! Decode 2Q, twice the seniority and 2J from the lowest three base-100 digits of a subshell term.
 module jj_subshell_term_decoding
     implicit none (type, external)
 

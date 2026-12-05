@@ -3,7 +3,7 @@
 `biorthtransform` 为分别优化的初态和末态准备辐射跃迁输入。它将两套径向轨道变换为
 双正交轨道，并对混合系数做相应的补偿变换，以保持各自的多电子态。
 
-程序读取 `isodata`，以及每个态的 `name_desc.parquet`、`name_header.toml`、`name.wfn`
+程序读取 `nucleus.nml`，以及每个态的 `name_desc.parquet`、`name_header.toml`、`name.wfn`
 和 `name.mix` 或 `name.cimix`。变换产物写入 `biorth/<初态>/<末态>/<mcdhf|ci>/`，由两侧轨道和混合流以及完成清单组成。同态跃迁直接用原始轨道和混合流。 [路径与校验规则](../../../docs/reviews/evidence-0033-output-file-formats.md#有序态对交接与跃迁报告)
 可选的 `name.biorth.angular.cache` 保存角向数据。复用时校验块头及完成记录中的基组摘要、κ 分组和所选 J。身份不匹配时重算。关闭保存时，通过临时文件传递重算的角记录。
 
@@ -28,7 +28,7 @@
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`configure_radial_grid.f90`](configure_radial_grid.f90) | 按核模型设置 `RNT`、`H`、`HP`、点数和精度。在非默认模式读取覆盖值，为两套轨道建立共同插值网格。 |
-| [`copy_state_csf_data.f90`](../../lib/biorthogonal_common/copy_state_csf_data.f90) | 把共享基组的电子、CSF、轨道计数和 $n,\kappa,l,2j$ 及标签复制到指定态的专用数组，以便后续加载另一态。 |
+| [`copy_state_csf_data.f90`](../../lib/biorthogonal_common/copy_state_csf_data.f90) | 把共享基组的 CSF 和轨道计数和 $n,\kappa,l,2j$ 及标签复制到指定态的专用数组，以便后续加载另一态。 |
 | [`load_merged_csf_basis.f90`](load_merged_csf_basis.f90) | 加载指定状态的原生描述符基组及块信息。按加载阶段释放旧占据／耦合数组或保留相应状态映射，供双正交角系数处理。 |
 | [`biorthtransform_main.f90`](biorthtransform_main.f90) | 装入初末态的描述符、径向波函数与重叠网格，按 $\kappa$ 配对后求跨态重叠。变换轨道，再逐态求反变换后的混合系数，写出 `.biorth.wfn` 与 `.biorth.mix`／`.biorth.cimix`。 |
 | [`biorthogonal_final_wavefunction_input.f90`](../../lib/biorthogonal_common/biorthogonal_final_wavefunction_input.f90) | 同样验证并扫描末态径向文件，按末态轨道顺序保留成功匹配的记录，对其 $P,Q$ 执行末态插值。 |
@@ -40,12 +40,11 @@
 
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
-| [`build_subshell_transformation_matrix.f90`](../../lib/biorthogonal_common/build_subshell_transformation_matrix.f90) | 分解轨道变换的方块，解包三角因子并形成作用在 CI 混合系数上的反变换矩阵，保存相应的工作区偏移。 |
+| [`build_subshell_transformation_matrix.f90`](../../lib/biorthogonal_common/build_subshell_transformation_matrix.f90) | 将轨道变换矩阵分解为 $LU$。CI 反变换矩阵的严格下三角取自 $I-L$，含对角的上三角取自 $U^{-1}$。 |
 | [`combine_upper_lower_factors.f90`](../../lib/biorthogonal_common/combine_upper_lower_factors.f90) | 翻转输入方阵的索引，将 UL 分解转为可复用的 LU 分解，再翻回并解包因子供两侧轨道旋转。 |
-| [`factor_lower_upper.f90`](../../lib/biorthogonal_common/factor_lower_upper.f90) | 按列消元将输入分解为 $A=LU$，其中 $L$ 对角为 1。把严格下三角及含对角的上三角分别打包。 |
-| [`invert_banded_matrix.f90`](../../lib/biorthogonal_common/invert_banded_matrix.f90) | 用平面旋转消去带内元素，监测最小主元和行列式因子，随后以回代计算逆矩阵并返回状态。 |
-| [`invert_dense_submatrix.f90`](../../lib/biorthogonal_common/invert_dense_submatrix.f90) | 将矩阵工作段作为完整带宽交给带矩阵求逆例程，检查奇异状态或行列式阈值，输出方块逆矩阵。 |
-| [`one_electron_occupation_allowed.f90`](one_electron_occupation_allowed.f90)（保留源码） | 逐壳比较两 CSF 的占据，按占据差判断该对能否连接到一体算符。 |
+| [`factor_lower_upper.f90`](../../lib/biorthogonal_common/factor_lower_upper.f90) | 无主元交换地分解 $A=LU$。下三角 $L$ 按行打包，上三角 $U$ 按列打包，两者均含对角，且 $L$ 的对角为 1。 |
+| [`invert_banded_matrix.f90`](../../lib/biorthogonal_common/invert_banded_matrix.f90) | 用平面旋转将矩阵三角化，计算行列式，并以最小和最大绝对对角元之比判断奇异性。通过检查后回代求逆。 |
+| [`invert_dense_submatrix.f90`](../../lib/biorthogonal_common/invert_dense_submatrix.f90) | 原地求左上方子矩阵的逆。标量直接取倒数，其余调用平面旋转求逆，奇异时经输入错误处理路径退出。 |
 | [`prepare_biorthogonal_mcp.f90`](prepare_biorthogonal_mcp.f90) | 为选定态重新装入 CSF 数据，初始化阶乘表，生成或复用双正交一体角记录，再用记录和变换矩阵反变换态向量。 |
 | [`prepare_biorthogonal_subshells.f90`](prepare_biorthogonal_subshells.f90) | 收集两态的 $\kappa$ 值并建立对称组，检查两态轨道排序是否同为正序或同为逆序。生成原轨道、组内顺序与闭核／活跃分区间的映射，为方阵重叠和不等维变换准备索引。 |
 | [`transform_orbital_sets.f90`](transform_orbital_sets.f90) | 各 $\kappa$ 组取共同方块重叠 $S$，把 $S^{-1}$ 作 UL 分解，得到满足 $C_i^{\mathsf T}SC_f=I$ 的轨道旋转。额外轨道以共同子空间的投影消去重叠，再按两侧变换矩阵更新 $P,Q$ 及反变换所需数据。 |
@@ -86,11 +85,5 @@
 | 源文件 | 计算或数据处理步骤 |
 | --- | --- |
 | [`combine_vectors.f90`](../../lib/biorthogonal_common/combine_vectors.f90) | 按两个给定比例合并等长实数组，用于累计 CI 转移展开项。 |
-| [`copy_vector.f90`](../../lib/biorthogonal_common/copy_vector.f90) | 将指定长度的矩阵工作区或 CI 向量逐元素复制到目标区。 |
-| [`fill_vector.f90`](../../lib/biorthogonal_common/fill_vector.f90) | 把连续工作向量设成同一输入值，为空矩阵、旋转工作区或向量累计量初始化。 |
 | [`find_integer_extremum.f90`](../../lib/biorthogonal_common/find_integer_extremum.f90) | 根据模式在指定整数向量中返回最大或最小元素，非法模式停止并给出错误。 |
-| [`multiply_submatrices.f90`](../../lib/biorthogonal_common/multiply_submatrices.f90) | 按行列范围乘两块实矩阵，可选用右矩阵的转置。逐个收缩被选的内积维度填入结果。 |
-| [`scale_vector.f90`](../../lib/biorthogonal_common/scale_vector.f90) | 将整个输入向量原地乘给定比例，应用满壳归一因子或调整工作区。 |
-| [`sum_integer_vector.f90`](../../lib/biorthogonal_common/sum_integer_vector.f90) | 对给定长度的整数连续片段求和，用于计算组内轨道总数或偏移。 |
-| [`transpose_matrix.f90`](../../lib/biorthogonal_common/transpose_matrix.f90) | 交换输入二维数组的行、列下标，输出新矩阵供初态旋转因子转换。 |
-| [`vector_inner_product.f90`](../../lib/biorthogonal_common/vector_inner_product.f90) | 将同长度实向量的对应分量相乘后求和，返回标量内积。 |
+| [`multiply_submatrices.f90`](../../lib/biorthogonal_common/multiply_submatrices.f90) | 按模式计算两块实矩阵的乘积，支持直接相乘、左矩阵转置或右矩阵转置。 |
